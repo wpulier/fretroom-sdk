@@ -1,0 +1,143 @@
+import { strict as assert } from 'node:assert'
+import {
+  readFileSync,
+  readdirSync,
+  statSync,
+  lstatSync,
+  existsSync,
+} from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { join, dirname, normalize } from 'node:path'
+import { compileSheet } from '../sdk/guitar.js'
+const read = (path) => readFileSync(path, 'utf8')
+const manifest = JSON.parse(read('sdk-manifest.json'))
+const bundle = 'fretroom-guitar-' + manifest.version + '.tgz'
+const files = (dir) =>
+  readdirSync(dir, { recursive: true })
+    .map((p) => p.replaceAll('\\', '/'))
+    .filter((f) => {
+      const path = join(dir, f)
+      assert.ok(!lstatSync(path).isSymbolicLink(), f)
+      return statSync(path).isFile()
+    })
+    .sort()
+const expected = [
+  'LICENSE',
+  'README.md',
+  'guitar.js',
+  'package.json',
+  'mark.svg',
+  'studio.hdr',
+  'chords.json',
+  'lessons/phrase.json',
+  'lessons/movement.json',
+  ...[
+    'board-types',
+    'boards',
+    'chart',
+    'guitar',
+    'lesson',
+    'midi',
+    'music',
+    'performance',
+    'program',
+    'score',
+    'sound',
+  ].map((n) => n + '.d.ts'),
+  ...['dm-sans', 'fraunces'].map((n) => n + '.woff2'),
+  ...[
+    'dm-sans.txt',
+    'fraunces.txt',
+    'hand-cc0.txt',
+    'index.html',
+    'lucide.txt',
+    'steel-cc0.txt',
+    'three.txt',
+  ].map((n) => 'credits/' + n),
+  ...['acoustic', 'electric'].flatMap((kind) =>
+    ['.glb', '.json', '-contact.png', '-studio.glb', '-studio.json'].map(
+      (ext) => 'models/' + kind + ext,
+    ),
+  ),
+  'audio/index.json',
+  ...new Set(
+    Object.values(JSON.parse(read('public/audio/index.json'))).map((entry) => {
+      assert.match(entry.file, /^(acoustic|electric)-[1-6]-\d+\.mp3$/)
+      return 'audio/' + entry.file
+    }),
+  ),
+].sort()
+assert.deepEqual(files('sdk'), expected)
+const packaged = execFileSync('tar', ['-tzf', 'dist/downloads/' + bundle], {
+  encoding: 'utf8',
+})
+  .trim()
+  .split('\n')
+  .map((path) => path.replace(/^package\//, ''))
+  .sort()
+assert.deepEqual(packaged, expected)
+const pages = [
+  'index.html',
+  'editor.html',
+  'motion.html',
+  'guide.html',
+  'workspace.js',
+  'base.css',
+  'agent.js',
+  'overview.js',
+  'overview.css',
+  'lab.js',
+  'lab.css',
+  'motion.js',
+  'motion.css',
+  'example.js',
+]
+assert.deepEqual(
+  files('dist'),
+  [
+    ...pages,
+    '.nojekyll',
+    'downloads/' + bundle,
+    ...expected.map((f) => 'sdk/' + f),
+  ].sort(),
+)
+for (const file of files('dist').filter((f) => f.endsWith('.html'))) {
+  for (const [, link] of read('dist/' + file).matchAll(
+    /(?:href|src)="([^"]+)"/g,
+  )) {
+    if (link.startsWith('https://') || link.startsWith('#')) continue
+    assert.ok(!link.startsWith('/'), link)
+    const resolved = normalize(
+      join('dist', dirname(file), link.split(/[?#]/)[0]),
+    )
+    assert.ok(
+      resolved.startsWith('dist/') && existsSync(resolved),
+      file + ' -> ' + link,
+    )
+  }
+}
+const chart = compileSheet(JSON.parse(read('sdk/chords.json')))
+for (const root of [
+  'C',
+  'Db',
+  'D',
+  'Eb',
+  'E',
+  'F',
+  'F#',
+  'G',
+  'Ab',
+  'A',
+  'Bb',
+  'B',
+]) {
+  const cells = chart.cells({ root })
+  assert.equal(cells.length, 15)
+  for (const cell of cells) assert.equal(cell.notes.length, 4)
+}
+assert.ok(read('dist/index.html').includes('downloads/' + bundle))
+console.log(
+  'Verified',
+  expected.length,
+  'packaged files, all deployed paths and 180 chord shapes.',
+)

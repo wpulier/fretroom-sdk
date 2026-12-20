@@ -1,0 +1,524 @@
+[
+  {
+    "name": "Bend",
+    "title": "Whole-step bend",
+    "description": "Brace the ring finger with your index and middle fingers. Push string 2 toward the bass strings to raise the pitch two semitones.",
+    "view": "fret",
+    "z": 213,
+    "start": 930,
+    "cues": [
+      {
+        "at": 0,
+        "ease": "smooth",
+        "caption": "Set the ring finger",
+        "set": {
+          "frets": [null, null, null, null, 7, null],
+          "fingers": {
+            "2": 3
+          },
+          "bends": {
+            "2": 0
+          },
+          "rig": {
+            "brace": true
+          }
+        }
+      },
+      {
+        "at": 340,
+        "ease": "smooth",
+        "caption": "Pick once",
+        "actions": [
+          {
+            "type": "pluck",
+            "string": 2,
+            "direction": "down",
+            "player": "pick",
+            "velocity": 0.85
+          }
+        ]
+      },
+      {
+        "at": 570,
+        "ease": "smooth",
+        "caption": "Push across the fret"
+      },
+      {
+        "at": 1280,
+        "ease": "smooth",
+        "caption": "Hold the higher pitch",
+        "set": {
+          "bends": {
+            "2": 2
+          }
+        }
+      },
+      {
+        "at": 1830,
+        "ease": "smooth",
+        "caption": "Release under control",
+        "set": {
+          "bends": {
+            "2": 2
+          }
+        }
+      },
+      {
+        "at": 2630,
+        "ease": "smooth",
+        "caption": "Return to the first pitch",
+        "set": {
+          "bends": {
+            "2": 0
+          }
+        }
+      },
+      {
+        "at": 3100,
+        "ease": "smooth"
+      }
+    ]
+  },
+  {
+    "name": "Fret",
+    "title": "Press and release",
+    "description": "Watch the pad settle just behind the wire. The wire sets the vibrating length of the string.",
+    "view": "fret",
+    "z": 160,
+    "start": 650,
+    "cues": [
+      {
+        "at": 0,
+        "ease": "smooth",
+        "caption": "Hover over fret 5",
+        "set": {
+          "frets": [null, null, null, null, 5, null],
+          "fingers": {
+            "2": 1
+          },
+          "rig": {
+            "fret": {
+              "fingers": {
+                "index": {
+                  "lift": 12,
+                  "pressure": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "at": 350,
+        "ease": "smooth",
+        "caption": "Touch the string",
+        "set": {
+          "rig": {
+            "fret": {
+              "fingers": {
+                "index": {
+                  "lift": 1.8,
+                  "pressure": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "at": 605,
+        "ease": "smooth",
+        "caption": "Press to the fret",
+        "set": {
+          "rig": {
+            "fret": {
+              "fingers": {
+                "index": {
+                  "lift": 0,
+                  "pressure": 1
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "at": 810,
+        "ease": "smooth",
+        "caption": "Pick the fretted note",
+        "actions": [
+          {
+            "type": "pluck",
+            "string": 2,
+            "direction": "down",
+            "player": "pick",
+            "velocity": 0.85
+          }
+        ]
+      },
+      {
+        "at": 1830,
+        "ease": "smooth",
+        "caption": "Release the pressure",
+        "actions": [
+          {
+            "type": "mute"
+          }
+        ]
+      },
+      {
+        "at": 2040,
+        "ease": "smooth",
+        "set": {
+          "rig": {
+            "fret": {
+              "fingers": {
+                "index": {
+                  "lift": 1.8,
+                  "pressure": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "at": 2460,
+        "ease": "smooth",
+        "set": {
+          "rig": {
+            "fret": {
+              "fingers": {
+                "index": {
+                  "lift": 12,
+                  "pressure": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "at": 2700,
+        "ease": "smooth"
+      }
+    ]
+  },
+  {
+    "name": "Slide",
+    "title": "Slide up two frets",
+    "description": "Keep the fingertip down as it travels from fret 5 to fret 7. Listen for a single attack and a change in pitch.",
+    "view": "fret",
+    "z": 187,
+    "start": 880,
+    "cues": [
+      {
+        "at": 0,
+        "ease": "smooth",
+        "caption": "Plant the index finger",
+        "set": {
+          "frets": [null, null, null, null, 5, null],
+          "fingers": {
+            "2": 1
+          },
+          "slides": {
+            "2": 5
+          }
+        }
+      },
+      {
+        "at": 240,
+        "ease": "smooth",
+        "caption": "Pick once",
+        "actions": [
+          {
+            "type": "pluck",
+            "string": 2,
+            "direction": "down",
+            "player": "pick",
+            "velocity": 0.85
+          }
+        ]
+      },
+      {
+        "at": 590,
+        "ease": "smooth",
+        "caption": "Slide toward the bridge"
+      },
+      {
+        "at": 1210,
+        "ease": "smooth",
+        "caption": "Land behind fret 7",
+        "set": {
+          "slides": {
+            "2": 7
+          }
+        }
+      },
+      {
+        "at": 1750,
+        "ease": "smooth",
+        "caption": "Slide back"
+      },
+      {
+        "at": 2400,
+        "ease": "smooth",
+        "caption": "Return to fret 5",
+        "set": {
+          "slides": {
+            "2": 5
+          }
+        }
+      },
+      {
+        "at": 2700,
+        "ease": "smooth"
+      }
+    ]
+  },
+  {
+    "name": "Pick",
+    "title": "Alternate picking",
+    "description": "Follow the green pick through the string. Compare the downstroke and upstroke, then slow the wave to inspect the release.",
+    "view": "pick",
+    "z": 160,
+    "start": 465,
+    "cues": [
+      {
+        "at": 0,
+        "ease": "smooth",
+        "caption": "Approach string 2",
+        "set": {
+          "frets": [null, null, null, null, 5, null],
+          "fingers": {
+            "2": 1
+          },
+          "rig": {
+            "plectrum": {
+              "depth": 1.3,
+              "distance": 93,
+              "travel": 8
+            }
+          }
+        }
+      },
+      {
+        "at": 460,
+        "ease": "smooth",
+        "caption": "Downstroke",
+        "actions": [
+          {
+            "type": "pluck",
+            "string": 2,
+            "direction": "down",
+            "player": "pick",
+            "velocity": 0.85
+          }
+        ]
+      },
+      {
+        "at": 970,
+        "ease": "smooth",
+        "caption": "Upstroke",
+        "actions": [
+          {
+            "type": "pluck",
+            "string": 2,
+            "direction": "up",
+            "player": "pick",
+            "velocity": 0.76
+          }
+        ]
+      },
+      {
+        "at": 1480,
+        "ease": "smooth",
+        "caption": "Downstroke",
+        "actions": [
+          {
+            "type": "pluck",
+            "string": 2,
+            "direction": "down",
+            "player": "pick",
+            "velocity": 0.85
+          }
+        ]
+      },
+      {
+        "at": 1990,
+        "ease": "smooth",
+        "caption": "Upstroke",
+        "actions": [
+          {
+            "type": "pluck",
+            "string": 2,
+            "direction": "up",
+            "player": "pick",
+            "velocity": 0.76
+          }
+        ]
+      },
+      {
+        "at": 2640,
+        "ease": "smooth"
+      }
+    ]
+  },
+  {
+    "name": "Legato",
+    "title": "Hammer-on and pull-off",
+    "description": "Pick once. Keep the index finger planted while the ring finger strikes fret 7 and releases back to fret 5.",
+    "view": "fret",
+    "z": 185,
+    "start": 1070,
+    "cues": [
+      {
+        "at": 0,
+        "ease": "smooth",
+        "caption": "Set the index finger",
+        "set": {
+          "frets": [null, null, null, null, 5, null],
+          "fingers": {
+            "2": 1
+          }
+        }
+      },
+      {
+        "at": 260,
+        "ease": "smooth",
+        "caption": "Pick the lower note",
+        "actions": [
+          {
+            "type": "pluck",
+            "string": 2,
+            "direction": "down",
+            "player": "pick",
+            "velocity": 0.85
+          }
+        ]
+      },
+      {
+        "at": 910,
+        "ease": "smooth",
+        "caption": "Hammer on at 7",
+        "set": {
+          "frets": [null, null, null, null, 7, null],
+          "fingers": {
+            "2": 3
+          }
+        },
+        "actions": [
+          {
+            "type": "hammer",
+            "string": 2,
+            "direction": "down",
+            "player": "pick",
+            "velocity": 0.77
+          }
+        ]
+      },
+      {
+        "at": 1760,
+        "ease": "smooth",
+        "caption": "Pull off to 5",
+        "set": {
+          "frets": [null, null, null, null, 5, null],
+          "fingers": {
+            "2": 1
+          }
+        },
+        "actions": [
+          {
+            "type": "pull",
+            "string": 2,
+            "direction": "down",
+            "player": "pick",
+            "velocity": 0.66
+          }
+        ]
+      },
+      {
+        "at": 2620,
+        "ease": "smooth"
+      }
+    ]
+  },
+  {
+    "name": "Fingerstyle",
+    "title": "Thumb, index, middle, ring",
+    "description": "Pick the bass note with the thumb. Follow with the index, middle and ring fingers on strings 3, 2 and 1.",
+    "view": "pick",
+    "z": 163,
+    "start": 830,
+    "cues": [
+      {
+        "at": 0,
+        "ease": "smooth",
+        "caption": "Relax the picking hand",
+        "set": {
+          "frets": [0, null, null, 0, 0, 0]
+        }
+      },
+      {
+        "at": 340,
+        "ease": "smooth",
+        "caption": "Thumb on string 6",
+        "actions": [
+          {
+            "type": "pluck",
+            "string": 6,
+            "direction": "down",
+            "player": "thumb",
+            "velocity": 0.73
+          }
+        ]
+      },
+      {
+        "at": 830,
+        "ease": "smooth",
+        "caption": "Index on string 3",
+        "actions": [
+          {
+            "type": "pluck",
+            "string": 3,
+            "direction": "up",
+            "player": "index",
+            "velocity": 0.73
+          }
+        ]
+      },
+      {
+        "at": 1320,
+        "ease": "smooth",
+        "caption": "Middle on string 2",
+        "actions": [
+          {
+            "type": "pluck",
+            "string": 2,
+            "direction": "up",
+            "player": "middle",
+            "velocity": 0.73
+          }
+        ]
+      },
+      {
+        "at": 1810,
+        "ease": "smooth",
+        "caption": "Ring on string 1",
+        "actions": [
+          {
+            "type": "pluck",
+            "string": 1,
+            "direction": "up",
+            "player": "ring",
+            "velocity": 0.73
+          }
+        ]
+      },
+      {
+        "at": 2570,
+        "ease": "smooth"
+      }
+    ]
+  }
+]

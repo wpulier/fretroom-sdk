@@ -1,0 +1,159 @@
+@font-face {
+  font-family: DM;
+  src: url(sdk/dm-sans.woff2) format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url(sdk/fraunces.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --ink: #1a312c;
+  --muted: #62706a;
+  --green: #00675c;
+  --accent: #e3f1ed;
+  --rule: #dce1db;
+  --paper: #fafaf6;
+  --serif: Fraunces, Georgia, serif;
+  color: var(--ink);
+  font:
+    15px/1.45 DM,
+    system-ui,
+    sans-serif;
+  background: var(--paper);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+.wrap {
+  width: min(1224px, 92%);
+  margin: auto;
+}
+a,
+button,
+select {
+  color: inherit;
+  font:
+    600 14px DM,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+  text-decoration: none;
+}
+a,
+button,
+nav,
+.intro,
+footer,
+.buttons,
+.group,
+.copy,
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+a,
+button {
+  display: inline-flex;
+  justify-content: center;
+}
+a:hover {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button,
+select {
+  padding: 0 12px;
+  min-height: 38px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+button svg,
+i {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+button.outline,
+select {
+  border-color: var(--rule);
+  background: white;
+}
+button:hover:enabled,
+select:hover,
+button[aria-pressed='true'],
+button[aria-expanded='true'] {
+  background: var(--accent);
+  color: var(--green);
+}
+button.accent {
+  background: var(--green);
+  color: #fff;
+}
+button.accent:hover:enabled {
+  background: #005047;
+  color: #fff;
+}
+:focus-visible {
+  outline: 3px solid #3388c8;
+  outline-offset: 2px;
+}
+.intro,
+footer {
+  justify-content: space-between;
+  gap: 16px;
+}
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.09;
+}
+.intro p,
+footer {
+  color: var(--muted);
+}
+.intro p {
+  margin-top: 7px;
+}
+footer {
+  font-size: 13px;
+  margin: 26px 0;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+  flex-wrap: wrap;
+}
+footer a {
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .intro,
+  .buttons {
+    flex-wrap: wrap;
+  }
+  .wrap {
+    width: 94%;
+  }
+}

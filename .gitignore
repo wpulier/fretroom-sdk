@@ -1,0 +1,14 @@
+node_modules/
+dist/
+sdk/
+*.tgz
+*.log
+.DS_Store
+.env*
+*.pem
+*.key
+.cache/
+coverage/
+test-results/
+playwright-report/
+.build-*/

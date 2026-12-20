@@ -1,0 +1,92 @@
+// Plain text only. No source inspection, application state or clipboard reads.
+const $ = (id) => document.getElementById(id)
+const root = new URL('./', import.meta.url)
+const url = (path) => new URL(path, root).href
+const archive = $('sdkDownload').href
+const filename = new URL(archive).pathname.split('/').pop()
+const version = filename.slice('fretroom-guitar-'.length, -4)
+const fence = '```'
+const prompt = `Use Fretroom Guitar SDK ${version} to build the guitar feature I describe. Ask what I want to teach or play if I haven't supplied an idea. Use only the public API. Keep the interface, lesson content, scoring and navigation in my app.
+
+Get the SDK
+- Download the SDK archive from ${archive}
+- The public source is https://github.com/wpulier/fretroom-sdk. If the download is blocked, build from source with npm ci and npm run build, or ask me to attach the archive. The package isn't on the public npm registry. Read the included README.md, guitar.d.ts, score.d.ts and lesson.d.ts. Optional web guide ${url('guide.html')}
+- For an existing app, install the archive locally, import from '@fretroom/guitar' and copy the installed package directory to public/sdk/ during the build. Use assets:'/sdk/' or adjust both paths for a subdirectory. Preserve the whole package. The code is MIT licensed and assets have separate terms in credits/index.html. Serve everything from the app's origin without a runtime connection to Lab.
+
+To start from scratch, save the HTML below as public/index.html. Run these commands in the directory containing the archive.
+${fence}sh
+mkdir -p public/sdk
+tar -xzf ${filename} --strip-components=1 -C public/sdk
+python3 -m http.server 8000 --bind 127.0.0.1 --directory public
+${fence}
+
+${fence}html
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play a chord</title>
+<div id="guitar" style="height:400px"></div>
+<button id="play" disabled>Play chord</button>
+<output id="hit" aria-live="polite">Tap a fret</output>
+<script type="module">
+import { createGuitar } from '/sdk/guitar.js'
+const g = await createGuitar(document.getElementById('guitar'), {
+  assets:'/sdk/', audio:true, input:'select'
+})
+g.show(g.chart.chord('Db','m7♭5',5))
+g.set({hands:'both', labels:'interval', camera:{horizontal:true}})
+const off = g.subscribe(e => {
+  if (e.type === 'error') document.getElementById('hit').value = e.message
+  if (e.type !== 'position' && e.type !== 'marker') return
+  g.fret(e.string, e.fret, true)
+  document.getElementById('hit').value = 'String ' + e.string + ', fret ' + e.fret
+})
+const play = document.getElementById('play')
+play.onclick = () => g.strum('down', 40)
+play.disabled = false
+// On unmount, call off() and g.destroy().
+</script>
+${fence}
+
+Adapt to the lesson
+- String 6 is low E and 1 is high E. Frets arrays run 6 to 1, null for muted and 0 for open. Use g.input('fret') for chord editing. Tapping a held dot toggles it off. To repeat notes, use 'select' and g.fret(string, fret, true) as above. Custom markers emit 'marker' instead of 'position'. g.set(patch) changes the pose. g.pluck(string) sounds a held note.
+- Use g.program(cues) with strictly increasing times in milliseconds from {at:0}. See lessons/movement.json for bends, slides and picking. Use player.seek(ms), player.speed(0.7) or player.pause(). Call player.play(0) from a user gesture. Its promise resolves on startup. Before playing, register const offEnd = player.onEnd(() => enableAnswers()). This runs once per natural finish, never on seek or pause. Ignore taps during the demo. On an 'error' event, offer replay and reset any busy state. Call offEnd() when changing steps or unmounting.
+- For multiple steps import createLesson, use lessons/phrase.json as a version 2 example and call const session = createLesson(g, doc), session.open(stepId), then use session.player. session.submit checks a single contact or an unordered fingering. For ordered phrases, advance your own cursor on each correct position or marker event. Demo plucks are not answers.
+- Use g.project(string, fret) for local CSS pixel coordinates, g.performance() for hand joints and strings, and createBoards() for grids. Provide well-spaced touch controls. If g.backend === '2D', keep the lesson playable with note labels and text cues instead of hand visuals.
+- For MIDI import createMidiInput and call const midi = createMidiInput(g). Forward complete messages to midi.send(event.data). Test with [144,66,96] and [128,66,0]. Call midi.reset() on disconnect. Hardware access requires user opt-in.
+
+Verify local assets, a silent initial render, gesture-based sound, input, retries and cleanup on desktop and mobile. Tell me how to try it and which files own my lesson.`
+const modal = $('agentDialog')
+$('prompt').value = prompt
+$('savePrompt').href = URL.createObjectURL(
+  new Blob([prompt], { type: 'text/markdown' }),
+)
+function show() {
+  if (!modal.open) modal.showModal()
+}
+$('showPrompt').onclick = show
+let timeout
+async function copy() {
+  try {
+    await navigator.clipboard.writeText(prompt)
+    if (modal.open) modal.close()
+    $('copied').textContent =
+      'Copied. Paste into your agent and add your idea. The public SDK link is included.'
+    $('copyAgent').querySelector('span').textContent = 'Copied ✓'
+    clearTimeout(timeout)
+    timeout = setTimeout(
+      () =>
+        ($('copyAgent').querySelector('span').textContent =
+          'Copy for your agent'),
+      3500,
+    )
+  } catch {
+    show()
+    $('copyTip').textContent =
+      'Clipboard unavailable. Copy the selected text or save the Markdown file.'
+    $('prompt').focus()
+    $('prompt').select()
+  }
+}
+$('copyAgent').onclick = $('copyInside').onclick = copy
+if (new URL(location.href).hash === '#agent') show()

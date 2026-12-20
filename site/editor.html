@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guitar Lab · Fretroom</title>
+    <link rel="icon" href="sdk/mark.svg" />
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="lab.css" />
+  </head>
+  <body>
+    <fretroom-nav page="editor"></fretroom-nav>
+    <script type="module" src="./workspace.js"></script>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <h1>Guitar Lab</h1>
+          <p>Build a shape, animate a technique or write a lesson.</p>
+        </div>
+        <div class="buttons">
+          <select id="kind" aria-label="Instrument">
+            <option value="acoustic">Acoustic · Laurel</option>
+            <option value="electric">Electric · Maple</option>
+          </select>
+          <button disabled class="accent" id="preview">
+            Export lesson
+            <svg
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              viewBox="0 0 24 24"
+            >
+              <path d="M4 12h16m-7-7 7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="layout">
+        <section class="workbench">
+          <div id="examples" role="group" aria-label="Programs"></div>
+          <div id="scene">
+            <div id="neck"></div>
+            <span id="status" role="status">Loading the instruments…</span>
+          </div>
+          <div class="bar">
+            <select id="quality" aria-label="Chord quality"></select>
+            <select id="root" aria-label="Root note"></select>
+            <select id="bass" aria-label="Root string">
+              <option value="6">6th string</option>
+              <option value="5">5th string</option>
+              <option value="4">4th string</option>
+            </select>
+            <select id="step" aria-label="Lesson step" hidden></select>
+            <button id="rotate">Rotate</button>
+            <select id="labels" aria-label="Labels">
+              <option value="interval">Intervals</option>
+              <option value="note">Notes</option>
+              <option value="all">Intervals, notes & fingers</option>
+              <option value="finger">Fingers</option>
+              <option value="none">No labels</option>
+            </select>
+            <label
+              >Light
+              <input
+                id="light"
+                type="range"
+                min="-1"
+                max="1"
+                step=".01"
+                value="0"
+            /></label>
+          </div>
+          <div class="bar" id="free" hidden>
+            <button id="strum">Strum ↓</button>
+            <button id="up">Strum ↑</button>
+            <button id="clear">Mute all</button>
+            <select id="window" aria-label="Fret range">
+              <option value="0">Open – 5</option>
+              <option value="4">Frets 4 – 9</option>
+              <option value="8">Frets 8 – 13</option>
+              <option value="12">Frets 12 – 17</option>
+              <option value="15">Frets 15 – 20</option>
+            </select>
+          </div>
+          <div class="bar" id="transport" hidden>
+            <button id="animate">Animate</button
+            ><input
+              id="progress"
+              aria-label="Time"
+              type="range"
+              min="0"
+              step="1"
+            /><small id="time"></small>
+          </div>
+          <div class="bottom">
+            <button id="sound" class="outline">Enable sound</button
+            ><span>Drag to orbit · Tap a note to see its pitch</span>
+          </div>
+        </section>
+        <aside>
+          <div class="editor-row panel-tabs">
+            <div role="group" aria-label="Developer tools">
+              <button id="json" aria-pressed="true">JSON</button
+              ><button id="code" aria-pressed="false">JavaScript</button
+              ><button id="inspect" aria-pressed="false">Inspect</button>
+            </div>
+            <button id="copy">Copy</button>
+          </div>
+          <div class="editor-row title">
+            <strong id="editorLabel">Program JSON</strong
+            ><button id="reset">Restore example</button>
+          </div>
+          <textarea
+            disabled
+            aria-labelledby="editorLabel"
+            spellcheck="false"
+            autocapitalize="off"
+          ></textarea>
+          <pre id="readout" tabindex="0" hidden></pre>
+          <div class="editor-row actions">
+            <span id="result" role="status">Preparing editor…</span
+            ><button disabled id="apply" class="primary">Apply</button>
+          </div>
+        </aside>
+      </div>
+      <footer>
+        <span id="version"></span>
+        <div>
+          <a id="contextHelp" href="guide.html#shape">Chord shapes</a
+          ><a href="guide.html#api">API reference</a
+          ><a href="lab.js">Example source</a
+          ><a href="sdk/guitar.d.ts">Type definitions</a>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="./lab.js"></script>
+  </body>
+</html>

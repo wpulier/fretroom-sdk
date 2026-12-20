@@ -1,0 +1,22 @@
+{
+  "name": "@fretroom/guitar",
+  "type": "module",
+  "version": "3.4.0",
+  "private": true,
+  "main": "./guitar.js",
+  "types": "./guitar.d.ts",
+  "exports": {
+    ".": {
+      "types": "./guitar.d.ts",
+      "import": "./guitar.js"
+    },
+    "./assets/*": "./*"
+  },
+  "license": "MIT",
+  "description": "Programmable 3D guitar, animated hands, MIDI input and lesson playback for the web",
+  "homepage": "https://wpulier.github.io/fretroom-sdk/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wpulier/fretroom-sdk.git"
+  }
+}
