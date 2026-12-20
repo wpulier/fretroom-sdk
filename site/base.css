@@ -4,26 +4,20 @@
   font-weight: 100 1000;
   font-display: swap;
 }
-@font-face {
-  font-family: Fraunces;
-  src: url(sdk/fraunces.woff2) format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
 :root {
-  --ink: #1a312c;
-  --muted: #62706a;
-  --green: #00675c;
-  --accent: #e3f1ed;
-  --rule: #dce1db;
-  --paper: #fafaf6;
-  --serif: Fraunces, Georgia, serif;
-  color: var(--ink);
+  --ink: #17181a;
+  --muted: #63666d;
+  --rule: #e1e2e5;
+  --soft: #f6f7f8;
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   font:
-    15px/1.45 DM,
+    15px/1.55 DM,
     system-ui,
     sans-serif;
-  background: var(--paper);
+  color: var(--ink);
+  background: white;
+  -webkit-font-smoothing: antialiased;
+  accent-color: var(--ink);
 }
 * {
   box-sizing: border-box;
@@ -34,126 +28,208 @@
 body,
 h1,
 h2,
-p {
+h3,
+p,
+pre {
   margin: 0;
 }
 .wrap {
-  width: min(1224px, 92%);
-  margin: auto;
+  width: min(1120px, 90%);
+  margin-inline: auto;
 }
-a,
-button,
-select {
-  color: inherit;
-  font:
-    600 14px DM,
-    system-ui,
-    sans-serif;
-  cursor: pointer;
+h1,
+h2,
+h3 {
+  line-height: 1.18;
+  font-weight: 600;
+  letter-spacing: -0.036em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(30px, 3.1vw, 42px);
+}
+h2 {
+  font-size: 23px;
+}
+p {
+  color: var(--muted);
+}
+a {
   text-decoration: none;
-}
-a,
-button,
-nav,
-.intro,
-footer,
-.buttons,
-.group,
-.copy,
-.transport {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-a,
-button {
-  display: inline-flex;
-  justify-content: center;
+  color: inherit;
 }
 a:hover {
-  color: var(--green);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
+  color: var(--ink);
 }
 button,
-select {
-  padding: 0 12px;
-  min-height: 38px;
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 8px;
+select,
+.button {
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 0 13px;
+  min-height: 36px;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font:
+    550 14px/1.3 DM,
+    system-ui,
+    sans-serif;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
   touch-action: manipulation;
 }
-button svg,
-i {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-button:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-button.outline,
 select {
-  border-color: var(--rule);
-  background: white;
+  padding: 0 8px;
 }
 button:hover:enabled,
 select:hover,
-button[aria-pressed='true'],
-button[aria-expanded='true'] {
-  background: var(--accent);
-  color: var(--green);
+.button:hover {
+  background: var(--soft);
+  text-decoration: none;
 }
-button.accent {
-  background: var(--green);
-  color: #fff;
+button[aria-pressed='true'] {
+  background: #ebedf0;
+  color: var(--ink);
 }
-button.accent:hover:enabled {
-  background: #005047;
-  color: #fff;
+button:disabled,
+select:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+button.accent,
+.button.accent {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+button.accent:hover:enabled,
+.button.accent:hover {
+  background: #383b41;
 }
 :focus-visible {
-  outline: 3px solid #3388c8;
+  outline: 2px solid #3066c2;
   outline-offset: 2px;
 }
-.intro,
-footer {
-  justify-content: space-between;
-  gap: 16px;
+input[type='range'] {
+  cursor: pointer;
+  min-width: 0;
+  margin: 0;
 }
-h1,
-h2 {
-  font-family: var(--serif);
+code,
+pre,
+textarea {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.7;
+}
+pre {
+  overflow: auto;
+}
+fretroom-nav {
+  display: block;
+  border-bottom: 1px solid var(--rule);
+}
+fretroom-nav header,
+fretroom-nav nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+fretroom-nav header {
+  min-height: 64px;
+  font-size: 14px;
   font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1.09;
 }
-.intro p,
-footer {
+fretroom-nav nav {
+  margin-right: auto;
+  align-self: stretch;
+}
+fretroom-nav a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+fretroom-nav nav a {
+  color: var(--muted);
+  height: 100%;
+}
+fretroom-nav nav a:hover,
+fretroom-nav [aria-current] {
+  text-decoration: none;
+  color: var(--ink);
+}
+fretroom-nav [aria-current] {
+  box-shadow: inset 0 -2px currentColor;
+}
+.home {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  margin-right: 14px;
+}
+.home:hover {
+  text-decoration: none;
+}
+.version {
+  font: 12px var(--mono);
   color: var(--muted);
 }
-.intro p {
-  margin-top: 7px;
-}
 footer {
-  font-size: 13px;
-  margin: 26px 0;
-  padding: 16px 0;
-  border-top: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
-}
-footer a {
+  gap: 12px 20px;
+  color: var(--muted);
   font-size: 13px;
+  border-top: 1px solid var(--rule);
+  padding: 21px 0 30px;
+  margin-top: 45px;
 }
-@media (max-width: 760px) {
-  .intro,
-  .buttons {
-    flex-wrap: wrap;
-  }
+footer a:hover {
+  color: var(--ink);
+}
+footer .push {
+  margin-right: auto;
+}
+@media (max-width: 850px) {
   .wrap {
-    width: 94%;
+    width: 92%;
+  }
+  fretroom-nav header,
+  fretroom-nav nav {
+    gap: 18px;
+  }
+}
+@media (max-width: 620px) {
+  .wrap {
+    width: calc(100% - 36px);
+  }
+  fretroom-nav header {
+    flex-wrap: wrap;
+    gap: 0 18px;
+    padding-top: 12px;
+  }
+  fretroom-nav nav {
+    width: 100%;
+    order: 1;
+    gap: 24px;
+    height: 44px;
+  }
+  .home {
+    margin-right: auto;
+    font-size: 17px;
+  }
+  footer {
+    margin-top: 32px;
+    gap: 10px 15px;
+  }
+  footer .push {
+    width: 100%;
   }
 }

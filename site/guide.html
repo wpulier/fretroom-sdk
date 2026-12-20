@@ -2,173 +2,134 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
-    <meta name="referrer" content="no-referrer">
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="sdk/mark.svg" />
-    <title>SDK guide · Guitar Lab</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Docs · Fretroom</title>
+    <link rel="stylesheet" href="base.css" />
     <style>
-      @font-face {
-        font-family: DM;
-        src: url(sdk/dm-sans.woff2);
-        font-weight: 100 1000;
-      }
-      @font-face {
-        font-family: Fraunces;
-        src: url(sdk/fraunces.woff2);
-        font-weight: 100 900;
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        background: #fafaf6;
-        color: #17332e;
-        font:
-          16px/1.6 DM,
-          system-ui,
-          sans-serif;
-      }
       main {
-        max-width: 1224px;
-        width: 92%;
-        margin: 36px auto 72px;
         display: grid;
-        grid-template-columns: 220px minmax(0, 820px);
-        gap: 5vw;
+        grid-template-columns: 200px minmax(0, 780px);
+        gap: clamp(36px, 7vw, 108px);
+        padding-block: 48px 80px;
       }
       aside {
         position: sticky;
-        top: 22px;
+        top: 20px;
         align-self: start;
         display: grid;
-        gap: 3px;
+        gap: 2px;
+        max-height: calc(100vh - 40px);
+        overflow-y: auto;
       }
       aside b {
-        font-size: 12px;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-        color: #5e7368;
-        padding: 8px 10px;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 10px;
       }
       aside a {
-        display: block;
-        padding: 7px 10px;
-        font-weight: 550;
-        color: #334c42;
-        text-decoration: none;
         font-size: 14px;
-        border-radius: 7px;
+        padding: 6px 12px;
+        border-left: 1px solid var(--rule);
+        color: var(--muted);
       }
-      aside a:hover,
       aside a[aria-current] {
-        background: #e4f1eb;
-        color: #00665c;
+        border-color: var(--ink);
+        color: var(--ink);
+        font-weight: 600;
       }
       article {
         min-width: 0;
         overflow-wrap: anywhere;
-      }
-      article h1 {
-        margin: 0;
-        font:
-          500 43px/1.12 Fraunces,
-          serif;
-        letter-spacing: -1.6px;
-      }
-      article h2 {
-        font-family: Fraunces, serif;
-        letter-spacing: -0.8px;
+        font-size: 16px;
+        line-height: 1.68;
       }
       article [id] {
-        scroll-margin-top: 20px;
+        scroll-margin-top: 24px;
       }
-      article pre {
-        position: relative;
-        max-width: 100%;
+      article h2 {
+        font-size: 26px;
+        padding-top: 30px;
+        margin: 38px 0 16px;
+        border-top: 1px solid var(--rule);
       }
-      .route {
-        font-size: 14px;
-        background: #eaf2ec;
-        padding: 14px 16px;
-        border-radius: 12px;
+      article h3 {
+        font-size: 18px;
+        letter-spacing: -0.02em;
+        margin: 24px 0 8px;
+      }
+      article a {
+        text-decoration: underline;
+        text-decoration-color: #a2a4a9;
+        text-underline-offset: 3px;
+        font-weight: 500;
+      }
+      article a:hover {
+        text-decoration-color: currentColor;
+      }
+      p {
+        margin: 14px 0;
+        color: #41454b;
+      }
+      pre {
+        background: var(--soft);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 16px 20px;
+        margin: 18px 0;
+      }
+      code {
+        background: var(--soft);
+        border-radius: 4px;
+        padding: 2px 4px;
+      }
+      dt {
+        font-weight: 600;
+        border-top: 1px solid var(--rule);
+        padding-top: 15px;
       }
       dd {
-        overflow-wrap: anywhere;
+        margin: 6px 0 16px;
+        color: #41454b;
+      }
+      #section-menu {
+        display: none;
       }
       @media (max-width: 820px) {
         main {
           display: block;
-          margin-top: 14px;
-          width: 94%;
+          padding-top: 14px;
         }
         aside {
-          position: static;
-          display: flex;
-          overflow: auto;
-          white-space: nowrap;
-          margin-bottom: 22px;
-        }
-        aside b {
           display: none;
         }
-        article h1 {
-          font-size: 34px;
-        }
-        article pre {
-          font-size: 12px;
-          padding: 14px;
+        #section-menu {
+          display: block;
+          margin: 4px 0 24px;
+          width: 100%;
+          min-height: 42px;
         }
         article {
           font-size: 15px;
         }
-      }
-      h1,
-      h2 {
-        font: 500 46px/1.1 Georgia;
-        letter-spacing: -0.04em;
-      }
-      h2 {
-        font-size: 30px;
-        margin: 38px 0 12px;
-      }
-      a {
-        color: #00695f;
-        text-underline-offset: 4px;
-      }
-      pre {
-        background: #142e2a;
-        color: #d1eada;
-        font:
-          14px/1.7 ui-monospace,
-          monospace;
-        border-radius: 14px;
-        padding: 22px;
-        overflow: auto;
-      }
-      code {
-        font:
-          14px ui-monospace,
-          monospace;
-      }
-      dt {
-        font-weight: 600;
-        color: #00695f;
-        border-top: 1px solid #d5dcd6;
-        padding-top: 12px;
-      }
-      dd {
-        margin: 5px 0 15px;
+        pre {
+          font-size: 12px;
+          padding: 14px;
+        }
       }
     </style>
   </head>
   <body>
     <fretroom-nav page="guide"></fretroom-nav>
     <script type="module" src="./workspace.js"></script>
-    <main>
+    <main class="wrap">
       <aside aria-label="Table of contents">
-        <b>Fretroom SDK · 3.4</b>
+        <b>Documentation</b>
         <a href="#start">Getting started</a>
         <a href="#motions">Hands and strings</a>
         <a href="#shape">Chord shapes</a>
@@ -178,26 +139,44 @@
         <a href="#sheets">Sheet engine</a>
         <a href="#midi">MIDI input</a>
         <a href="#boards">Multiple fretboards</a>
-        <a href="./#agent">Copy for your agent</a>
         <a href="#api">API reference</a>
+        <a href="#changelog">Changelog</a>
         <a href="sdk/guitar.d.ts">Type definitions ↗</a>
+        <a href="./#agent">Copy for your agent</a>
       </aside>
+      <select id="section-menu" aria-label="Table of contents">
+        <option value="">Jump to section</option>
+      </select>
       <article>
-        <h1 id="start">SDK guide</h1>
-        <p>For a ready-to-play app, <a href="downloads/fretroom-starter-3.4.1.zip" download>download the starter ZIP</a>. Extract it, open the Fretroom folder in a terminal, then run <code>python3 -m http.server 8000 --bind 127.0.0.1</code>. Visit <code>http://127.0.0.1:8000/</code>. Edit <code>app.js</code> to change the demo. Both guitars, detailed variants, hands, textures and recordings are included.</p>
-        <p>Compare downloads against the <a href="downloads/SHA256SUMS">SHA-256 checksums</a> before extracting. Original code uses MIT. See <a href="sdk/ASSETS.md">CC BY 4.0 credit for original 3D assets</a> and <a href="sdk/credits/">third-party credits</a>.</p>
-        <p class="route">
-          In the <a href="./editor.html">Playground</a>, choose an example,
-          edit its JSON and select Apply. JavaScript shows the integration code.
-          Inspect shows the current string and hand positions. Use Export lesson to download a version 2 document.
-        </p>
+        <h1 id="start">Getting started</h1>
         <p>
-          Download
-          <a href="downloads/fretroom-guitar-3.4.1.tgz">the SDK</a> and extract
-          its package folder as <code>sdk/</code> on your static server. Serve
-          it over HTTP or HTTPS. Keep its files together. The browser module
-          includes Three.js, with no build step or global variables needed. The
-          host needs a width and height.
+          Fretroom renders acoustic and electric guitars in the browser. Use the
+          <a href="editor.html">Playground</a> to edit a live example or start
+          with the files below.
+        </p>
+        <h3>Run the starter</h3>
+        <p>
+          Download the
+          <a href="downloads/fretroom-starter-3.4.1.zip" download
+            >starter ZIP</a
+          >
+          and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
+          Extract the ZIP and run this command inside the Fretroom folder.
+        </p>
+        <pre>python3 -m http.server 8000 --bind 127.0.0.1</pre>
+        <p>
+          Visit <code>http://127.0.0.1:8000/</code>. Edit <code>app.js</code> to
+          change the demo. The starter includes the 3D models, hands, textures
+          and sound samples.
+        </p>
+        <h3>Add the SDK to an existing site</h3>
+        <p>
+          Download the
+          <a href="downloads/fretroom-guitar-3.4.1.tgz">SDK package</a> and
+          verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
+          rename the package folder to <code>sdk/</code>. Keep all the files
+          together and serve the directory alongside your HTML over HTTP or
+          HTTPS. Give the guitar a container with a defined height.
         </p>
         <pre>
 &lt;div id="guitar" style="height:480px"&gt;&lt;/div&gt;
@@ -208,17 +187,40 @@
   g.set({ camera: { horizontal: true } })
 &lt;/script&gt;</pre>
         <p>
-          For a bundler, install the archive and import from <code>@fretroom/guitar</code>.
-          Copy the entire installed package to <code>public/sdk/</code>. Pass <code>{ assets: '/sdk/' }</code>
-          or your deployment’s asset URL. Keep the model, audio, chord and lighting files together.
+          For a bundler, install the archive and import from
+          <code>@fretroom/guitar</code>. Copy the entire installed package to
+          <code>public/sdk/</code>. Pass <code>{ assets: '/sdk/' }</code>
+          or your deployment’s asset URL. Keep the model, audio, chord and
+          lighting files together.
+        </p>
+        <p>
+          The code uses the
+          <a href="https://github.com/wpulier/fretroom-sdk/blob/main/LICENSE"
+            >MIT license</a
+          >. Include the
+          <a href="sdk/ASSETS.md"
+            >CC BY 4.0 attribution for original 3D assets</a
+          >
+          and the separate <a href="sdk/credits/">third-party credits</a>.
+        </p>
+        <h3>Use the Playground</h3>
+        <p>
+          Choose an <a href="examples.html">example</a>. Edit its JSON and
+          select Apply. JavaScript shows the code for your app. Inspect reports
+          the current string and hand positions. Export lesson downloads a
+          version 2 lesson document.
         </p>
         <h2 id="motions">Direct a performance</h2>
         <p>
-          Open <a href="motion.html">Motion studio</a> for six editable
-          examples. The <a href="sdk/lessons/movement.json">cue library</a> is plain
-          JSON. The <a href="motion.js">player source</a> uses the same API
-          available to your app. The rig and its skin are included in the
-          browser module.
+          Open
+          <a href="editor.html?program=motion">Motion in the Playground</a> to
+          edit six techniques. In Hands, choose a finger and adjust lift, spread
+          and twist. Move the playhead with the arrow keys in 10 ms steps. Save
+          cues downloads the applied JSON. Save pose captures the current frame.
+          Export lesson includes the hand adjustments. The
+          <a href="sdk/lessons/movement.json">cue library</a> is plain JSON. The
+          <a href="motion.js">player source</a> uses the same API available to
+          your app. The rig and its skin are included in the browser module.
         </p>
         <pre>
 g.set({
@@ -349,7 +351,7 @@ press.seek(340)</pre>
           <code>physics.timeScale</code> changes the speed of the visible
           oscillation from 0.0001 to 4. <code>physics.gain</code> magnifies its
           displacement from 0 to 10. Both default to 1. These controls leave the
-          played pitch alone. The scope in Motion studio magnifies the lateral
+          played pitch alone. The graph in the Hands panel magnifies the lateral
           vibration. Slow wave scales the oscillation by 1/80.
         </p>
         <pre>
@@ -375,10 +377,11 @@ g.set({physics:{
           Strings run from 6 to 1 in the array. Each reports nut, pad, wire,
           saddle, pick point, pitch in Hz, lateral offset, pressure and 81
           sampled centerline points. Read these values to align your own
-          overlays, or use Save pose in Motion studio. The hand mesh requires
-          WebGPU or WebGL 2. With no GPU context, automatic mode falls back to a playable 2D board. Supply text cues for hand movements when <code>g.backend === '2D'</code>.
-          <code>g.disableAudio()</code> stops the transport and closes its audio
-          context.
+          overlays, or select Save pose in the Hands panel. The hand mesh
+          requires WebGPU or WebGL 2. With no GPU context, automatic mode falls
+          back to a playable 2D board. Supply text cues for hand movements when
+          <code>g.backend === '2D'</code>. <code>g.disableAudio()</code> stops
+          the transport and closes its audio context.
         </p>
         <h2 id="shape">Program a shape</h2>
         <pre>
@@ -437,9 +440,9 @@ document.body.append(play)
           from the state at program creation. Labels and shapes change on cue.
           Zoom, light, orbit and target coordinates interpolate between numeric
           endpoints. Slides use absolute frets and bends use 0 to 2 semitones.
-          Keep the same starting fret during a slide. The Lab starts silent.
-          Enable sound before starting a phrase to hear the actions. The first
-          play must follow a user gesture.
+          Keep the same starting fret during a slide. The Playground starts
+          silent. Turn on sound before playing a phrase. The first play must
+          follow a user gesture.
         </p>
         <dl>
           <dt>Sound and timing</dt>
@@ -485,7 +488,9 @@ document.body.append(play)
         </dl>
         <h2 id="lessons">Build a lesson with questions</h2>
         <p>
-          Open a <a href="editor.html?program=lesson">lesson in the Playground</a>. See the <a href="sdk/lessons/phrase.json">two-fret slide</a> and
+          Open a
+          <a href="editor.html?program=lesson">lesson in the Playground</a>. See
+          the <a href="sdk/lessons/phrase.json">two-fret slide</a> and
           <a href="sdk/lesson.d.ts">lesson types</a>.
         </p>
         <pre>
@@ -530,11 +535,18 @@ const off = g.subscribe(e =&gt; {
         </p>
         <h2 id="echo">Let the learner echo a phrase</h2>
         <p>
-          A lesson can demonstrate a phrase, then hand control to the learner. Keep ordered scoring in your app.
+          A lesson can demonstrate a phrase, then hand control to the learner.
+          Keep ordered scoring in your app.
         </p>
-        <p>Set <code>const player = course.player</code> after opening the step.
-        Use this pattern with a player that demonstrates C, C, D. The app checks each contact in order. A wrong note leaves the cursor in place. With <code>input('select')</code> both taps on C sound. With <code>input('fret')</code> the second tap on a held dot clears it.</p>
-        <pre>const phrase = [{string: 3, fret: 5}, {string: 3, fret: 5}, {string: 3, fret: 7}]
+        <p>
+          Set <code>const player = course.player</code> after opening the step.
+          Use this pattern with a player that demonstrates C, C, D. The app
+          checks each contact in order. A wrong note leaves the cursor in place.
+          With <code>input('select')</code> both taps on C sound. With
+          <code>input('fret')</code> the second tap on a held dot clears it.
+        </p>
+        <pre>
+const phrase = [{string: 3, fret: 5}, {string: 3, fret: 5}, {string: 3, fret: 7}]
 let cursor = 0, listening = false
 g.input('select')
 const offEnd = player.onEnd(() =&gt; { listening = true })
@@ -554,7 +566,15 @@ function replay() {
   return player.play(0)
 }
 // On step change or unmount, call offTap(), offEnd() and player.pause().</pre>
-        <p>Call <code>replay()</code> from a button. The promise from <code>play(0)</code> resolves at startup. Register <code>onEnd</code> once per player before pressing Play. It runs at each natural finish of local playback, including slow retries. Pausing, seeking, cancelling, looping and other players never trigger it. For external media use the media element’s <code>ended</code> event.</p>
+        <p>
+          Call <code>replay()</code> from a button. The promise from
+          <code>play(0)</code> resolves at startup. Register
+          <code>onEnd</code> once per player before pressing Play. It runs at
+          each natural finish of local playback, including slow retries.
+          Pausing, seeking, cancelling, looping and other players never trigger
+          it. For external media use the media element’s
+          <code>ended</code> event.
+        </p>
         <h2 id="sheets">Use the sheet engine on its own</h2>
         <pre>
 import { compileSheet } from './sdk/guitar.js'
@@ -565,10 +585,12 @@ const first = chart.cell(0, { fret: 5 })
 g.show(first)</pre>
         <p>
           Choose a pitch class (C = 0, or a note name with a sharp or flat) or a
-          root fret from 2 to 13. See the <a href="sdk/chords.json">default chord dictionary</a> for the schema. Rows name root strings. Each shape has six relative fret
-          offsets, with 0 on the root string and null on silent strings. The
-          roles table names semitones above the root. The same column must give
-          the same intervals in every row.
+          root fret from 2 to 13. See the
+          <a href="sdk/chords.json">default chord dictionary</a> for the schema.
+          Rows name root strings. Each shape has six relative fret offsets, with
+          0 on the root string and null on silent strings. The roles table names
+          semitones above the root. The same column must give the same intervals
+          in every row.
         </p>
         <h2 id="midi">MIDI input</h2>
         <p>
@@ -595,9 +617,9 @@ midi.reset()</pre>
         </p>
         <h2 id="boards">Multiple fretboards</h2>
         <p>
-          Use one board collection for
-          many canvases. The public spec provides paths, pivots and fret
-          positions. Project anchors to CSS pixels for your own overlays.
+          Use one board collection for many canvases. The public spec provides
+          paths, pivots and fret positions. Project anchors to CSS pixels for
+          your own overlays.
         </p>
         <pre>
 import {createBoards, compileSheet} from './sdk/guitar.js'
@@ -664,9 +686,10 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
           </dd>
           <dt>g.pick(x, y) · g.subscribe(handler)</dt>
           <dd>
-            Pick a visible mesh or subscribe to change, position, marker, time, select, pluck,
-            muted and error events. The returned function unsubscribes. Marker
-            clicks identify an address without changing the played shape.
+            Pick a visible mesh or subscribe to change, position, marker, time,
+            select, pluck, muted and error events. The returned function
+            unsubscribes. Marker clicks identify an address without changing the
+            played shape.
           </dd>
           <dt>g.pluck(2) · g.strum('up', 22) · g.stop()</dt>
           <dd>
@@ -700,10 +723,23 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
           <code>renderer: 'webgl2'</code>.
         </p>
         <p>
-          <a href="lab.js">Lab source</a> ·
+          <a href="lab.js">Playground source</a> ·
           <a href="sdk/guitar.d.ts">Type definitions</a> ·
           <a href="sdk/credits/">Asset credits</a>
         </p>
+        <h2 id="changelog">Changelog</h2>
+        <dl>
+          <dt>3.4.1</dt>
+          <dd>
+            Added a self-contained starter, checksums for both downloads and
+            explicit reuse terms for the original 3D models.
+          </dd>
+          <dt>3.4.0</dt>
+          <dd>
+            First public release with two guitars, animated hands, MIDI support,
+            chord diagrams and lesson playback.
+          </dd>
+        </dl>
       </article>
     </main>
     <script defer src="./guide-page.js"></script>

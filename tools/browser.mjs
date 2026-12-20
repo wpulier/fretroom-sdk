@@ -11,7 +11,7 @@ try {
     viewport: { width: 1380, height: 920 },
     permissions: ['clipboard-read', 'clipboard-write'],
   })
-  p.setDefaultTimeout(17000)
+  p.setDefaultTimeout(30000)
   const errors = []
   p.on('pageerror', (e) => {
     errors.push(e.message)
@@ -74,7 +74,37 @@ try {
     readFileSync('dist/downloads/' + url.split('/').pop()),
   )
   await p.waitForFunction(() => document.querySelector('#waiting').hidden)
+  const fits = () =>
+    p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+  assert.deepEqual(await p.locator('fretroom-nav nav a').allTextContents(), [
+    'Playground',
+    'Examples',
+    'Docs',
+  ])
+  assert.equal(await p.locator('fretroom-nav img').count(), 0)
+  await p.locator('#copyCode').click()
+  assert.equal(
+    await p.evaluate(() => navigator.clipboard.readText()),
+    await p.locator('#snippet').textContent(),
+  )
   await snap('home')
+  const box = await p.locator('#demoGuitar').boundingBox()
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await p.mouse.down()
+  await p.mouse.move(box.x + box.width / 2 + 75, box.y + box.height / 2 + 20)
+  await p.mouse.up()
+  await p.locator('#resetView').click()
+  await p.locator('[data-kind=acoustic]').click()
+  await p.locator('#strum').click()
+  await p.locator('[data-clip=Bend]').click()
+  await p.locator('#audio[aria-pressed=true]').waitFor()
+  await p.locator('#audio').click()
+  await p.locator('#go').click()
+  await p.waitForFunction(
+    () => document.querySelector('#timeline').valueAsNumber > 950,
+  )
+  await p.locator('[data-clip=Slide]').click()
+  await p.locator('[data-clip=Fingerstyle]').click()
   console.log('Clipboard matched and download verified', url)
   await p.locator('[data-clip="MIDI"]').click()
   await p.locator('[data-note="66"]').click()
@@ -102,15 +132,113 @@ try {
   const lesson = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
   assert.equal(lesson.version, 2)
   assert.ok(lesson.steps[0].cues.length)
-  await get('motion.html')
-  await p.waitForFunction(() => document.querySelector('#stage canvas'))
-  await p.waitForTimeout(900)
+  const node = await p.locator('#neck canvas').first().elementHandle()
+  const assertReady = async () => {
+    assert.equal(
+      await p.locator('.error').count(),
+      0,
+      await p.locator('#result').innerText(),
+    )
+    assert.ok(
+      await node.evaluate((el) => el.isConnected),
+      'Changing examples replaced the renderer',
+    )
+  }
+  await p.locator('#kind').selectOption('electric')
+  await p.locator('#motionMode').click()
+  await assertReady()
+  assert.equal(await p.inputValue('#kind'), 'electric')
+  assert.equal(await p.inputValue('#preset'), 'Bend')
+  const time = +(await p.inputValue('#progress'))
+  await p.click('#next')
+  assert.equal(+(await p.inputValue('#progress')), time + 10)
+  await p.click('#back')
+  assert.equal(+(await p.inputValue('#progress')), time)
+  await p.click('[data-view=wide]')
+  await p.click('[data-view=fret]')
+  await p.fill('#lift', '4.5')
+  await p.click('#code')
+  assert.match(await p.innerText('#readout'), /"lift": 4.5/)
+  const exportMotion = p.waitForEvent('download')
+  await p.click('#preview')
+  const exported = JSON.parse(
+    readFileSync(await (await exportMotion).path(), 'utf8'),
+  )
+  assert.equal(exported.steps[0].cues[0].set.rig.fret.fingers.ring.lift, 4.5)
+  await p.click('#hands')
+  await p.click('#animate')
+  await p.waitForFunction(
+    (t) => document.getElementById('progress').valueAsNumber > t,
+    time,
+  )
+  await p.click('#animate')
+  await p.click('#guitarMode')
+  await p.click('#motionMode')
+  assert.equal(await p.inputValue('#lift'), '4.5')
+  await p.click('#clearHands')
   await snap('motion')
-  await get('guide.html')
+  await p.click('#json')
+  const raw = await p.inputValue('textarea')
+  await p.fill('textarea', '[]')
+  await p.click('#apply')
+  await p.locator('#result.error').waitFor()
+  await p.fill('textarea', raw.replace('Set the ring finger', 'Test caption'))
+  await p.click('#apply')
+  await assertReady()
+  assert.equal(await p.textContent('#status'), 'Test caption')
+  await p.click('#guitarMode')
+  assert.equal(await p.inputValue('#preset'), 'lesson')
+  await p.click('#motionMode')
+  assert.match(await p.inputValue('textarea'), /Test caption/)
+  await p.click('#json')
+  await p.click('#reset')
+  assert.equal(await p.inputValue('textarea'), raw)
+  for (const mode of ['motion', 'guitar']) {
+    await p.click('#' + mode + 'Mode')
+    const options = await p
+      .locator('#preset option')
+      .evaluateAll((els) => els.map((el) => el.value))
+    assert.equal(options.length, mode === 'motion' ? 6 : 9)
+    for (const key of options) {
+      await p.selectOption('#preset', key)
+      await assertReady()
+      await p.click('#code')
+      assert.match(await p.textContent('#readout'), /createGuitar/)
+      if (key === 'midi') {
+        await p.click('[data-midi="66"]')
+        assert.match(await p.innerText('#status'), /MIDI 66/)
+      }
+    }
+  }
+  console.log(
+    'One renderer, all 15 presets, timing, edits, hand export and session drafts passed.',
+  )
+  await get('motion.html?clip=Slide')
+  await p.locator('#preview:enabled').waitFor()
+  assert.equal(await p.inputValue('#preset'), 'Slide')
+  assert.match(p.url(), /editor\.html\?program=motion&clip=Slide/)
+  await p.setViewportSize({ width: 390, height: 844 })
+  await snap('phone-motion')
+  assert.ok(await fits())
+  await p.click('fretroom-nav a[href="examples.html"]')
+  await p.locator('#motion a').first().waitFor()
+  assert.equal(await p.locator('main section a').count(), 15)
+  assert.ok(await fits())
+  await p.locator('#motion a').last().click()
+  await p.locator('#preview:enabled').waitFor()
+  assert.equal(await p.inputValue('#preset'), 'Fingerstyle')
+  await p.click('fretroom-nav a[href="guide.html"]')
+  await p.locator('#start').waitFor()
+  await p.selectOption('#section-menu', { label: 'MIDI input' })
+  await p.waitForURL('**/guide.html#midi')
+  assert.ok(await fits())
+  await p.setViewportSize({ width: 1380, height: 920 })
+  await p.locator('a[href="#changelog"]').click()
+  await p.locator('[aria-current=location][href="#changelog"]').waitFor()
   await snap('guide')
   assert.deepEqual(errors, [])
   console.log(
-    'MIDI, manual copy, phone width, lesson export, motion and guide passed.',
+    'MIDI, manual copy, mobile layout, lesson export, old links, Examples and Docs passed.',
   )
 } finally {
   await browser.close()

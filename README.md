@@ -1,6 +1,6 @@
 # Fretroom Guitar SDK
 
-[**Open Guitar Lab**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [SDK guide](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.4.1](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.4.1.tgz)
+[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.4.1](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.4.1.tgz)
 
 Turn chords, note events and timed gestures into a playable guitar in a browser. Drive an acoustic or electric instrument, position fingers, bend and pick strings, overlay intervals and respond to taps or MIDI messages. The SDK provides rendering and playback. Your app decides what to teach, what to score and when to advance.
 
@@ -49,16 +49,16 @@ TypeScript projects can install the archive locally with `npm install ./fretroom
 
 ## Explore
 
-- [Playground](https://wpulier.github.io/fretroom-sdk/editor.html) edits shapes and cues, shows JavaScript and exports lesson JSON.
-- [Motion studio](https://wpulier.github.io/fretroom-sdk/motion.html) controls hand poses, string movement and camera angles.
+- [Playground](https://wpulier.github.io/fretroom-sdk/editor.html) edits shapes, hand poses, motion cues and camera angles. Copy the JavaScript or export lesson JSON.
+- [Examples](https://wpulier.github.io/fretroom-sdk/examples.html) opens editable presets for chords, motion, lessons and MIDI.
 - [API guide](https://wpulier.github.io/fretroom-sdk/guide.html) covers playback, chord grids, overlays, input and scoring.
 
 3D hands require WebGPU or WebGL 2. The automatic fallback keeps a playable 2D fretboard. Sound starts after a user gesture. The MIDI adapter accepts note messages. The host application controls hardware access.
 
 ## Develop
 
-Use Node 24 and Python 3.9 or newer. Run `npm ci --ignore-scripts`, `npm run build`, then `npm test`. Run `npm run preview` to serve [the built Lab](http://127.0.0.1:5193/). With Chrome installed, run `npm run test:browser` in another terminal. The website is built in `dist/` with a checked list of files. Only that directory belongs on the Pages branch.
+Use Node 24 and Python 3.9 or newer. Run `npm ci --ignore-scripts`, `npm run build`, then `npm test`. Run `npm run preview` to serve [the built website](http://127.0.0.1:5193/). With Chrome installed, run `npm run test:browser` in another terminal. The website is built in `dist/` with a checked list of files. Only that directory belongs on the Pages branch.
 
 ## License
 
-Original SDK and Lab code and documentation use the [MIT license](LICENSE). Original Fretroom 3D assets are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Commercial use, modification and resale are permitted with attribution. See [scope and a credit you can copy](ASSETS.md). Third-party materials retain their own terms. Keep the [asset credits](https://wpulier.github.io/fretroom-sdk/sdk/credits/) with the distribution.
+Original SDK and website code and documentation use the [MIT license](LICENSE). Original Fretroom 3D assets are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Commercial use, modification and resale are permitted with attribution. See [scope and a credit you can copy](ASSETS.md). Third-party materials retain their own terms. Keep the [asset credits](https://wpulier.github.io/fretroom-sdk/sdk/credits/) with the distribution.

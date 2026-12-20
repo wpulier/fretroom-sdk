@@ -2,11 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
-    <meta name="referrer" content="no-referrer">
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Guitar Lab · Fretroom</title>
-    <link rel="icon" href="sdk/mark.svg" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Playground · Fretroom</title>
     <link rel="stylesheet" href="base.css" />
     <link rel="stylesheet" href="lab.css" />
   </head>
@@ -14,102 +17,233 @@
     <fretroom-nav page="editor"></fretroom-nav>
     <script type="module" src="./workspace.js"></script>
     <main class="wrap">
-      <div class="intro">
-        <div>
-          <h1>Guitar Lab</h1>
-          <p>Build a shape, animate a technique or write a lesson.</p>
+      <header class="toolbar">
+        <h1>Playground</h1>
+        <div id="modes" role="group" aria-label="Workspace">
+          <button id="guitarMode" aria-pressed="true">Guitar</button>
+          <button id="motionMode" aria-pressed="false">Motion</button>
         </div>
-        <div class="buttons">
+        <select id="preset" aria-label="Example" disabled></select>
+        <div class="options">
           <select id="kind" aria-label="Instrument">
-            <option value="acoustic">Acoustic · Laurel</option>
-            <option value="electric">Electric · Maple</option>
+            <option value="acoustic">Acoustic</option>
+            <option value="electric">Electric</option>
           </select>
-          <button disabled class="accent" id="preview">
-            Export lesson
-            <svg
-              width="17"
-              height="17"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              viewBox="0 0 24 24"
-            >
-              <path d="M4 12h16m-7-7 7 7-7 7" />
-            </svg>
-          </button>
+          <button id="sound" disabled aria-pressed="false">Sound off</button>
+          <button disabled class="accent" id="preview">Export lesson ↓</button>
         </div>
-      </div>
+      </header>
+      <p id="fallback" hidden>
+        2D fretboard view. Hand animation requires WebGL 2 or WebGPU.
+      </p>
       <div class="layout">
-        <section class="workbench">
-          <div id="examples" role="group" aria-label="Programs"></div>
+        <section class="workbench" aria-label="Guitar preview">
           <div id="scene">
             <div id="neck"></div>
-            <span id="status" role="status">Loading the instruments…</span>
-          </div>
-          <div class="bar">
-            <select id="quality" aria-label="Chord quality"></select>
-            <select id="root" aria-label="Root note"></select>
-            <select id="bass" aria-label="Root string">
-              <option value="6">6th string</option>
-              <option value="5">5th string</option>
-              <option value="4">4th string</option>
-            </select>
-            <select id="step" aria-label="Lesson step" hidden></select>
-            <button id="rotate">Rotate</button>
-            <select id="labels" aria-label="Labels">
-              <option value="interval">Intervals</option>
-              <option value="note">Notes</option>
-              <option value="all">Intervals, notes & fingers</option>
-              <option value="finger">Fingers</option>
-              <option value="none">No labels</option>
-            </select>
-            <label
-              >Light
-              <input
-                id="light"
-                type="range"
-                min="-1"
-                max="1"
-                step=".01"
-                value="0"
-            /></label>
-          </div>
-          <div class="bar" id="free" hidden>
-            <button id="strum">Strum ↓</button>
-            <button id="up">Strum ↑</button>
-            <button id="clear">Mute all</button>
-            <select id="window" aria-label="Fret range">
-              <option value="0">Open – 5</option>
-              <option value="4">Frets 4 – 9</option>
-              <option value="8">Frets 8 – 13</option>
-              <option value="12">Frets 12 – 17</option>
-              <option value="15">Frets 15 – 20</option>
-            </select>
-          </div>
-          <div class="bar" id="transport" hidden>
-            <button id="animate">Animate</button
-            ><input
-              id="progress"
-              aria-label="Time"
-              type="range"
-              min="0"
-              step="1"
-            /><small id="time"></small>
+            <div id="camera" hidden>
+              <div id="views" class="group" role="group" aria-label="Camera">
+                <button data-view="fret">Fretting</button
+                ><button data-view="pick">Picking</button
+                ><button data-view="wide">Both hands</button>
+              </div>
+              <div id="lens">
+                <button aria-label="Zoom out" id="out">−</button
+                ><button id="home" aria-label="Reset view">Reset</button
+                ><button aria-label="Zoom in" id="in">+</button>
+              </div>
+            </div>
           </div>
           <div class="bottom">
-            <button id="sound" class="outline">Enable sound</button
-            ><span>Drag to orbit · Tap a note to see its pitch</span>
+            <span id="status" role="status">Loading instrument…</span>
+            <span id="hint">Drag to rotate</span>
+          </div>
+          <div id="guitarControls">
+            <div class="bar">
+              <select id="quality" aria-label="Chord quality"></select>
+              <select id="root" aria-label="Root note"></select>
+              <select id="bass" aria-label="Root string">
+                <option value="6">6th string</option>
+                <option value="5">5th string</option>
+                <option value="4">4th string</option>
+              </select>
+              <select id="step" aria-label="Lesson step" hidden></select>
+              <button id="rotate">Rotate</button>
+              <select id="labels" aria-label="Labels">
+                <option value="interval">Intervals</option>
+                <option value="note">Notes</option>
+                <option value="all">Intervals, notes & fingers</option>
+                <option value="finger">Fingers</option>
+                <option value="none">No labels</option>
+              </select>
+              <label
+                >Light
+                <input
+                  id="light"
+                  type="range"
+                  min="-1"
+                  max="1"
+                  step=".01"
+                  value="0"
+              /></label>
+            </div>
+            <div class="bar" id="free" hidden>
+              <button id="strum">Strum ↓</button>
+              <button id="up">Strum ↑</button>
+              <button id="clear">Mute all</button>
+              <select id="window" aria-label="Fret range">
+                <option value="0">Open – 5</option>
+                <option value="4">Frets 4 – 9</option>
+                <option value="8">Frets 8 – 13</option>
+                <option value="12">Frets 12 – 17</option>
+                <option value="15">Frets 15 – 20</option>
+              </select>
+            </div>
+
+            <div class="bar" id="midi" hidden>
+              <span>MIDI input</span>
+              <button data-midi="64">E4</button
+              ><button data-midi="66">F♯4</button>
+              <button data-midi="67">G4</button
+              ><button data-midi="69">A4</button>
+            </div>
+          </div>
+          <div id="transport" hidden>
+            <div id="rail">
+              <input
+                id="progress"
+                type="range"
+                min="0"
+                step="1"
+                value="0"
+                aria-label="Playhead"
+              />
+              <div id="events"></div>
+            </div>
+            <div class="bar">
+              <button id="animate" class="accent">Play</button>
+              <button aria-label="Step back 10 milliseconds" id="back">
+                −10 ms
+              </button>
+              <button aria-label="Advance 10 milliseconds" id="next">
+                +10 ms
+              </button>
+              <output id="time">0.00 s</output>
+              <select id="rate" aria-label="Playback speed">
+                <option value=".25">0.25×</option>
+                <option value=".5">0.5×</option>
+                <option value="1" selected>1×</option>
+              </select>
+              <button id="loop" aria-pressed="false">Loop</button>
+            </div>
           </div>
         </section>
-        <aside>
+        <aside aria-label="Developer tools">
           <div class="editor-row panel-tabs">
-            <div role="group" aria-label="Developer tools">
-              <button id="json" aria-pressed="true">JSON</button
-              ><button id="code" aria-pressed="false">JavaScript</button
-              ><button id="inspect" aria-pressed="false">Inspect</button>
+            <div role="group" aria-label="Inspector">
+              <button id="hands" aria-pressed="false" hidden>Hands</button>
+              <button id="json" aria-pressed="true">JSON</button>
+              <button id="code" aria-pressed="false">JavaScript</button>
+              <button id="inspect" aria-pressed="false">Inspect</button>
             </div>
             <button id="copy">Copy</button>
           </div>
+          <section id="handPanel" aria-label="Hand controls" hidden>
+            <p id="desc"></p>
+            <dl>
+              <div>
+                <dt>String</dt>
+                <dd id="string">2</dd>
+              </div>
+              <div>
+                <dt>Fret</dt>
+                <dd id="fret">7</dd>
+              </div>
+              <div>
+                <dt>Pitch</dt>
+                <dd id="pitch"></dd>
+              </div>
+              <div>
+                <dt>Lateral bend</dt>
+                <dd id="travel"></dd>
+              </div>
+            </dl>
+            <div class="wave">
+              <div>
+                <b>String motion</b
+                ><label
+                  ><input id="slow" type="checkbox" checked />Slow wave</label
+                >
+              </div>
+              <svg
+                id="scope"
+                viewBox="0 0 274 46"
+                width="100%"
+                aria-label="String displacement from fret to bridge"
+              >
+                <path d="M4 23H270" stroke="#d6d7da" />
+                <path id="path" fill="none" stroke="#2c343f" stroke-width="2" />
+                <circle cx="4" cy="23" r="3" fill="#2c343f" />
+                <circle cx="270" cy="23" r="3" fill="#2c343f" />
+              </svg>
+              <small id="scale">Wave at 1/80 speed · pitch unchanged</small>
+            </div>
+
+            <div class="adjust">
+              <div class="who">
+                <select aria-label="Hand" id="side">
+                  <option value="fret">Fretting hand</option>
+                  <option value="pick">Picking hand</option>
+                </select>
+                <select aria-label="Finger" id="digit">
+                  <option value="index">Index</option>
+                  <option value="middle">Middle</option>
+                  <option value="ring" selected>Ring</option>
+                  <option value="pinky">Little finger</option>
+                  <option value="thumb">Thumb</option>
+                </select>
+              </div>
+              <label
+                >Lift <output id="liftValue"></output
+                ><input
+                  id="lift"
+                  type="range"
+                  min="0"
+                  max="24"
+                  value="0"
+                  step=".25"
+              /></label>
+              <label
+                >Spread <output id="spreadValue"></output
+                ><input
+                  id="spread"
+                  type="range"
+                  min="-20"
+                  max="20"
+                  value="0"
+                  step=".5"
+              /></label>
+              <label
+                >Twist <output id="twistValue"></output
+                ><input id="twist" type="range" min="-70" max="70" value="0"
+              /></label>
+            </div>
+
+            <div class="save">
+              <button id="clearHands">Reset hands</button>
+              <button
+                id="save"
+                title="Download the applied cue array without hand overrides"
+              >
+                Save cues
+              </button>
+              <button
+                id="pose"
+                title="Download the current frame with hand adjustments"
+              >
+                Save pose
+              </button>
+            </div>
+          </section>
           <div class="editor-row title">
             <strong id="editorLabel">Program JSON</strong
             ><button id="reset">Restore example</button>
@@ -122,19 +256,17 @@
           ></textarea>
           <pre id="readout" tabindex="0" hidden></pre>
           <div class="editor-row actions">
-            <span id="result" role="status">Preparing editor…</span
-            ><button disabled id="apply" class="primary">Apply</button>
+            <span id="result" role="status">Preparing editor…</span>
+            <button disabled id="apply" class="accent">Apply</button>
           </div>
         </aside>
       </div>
       <footer>
-        <span id="version"></span>
-        <div>
-          <a id="contextHelp" href="guide.html#shape">Chord shapes</a
-          ><a href="guide.html#api">API reference</a
-          ><a href="lab.js">Example source</a
-          ><a href="sdk/guitar.d.ts">Type definitions</a>
-        </div>
+        <span class="push" id="version"></span>
+        <a id="contextHelp" href="guide.html#shape">Chord shapes</a>
+        <a href="guide.html#api">API reference</a>
+        <a id="source" href="lab.js">Example source</a>
+        <a href="sdk/guitar.d.ts">Type definitions</a>
       </footer>
     </main>
     <script type="module" src="./lab.js"></script>

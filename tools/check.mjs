@@ -107,7 +107,8 @@ const pages = [
   'lab.js',
   'lab.css',
   'motion.js',
-  'motion.css',
+  'examples.html',
+  'examples.js',
   'example.js',
   'index-page.js',
   'guide-page.js',
@@ -127,7 +128,12 @@ for (const file of files(out).filter((f) => f.endsWith('.html'))) {
   for (const [, link] of read(out + '/' + file).matchAll(
     /(?:href|src)="([^"]+)"/g,
   )) {
-    if (link.startsWith('https://') || link.startsWith('#')) continue
+    if (
+      link === 'data:,' ||
+      link.startsWith('https://') ||
+      link.startsWith('#')
+    )
+      continue
     assert.ok(!link.startsWith('/'), link)
     const resolved = normalize(join(out, dirname(file), link.split(/[?#]/)[0]))
     assert.ok(
