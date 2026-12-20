@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Guitar Lab · Fretroom SDK</title>
+    <link rel="icon" href="sdk/mark.svg" />
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="overview.css" />
+    <script>
+      if (new URLSearchParams(location.search).has('program'))
+        location.replace('editor.html' + location.search + location.hash)
+    </script>
+  </head>
+  <body>
+    <fretroom-nav page="lab"></fretroom-nav>
+    <script type="module" src="./workspace.js"></script>
+    <main class="wrap">
+      <section class="hero">
+        <div class="lede">
+          <div class="eyebrow"><span>Fretroom SDK</span><b>v3.4.0</b></div>
+          <h1>A playable guitar<br />for <em>your app.</em></h1>
+          <p>
+            Build interactive lessons with an open-source 3D guitar. Animate
+            both hands, bend individual strings and play real recordings from
+            code or MIDI input.
+          </p>
+          <div class="ctas">
+            <button class="accent" id="copyAgent">
+              <svg viewBox="0 0 24 24">
+                <rect x="8" y="8" width="13" height="13" rx="2" />
+                <path
+                  d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"
+                /></svg
+              ><span>Copy for your agent</span>
+            </button>
+            <button id="showPrompt">Preview prompt</button>
+          </div>
+          <p class="hint" id="copied" role="status">
+            Paste into your coding agent and describe what to build.
+          </p>
+          <div class="links">
+            <a id="repo" href="https://github.com/wpulier/fretroom-sdk"
+              >GitHub ↗</a
+            ><a id="sdkDownload" href="downloads/fretroom-guitar-3.4.0.tgz" download
+              >Download SDK ↓</a
+            ><a href="https://github.com/wpulier/fretroom-sdk/blob/main/LICENSE">MIT license</a>
+          </div>
+        </div>
+        <section class="demo" aria-label="Live SDK example">
+          <div class="scene">
+            <div id="demoGuitar"></div>
+            <div class="top">
+              <span class="flag"><i></i>Live demo</span
+              ><button id="audio" aria-pressed="false" disabled>
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"
+                  /></svg
+                ><span>Sound off</span>
+              </button>
+            </div>
+            <div id="waiting" role="status">Loading the guitar…</div>
+          </div>
+          <div class="console">
+            <div class="playline">
+              <button
+                disabled
+                id="go"
+                class="accent"
+                aria-label="Play demonstration"
+              >
+                <svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z" /></svg>
+              </button>
+              <span id="demoName">Whole-step bend</span>
+              <input
+                disabled
+                type="range"
+                step="1"
+                min="0"
+                max="100"
+                value="30"
+                aria-label="Demo timeline"
+                id="timeline"
+              /><output id="seconds">0:01</output>
+            </div>
+            <div id="keys" aria-label="Play MIDI notes" hidden>
+              <span id="midiLabel" role="status">MIDI input</span>
+              <button data-note="64">E4</button
+              ><button data-note="66">F♯4</button
+              ><button data-note="67">G4</button
+              ><button data-note="69">A4</button>
+            </div>
+            <div class="modes" aria-label="Choose demonstration" role="group">
+              <button data-clip="Bend" aria-pressed="true">Bend</button>
+              <button data-clip="Slide" aria-pressed="false">Slide</button>
+              <button data-clip="Fingerstyle" aria-pressed="false">
+                Fingerpick
+              </button>
+              <button data-clip="MIDI" aria-pressed="false">MIDI</button>
+            </div>
+          </div>
+        </section>
+      </section>
+      <section class="resources" aria-label="SDK tools">
+        <a href="guide.html"
+          ><svg viewBox="0 0 24 24">
+            <path d="M12 5q-5-3-10-1v15q5-2 10 1 5-3 10-1V4q-5-2-10 1v15" />
+          </svg>
+          <div>
+            <h2>SDK guide ↗</h2>
+            <p>Installation, API and lesson examples</p>
+          </div></a
+        >
+        <a href="editor.html"
+          ><svg viewBox="0 0 24 24">
+            <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
+          </svg>
+          <div>
+            <h2>Playground ↗</h2>
+            <p>Edit a chord and copy its JavaScript</p>
+          </div></a
+        >
+        <a href="motion.html"
+          ><svg viewBox="0 0 24 24">
+            <path d="M2 12h3l3-8 5 16 3-11 2 3h4" />
+          </svg>
+          <div>
+            <h2>Motion studio ↗</h2>
+            <p>Direct fingers, strings and camera</p>
+          </div></a
+        >
+      </section>
+      <section class="example">
+        <div><strong>Build with your coding agent</strong>
+          <span>Copy the SDK instructions, then add your idea. The prompt includes a working starter and the public download.</span>
+        </div>
+        <nav><a href="guide.html#lessons">Lesson API ↗</a><a href="editor.html?program=lesson">Try a lesson →</a></nav>
+      </section>
+      <div class="notes">
+        <span
+          >MIT applies to the SDK code.
+          <a href="sdk/credits/">See asset credits</a></span
+        ><a href="editor.html?program=studio">Explore both instruments ↗</a>
+      </div>
+    </main>
+    <dialog id="agentDialog">
+      <form method="dialog">
+        <h2>Agent instructions</h2>
+        <button aria-label="Close">✕</button>
+      </form>
+      <p id="copyTip">
+        Paste these instructions into your coding agent and describe what to build.
+      </p>
+      <textarea
+        readonly
+        id="prompt"
+        aria-label="Agent instructions"
+        spellcheck="false"
+      ></textarea>
+      <div class="ctas">
+        <button class="accent" id="copyInside">Copy for your agent</button
+        ><a id="savePrompt" download="fretroom-agent.md">Save as Markdown ↓</a>
+      </div>
+    </dialog>
+    <script type="module" src="./agent.js"></script>
+    <script type="module" src="./overview.js"></script>
+  </body>
+</html>

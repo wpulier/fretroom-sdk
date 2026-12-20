@@ -1,0 +1,1302 @@
+{
+ "replace": [
+  "heel",
+  "body",
+  "rosette",
+  "soundhole",
+  "bridge",
+  "head",
+  "post.6",
+  "tuner.6",
+  "leader.6",
+  "saddle.6",
+  "pin.6",
+  "post.5",
+  "tuner.5",
+  "leader.5",
+  "saddle.5",
+  "pin.5",
+  "post.4",
+  "tuner.4",
+  "leader.4",
+  "saddle.4",
+  "pin.4",
+  "post.3",
+  "tuner.3",
+  "leader.3",
+  "saddle.3",
+  "pin.3",
+  "post.2",
+  "tuner.2",
+  "leader.2",
+  "saddle.2",
+  "pin.2",
+  "post.1",
+  "tuner.1",
+  "leader.1",
+  "saddle.1",
+  "pin.1"
+ ],
+ "parts": {
+  "body": {
+   "material": "Sapele",
+   "pivot": [
+    0.0,
+    -7.0,
+    610.000014
+   ]
+  },
+  "ribs": {
+   "material": "Ribbon sides",
+   "pivot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  "back": {
+   "material": "Sapele",
+   "pivot": [
+    0.0,
+    -112.000003,
+    609.499991
+   ]
+  },
+  "interior": {
+   "material": "Interior wood",
+   "pivot": [
+    0.0,
+    -109.999999,
+    609.511971
+   ]
+  },
+  "back.seam": {
+   "material": "Ebony trim",
+   "pivot": [
+    0.0,
+    -114.129998,
+    610.000014
+   ]
+  },
+  "brace.0": {
+   "material": "Interior wood",
+   "pivot": [
+    0.0,
+    -103.0,
+    404.000014
+   ]
+  },
+  "brace.1": {
+   "material": "Interior wood",
+   "pivot": [
+    0.0,
+    -103.0,
+    474.000007
+   ]
+  },
+  "brace.2": {
+   "material": "Interior wood",
+   "pivot": [
+    0.0,
+    -103.0,
+    591.000021
+   ]
+  },
+  "brace.3": {
+   "material": "Interior wood",
+   "pivot": [
+    0.0,
+    -103.0,
+    699.000001
+   ]
+  },
+  "brace.4": {
+   "material": "Interior wood",
+   "pivot": [
+    0.0,
+    -103.0,
+    810.000002
+   ]
+  },
+  "edge.0": {
+   "material": "Ebony trim",
+   "pivot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  "edge.1": {
+   "material": "Bone",
+   "pivot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  "edge.2": {
+   "material": "Onyx",
+   "pivot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  "rosette.0": {
+   "material": "Ebony trim",
+   "pivot": [
+    0.0,
+    -7.04,
+    519.699991
+   ]
+  },
+  "rosette.1": {
+   "material": "Onyx",
+   "pivot": [
+    0.0,
+    -7.04,
+    519.699991
+   ]
+  },
+  "rosette.2": {
+   "material": "Bone",
+   "pivot": [
+    0.0,
+    -7.04,
+    519.699991
+   ]
+  },
+  "rosette.3": {
+   "material": "Onyx",
+   "pivot": [
+    0.0,
+    -7.04,
+    519.699991
+   ]
+  },
+  "rosette.4": {
+   "material": "Onyx",
+   "pivot": [
+    0.0,
+    -7.04,
+    519.699991
+   ]
+  },
+  "rosette.5": {
+   "material": "Bone",
+   "pivot": [
+    0.0,
+    -7.04,
+    519.699991
+   ]
+  },
+  "rosette.6": {
+   "material": "Onyx",
+   "pivot": [
+    0.0,
+    -7.04,
+    519.699991
+   ]
+  },
+  "rosette.7": {
+   "material": "Bone",
+   "pivot": [
+    0.0,
+    -7.04,
+    519.699991
+   ]
+  },
+  "rosette.8": {
+   "material": "Onyx",
+   "pivot": [
+    0.0,
+    -7.04,
+    519.699991
+   ]
+  },
+  "rosette.9": {
+   "material": "Champagne",
+   "pivot": [
+    0.0,
+    -7.04,
+    519.699991
+   ]
+  },
+  "rosette.10": {
+   "material": "Ebony trim",
+   "pivot": [
+    0.0,
+    -7.04,
+    519.699991
+   ]
+  },
+  "pickguard": {
+   "material": "Tortoiseshell",
+   "pivot": [
+    64.569063,
+    -6.58,
+    542.552471
+   ]
+  },
+  "bridge": {
+   "material": "Bridge wood",
+   "pivot": [
+    0.0,
+    -3.32,
+    659.999967
+   ]
+  },
+  "bridge.foot.-1": {
+   "material": "Bright chrome",
+   "pivot": [
+    -41.000001,
+    0.37,
+    648.999989
+   ]
+  },
+  "bridge.foot.-1.cut0": {
+   "material": "Carbon",
+   "pivot": [
+    -41.000001,
+    0.994,
+    648.999989
+   ]
+  },
+  "bridge.foot.-1.cut1": {
+   "material": "Carbon",
+   "pivot": [
+    -41.000001,
+    0.994,
+    648.999989
+   ]
+  },
+  "bridge.foot.1": {
+   "material": "Bright chrome",
+   "pivot": [
+    41.000001,
+    0.37,
+    648.999989
+   ]
+  },
+  "bridge.foot.1.cut0": {
+   "material": "Carbon",
+   "pivot": [
+    41.000001,
+    0.994,
+    648.999989
+   ]
+  },
+  "bridge.foot.1.cut1": {
+   "material": "Carbon",
+   "pivot": [
+    41.000001,
+    0.994,
+    648.999989
+   ]
+  },
+  "saddle.6": {
+   "material": "Bone",
+   "pivot": [
+    -27.5,
+    2.264245,
+    651.600003
+   ]
+  },
+  "afterlength.6": {
+   "material": "Phosphor bronze",
+   "pivot": [
+    -27.5,
+    3.030795,
+    657.299995
+   ]
+  },
+  "pin.6": {
+   "material": "Onyx",
+   "pivot": [
+    -27.5,
+    1.95,
+    664.600015
+   ]
+  },
+  "pin.pearl.6": {
+   "material": "Bone",
+   "pivot": [
+    -27.5,
+    4.43,
+    664.600015
+   ]
+  },
+  "saddle.5": {
+   "material": "Bone",
+   "pivot": [
+    -16.5,
+    2.42487,
+    650.699973
+   ]
+  },
+  "afterlength.5": {
+   "material": "Phosphor bronze",
+   "pivot": [
+    -16.5,
+    3.12157,
+    656.84998
+   ]
+  },
+  "pin.5": {
+   "material": "Onyx",
+   "pivot": [
+    -16.5,
+    1.95,
+    664.600015
+   ]
+  },
+  "pin.pearl.5": {
+   "material": "Bone",
+   "pivot": [
+    -16.5,
+    4.43,
+    664.600015
+   ]
+  },
+  "saddle.4": {
+   "material": "Bone",
+   "pivot": [
+    -5.5,
+    2.444644,
+    650.200009
+   ]
+  },
+  "afterlength.4": {
+   "material": "Phosphor bronze",
+   "pivot": [
+    -5.5,
+    3.077844,
+    656.599998
+   ]
+  },
+  "pin.4": {
+   "material": "Onyx",
+   "pivot": [
+    -5.5,
+    1.95,
+    664.600015
+   ]
+  },
+  "pin.pearl.4": {
+   "material": "Bone",
+   "pivot": [
+    -5.5,
+    4.43,
+    664.600015
+   ]
+  },
+  "saddle.3": {
+   "material": "Bone",
+   "pivot": [
+    5.5,
+    2.322429,
+    649.500012
+   ]
+  },
+  "afterlength.3": {
+   "material": "Phosphor bronze",
+   "pivot": [
+    5.5,
+    2.904829,
+    656.25
+   ]
+  },
+  "pin.3": {
+   "material": "Onyx",
+   "pivot": [
+    5.5,
+    1.95,
+    664.600015
+   ]
+  },
+  "pin.pearl.3": {
+   "material": "Bone",
+   "pivot": [
+    5.5,
+    4.43,
+    664.600015
+   ]
+  },
+  "saddle.2": {
+   "material": "Bone",
+   "pivot": [
+    16.5,
+    2.061229,
+    649.800003
+   ]
+  },
+  "afterlength.2": {
+   "material": "Plain steel",
+   "pivot": [
+    16.5,
+    2.592829,
+    656.399965
+   ]
+  },
+  "pin.2": {
+   "material": "Onyx",
+   "pivot": [
+    16.5,
+    1.95,
+    664.600015
+   ]
+  },
+  "pin.pearl.2": {
+   "material": "Bone",
+   "pivot": [
+    16.5,
+    4.43,
+    664.600015
+   ]
+  },
+  "saddle.1": {
+   "material": "Bone",
+   "pivot": [
+    27.5,
+    1.655703,
+    648.800015
+   ]
+  },
+  "afterlength.1": {
+   "material": "Plain steel",
+   "pivot": [
+    27.5,
+    2.161903,
+    655.900002
+   ]
+  },
+  "pin.1": {
+   "material": "Onyx",
+   "pivot": [
+    27.5,
+    1.95,
+    664.600015
+   ]
+  },
+  "pin.pearl.1": {
+   "material": "Bone",
+   "pivot": [
+    27.5,
+    4.43,
+    664.600015
+   ]
+  },
+  "heel": {
+   "material": "Sapele",
+   "pivot": [
+    0.0,
+    -41.999999,
+    360.000014
+   ]
+  },
+  "heel.cap": {
+   "material": "Ebony trim",
+   "pivot": [
+    0.0,
+    -81.0,
+    358.999997
+   ]
+  },
+  "strap": {
+   "material": "Bright chrome",
+   "pivot": [
+    0.0,
+    -57.999998,
+    864.000022
+   ]
+  },
+  "head": {
+   "material": "Sapele",
+   "pivot": [
+    0.0,
+    -13.85,
+    -87.750003
+   ]
+  },
+  "head.face": {
+   "material": "Bridge wood",
+   "pivot": [
+    0.0,
+    -5.5,
+    -87.750003
+   ]
+  },
+  "crest": {
+   "material": "Bone",
+   "pivot": [
+    0.0,
+    -4.99,
+    -150.000006
+   ]
+  },
+  "crest.rim": {
+   "material": "Champagne",
+   "pivot": [
+    0.0,
+    -5.08,
+    -150.000006
+   ]
+  },
+  "collar.6": {
+   "material": "Bright chrome",
+   "pivot": [
+    -24.0,
+    -4.34,
+    -41.999999
+   ]
+  },
+  "collar.inner.6": {
+   "material": "Nickel",
+   "pivot": [
+    -24.0,
+    -3.01,
+    -41.999999
+   ]
+  },
+  "collar.nut.6": {
+   "material": "Bright chrome",
+   "pivot": [
+    -24.0,
+    -2.595,
+    -41.999999
+   ]
+  },
+  "post.6": {
+   "material": "Bright chrome",
+   "pivot": [
+    -24.0,
+    1.35,
+    -41.999999
+   ]
+  },
+  "post.bore.6": {
+   "material": "Carbon",
+   "pivot": [
+    -24.0,
+    5.1,
+    -41.999999
+   ]
+  },
+  "leader.6": {
+   "material": "Phosphor bronze",
+   "pivot": [
+    -19.200001,
+    0.895052,
+    -23.2
+   ]
+  },
+  "wind.6.0": {
+   "material": "Champagne",
+   "pivot": [
+    -24.0,
+    -0.36,
+    -41.999999
+   ]
+  },
+  "wind.6.1": {
+   "material": "Champagne",
+   "pivot": [
+    -24.0,
+    0.9862,
+    -41.999999
+   ]
+  },
+  "gear.6": {
+   "material": "Bright chrome",
+   "pivot": [
+    -24.0,
+    -28.000001,
+    -41.999999
+   ]
+  },
+  "gear.cap.6": {
+   "material": "Nickel",
+   "pivot": [
+    -24.0,
+    -34.499999,
+    -41.999999
+   ]
+  },
+  "stem.6": {
+   "material": "Bright chrome",
+   "pivot": [
+    -38.000003,
+    -27.000001,
+    -41.999999
+   ]
+  },
+  "bushing.6": {
+   "material": "Nickel",
+   "pivot": [
+    -46.500001,
+    -27.000001,
+    -41.999999
+   ]
+  },
+  "tuner.6": {
+   "material": "Bright chrome",
+   "pivot": [
+    -52.000001,
+    -27.000001,
+    -41.999999
+   ],
+   "axis": [
+    -1,
+    0,
+    0
+   ],
+   "limits": [
+    -180,
+    180
+   ],
+   "unit": "degrees",
+   "neutral": 0,
+   "dependencies": [
+    "post.6"
+   ]
+  },
+  "tuner.lock.6": {
+   "material": "Nickel",
+   "pivot": [
+    -56.499999,
+    -27.000001,
+    -41.999999
+   ]
+  },
+  "collar.5": {
+   "material": "Bright chrome",
+   "pivot": [
+    -24.0,
+    -4.34,
+    -83.999999
+   ]
+  },
+  "collar.inner.5": {
+   "material": "Nickel",
+   "pivot": [
+    -24.0,
+    -3.01,
+    -83.999999
+   ]
+  },
+  "collar.nut.5": {
+   "material": "Bright chrome",
+   "pivot": [
+    -24.0,
+    -2.595,
+    -83.999999
+   ]
+  },
+  "post.5": {
+   "material": "Bright chrome",
+   "pivot": [
+    -24.0,
+    1.35,
+    -83.999999
+   ]
+  },
+  "post.bore.5": {
+   "material": "Carbon",
+   "pivot": [
+    -24.0,
+    5.1,
+    -83.999999
+   ]
+  },
+  "leader.5": {
+   "material": "Phosphor bronze",
+   "pivot": [
+    -15.699999,
+    0.947782,
+    -44.199999
+   ]
+  },
+  "wind.5.0": {
+   "material": "Champagne",
+   "pivot": [
+    -24.0,
+    -0.36,
+    -83.999999
+   ]
+  },
+  "wind.5.1": {
+   "material": "Champagne",
+   "pivot": [
+    -24.0,
+    0.7068,
+    -83.999999
+   ]
+  },
+  "gear.5": {
+   "material": "Bright chrome",
+   "pivot": [
+    -24.0,
+    -28.000001,
+    -83.999999
+   ]
+  },
+  "gear.cap.5": {
+   "material": "Nickel",
+   "pivot": [
+    -24.0,
+    -34.499999,
+    -83.999999
+   ]
+  },
+  "stem.5": {
+   "material": "Bright chrome",
+   "pivot": [
+    -38.000003,
+    -27.000001,
+    -83.999999
+   ]
+  },
+  "bushing.5": {
+   "material": "Nickel",
+   "pivot": [
+    -46.500001,
+    -27.000001,
+    -83.999999
+   ]
+  },
+  "tuner.5": {
+   "material": "Bright chrome",
+   "pivot": [
+    -52.000001,
+    -27.000001,
+    -83.999999
+   ],
+   "axis": [
+    -1,
+    0,
+    0
+   ],
+   "limits": [
+    -180,
+    180
+   ],
+   "unit": "degrees",
+   "neutral": 0,
+   "dependencies": [
+    "post.5"
+   ]
+  },
+  "tuner.lock.5": {
+   "material": "Nickel",
+   "pivot": [
+    -56.499999,
+    -27.000001,
+    -83.999999
+   ]
+  },
+  "collar.4": {
+   "material": "Bright chrome",
+   "pivot": [
+    -24.0,
+    -4.34,
+    -126.000002
+   ]
+  },
+  "collar.inner.4": {
+   "material": "Nickel",
+   "pivot": [
+    -24.0,
+    -3.01,
+    -126.000002
+   ]
+  },
+  "collar.nut.4": {
+   "material": "Bright chrome",
+   "pivot": [
+    -24.0,
+    -2.595,
+    -126.000002
+   ]
+  },
+  "post.4": {
+   "material": "Bright chrome",
+   "pivot": [
+    -24.0,
+    1.35,
+    -126.000002
+   ]
+  },
+  "post.bore.4": {
+   "material": "Carbon",
+   "pivot": [
+    -24.0,
+    5.1,
+    -126.000002
+   ]
+  },
+  "leader.4": {
+   "material": "Phosphor bronze",
+   "pivot": [
+    -12.2,
+    0.945544,
+    -65.200001
+   ]
+  },
+  "wind.4.0": {
+   "material": "Champagne",
+   "pivot": [
+    -24.0,
+    -0.36,
+    -126.000002
+   ]
+  },
+  "wind.4.1": {
+   "material": "Champagne",
+   "pivot": [
+    -24.0,
+    0.4528,
+    -126.000002
+   ]
+  },
+  "gear.4": {
+   "material": "Bright chrome",
+   "pivot": [
+    -24.0,
+    -28.000001,
+    -126.000002
+   ]
+  },
+  "gear.cap.4": {
+   "material": "Nickel",
+   "pivot": [
+    -24.0,
+    -34.499999,
+    -126.000002
+   ]
+  },
+  "stem.4": {
+   "material": "Bright chrome",
+   "pivot": [
+    -38.000003,
+    -27.000001,
+    -126.000002
+   ]
+  },
+  "bushing.4": {
+   "material": "Nickel",
+   "pivot": [
+    -46.500001,
+    -27.000001,
+    -126.000002
+   ]
+  },
+  "tuner.4": {
+   "material": "Bright chrome",
+   "pivot": [
+    -52.000001,
+    -27.000001,
+    -126.000002
+   ],
+   "axis": [
+    -1,
+    0,
+    0
+   ],
+   "limits": [
+    -180,
+    180
+   ],
+   "unit": "degrees",
+   "neutral": 0,
+   "dependencies": [
+    "post.4"
+   ]
+  },
+  "tuner.lock.4": {
+   "material": "Nickel",
+   "pivot": [
+    -56.499999,
+    -27.000001,
+    -126.000002
+   ]
+  },
+  "collar.3": {
+   "material": "Bright chrome",
+   "pivot": [
+    24.0,
+    -4.34,
+    -126.000002
+   ]
+  },
+  "collar.inner.3": {
+   "material": "Nickel",
+   "pivot": [
+    24.0,
+    -3.01,
+    -126.000002
+   ]
+  },
+  "collar.nut.3": {
+   "material": "Bright chrome",
+   "pivot": [
+    24.0,
+    -2.595,
+    -126.000002
+   ]
+  },
+  "post.3": {
+   "material": "Bright chrome",
+   "pivot": [
+    24.0,
+    1.35,
+    -126.000002
+   ]
+  },
+  "post.bore.3": {
+   "material": "Carbon",
+   "pivot": [
+    24.0,
+    5.1,
+    -126.000002
+   ]
+  },
+  "leader.3": {
+   "material": "Phosphor bronze",
+   "pivot": [
+    12.2,
+    0.894744,
+    -65.200001
+   ]
+  },
+  "wind.3.0": {
+   "material": "Champagne",
+   "pivot": [
+    24.0,
+    -0.36,
+    -126.000002
+   ]
+  },
+  "wind.3.1": {
+   "material": "Champagne",
+   "pivot": [
+    24.0,
+    0.2496,
+    -126.000002
+   ]
+  },
+  "gear.3": {
+   "material": "Bright chrome",
+   "pivot": [
+    24.0,
+    -28.000001,
+    -126.000002
+   ]
+  },
+  "gear.cap.3": {
+   "material": "Nickel",
+   "pivot": [
+    24.0,
+    -34.499999,
+    -126.000002
+   ]
+  },
+  "stem.3": {
+   "material": "Bright chrome",
+   "pivot": [
+    38.000003,
+    -27.000001,
+    -126.000002
+   ]
+  },
+  "bushing.3": {
+   "material": "Nickel",
+   "pivot": [
+    46.500001,
+    -27.000001,
+    -126.000002
+   ]
+  },
+  "tuner.3": {
+   "material": "Bright chrome",
+   "pivot": [
+    52.000001,
+    -27.000001,
+    -126.000002
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "limits": [
+    -180,
+    180
+   ],
+   "unit": "degrees",
+   "neutral": 0,
+   "dependencies": [
+    "post.3"
+   ]
+  },
+  "tuner.lock.3": {
+   "material": "Nickel",
+   "pivot": [
+    56.499999,
+    -27.000001,
+    -126.000002
+   ]
+  },
+  "collar.2": {
+   "material": "Bright chrome",
+   "pivot": [
+    24.0,
+    -4.34,
+    -83.999999
+   ]
+  },
+  "collar.inner.2": {
+   "material": "Nickel",
+   "pivot": [
+    24.0,
+    -3.01,
+    -83.999999
+   ]
+  },
+  "collar.nut.2": {
+   "material": "Bright chrome",
+   "pivot": [
+    24.0,
+    -2.595,
+    -83.999999
+   ]
+  },
+  "post.2": {
+   "material": "Bright chrome",
+   "pivot": [
+    24.0,
+    1.35,
+    -83.999999
+   ]
+  },
+  "post.bore.2": {
+   "material": "Carbon",
+   "pivot": [
+    24.0,
+    5.1,
+    -83.999999
+   ]
+  },
+  "leader.2": {
+   "material": "Plain steel",
+   "pivot": [
+    15.699999,
+    0.782682,
+    -44.199999
+   ]
+  },
+  "wind.2.0": {
+   "material": "Nickel",
+   "pivot": [
+    24.0,
+    -0.36,
+    -83.999999
+   ]
+  },
+  "wind.2.1": {
+   "material": "Nickel",
+   "pivot": [
+    24.0,
+    0.0464,
+    -83.999999
+   ]
+  },
+  "gear.2": {
+   "material": "Bright chrome",
+   "pivot": [
+    24.0,
+    -28.000001,
+    -83.999999
+   ]
+  },
+  "gear.cap.2": {
+   "material": "Nickel",
+   "pivot": [
+    24.0,
+    -34.499999,
+    -83.999999
+   ]
+  },
+  "stem.2": {
+   "material": "Bright chrome",
+   "pivot": [
+    38.000003,
+    -27.000001,
+    -83.999999
+   ]
+  },
+  "bushing.2": {
+   "material": "Nickel",
+   "pivot": [
+    46.500001,
+    -27.000001,
+    -83.999999
+   ]
+  },
+  "tuner.2": {
+   "material": "Bright chrome",
+   "pivot": [
+    52.000001,
+    -27.000001,
+    -83.999999
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "limits": [
+    -180,
+    180
+   ],
+   "unit": "degrees",
+   "neutral": 0,
+   "dependencies": [
+    "post.2"
+   ]
+  },
+  "tuner.lock.2": {
+   "material": "Nickel",
+   "pivot": [
+    56.499999,
+    -27.000001,
+    -83.999999
+   ]
+  },
+  "collar.1": {
+   "material": "Bright chrome",
+   "pivot": [
+    24.0,
+    -4.34,
+    -41.999999
+   ]
+  },
+  "collar.inner.1": {
+   "material": "Nickel",
+   "pivot": [
+    24.0,
+    -3.01,
+    -41.999999
+   ]
+  },
+  "collar.nut.1": {
+   "material": "Bright chrome",
+   "pivot": [
+    24.0,
+    -2.595,
+    -41.999999
+   ]
+  },
+  "post.1": {
+   "material": "Bright chrome",
+   "pivot": [
+    24.0,
+    1.35,
+    -41.999999
+   ]
+  },
+  "post.bore.1": {
+   "material": "Carbon",
+   "pivot": [
+    24.0,
+    5.1,
+    -41.999999
+   ]
+  },
+  "leader.1": {
+   "material": "Plain steel",
+   "pivot": [
+    19.200001,
+    0.634702,
+    -23.2
+   ]
+  },
+  "wind.1.0": {
+   "material": "Nickel",
+   "pivot": [
+    24.0,
+    -0.36,
+    -41.999999
+   ]
+  },
+  "wind.1.1": {
+   "material": "Nickel",
+   "pivot": [
+    24.0,
+    -0.0552,
+    -41.999999
+   ]
+  },
+  "gear.1": {
+   "material": "Bright chrome",
+   "pivot": [
+    24.0,
+    -28.000001,
+    -41.999999
+   ]
+  },
+  "gear.cap.1": {
+   "material": "Nickel",
+   "pivot": [
+    24.0,
+    -34.499999,
+    -41.999999
+   ]
+  },
+  "stem.1": {
+   "material": "Bright chrome",
+   "pivot": [
+    38.000003,
+    -27.000001,
+    -41.999999
+   ]
+  },
+  "bushing.1": {
+   "material": "Nickel",
+   "pivot": [
+    46.500001,
+    -27.000001,
+    -41.999999
+   ]
+  },
+  "tuner.1": {
+   "material": "Bright chrome",
+   "pivot": [
+    52.000001,
+    -27.000001,
+    -41.999999
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "limits": [
+    -180,
+    180
+   ],
+   "unit": "degrees",
+   "neutral": 0,
+   "dependencies": [
+    "post.1"
+   ]
+  },
+  "tuner.lock.1": {
+   "material": "Nickel",
+   "pivot": [
+    56.499999,
+    -27.000001,
+    -41.999999
+   ]
+  }
+ }
+}
