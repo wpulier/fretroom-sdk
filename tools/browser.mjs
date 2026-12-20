@@ -63,12 +63,16 @@ try {
   await p.locator('#showPrompt').click()
   await p.locator('#agentDialog[open]').waitFor()
   await p.keyboard.press('Escape')
-  const copyWidth = (await p.locator('#copyAgent').boundingBox()).width
+  const copyButton = p.locator('#copyAgent')
+  const idleLabel = 'Copy for your agent'
+  assert.equal((await copyButton.textContent()).trim(), idleLabel)
+  const copyWidth = (await copyButton.boundingBox()).width
   await p
     .getByRole('button', { name: 'Copy for your agent', exact: true })
     .click()
   await p.getByText('Copied ✓', { exact: true }).waitFor()
-  assert.equal((await p.locator('#copyAgent').boundingBox()).width, copyWidth)
+  assert.equal((await copyButton.textContent()).trim(), 'Copied ✓')
+  assert.equal((await copyButton.boundingBox()).width, copyWidth)
   assert.ok(await p.locator('#agentDialog').isHidden())
   const prompt = await p.locator('#prompt').inputValue()
   assert.ok(prompt.includes(repo))
@@ -78,6 +82,11 @@ try {
       prompt,
     ),
   )
+  await p
+    .getByRole('button', { name: idleLabel, exact: true })
+    .waitFor({ timeout: 4500 })
+  assert.equal((await copyButton.textContent()).trim(), idleLabel)
+  assert.equal((await copyButton.boundingBox()).width, copyWidth)
   const url = await p.locator('#sdkDownload').evaluate((a) => a.href)
   assert.ok(
     url.startsWith(root + 'downloads/') &&
@@ -148,6 +157,7 @@ try {
   await p.locator('#copyAgent img.codex').click()
   await p.locator('#agentDialog[open]').waitFor()
   assert.equal(await p.locator('#prompt').inputValue(), prompt)
+  assert.equal((await copyButton.textContent()).trim(), idleLabel)
   await p.setViewportSize({ width: 1380, height: 920 })
   await get('editor.html?program=lesson')
   await p.locator('#preview:enabled').waitFor()

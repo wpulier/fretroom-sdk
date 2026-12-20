@@ -9,6 +9,7 @@ import {
   existsSync,
 } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 const manifest = JSON.parse(readFileSync('sdk-manifest.json', 'utf8'))
 const bundle = 'fretroom-guitar-' + manifest.version + '.tgz'
 const temp = mkdtempSync('.build-')
@@ -39,6 +40,19 @@ try {
   ]) {
     cpSync('site/' + name, temp + '/' + name)
   }
+  // GitHub Pages can serve new HTML alongside older cached styles and scripts.
+  const home = temp + '/index.html'
+  const html = readFileSync(home, 'utf8')
+  const versioned = html.replace(
+    /(href|src)="((?:\.\/)?(?:[\w-]+\.(?:css|js)|icons\/[\w-]+\.svg))"/g,
+    (_, attribute, path) => {
+      const hash = createHash('sha256')
+        .update(readFileSync(temp + '/' + path))
+        .digest('hex')
+      return `${attribute}="${path}?v=${hash.slice(0, 12)}"`
+    },
+  )
+  writeFileSync(home, versioned)
   cpSync('sdk', temp + '/sdk', { recursive: true })
   mkdirSync(temp + '/downloads')
   execFileSync('npm', [

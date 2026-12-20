@@ -69,17 +69,28 @@ function show() {
   if (!modal.open) modal.showModal()
 }
 $('showPrompt').onclick = show
+const label = $('copyLabel')
+const originalLabel = label.textContent
 let timeout
+function resetCopy() {
+  clearTimeout(timeout)
+  label.textContent = originalLabel
+  label.style.removeProperty('inline-size')
+  $('copied').textContent = ''
+}
 async function copy() {
   try {
     await navigator.clipboard.writeText(prompt)
     if (modal.open) modal.close()
     $('copied').textContent =
       'Copied. Paste into your agent and add your idea. The public SDK link is included.'
-    $('copyAgent').dataset.copied = 'true'
+    // Reserve exactly the measured label width while showing the shorter confirmation.
+    label.style.inlineSize = label.getBoundingClientRect().width + 'px'
+    label.textContent = 'Copied ✓'
     clearTimeout(timeout)
-    timeout = setTimeout(() => delete $('copyAgent').dataset.copied, 2500)
+    timeout = setTimeout(resetCopy, 2200)
   } catch {
+    resetCopy()
     show()
     $('copyTip').textContent =
       'Clipboard unavailable. Copy the selected text or save the Markdown file.'
@@ -87,5 +98,6 @@ async function copy() {
     $('prompt').select()
   }
 }
+window.addEventListener('pagehide', resetCopy)
 $('copyAgent').onclick = $('copyInside').onclick = copy
 if (new URL(location.href).hash === '#agent') show()

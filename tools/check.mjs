@@ -172,7 +172,22 @@ for (const root of [
   assert.equal(cells.length, 15)
   for (const cell of cells) assert.equal(cell.notes.length, 4)
 }
-assert.ok(read(out + '/index.html').includes('downloads/' + bundle))
+const home = read(out + '/index.html')
+assert.ok(home.includes('downloads/' + bundle))
+// The confirmation is transient. An older cached stylesheet must never expose it.
+assert.ok(!home.includes('Copied ✓'))
+for (const file of [
+  'overview.css',
+  './agent.js',
+  'icons/claude.svg',
+  'icons/cursor.svg',
+  'icons/codex.svg',
+]) {
+  assert.ok(
+    home.includes('"' + file + '?v='),
+    'Unversioned homepage asset: ' + file,
+  )
+}
 console.log(
   'Verified',
   expected.length,
