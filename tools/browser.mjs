@@ -46,11 +46,32 @@ try {
     await p.evaluate(() => document.fonts.ready)
   }
   await get('./')
+  const repo = 'https://github.com/wpulier/fretroom-sdk'
+  const github = p.getByRole('link', { name: 'View on GitHub', exact: true })
+  assert.equal(await github.getAttribute('href'), repo)
+  assert.equal(await p.locator('.intro [download]').count(), 0)
+  const branding = p.locator('.intro img')
+  assert.equal(await branding.count(), 4)
+  assert.ok(
+    await branding.evaluateAll((images) =>
+      images.every(
+        (img) =>
+          img.naturalWidth > 0 && new URL(img.src).origin === location.origin,
+      ),
+    ),
+  )
+  await p.locator('#showPrompt').click()
+  await p.locator('#agentDialog[open]').waitFor()
+  await p.keyboard.press('Escape')
+  const copyWidth = (await p.locator('#copyAgent').boundingBox()).width
   await p
     .getByRole('button', { name: 'Copy for your agent', exact: true })
     .click()
   await p.getByText('Copied ✓', { exact: true }).waitFor()
+  assert.equal((await p.locator('#copyAgent').boundingBox()).width, copyWidth)
+  assert.ok(await p.locator('#agentDialog').isHidden())
   const prompt = await p.locator('#prompt').inputValue()
+  assert.ok(prompt.includes(repo))
   assert.ok(
     await p.evaluate(
       async (s) => s === (await navigator.clipboard.readText()),
@@ -65,7 +86,11 @@ try {
   )
   const digest = readFileSync('dist/downloads/SHA256SUMS', 'utf8').split(' ')[0]
   assert.ok(prompt.includes(digest))
-  const starter = await p.locator('#starterDownload').evaluate((a) => a.href)
+  const [, starterName] = readFileSync(
+    'dist/downloads/SHA256SUMS',
+    'utf8',
+  ).match(/(fretroom-starter-[\d.]+\.zip)/)
+  const starter = new URL('downloads/' + starterName, root).href
   assert.ok(prompt.includes(starter))
   const response = await p.request.get(url, { timeout: 90000 })
   assert.equal(response.status(), 200)
@@ -120,7 +145,7 @@ try {
       throw Error('Blocked')
     }
   })
-  await p.locator('#copyAgent').click()
+  await p.locator('#copyAgent img.codex').click()
   await p.locator('#agentDialog[open]').waitFor()
   assert.equal(await p.locator('#prompt').inputValue(), prompt)
   await p.setViewportSize({ width: 1380, height: 920 })

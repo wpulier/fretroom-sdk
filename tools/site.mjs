@@ -15,6 +15,11 @@ const temp = mkdtempSync('.build-')
 try {
   for (const name of [
     'index.html',
+    'icons/claude.svg',
+    'icons/codex.svg',
+    'icons/cursor.svg',
+    'icons/github.svg',
+    'icons/LICENSE.txt',
     'editor.html',
     'motion.html',
     'guide.html',

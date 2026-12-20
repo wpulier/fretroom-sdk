@@ -96,6 +96,11 @@ const packaged = execFileSync('tar', ['-tzf', out + '/downloads/' + bundle], {
 assert.deepEqual(packaged, expected)
 const pages = [
   'index.html',
+  'icons/claude.svg',
+  'icons/codex.svg',
+  'icons/cursor.svg',
+  'icons/github.svg',
+  'icons/LICENSE.txt',
   'editor.html',
   'motion.html',
   'guide.html',
