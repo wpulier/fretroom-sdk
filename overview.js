@@ -1,6 +1,8 @@
 import { createGuitar, createMidiInput } from './sdk/guitar.js'
 const $ = (id) => document.getElementById(id)
 const clips = [...document.querySelectorAll('[data-clip]')]
+const instruments = [...document.querySelectorAll('[data-kind]')]
+const stage = $('demoGuitar')
 const keys = [...document.querySelectorAll('[data-note]')]
 const play = $('go'),
   timeline = $('timeline'),
@@ -9,12 +11,12 @@ const fail = (e) => {
   $('waiting').hidden = false
   $('waiting').textContent = e.message
 }
-for (const b of clips) b.disabled = true
+for (const b of [...clips, ...instruments]) b.disabled = true
 try {
   const [g, library] = await Promise.all([
     createGuitar($('demoGuitar'), {
       input: 'select',
-      initial: { instrument: 'electric', labels: 'none', hands: 'both' },
+      initial: { instrument: 'electric', labels: 'none', hands: 'off' },
     }),
     fetch(new URL('./sdk/lessons/movement.json', import.meta.url)).then((r) =>
       r.json(),
@@ -24,7 +26,53 @@ try {
   let program,
     enabled = false,
     timer,
-    clip = 'Bend'
+    kind = 'electric',
+    clip = 'Guitar'
+  const { tonic, ...defaults } = g.snapshot()
+  const cameraDefault = [0.22, 0.06]
+  let drag
+  const audioLabel = () => {
+    sound.setAttribute('aria-pressed', String(enabled))
+    sound.querySelector('span').textContent = enabled ? 'Sound on' : 'Sound off'
+  }
+  function resetOrbit() {
+    g.set({ camera: { orbit: cameraDefault } })
+    $('resetView').hidden = true
+    $('hint').hidden = false
+  }
+  $('resetView').onclick = resetOrbit
+  stage.onpointerdown = (e) => {
+    if (clip !== 'Guitar' || g.backend === '2D') return
+    stage.setPointerCapture(e.pointerId)
+    drag = [e.clientX, e.clientY, ...g.snapshot().camera.orbit]
+  }
+  stage.onpointermove = (e) => {
+    if (!drag) return
+    const [x, y, az, el] = drag
+    $('hint').hidden = true
+    $('resetView').hidden = false
+    g.set({
+      camera: {
+        orbit: [
+          az + (y - e.clientY) * 0.01,
+          Math.max(-1.25, Math.min(1.25, el + (x - e.clientX) * 0.006)),
+        ],
+      },
+    })
+  }
+  stage.onlostpointercapture = () => {
+    drag = null
+  }
+  $('strum').onclick = async () => {
+    try {
+      await g.enableAudio()
+      enabled = true
+      audioLabel()
+      if (clip === 'Guitar') g.strum('down', 45)
+    } catch (e) {
+      fail(e)
+    }
+  }
   const label = (playing, time) => {
     play.setAttribute(
       'aria-label',
@@ -48,16 +96,44 @@ try {
     midi.reset()
     g.stop()
     clip = name
+    drag = program = null
+    const full = name === 'Guitar'
+    stage.style.pointerEvents = full ? 'auto' : 'none'
+    $('hint').hidden = !full && g.backend !== '2D'
+    $('resetView').hidden = true
+    $('strum').hidden = !full
+    sound.hidden = full
+    g.set({
+      ...defaults,
+      instrument: kind,
+      quality: g.backend === '2D' ? 'study' : 'studio',
+    })
     const notes = name === 'MIDI'
-    document.querySelector('.playline').hidden = notes
+    document.querySelector('.playline').hidden = notes || full
     $('keys').hidden = !notes
     for (const b of clips)
       b.setAttribute('aria-pressed', String(b.dataset.clip === name))
     for (const b of keys) b.setAttribute('aria-pressed', 'false')
+    if (full) {
+      g.show(g.chart.chord('C', 'maj7', 5))
+      g.set({
+        labels: g.backend === '2D' ? 'interval' : 'none',
+        hands: 'off',
+        camera: {
+          horizontal: true,
+          whole: g.backend !== '2D',
+          zoom: kind === 'acoustic' ? 0.9 : 1,
+          orbit: cameraDefault,
+        },
+      })
+      return
+    }
     const sample = library.find((x) => x.name === (notes ? 'Bend' : name))
     const picking = sample.view === 'pick'
     const camera = {
-      target: picking ? [8, 19, 557] : [7, 16, sample.z - 3],
+      target: picking
+        ? [8, 19, kind === 'electric' ? 557 : 517]
+        : [7, 16, sample.z - 3],
       orbit: picking ? [0.42, -0.64] : [-0.86, 0.26],
       range: [4, 9],
       horizontal: true,
@@ -85,7 +161,6 @@ try {
       return
     }
     program = g.program(cues)
-    $('demoName').textContent = picking ? 'Fingerpicking' : sample.title
     timeline.max = program.duration
     program.seek(sample.start)
     label(false, sample.start)
@@ -109,6 +184,15 @@ try {
     b.disabled = false
     b.onclick = () => choose(b.dataset.clip)
   }
+  for (const b of instruments) {
+    b.disabled = false
+    b.onclick = () => {
+      kind = b.dataset.kind
+      for (const el of instruments)
+        el.setAttribute('aria-pressed', String(el === b))
+      choose(clip)
+    }
+  }
   play.onclick = async () => {
     if (program.snapshot().playing) {
       program.pause()
@@ -130,28 +214,29 @@ try {
   }
   sound.onclick = async () => {
     try {
-      const active = clip !== 'MIDI' && program.snapshot().playing
+      const active = program?.snapshot().playing
       if (active) program.pause()
       if (enabled) g.disableAudio()
       else await g.enableAudio()
       enabled = !enabled
-      sound.setAttribute('aria-pressed', String(enabled))
-      sound.querySelector('span').textContent = enabled
-        ? 'Sound on'
-        : 'Sound off'
-      if (clip !== 'MIDI' && (enabled || active)) await program.play(0)
+      audioLabel()
+      if (program && (enabled || active)) await program.play(0)
     } catch (e) {
       fail(e)
     }
   }
-  choose(clip)
-  if (g.backend === '2D')
-    fail(Error('2D mode · 3D hands need WebGL 2 or WebGPU.'))
-  else $('waiting').hidden = true
+  const requested = new URLSearchParams(location.search).get('demo')
+  choose(clips.some((b) => b.dataset.clip === requested) ? requested : clip)
+  $('waiting').hidden = true
+  if (g.backend === '2D') {
+    $('hint').textContent = '2D fretboard'
+    $('hint').hidden = false
+  }
+  $('strum').disabled = false
   play.disabled = timeline.disabled = sound.disabled = false
   const onVisibility = () => {
     if (document.hidden) {
-      if (clip !== 'MIDI') program.pause()
+      program?.pause()
       midi.reset()
     }
   }

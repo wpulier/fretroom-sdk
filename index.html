@@ -2,75 +2,91 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
-    <meta name="referrer" content="no-referrer">
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Guitar Lab · Fretroom SDK</title>
-    <link rel="icon" href="sdk/mark.svg" />
+    <link rel="icon" href="data:," />
+    <title>Guitar SDK for the web · Fretroom</title>
     <link rel="stylesheet" href="base.css" />
     <link rel="stylesheet" href="overview.css" />
     <script defer src="./index-page.js"></script>
   </head>
   <body>
-    <fretroom-nav page="lab"></fretroom-nav>
+    <fretroom-nav page="home"></fretroom-nav>
     <script type="module" src="./workspace.js"></script>
     <main class="wrap">
-      <section class="hero">
-        <div class="lede">
-          <div class="eyebrow"><span>Fretroom SDK</span><b>v3.4.1</b></div>
-          <h1>A playable guitar<br />for <em>your app.</em></h1>
+      <section class="intro">
+        <div>
+          <h1>3D guitar SDK for the web</h1>
           <p>
-            Build interactive lessons with an open-source 3D guitar. Animate both hands, bend strings and play samples from code or MIDI. Both acoustic and electric 3D models are included.
+            An open-source JavaScript library for acoustic and electric guitars
+            with animated hands, sampled audio and MIDI input.
           </p>
-          <div class="ctas">
-            <button class="accent" id="copyAgent">
-              <svg viewBox="0 0 24 24">
-                <rect x="8" y="8" width="13" height="13" rx="2" />
-                <path
-                  d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"
-                /></svg
-              ><span>Copy for your agent</span>
-            </button>
-            <button id="showPrompt">Preview prompt</button>
-          </div>
-          <p class="hint" id="copied" role="status">
-            Paste into your coding agent and describe what to build.
-          </p>
-          <div class="links">
-            <a id="starterDownload" href="downloads/fretroom-starter-3.4.1.zip" download>Starter ZIP ↓</a>
-            <a id="repo" href="https://github.com/wpulier/fretroom-sdk"
-              >GitHub ↗</a
-            ><a id="sdkDownload" data-sha256="1fc9b51f12d5321deb3c6d0c8aba454b70d2b68984243c23afefacded51de35a" href="downloads/fretroom-guitar-3.4.1.tgz" download
-              >SDK package ↓</a
-            ><a href="https://github.com/wpulier/fretroom-sdk/blob/main/LICENSE">MIT license</a>
-          </div>
         </div>
-        <section class="demo" aria-label="Live SDK example">
-          <div class="scene">
-            <div id="demoGuitar"></div>
-            <div class="top">
-              <span class="flag"><i></i>Live demo</span
-              ><button id="audio" aria-pressed="false" disabled>
-                <svg viewBox="0 0 24 24">
-                  <path
-                    d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"
-                  /></svg
-                ><span>Sound off</span>
+        <div class="ctas">
+          <a
+            class="button accent"
+            id="starterDownload"
+            href="downloads/fretroom-starter-3.4.1.zip"
+            download
+            >Download starter <span aria-hidden="true">↓</span></a
+          >
+          <div class="agent">
+            <button id="copyAgent"><span>Copy for your agent</span></button>
+            <button
+              id="showPrompt"
+              aria-label="Preview agent instructions"
+              title="Preview agent instructions"
+              aria-haspopup="dialog"
+            >
+              <svg aria-hidden="true" viewBox="0 0 16 16">
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </button>
+          </div>
+          <span class="sr" id="copied" role="status"></span>
+        </div>
+      </section>
+      <section class="demo" aria-label="Interactive guitar">
+        <div class="scene">
+          <div id="demoGuitar"></div>
+          <div class="stage-tools">
+            <div class="instruments" role="group" aria-label="Instrument">
+              <button data-kind="electric" aria-pressed="true">Electric</button
+              ><button data-kind="acoustic" aria-pressed="false">
+                Acoustic
               </button>
             </div>
-            <div id="waiting" role="status">Loading the guitar…</div>
+            <span id="hint">Drag to rotate</span>
+            <button id="resetView" hidden>Reset view</button>
           </div>
-          <div class="console">
-            <div class="playline">
-              <button
-                disabled
-                id="go"
-                class="accent"
-                aria-label="Play demonstration"
-              >
-                <svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z" /></svg>
+          <div id="waiting" role="status">Loading guitar…</div>
+        </div>
+        <div class="console">
+          <div class="modes" aria-label="Choose demonstration" role="group">
+            <button data-clip="Guitar" aria-pressed="true">Guitar</button>
+            <button data-clip="Bend" aria-pressed="false">Bend</button>
+            <button data-clip="Slide" aria-pressed="false">Slide</button>
+            <button data-clip="Fingerstyle" aria-pressed="false">
+              Fingerstyle
+            </button>
+            <button data-clip="MIDI" aria-pressed="false">MIDI</button>
+          </div>
+          <div class="controls">
+            <button disabled id="strum">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M6 3v18l15-9z" /></svg
+              >Strum Cmaj7
+            </button>
+            <div class="playline" hidden>
+              <button disabled id="go" aria-label="Play demonstration">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M6 3v18l15-9z" />
+                </svg>
               </button>
-              <span id="demoName">Whole-step bend</span>
               <input
                 disabled
                 type="range"
@@ -80,7 +96,8 @@
                 value="30"
                 aria-label="Demo timeline"
                 id="timeline"
-              /><output id="seconds">0:01</output>
+              />
+              <output id="seconds">0.0s</output>
             </div>
             <div id="keys" aria-label="Play MIDI notes" hidden>
               <span id="midiLabel" role="status">MIDI input</span>
@@ -89,58 +106,50 @@
               ><button data-note="67">G4</button
               ><button data-note="69">A4</button>
             </div>
-            <div class="modes" aria-label="Choose demonstration" role="group">
-              <button data-clip="Bend" aria-pressed="true">Bend</button>
-              <button data-clip="Slide" aria-pressed="false">Slide</button>
-              <button data-clip="Fingerstyle" aria-pressed="false">
-                Fingerpick
-              </button>
-              <button data-clip="MIDI" aria-pressed="false">MIDI</button>
-            </div>
+            <button hidden id="audio" aria-pressed="false" disabled>
+              <span>Sound off</span>
+            </button>
           </div>
-        </section>
-      </section>
-      <section class="resources" aria-label="SDK tools">
-        <a href="guide.html"
-          ><svg viewBox="0 0 24 24">
-            <path d="M12 5q-5-3-10-1v15q5-2 10 1 5-3 10-1V4q-5-2-10 1v15" />
-          </svg>
-          <div>
-            <h2>SDK guide ↗</h2>
-            <p>Installation, API and lesson examples</p>
-          </div></a
-        >
-        <a href="editor.html"
-          ><svg viewBox="0 0 24 24">
-            <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
-          </svg>
-          <div>
-            <h2>Playground ↗</h2>
-            <p>Edit a chord and copy its JavaScript</p>
-          </div></a
-        >
-        <a href="motion.html"
-          ><svg viewBox="0 0 24 24">
-            <path d="M2 12h3l3-8 5 16 3-11 2 3h4" />
-          </svg>
-          <div>
-            <h2>Motion studio ↗</h2>
-            <p>Direct fingers, strings and camera</p>
-          </div></a
-        >
-      </section>
-      <section class="example">
-        <div><strong>Build with your coding agent</strong>
-          <span>Copy the SDK instructions, then add your idea. The prompt includes a working starter and the public download.</span>
         </div>
-        <nav><a href="downloads/SHA256SUMS">Checksums ↓</a><a href="editor.html?program=lesson">Try a lesson →</a></nav>
       </section>
-      <div class="notes">
-        <span
-          >MIT code · CC BY 4.0 original 3D assets ·
-          <a href="sdk/credits/">See asset credits</a></span
-        ><a href="editor.html?program=studio">Explore both instruments ↗</a>
-      </div>
+      <section class="quick">
+        <div>
+          <h2>Quick start</h2>
+          <p>
+            Extract the
+            <a
+              id="sdkDownload"
+              data-sha256="1fc9b51f12d5321deb3c6d0c8aba454b70d2b68984243c23afefacded51de35a"
+              href="downloads/fretroom-guitar-3.4.1.tgz"
+              download
+              >SDK package</a
+            >
+            into <code>./sdk/</code> and serve it with your app. Set a height on
+            <code>#guitar</code> and run this code as a JavaScript module.
+          </p>
+          <a href="guide.html#start">Installation guide →</a>
+        </div>
+        <div class="snippet">
+          <button id="copyCode">Copy</button>
+          <pre
+            tabindex="0"
+          ><code id="snippet"><span>import</span> { createGuitar } <span>from</span> <i>'./sdk/guitar.js'</i>
+
+<span>const</span> host = document.querySelector(<i>'#guitar'</i>)
+<span>const</span> guitar = <span>await</span> createGuitar(host)
+guitar.show(guitar.chart.chord(<i>'C'</i>, <i>'maj7'</i>, 5))
+guitar.set({ hands: <i>'both'</i>, camera: { horizontal: true } })</code></pre>
+        </div>
+      </section>
+      <footer>
+        <a href="https://github.com/wpulier/fretroom-sdk/blob/main/LICENSE"
+          >MIT code</a
+        >
+        <a href="sdk/ASSETS.md">CC BY 4.0 models</a>
+        <a class="push" href="sdk/credits/">Asset credits</a>
+        <a href="downloads/SHA256SUMS">Checksums</a>
+        <a href="guide.html#changelog">Changelog</a>
+      </footer>
     </main>
     <dialog id="agentDialog">
       <form method="dialog">
@@ -148,7 +157,8 @@
         <button aria-label="Close">✕</button>
       </form>
       <p id="copyTip">
-        Paste these instructions into your coding agent and describe what to build.
+        Paste these instructions into your coding agent and describe what to
+        build.
       </p>
       <textarea
         readonly

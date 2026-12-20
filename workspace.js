@@ -1,34 +1,104 @@
 export const labPrograms = [
-  ['chord', 'Chord'],
-  ['barre', 'Barre'],
-  ['scale', 'Scale'],
-  ['bend', 'Bend & slide'],
-  ['parts', 'Parts'],
-  ['free', 'Free play'],
-  ['studio', 'Studio'],
-  ['lesson', 'Lesson'],
+  [
+    'chord',
+    'Chord shapes',
+    'Compare seventh chords across three root strings.',
+    'shape',
+  ],
+  [
+    'barre',
+    'Barre',
+    'Draw a barre across six strings with a single guide.',
+    'shape',
+  ],
+  [
+    'scale',
+    'Minor pentatonic',
+    'Label each degree of the scale on the fretboard.',
+    'shape',
+  ],
+  [
+    'bend',
+    'Bend and slide',
+    'Combine a pitch bend, slide and arrow in one sequence.',
+    'movement',
+  ],
+  [
+    'parts',
+    'Guitar parts',
+    'Highlight a fret, hide a string and change its color.',
+    'api',
+  ],
+  [
+    'free',
+    'Free play',
+    'Build a chord by tapping frets and strum in either direction.',
+    'api',
+  ],
+  [
+    'studio',
+    'Camera and bridge',
+    'Move from a full guitar to a close-up of the bridge.',
+    'api',
+  ],
+  [
+    'lesson',
+    'Pick and slide',
+    'Sequence captions, finger positions and a slide in a lesson.',
+    'lessons',
+  ],
+  [
+    'midi',
+    'MIDI input',
+    'Send note messages to the second string without a MIDI device.',
+    'midi',
+  ],
 ]
+export const motionPrograms = [
+  [
+    'Bend',
+    'Whole-step bend',
+    'Raise the pitch two semitones and inspect string displacement.',
+  ],
+  [
+    'Fret',
+    'Press and release',
+    'Watch the fingertip press the string against the fret.',
+  ],
+  ['Slide', 'Two-fret slide', 'Move a held note from fret five to seven.'],
+  [
+    'Pick',
+    'Alternate picking',
+    'Compare downstrokes and upstrokes at half speed.',
+  ],
+  [
+    'Legato',
+    'Hammer-on and pull-off',
+    'Sound three notes with a single pick stroke.',
+  ],
+  [
+    'Fingerstyle',
+    'Fingerstyle',
+    'Pick four strings with the thumb and three fingers.',
+  ],
+]
+export const playgroundURL = (key, motion = false) => {
+  const url = new URL('editor.html', location.href)
+  url.searchParams.set('program', motion ? 'motion' : key)
+  if (motion) url.searchParams.set('clip', key)
+  return url
+}
 const nav = document.querySelector('fretroom-nav')
 if (nav) {
   const links = [
-    ['lab', 'Guitar Lab', './'],
     ['editor', 'Playground', 'editor.html'],
-    ['motion', 'Motion studio', 'motion.html'],
-    ['guide', 'SDK guide', 'guide.html'],
+    ['examples', 'Examples', 'examples.html'],
+    ['guide', 'Docs', 'guide.html'],
   ]
-  const root = nav.attachShadow({ mode: 'open' })
-  root.innerHTML = `<style>
-    :host{display:block;background:#fff;border-bottom:1px solid #dce1db;color:#1a312c}
-    header,nav,a{display:flex;align-items:center}header{width:min(1224px,92%);margin:auto;justify-content:space-between;gap:20px;min-height:70px}
-    a{color:inherit;gap:10px;font:600 14px DM,system-ui,sans-serif;text-decoration:none;white-space:nowrap}
-    a:hover{color:#00675c;text-decoration:underline;text-underline-offset:4px}
-    .brand{font:600 25px Fraunces,Georgia,serif;letter-spacing:-1px}
-    nav{gap:clamp(12px,2.5vw,34px)}nav a{color:#536760;padding:10px 0}
-    [aria-current]{color:#00675c;box-shadow:inset 0 -2px #00675c}
-    .github{border:1px solid #dce1db;border-radius:9px;padding:8px 14px}
-    @media(max-width:740px){header{display:grid;grid-template-columns:auto auto;gap:2px;padding-top:12px}nav{grid-area:2 / 1 / 3 / 3;justify-content:space-between;gap:5px}nav a{font-size:clamp(11px,3.4vw,14px);padding:13px 0}.github{justify-self:end;padding:6px 11px}}
-  </style>
-  <header><a class="brand" href="./"><img width="33" height="33" src="sdk/mark.svg" alt="">Fretroom</a>
-  <nav aria-label="SDK">${links.map(([id, title, url]) => `<a href="${url}" ${id === nav.getAttribute('page') ? 'aria-current="page"' : ''}>${title}</a>`).join('')}</nav>
-  <a class="github" href="https://github.com/wpulier/fretroom-sdk">GitHub ↗</a></header>`
+  nav.innerHTML = `<header class="wrap">
+    <a class="home" href="./">Fretroom</a>
+    <nav aria-label="SDK">${links.map(([id, title, url]) => `<a href="${url}" ${id === nav.getAttribute('page') ? 'aria-current="page"' : ''}>${title}</a>`).join('')}</nav>
+    <a class="version" href="guide.html#changelog" aria-label="Changelog for v3.4.1">v3.4.1</a>
+    <a class="github" href="https://github.com/wpulier/fretroom-sdk">GitHub <span aria-hidden="true">↗</span></a>
+  </header>`
 }

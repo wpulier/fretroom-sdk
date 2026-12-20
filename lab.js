@@ -1,5 +1,12 @@
-import { createGuitar, createLesson, fromCell, version } from './sdk/guitar.js'
-import { labPrograms } from './workspace.js'
+import {
+  createGuitar,
+  createLesson,
+  createMidiInput,
+  fromCell,
+  version,
+} from './sdk/guitar.js'
+import { motionControls } from './motion.js'
+import { labPrograms, motionPrograms, playgroundURL } from './workspace.js'
 import { saveLesson, lessonFor } from './example.js'
 const el = (id) => document.getElementById(id)
 const status = el('status')
@@ -18,9 +25,30 @@ try {
     text,
     color: text === '1' ? '#be581b' : '#124842',
   })
-  const names = labPrograms.map(([, name]) => name)
+  const catalog = [...labPrograms, ...motionPrograms]
+  const names = catalog.map(([, name]) => name)
+  const clips = await fetch(
+    new URL('./sdk/lessons/movement.json', import.meta.url),
+  ).then((r) => r.json())
+  const midi = createMidiInput(instrument, { channelStrings: { 1: 2 } })
+  let release
+  function resetMidi() {
+    clearTimeout(release)
+    midi.reset()
+    for (const b of document.querySelectorAll('[data-midi]'))
+      b.setAttribute('aria-pressed', 'false')
+  }
+  for (const b of document.querySelectorAll('[data-midi]'))
+    b.onclick = () => {
+      resetMidi()
+      const note = +b.dataset.midi
+      if (!midi.send([144, note, 96])) return
+      b.setAttribute('aria-pressed', 'true')
+      status.textContent = 'MIDI ' + note + ' · String 2'
+      release = setTimeout(resetMidi, 900)
+    }
   const params = new URLSearchParams(location.search)
-  el('version').textContent = 'Fretroom SDK ' + version
+  el('fallback').hidden = instrument.backend !== '2D'
   const conditions = instrument.chart.definition()
   const shape = () =>
     instrument.chart.chord(
@@ -158,8 +186,17 @@ try {
         { at: 1450, ease: 'smooth', set: { slides: { 2: 7 } } },
         { at: 2200, actions: [{ type: 'mute' }] },
       ]),
+    () => ({
+      labels: 'note',
+      hands: 'fret',
+      fingers: { 2: 1 },
+      camera: { range: [4, 11] },
+    }),
   ]
   let selected = 0,
+    moving = false,
+    lastGuitar = 0,
+    lastMotion = labPrograms.length,
     sequence,
     applied,
     tab = 'json',
@@ -167,6 +204,14 @@ try {
     edited = false
   let appliedText = '',
     lastHit
+  const motion = motionControls(
+    instrument,
+    () => {
+      if (moving && sequence && !sequence.snapshot().playing)
+        sequence.seek(sequence.snapshot().time)
+    },
+    () => ({ time: sequence.snapshot().time, raw: JSON.parse(appliedText) }),
+  )
   const pretty = (value) =>
     JSON.stringify(value, null, 2).replace(/\[\n[-\d.n,\sul]+\]/g, (chunk) =>
       chunk.replace(/\s+/g, '').replaceAll(',', ', '),
@@ -182,7 +227,7 @@ try {
   const activeDoc = () => (applied?.version === 2 ? applied : undefined)
   const label = () =>
     activeDoc()?.title ?? (selected === 0 ? shape().title : names[selected])
-  const draftKey = (i) => 'fretroom.lab.' + labPrograms[i][0]
+  const draftKey = (i) => 'fretroom.lab.' + catalog[i][0]
   function remember() {
     if (!edited) return
     try {
@@ -194,6 +239,7 @@ try {
     const code = [
       'import { createGuitar' +
         (doc ? ', createLesson' : '') +
+        (selected === 8 ? ', createMidiInput' : '') +
         ' } from "./sdk/guitar.js"',
       '',
       'const guitar = await createGuitar(document.querySelector("#guitar"))',
@@ -207,13 +253,26 @@ try {
       )
     else if (sequence.duration)
       code.push(
-        'const player = guitar.program(' + pretty(applied) + ')',
+        'const player = guitar.program(' +
+          pretty(moving ? motion.bake(applied) : applied) +
+          ')',
         'player.seek(0)',
       )
     else
       code.push(
         'guitar.set(' + pretty(changes(instrument.snapshot(), neutral)) + ')',
       )
+    if (selected === 8)
+      code.push(
+        'const midi = createMidiInput(guitar, { channelStrings: { 1: 2 } })',
+        '// Call from a note button',
+        'async function playNote(note = 66) {',
+        '  await guitar.enableAudio()',
+        '  midi.send([144, note, 96])',
+        '  setTimeout(() => midi.send([128, note, 0]), 900)',
+        '}',
+      )
+    if (selected === 5) code.push("guitar.input('fret')")
     if (sequence.duration)
       code.push(
         '// Call from a Play button',
@@ -225,7 +284,7 @@ try {
     return code.join('\n')
   }
   function readout() {
-    if (tab === 'json' || !sequence) return
+    if (tab === 'json' || tab === 'hands' || !sequence) return
     if (tab === 'code') {
       el('readout').textContent = source()
       return
@@ -272,19 +331,23 @@ try {
   }
   function panel(value) {
     tab = value
-    for (const key of ['json', 'code', 'inspect'])
+    for (const key of ['json', 'code', 'inspect', 'hands'])
       el(key).setAttribute('aria-pressed', String(key === tab))
     editor.hidden = el('reset').hidden = el('apply').hidden = tab !== 'json'
-    el('readout').hidden = tab === 'json'
+    el('handPanel').hidden = tab !== 'hands'
+    el('copy').hidden = document.querySelector('.title').hidden =
+      tab === 'hands'
+    el('readout').hidden = tab === 'json' || tab === 'hands'
     el('editorLabel').textContent = {
-      json: 'Program JSON',
+      hands: 'Hand controls',
+      json: moving ? 'Motion cues (ms)' : 'Program JSON',
       code: 'JavaScript · applied program',
       inspect: 'Live state · mm and Hz',
     }[tab]
     el('readout').scrollTop = 0
     readout()
   }
-  for (const key of ['json', 'code', 'inspect'])
+  for (const key of ['json', 'code', 'inspect', 'hands'])
     el(key).onclick = () => panel(key)
   el('copy').onclick = async () => {
     try {
@@ -301,7 +364,7 @@ try {
   for (const n of 'C Db D Eb E F Gb G Ab A Bb B'.split(' '))
     el('root').add(new Option(n.replace('b', '♭'), n))
   function halt() {
-    el('animate').textContent = 'Animate'
+    el('animate').textContent = 'Play'
     instrument.stop()
   }
   function scrub(ms) {
@@ -319,6 +382,7 @@ try {
       ...p,
       camera: { ...baseCamera, ...p?.camera },
     })
+    if (moving) return motion.steps(data, full({}))
     if (data?.version === 2) {
       const doc = structuredClone(data)
       // Reset steps to portable starting poses so a prior preset cannot bleed through.
@@ -345,14 +409,20 @@ try {
     result.classList.add('error')
     result.textContent = err.message
   }
-  function apply() {
+  function apply(at = 0) {
     try {
       const next = compile()
       const doc = next.version === 2 ? next : null
       const chosen =
         doc?.steps.find((s) => s.id === el('step').value) ?? doc?.steps[0]
       const cues = chosen ? chosen.cues : next
-      const candidate = instrument.program(cues)
+      const candidate = instrument.program(
+        cues,
+        moving ? motion.direct : undefined,
+      )
+      candidate.speed(+el('rate').value)
+      if (candidate.duration >= 50)
+        candidate.loop(el('loop').getAttribute('aria-pressed') === 'true')
       halt()
       appliedText = editor.value
       applied = next
@@ -364,8 +434,16 @@ try {
       if (chosen) el('step').value = chosen.id
       el('progress').max = sequence.duration
       el('transport').hidden = !sequence.duration
-      scrub(0)
-      status.textContent = instrument.backend + ' · ' + label()
+      el('loop').disabled = sequence.duration < 50
+      el('events').replaceChildren(
+        ...(sequence.duration ? cues : []).map((c) => {
+          const tick = document.createElement('i')
+          tick.style.left = (100 * c.at) / sequence.duration + '%'
+          return tick
+        }),
+      )
+      scrub(Math.min(at, sequence.duration))
+      if (!moving) status.textContent = label()
       result.classList.remove('error')
       result.textContent = doc
         ? doc.steps.length +
@@ -384,29 +462,39 @@ try {
   }
   function preset(i, reset = false) {
     remember()
+    resetMidi()
+    halt()
     selected = i
+    moving = i >= labPrograms.length
+    if (moving) lastMotion = i
+    else lastGuitar = i
     lastHit = undefined
-    const topic = [
-      ['Chord shapes', 'shape'],
-      ['Barre guides', 'shape'],
-      ['Scale markers', 'shape'],
-      ['Animating cues', 'movement'],
-      ['Part controls', 'api'],
-      ['Fret input', 'api'],
-      ['Camera controls', 'api'],
-      ['Authoring lessons', 'lessons'],
-    ][i]
-    el('contextHelp').textContent = topic[0]
-    el('contextHelp').href = 'guide.html#' + topic[1]
+    const [key, title, , topic] = catalog[i]
+    const clip = moving ? clips.find((c) => c.name === key) : null
+    el('contextHelp').textContent = moving ? 'Hands and strings' : title
+    el('contextHelp').href = 'guide.html#' + (moving ? 'motions' : topic)
+    el('source').href = moving ? 'motion.js' : 'lab.js'
+    el('guitarControls').hidden = moving
+    el('hands').hidden = el('camera').hidden = !moving
     el('free').hidden = i !== 5
-    instrument.input(i === 5 ? 'fret' : 'play')
+    el('midi').hidden = i !== 8
+    el('guitarMode').setAttribute('aria-pressed', String(!moving))
+    el('motionMode').setAttribute('aria-pressed', String(moving))
+    el('hint').textContent = moving ? '← → 10 ms' : 'Drag to rotate'
+    el('rate').value = moving ? '.5' : '1'
+    el('loop').setAttribute('aria-pressed', String(moving))
+    instrument.input(moving || i === 8 ? 'select' : i === 5 ? 'fret' : 'play')
     el('window').value = 0
     el('step').replaceChildren()
-    Array.from(el('examples').children).forEach((b, j) =>
-      b.setAttribute('aria-pressed', String(i === j)),
+    el('preset').replaceChildren(
+      ...(moving ? motionPrograms : labPrograms).map(
+        ([id, name]) => new Option(name, id),
+      ),
     )
+    el('preset').value = key
     el('root').hidden = el('quality').hidden = el('bass').hidden = i !== 0
-    const original = examples[i]()
+    if (moving) motion.choose(clip, reset)
+    const original = moving ? clip.cues : examples[i]()
     let draft
     try {
       if (reset) sessionStorage.removeItem(draftKey(i))
@@ -415,21 +503,23 @@ try {
     edited = false
     editor.value = pretty(original)
     editor.scrollTop = 0
-    panel('json')
-    if (apply() && i === 5) savePose(false)
+    panel(moving && !reset ? 'hands' : 'json')
+    if (apply(clip?.start ?? 0) && i === 5) savePose(false)
     if (draft != null) {
       editor.value = draft
       edited = true
-      if (apply()) result.textContent = 'Draft restored'
+      if (apply(clip?.start ?? 0)) result.textContent = 'Draft restored'
+      else panel('json')
     }
-    const url = new URL(location.href)
-    url.searchParams.set('program', labPrograms[i][0])
+    const url = playgroundURL(key, moving)
+    if (params.has('gl')) url.searchParams.set('gl', '1')
     history.replaceState(null, '', url)
   }
-  el('step').onchange = apply
+  el('step').onchange = () => apply()
   el('preview').onclick = () => {
     try {
-      const source = compile()
+      const raw = compile()
+      const source = moving ? motion.bake(raw) : raw
       const doc =
         source.version === 2
           ? source
@@ -464,11 +554,19 @@ try {
       }
     }
     if (event.type === 'time') {
-      el('animate').textContent = event.clock.playing ? 'Pause' : 'Animate'
+      if (moving) {
+        status.textContent = event.clock.caption || names[selected]
+        motion.render(event.clock, applied)
+      }
+      el('animate').textContent = event.clock.playing ? 'Pause' : 'Play'
       el('progress').value = event.clock.time
       el('time').textContent = (event.clock.time / 1000).toFixed(2) + ' s'
     }
-    if (event.type === 'change' && tab !== 'json' && !lastFrame) {
+    if (
+      event.type === 'change' &&
+      ['inspect', 'code'].includes(tab) &&
+      !lastFrame
+    ) {
       lastFrame = requestAnimationFrame(() => {
         lastFrame = 0
         readout()
@@ -481,7 +579,7 @@ try {
     }
     if (event.type === 'position' && selected === 5) savePose()
     if (event.type === 'select' && event.part) status.textContent = event.part
-    if (event.type === 'pluck')
+    if (event.type === 'pluck' && !moving)
       status.textContent = `String ${event.string} · Fret ${event.fret} · MIDI ${(event.midi + event.cents / 100).toFixed(1)}`
     if (event.type === 'marker')
       status.textContent =
@@ -496,20 +594,47 @@ try {
       status.textContent = 'String ' + event.string + ' muted'
     if (event.type === 'error') status.textContent = event.message
   })
-  names.forEach((title, i) => {
-    const button = document.createElement('button')
-    button.textContent = title
-    button.onclick = () => preset(i)
-    el('examples').append(button)
-  })
+  el('guitarMode').onclick = () => {
+    if (moving) preset(lastGuitar)
+  }
+  el('motionMode').onclick = () => {
+    if (!moving) preset(lastMotion)
+  }
+  el('preset').onchange = () =>
+    preset(catalog.findIndex(([id]) => id === el('preset').value))
   el('sound').onclick = async () => {
+    const enable = el('sound').getAttribute('aria-pressed') !== 'true'
+    const player = sequence
+    const { time, playing } = player.snapshot()
+    el('sound').disabled = true
+    if (playing) player.pause()
     try {
-      await instrument.enableAudio()
-      el('sound').textContent = 'Sound enabled'
-      el('sound').disabled = true
+      if (enable) await instrument.enableAudio()
+      else instrument.disableAudio()
+      el('sound').textContent = enable ? 'Sound on' : 'Sound off'
+      el('sound').setAttribute('aria-pressed', String(enable))
+      if (player === sequence && playing) await player.play(time)
     } catch (e) {
-      result.textContent = e.message
+      fail(e)
+    } finally {
+      el('sound').disabled = false
     }
+  }
+  function step(delta) {
+    scrub(
+      Math.min(
+        sequence.duration,
+        Math.max(0, sequence.snapshot().time + delta),
+      ),
+    )
+  }
+  el('back').onclick = () => step(-10)
+  el('next').onclick = () => step(10)
+  el('rate').onchange = () => sequence.speed(+el('rate').value)
+  el('loop').onclick = () => {
+    const loop = !sequence.snapshot().loop
+    sequence.loop(loop)
+    el('loop').setAttribute('aria-pressed', String(loop))
   }
   el('animate').onclick = async () => {
     if (sequence.snapshot().playing) {
@@ -566,7 +691,22 @@ try {
     savePose()
   }
   document.addEventListener('keydown', (event) => {
-    if (selected === 5 && event.target !== editor && /^[1-6]$/.test(event.key))
+    if (
+      event.target.matches('input,select,textarea,button,a') ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey
+    )
+      return
+    if (
+      sequence?.duration &&
+      ['ArrowLeft', 'ArrowRight', ' '].includes(event.key)
+    ) {
+      event.preventDefault()
+      if (event.key === ' ') el('animate').click()
+      else step(event.key === 'ArrowLeft' ? -10 : 10)
+    }
+    if (selected === 5 && /^[1-6]$/.test(event.key))
       instrument.pluck(+event.key)
   })
   el('kind').onchange = () => {
@@ -592,7 +732,7 @@ try {
         edited = true
       }
     } catch {}
-    apply()
+    apply(moving ? sequence.snapshot().time : 0)
   }
   el('reset').onclick = () => preset(selected, true)
   editor.oninput = () => {
@@ -607,10 +747,11 @@ try {
       apply()
     }
   }
-  el('apply').onclick = apply
+  el('apply').onclick = () => apply()
   el('apply').disabled = editor.disabled = false
   let down
   el('neck').onpointerdown = (e) => {
+    if (moving) el('neck').setPointerCapture(e.pointerId)
     down = [
       e.clientX,
       e.clientY,
@@ -621,24 +762,51 @@ try {
     if (!e.buttons || !down) return
     const [x, y, az, tilt] = down
     if (Math.hypot(x - e.clientX, y - e.clientY) < 4) return
-    halt()
-    instrument.set({
-      camera: {
-        orbit: [
-          az + (y - e.clientY) * 0.009,
-          Math.max(-1.42, Math.min(1.42, tilt + (x - e.clientX) * 0.006)),
-        ],
-      },
-    })
+    const a = az + (y - e.clientY) * 0.009
+    const b = Math.max(-1.42, Math.min(1.42, tilt + (x - e.clientX) * 0.006))
+    if (moving) motion.orbit(a, b)
+    else {
+      halt()
+      instrument.set({ camera: { orbit: [a, b] } })
+    }
   }
-  el('neck').onpointerup = el('neck').onpointercancel = () => (down = null)
-  el('preview').disabled = false
-  preset(
-    Math.max(
-      0,
-      labPrograms.findIndex(([key]) => key === params.get('program')),
-    ),
-  )
+  el('neck').onpointerup =
+    el('neck').onpointercancel =
+    el('neck').onlostpointercapture =
+      () => (down = null)
+  el('preview').disabled = el('preset').disabled = el('sound').disabled = false
+  const requested = params.get('program')
+  if (requested === 'motion') {
+    el('kind').value = 'electric'
+    const clip = params.get('clip')?.toLowerCase()
+    preset(
+      labPrograms.length +
+        Math.max(
+          0,
+          motionPrograms.findIndex(([name]) => name.toLowerCase() === clip),
+        ),
+    )
+  } else
+    preset(
+      Math.max(
+        0,
+        labPrograms.findIndex(([key]) => key === requested),
+      ),
+    )
+  el('version').textContent = instrument.backend + ' · SDK ' + version
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      sequence?.pause()
+      resetMidi()
+    }
+  })
+  window.addEventListener('pagehide', (event) => {
+    if (!event.persisted) {
+      clearTimeout(release)
+      cancelAnimationFrame(lastFrame)
+      instrument.destroy()
+    }
+  })
 } catch (err) {
   status.textContent = err.message
   result.textContent = 'Unable to load the preview'
