@@ -62,16 +62,10 @@ fretroom-nav[page='home'] .github {
   transition: transform 150ms ease;
 }
 .agent-logos .claude {
-  background: #dc7958;
-  padding: 5px;
   z-index: 2;
 }
 .agent-logos .codex {
   z-index: 1;
-}
-.agent-logos .cursor {
-  background: #191919;
-  padding: 5px;
 }
 .agent-logos img:not(:last-child) {
   margin-right: -5px;
@@ -84,15 +78,8 @@ fretroom-nav[page='home'] .github {
     transform: translateX(2px);
   }
 }
-.copy-label {
-  display: grid;
-}
-.copy-label span {
-  grid-area: 1 / 1;
-}
-#copyAgent:not([data-copied]) .copy-label span:last-child,
-#copyAgent[data-copied] .copy-label span:first-child {
-  visibility: hidden;
+#copyLabel {
+  text-align: center;
 }
 #showPrompt {
   border-radius: 0 6px 6px 0;
