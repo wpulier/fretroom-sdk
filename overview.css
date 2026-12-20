@@ -39,9 +39,60 @@ h1 {
 .agent button {
   min-height: 40px;
 }
-.agent button:first-child {
+/* The repository is already the primary action on the home page. */
+fretroom-nav[page='home'] .github {
+  display: none;
+}
+#copyAgent {
+  padding-left: 9px;
   border-radius: 6px 0 0 6px;
-  min-width: 155px;
+  gap: 10px;
+}
+.agent-logos {
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+}
+.agent-logos img {
+  border-radius: 50%;
+  outline: 1.5px solid white;
+  box-shadow: 0 0 0 2px #17181a14;
+  background: white;
+  position: relative;
+  transition: transform 150ms ease;
+}
+.agent-logos .claude {
+  background: #dc7958;
+  padding: 5px;
+  z-index: 2;
+}
+.agent-logos .codex {
+  z-index: 1;
+}
+.agent-logos .cursor {
+  background: #191919;
+  padding: 5px;
+}
+.agent-logos img:not(:last-child) {
+  margin-right: -5px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #copyAgent:hover .claude {
+    transform: translateX(-2px);
+  }
+  #copyAgent:hover .cursor {
+    transform: translateX(2px);
+  }
+}
+.copy-label {
+  display: grid;
+}
+.copy-label span {
+  grid-area: 1 / 1;
+}
+#copyAgent:not([data-copied]) .copy-label span:last-child,
+#copyAgent[data-copied] .copy-label span:first-child {
+  visibility: hidden;
 }
 #showPrompt {
   border-radius: 0 6px 6px 0;
@@ -306,9 +357,34 @@ dialog .ctas {
     font-size: clamp(12px, 3.4vw, 14px);
     padding: 0 9px;
   }
-  .agent button:first-child {
-    min-width: 0;
+  .intro .ctas {
+    flex-wrap: wrap;
   }
+  .intro .agent,
+  .agent #copyAgent {
+    flex: 1;
+  }
+  .intro .ctas {
+    max-width: 410px;
+  }
+  #copyAgent {
+    padding-inline: 7px;
+    gap: 8px;
+  }
+  .intro .ctas .button {
+    min-height: 42px;
+  }
+  .agent button {
+    min-height: 42px;
+  }
+  .agent-logos img {
+    width: 24px;
+    height: 24px;
+  }
+  #viewSource .long {
+    display: none;
+  }
+
   #showPrompt {
     padding: 0 6px;
   }
@@ -369,6 +445,18 @@ dialog .ctas {
   }
   pre code {
     font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  .intro .ctas {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  #viewSource .long {
+    display: inline;
+  }
+  #showPrompt {
+    padding-inline: 13px;
   }
 }
 @media (max-width: 370px) {

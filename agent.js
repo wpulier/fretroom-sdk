@@ -6,13 +6,14 @@ const archive = $('sdkDownload').href
 const checksum = $('sdkDownload').dataset.sha256
 const filename = new URL(archive).pathname.split('/').pop()
 const version = filename.slice('fretroom-guitar-'.length, -4)
+const starter = url(`downloads/fretroom-starter-${version}.zip`)
 const fence = '```'
 const prompt = `Use Fretroom Guitar SDK ${version} to build the guitar feature I describe. Ask what I want to teach or play if I haven't supplied an idea. Use only the public API. Keep the interface, lesson content, scoring and navigation in my app.
 
 Get the SDK
 - Download the SDK archive from ${archive}
 - Before installing or unpacking, verify that its SHA-256 equals ${checksum}. Stop on any mismatch. Use a fresh directory and keep existing app files intact.
-- For a working app with both acoustic and electric 3D models, hands and local audio, the optional ZIP is ${$('starterDownload').href}. Verify the ZIP using ${url('downloads/SHA256SUMS')}.
+- For a working app with both acoustic and electric 3D models, hands and local audio, the optional ZIP is ${starter}. Verify the ZIP using ${url('downloads/SHA256SUMS')}.
 - The public source is https://github.com/wpulier/fretroom-sdk. If the download is blocked, build from source with npm ci --ignore-scripts and npm run build, or ask me to attach the archive. The package isn't on the public npm registry. Read the included README.md, guitar.d.ts, score.d.ts and lesson.d.ts. Optional web guide ${url('guide.html')}
 - For an existing app, install the archive locally, import from '@fretroom/guitar' and copy the installed package directory to public/sdk/ during the build. Use assets:'/sdk/' or adjust both paths for a subdirectory. Preserve the whole package. Code is MIT. Include the original models’ CC BY 4.0 attribution from ASSETS.md and preserve the separate third-party notices in credits/index.html. Serve everything from the app's origin without a runtime connection to the Fretroom website.
 
@@ -75,14 +76,9 @@ async function copy() {
     if (modal.open) modal.close()
     $('copied').textContent =
       'Copied. Paste into your agent and add your idea. The public SDK link is included.'
-    $('copyAgent').querySelector('span').textContent = 'Copied ✓'
+    $('copyAgent').dataset.copied = 'true'
     clearTimeout(timeout)
-    timeout = setTimeout(
-      () =>
-        ($('copyAgent').querySelector('span').textContent =
-          'Copy for your agent'),
-      3500,
-    )
+    timeout = setTimeout(() => delete $('copyAgent').dataset.copied, 2500)
   } catch {
     show()
     $('copyTip').textContent =
