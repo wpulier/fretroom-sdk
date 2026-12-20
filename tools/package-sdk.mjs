@@ -36,6 +36,7 @@ for (const name of ['audio', 'credits', 'lessons', 'studio.hdr'])
 cpSync('sdk-manifest.json', 'sdk/package.json')
 cpSync('src/LICENSE', 'sdk/LICENSE')
 cpSync('SDK.md', 'sdk/README.md')
+cpSync('ASSETS.md', 'sdk/ASSETS.md')
 writeFileSync(
   'sdk/chords.json',
   JSON.stringify(defaultChords(), null, 2) + '\n',

@@ -1,6 +1,6 @@
 {
   "name": "fretroom-sdk",
-  "version": "3.4.0",
+  "version": "3.4.1",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -9,7 +9,8 @@
     "test": "node tools/api-test.mjs && node tools/check.mjs",
     "dev": "npm run build && python3 -m http.server 5193 --bind 127.0.0.1 --directory dist",
     "preview": "python3 -m http.server 5193 --bind 127.0.0.1 --directory dist",
-    "test:browser": "node tools/browser.mjs"
+    "test:browser": "node tools/browser.mjs",
+    "test:starter": "node tools/starter-test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

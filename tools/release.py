@@ -1,0 +1,125 @@
+"""Validate the package before it can be promoted to the public output."""
+import hashlib
+import json
+import re
+import struct
+import sys
+import tarfile
+import zipfile
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def files(root):
+    paths = {}
+    for f in root.rglob("*"):
+        require(not f.is_symlink(), f"Symlink in release: {f}")
+        if f.is_file():
+            paths[f.relative_to(root).as_posix()] = f
+    return paths
+
+
+def check_models(sdk):
+    for kind in ("acoustic", "electric"):
+        for variant in ("", "-studio"):
+            name = f"{kind}{variant}.glb"
+            data = (sdk / "models" / name).read_bytes()
+            magic, version, size, length, first = struct.unpack_from("<5I", data)
+            require((magic, version, size, first) == (0x46546C67, 2, len(data), 0x4E4F534A), name)
+            doc = json.loads(data[20:20+length])
+            require(doc["meshes"] and doc["images"] and doc["buffers"], name)
+            require(all("uri" not in item for item in doc["buffers"] + doc["images"]),
+                    f"External resource in {name}")
+            require(set(doc.get("extensionsUsed", [])) <= {"KHR_materials_clearcoat"}, name)
+    for sample in json.loads((sdk / "audio/index.json").read_text()).values():
+        name = sample["file"]
+        require(re.fullmatch(r"(?:acoustic|electric)-[1-6]-[0-9]+\.mp3", name), name)
+        require((sdk / "audio" / name).is_file(), "Missing sample")
+
+
+def check_manifest(manifest):
+    forbidden = {"scripts", "bin", "dependencies", "devDependencies",
+                 "optionalDependencies", "peerDependencies", "bundledDependencies", "gypfile"}
+    require(not forbidden.intersection(manifest), "Unexpected executable or dependency in SDK")
+    require(manifest["name"] == "@fretroom/guitar" and manifest["main"] == "./guitar.js",
+            "Unexpected package entry")
+    require(re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"]), "Unexpected version")
+
+
+def check_package(archive, source):
+    seen = set()
+    with tarfile.open(archive, "r:gz") as tar:
+        for item in tar:
+            name = item.name.removeprefix("package/")
+            require(item.name == "package/"+name and item.isfile() and not item.mode & 0o111, item.name)
+            require(name in source and name not in seen, name)
+            require(item.size == source[name].stat().st_size, name)
+            require(tar.extractfile(item).read() == source[name].read_bytes(), name)
+            seen.add(name)
+    require(seen == set(source), "Incomplete package")
+
+
+def starter_files(source):
+    items = {"sdk/"+key: value for key, value in source.items()}
+    for key in ("index.html", "app.js", "README.md"):
+        path = Path("starter") / key
+        require(path.is_file() and not path.is_symlink(), key)
+        items[key] = path
+    return items
+
+
+def build_zip(target, items):
+    with zipfile.ZipFile(target, "w") as archive:
+        for key, path in sorted(items.items()):
+            entry = zipfile.ZipInfo("Fretroom/"+key, (2026, 1, 1, 0, 0, 0))
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, path.read_bytes(), compress_type=zipfile.ZIP_STORED)
+
+
+def check_zip(target, items):
+    with zipfile.ZipFile(target) as archive:
+        require(len(archive.infolist()) == len(items), "Unexpected ZIP size")
+        for key, path in items.items():
+            meta = archive.getinfo("Fretroom/"+key)
+            require(meta.external_attr >> 16 == 0o100644, key)
+            require(meta.file_size == path.stat().st_size, key)
+            require(archive.read(meta) == path.read_bytes(), key)
+
+
+def main(out, build):
+    sdk = out / "sdk"
+    manifest = json.loads((sdk / "package.json").read_text())
+    check_manifest(manifest)
+    check_models(sdk)
+    source = files(sdk)
+    downloads = out / "downloads"
+    version = manifest["version"]
+    archive = downloads / f"fretroom-guitar-{version}.tgz"
+    starter = downloads / f"fretroom-starter-{version}.zip"
+    check_package(archive, source)
+    items = starter_files(source)
+    if build:
+        build_zip(starter, items)
+    check_zip(starter, items)
+    checks = "".join(f"{digest(f)}  {f.name}\n" for f in (archive, starter))
+    checksums = downloads / "SHA256SUMS"
+    home = out / "index.html"
+    if build:
+        checksums.write_text(checks)
+        home.write_text(home.read_text().replace("SDK_DIGEST",digest(archive)))
+    require(checksums.read_text() == checks, "Integrity mismatch")
+    require(digest(archive) in home.read_text(), "Agent checksum mismatch")
+    print("Verified models, recordings, install metadata and both archives.")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), "--build" in sys.argv)

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>First chord · Fretroom</title>
+    <link rel="icon" href="./sdk/mark.svg">
+    <style>
+      @font-face { font-family: DM; src: url('./sdk/dm-sans.woff2'); font-weight:100 1000; font-display:swap }
+      @font-face { font-family: Fraunces; src: url('./sdk/fraunces.woff2'); font-weight:100 900; font-display:swap }
+      * { box-sizing: border-box }
+      body { margin:0; background:#fbfaf5; font:16px/1.4 DM,system-ui,sans-serif; color:#183a32 }
+      main { width:min(1024px,92%); margin:clamp(22px,7vh,68px) auto }
+      .brand, header, fieldset, footer { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+      header,footer { justify-content:space-between }
+      .brand { font:600 24px Fraunces,Georgia,serif; letter-spacing:-.8px }
+      h1 { margin:28px 0; font:500 clamp(34px,5vw,58px)/1.1 Fraunces,Georgia,serif; letter-spacing:-.045em }
+      #guitar { border-radius:20px; height:clamp(270px,43vh,490px); background:#f4eddf; overflow:hidden }
+      fieldset { padding:0; border:0; margin:18px 0; min-width:0 }
+      button, select { border:1px solid #c8d7d0; background:white; color:inherit; font:650 15px DM,system-ui,sans-serif; padding:0 16px; min-height:46px; border-radius:10px; cursor:pointer }
+      #strum { background:#00675c; color:white; border-color:transparent }
+      button:disabled { opacity:.58 }
+      button:hover:enabled,select:hover { border-color:#00675c }
+      footer { border-top:1px solid #d8ded8; padding-top:18px; color:#48635d; font-size:14px }
+      a { color:inherit }
+      @media(max-width:560px){fieldset>*{flex:auto} fieldset{gap:8px} button,select{padding:0 12px} }
+    </style>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand"><img src="./sdk/mark.svg" alt="" width="32" height="32">Fretroom</div>
+        <select disabled id="instrument" aria-label="Guitar"><option value="acoustic">Acoustic</option><option value="electric">Electric</option></select>
+      </header>
+      <h1 id="name">Your first chord</h1>
+      <div id="guitar"></div>
+      <fieldset disabled aria-label="Playback" id="controls">
+        <button id="strum">Strum chord</button>
+        <select id="chord" aria-label="Chord"><option value="maj7">Cmaj7</option><option value="7">C7</option><option value="m7">Cm7</option><option value="m7♭5">Cm7♭5</option><option value="dim7">Cdim7</option></select>
+        <button id="view" aria-pressed="false">Full guitar</button>
+        <button id="hands" aria-pressed="true">Hide hands</button>
+      </fieldset>
+      <footer>
+        <output id="status" aria-live="polite">Loading the guitar… Open this folder with a local HTTP server.</output>
+        <a href="./sdk/credits/index.html">Asset credits</a>
+      </footer>
+    </main>
+  </body>
+</html>

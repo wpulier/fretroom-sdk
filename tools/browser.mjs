@@ -20,6 +20,19 @@ try {
   p.on('response', (r) => {
     if (r.status() >= 400) errors.push(r.url() + ' ' + r.status())
   })
+  p.on('console', (message) => {
+    if (message.text().startsWith('Policy violation'))
+      errors.push(message.text())
+  })
+  await p.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', (e) =>
+      console.error(
+        'Policy violation',
+        e.effectiveDirective,
+        e.blockedURI.slice(0, 75),
+      ),
+    ),
+  )
   const snap = async (name) => {
     if (process.env.CAPTURE)
       await p.screenshot({
@@ -50,6 +63,10 @@ try {
       prompt.includes(url) &&
       prompt.includes(root + 'guide.html'),
   )
+  const digest = readFileSync('dist/downloads/SHA256SUMS', 'utf8').split(' ')[0]
+  assert.ok(prompt.includes(digest))
+  const starter = await p.locator('#starterDownload').evaluate((a) => a.href)
+  assert.ok(prompt.includes(starter))
   const response = await p.request.get(url, { timeout: 90000 })
   assert.equal(response.status(), 200)
   assert.deepEqual(

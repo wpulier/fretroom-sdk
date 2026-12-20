@@ -2,15 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Guitar Lab · Fretroom SDK</title>
     <link rel="icon" href="sdk/mark.svg" />
     <link rel="stylesheet" href="base.css" />
     <link rel="stylesheet" href="overview.css" />
-    <script>
-      if (new URLSearchParams(location.search).has('program'))
-        location.replace('editor.html' + location.search + location.hash)
-    </script>
+    <script defer src="./index-page.js"></script>
   </head>
   <body>
     <fretroom-nav page="lab"></fretroom-nav>
@@ -18,12 +17,10 @@
     <main class="wrap">
       <section class="hero">
         <div class="lede">
-          <div class="eyebrow"><span>Fretroom SDK</span><b>v3.4.0</b></div>
+          <div class="eyebrow"><span>Fretroom SDK</span><b>v3.4.1</b></div>
           <h1>A playable guitar<br />for <em>your app.</em></h1>
           <p>
-            Build interactive lessons with an open-source 3D guitar. Animate
-            both hands, bend individual strings and play real recordings from
-            code or MIDI input.
+            Build interactive lessons with an open-source 3D guitar. Animate both hands, bend strings and play samples from code or MIDI. Both acoustic and electric 3D models are included.
           </p>
           <div class="ctas">
             <button class="accent" id="copyAgent">
@@ -40,10 +37,11 @@
             Paste into your coding agent and describe what to build.
           </p>
           <div class="links">
+            <a id="starterDownload" href="downloads/fretroom-starter-3.4.1.zip" download>Starter ZIP ↓</a>
             <a id="repo" href="https://github.com/wpulier/fretroom-sdk"
               >GitHub ↗</a
-            ><a id="sdkDownload" href="downloads/fretroom-guitar-3.4.0.tgz" download
-              >Download SDK ↓</a
+            ><a id="sdkDownload" data-sha256="SDK_DIGEST" href="downloads/fretroom-guitar-3.4.1.tgz" download
+              >SDK package ↓</a
             ><a href="https://github.com/wpulier/fretroom-sdk/blob/main/LICENSE">MIT license</a>
           </div>
         </div>
@@ -135,11 +133,11 @@
         <div><strong>Build with your coding agent</strong>
           <span>Copy the SDK instructions, then add your idea. The prompt includes a working starter and the public download.</span>
         </div>
-        <nav><a href="guide.html#lessons">Lesson API ↗</a><a href="editor.html?program=lesson">Try a lesson →</a></nav>
+        <nav><a href="downloads/SHA256SUMS">Checksums ↓</a><a href="editor.html?program=lesson">Try a lesson →</a></nav>
       </section>
       <div class="notes">
         <span
-          >MIT applies to the SDK code.
+          >MIT code · CC BY 4.0 original 3D assets ·
           <a href="sdk/credits/">See asset credits</a></span
         ><a href="editor.html?program=studio">Explore both instruments ↗</a>
       </div>

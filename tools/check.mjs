@@ -9,6 +9,7 @@ import {
 import { execFileSync } from 'node:child_process'
 import { join, dirname, normalize } from 'node:path'
 import { compileSheet } from '../sdk/guitar.js'
+const out = process.argv[2] || 'dist'
 const read = (path) => readFileSync(path, 'utf8')
 const manifest = JSON.parse(read('sdk-manifest.json'))
 const bundle = 'fretroom-guitar-' + manifest.version + '.tgz'
@@ -24,6 +25,7 @@ const files = (dir) =>
 const expected = [
   'LICENSE',
   'README.md',
+  'ASSETS.md',
   'guitar.js',
   'package.json',
   'mark.svg',
@@ -68,7 +70,23 @@ const expected = [
   ),
 ].sort()
 assert.deepEqual(files('sdk'), expected)
-const packaged = execFileSync('tar', ['-tzf', 'dist/downloads/' + bundle], {
+assert.deepEqual(
+  files('public'),
+  expected.filter(
+    (n) =>
+      /^(audio|lessons|credits|models)\//.test(n) ||
+      ['studio.hdr', 'mark.svg'].includes(n),
+  ),
+)
+for (const file of files(out).filter((n) => n.endsWith('.html'))) {
+  const html = read(join(out, file))
+  assert.ok(html.includes('http-equiv="Content-Security-Policy"'), file)
+  assert.ok(html.includes("script-src 'self'"), file)
+  assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/i, file)
+}
+if (!process.argv[2])
+  execFileSync('python3', ['tools/release.py', out], { stdio: 'inherit' })
+const packaged = execFileSync('tar', ['-tzf', out + '/downloads/' + bundle], {
   encoding: 'utf8',
 })
   .trim()
@@ -91,31 +109,39 @@ const pages = [
   'motion.js',
   'motion.css',
   'example.js',
+  'index-page.js',
+  'guide-page.js',
 ]
 assert.deepEqual(
-  files('dist'),
+  files(out),
   [
     ...pages,
     '.nojekyll',
     'downloads/' + bundle,
+    'downloads/fretroom-starter-' + manifest.version + '.zip',
+    'downloads/SHA256SUMS',
     ...expected.map((f) => 'sdk/' + f),
   ].sort(),
 )
-for (const file of files('dist').filter((f) => f.endsWith('.html'))) {
-  for (const [, link] of read('dist/' + file).matchAll(
+for (const file of files(out).filter((f) => f.endsWith('.html'))) {
+  for (const [, link] of read(out + '/' + file).matchAll(
     /(?:href|src)="([^"]+)"/g,
   )) {
     if (link.startsWith('https://') || link.startsWith('#')) continue
     assert.ok(!link.startsWith('/'), link)
-    const resolved = normalize(
-      join('dist', dirname(file), link.split(/[?#]/)[0]),
-    )
+    const resolved = normalize(join(out, dirname(file), link.split(/[?#]/)[0]))
     assert.ok(
-      resolved.startsWith('dist/') && existsSync(resolved),
+      resolved.startsWith(out + '/') && existsSync(resolved),
       file + ' -> ' + link,
     )
   }
 }
+if (!process.argv[2])
+  assert.equal(
+    read(out + '/downloads/SHA256SUMS'),
+    read('SHA256SUMS'),
+    'Published digests differ from the build',
+  )
 const chart = compileSheet(JSON.parse(read('sdk/chords.json')))
 for (const root of [
   'C',
@@ -135,7 +161,7 @@ for (const root of [
   assert.equal(cells.length, 15)
   for (const cell of cells) assert.equal(cell.notes.length, 4)
 }
-assert.ok(read('dist/index.html').includes('downloads/' + bundle))
+assert.ok(read(out + '/index.html').includes('downloads/' + bundle))
 console.log(
   'Verified',
   expected.length,

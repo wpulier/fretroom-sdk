@@ -28,6 +28,8 @@ try {
     'motion.js',
     'motion.css',
     'example.js',
+    'index-page.js',
+    'guide-page.js',
   ]) {
     cpSync('site/' + name, temp + '/' + name)
   }
@@ -45,6 +47,12 @@ try {
   if (!existsSync(temp + '/downloads/' + bundle))
     throw Error('SDK archive missing')
   writeFileSync(temp + '/.nojekyll', '')
+  execFileSync('python3', ['tools/release.py', temp, '--build'], {
+    stdio: 'inherit',
+  })
+  execFileSync(process.execPath, ['tools/check.mjs', temp], {
+    stdio: 'inherit',
+  })
   if (existsSync('dist')) rmSync('dist', { recursive: true })
   renameSync(temp, 'dist')
 } finally {
