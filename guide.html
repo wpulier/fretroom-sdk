@@ -2,6 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="sdk/mark.svg" />
     <title>SDK guide · Guitar Lab</title>
@@ -182,6 +184,8 @@
       </aside>
       <article>
         <h1 id="start">SDK guide</h1>
+        <p>For a ready-to-play app, <a href="downloads/fretroom-starter-3.4.1.zip" download>download the starter ZIP</a>. Extract it, open the Fretroom folder in a terminal, then run <code>python3 -m http.server 8000 --bind 127.0.0.1</code>. Visit <code>http://127.0.0.1:8000/</code>. Edit <code>app.js</code> to change the demo. Both guitars, detailed variants, hands, textures and recordings are included.</p>
+        <p>Compare downloads against the <a href="downloads/SHA256SUMS">SHA-256 checksums</a> before extracting. Original code uses MIT. See <a href="sdk/ASSETS.md">CC BY 4.0 credit for original 3D assets</a> and <a href="sdk/credits/">third-party credits</a>.</p>
         <p class="route">
           In the <a href="./editor.html">Playground</a>, choose an example,
           edit its JSON and select Apply. JavaScript shows the integration code.
@@ -189,7 +193,7 @@
         </p>
         <p>
           Download
-          <a href="downloads/fretroom-guitar-3.4.0.tgz">the SDK</a> and extract
+          <a href="downloads/fretroom-guitar-3.4.1.tgz">the SDK</a> and extract
           its package folder as <code>sdk/</code> on your static server. Serve
           it over HTTP or HTTPS. Keep its files together. The browser module
           includes Three.js, with no build step or global variables needed. The
@@ -702,20 +706,6 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
       </article>
     </main>
-    <script>
-      const entries = [...document.querySelectorAll('aside a[href^="#"]')]
-      function locate() {
-        const active =
-          entries.findLast(
-            (a) =>
-              document.querySelector(a.hash).getBoundingClientRect().top < 95,
-          ) ?? entries[0]
-        for (const a of entries)
-          if (a === active) a.setAttribute('aria-current', 'location')
-          else a.removeAttribute('aria-current')
-      }
-      addEventListener('scroll', locate, { passive: true })
-      locate()
-    </script>
+    <script defer src="./guide-page.js"></script>
   </body>
 </html>

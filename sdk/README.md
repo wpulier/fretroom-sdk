@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.4.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.4.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.4.1.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.4.1.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -96,4 +96,4 @@ const point = view?.project(spec.frames['6:8'].label, canvas.clientWidth, canvas
 
 Use the same collection for all canvases. Projection uses CSS pixels. Call view.pick(x,y) with normalized 0–1 coordinates on the last live drawing. For still diagrams only, pass true as the final draw argument to cache. Call boards.prepareQuality(kind) for the gallery models. From a click handler use boards.audio.pluck(kind,string,fret,viewId). For a scheduled chord, await boards.audio.prepare(kind,cell.notes) and call boards.audio.note(kind,s,f,viewId,boards.audio.now + delaySeconds) per note. Use boards.audio.strokes(viewId), boards.audio.retune(viewId, centsForString) and boards.audio.stop(). Audio clock times use seconds. Call boards.destroy() on unmount.
 
-See guitar.d.ts and its linked declarations for the full public contract. Import through the package root or guitar.js. The original SDK source is MIT licensed. Samples, models, textures, fonts and included third-party code have separate terms in credits/index.html.
+See guitar.d.ts and its linked declarations for the full public contract. Import through the package root or guitar.js. The original SDK source is MIT licensed. Original 3D assets use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [ASSETS.md](ASSETS.md) for suggested attribution and scope. Keep the separate third-party notices for source assets, samples, fonts and included third-party code in credits/index.html.

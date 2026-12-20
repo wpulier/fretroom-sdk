@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id)
 const root = new URL('./', import.meta.url)
 const url = (path) => new URL(path, root).href
 const archive = $('sdkDownload').href
+const checksum = $('sdkDownload').dataset.sha256
 const filename = new URL(archive).pathname.split('/').pop()
 const version = filename.slice('fretroom-guitar-'.length, -4)
 const fence = '```'
@@ -10,8 +11,10 @@ const prompt = `Use Fretroom Guitar SDK ${version} to build the guitar feature I
 
 Get the SDK
 - Download the SDK archive from ${archive}
-- The public source is https://github.com/wpulier/fretroom-sdk. If the download is blocked, build from source with npm ci and npm run build, or ask me to attach the archive. The package isn't on the public npm registry. Read the included README.md, guitar.d.ts, score.d.ts and lesson.d.ts. Optional web guide ${url('guide.html')}
-- For an existing app, install the archive locally, import from '@fretroom/guitar' and copy the installed package directory to public/sdk/ during the build. Use assets:'/sdk/' or adjust both paths for a subdirectory. Preserve the whole package. The code is MIT licensed and assets have separate terms in credits/index.html. Serve everything from the app's origin without a runtime connection to Lab.
+- Before installing or unpacking, verify that its SHA-256 equals ${checksum}. Stop on any mismatch. Use a fresh directory and keep existing app files intact.
+- For a working app with both acoustic and electric 3D models, hands and local audio, the optional ZIP is ${$('starterDownload').href}. Verify the ZIP using ${url('downloads/SHA256SUMS')}.
+- The public source is https://github.com/wpulier/fretroom-sdk. If the download is blocked, build from source with npm ci --ignore-scripts and npm run build, or ask me to attach the archive. The package isn't on the public npm registry. Read the included README.md, guitar.d.ts, score.d.ts and lesson.d.ts. Optional web guide ${url('guide.html')}
+- For an existing app, install the archive locally, import from '@fretroom/guitar' and copy the installed package directory to public/sdk/ during the build. Use assets:'/sdk/' or adjust both paths for a subdirectory. Preserve the whole package. Code is MIT. Include the original models’ CC BY 4.0 attribution from ASSETS.md and preserve the separate third-party notices in credits/index.html. Serve everything from the app's origin without a runtime connection to Lab.
 
 To start from scratch, save the HTML below as public/index.html. Run these commands in the directory containing the archive.
 ${fence}sh

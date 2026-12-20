@@ -29016,7 +29016,7 @@ function ji(e, t = {}) {
 	};
 }
 // src/guitar.ts
-var Mi = "3.4.0", Ni = "http://www.w3.org/2000/svg";
+var Mi = "3.4.1", Ni = "http://www.w3.org/2000/svg";
 function Pi(e, t) {
 	let n = document.createElementNS(Ni, e);
 	for (let [e, r] of Object.entries(t)) n.setAttribute(e, String(r));
