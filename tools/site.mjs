@@ -1,5 +1,7 @@
 import {
   cpSync,
+  chmodSync,
+  readdirSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -41,20 +43,67 @@ try {
     cpSync('site/' + name, temp + '/' + name)
   }
   // GitHub Pages can serve new HTML alongside older cached styles and scripts.
-  const home = temp + '/index.html'
-  const html = readFileSync(home, 'utf8')
-  const versioned = html.replace(
-    /(href|src)="((?:\.\/)?(?:[\w-]+\.(?:css|js)|icons\/[\w-]+\.svg))"/g,
-    (_, attribute, path) => {
-      const hash = createHash('sha256')
-        .update(readFileSync(temp + '/' + path))
-        .digest('hex')
-      return `${attribute}="${path}?v=${hash.slice(0, 12)}"`
-    },
-  )
-  writeFileSync(home, versioned)
+  // Version the shared module graph as one unit. All paths to a module
+  // must resolve to the same URL, including direct HTML script tags.
+  const top = readdirSync(temp).sort()
+  const hash = createHash('sha256').update(readFileSync('sdk/guitar.js'))
+  for (const name of top.filter((n) => n.endsWith('.js')))
+    hash.update(readFileSync(temp + '/' + name))
+  const revision = hash.digest('hex').slice(0, 12)
+  for (const name of top.filter((n) => n.endsWith('.js'))) {
+    const file = temp + '/' + name
+    const code = readFileSync(file, 'utf8')
+    writeFileSync(
+      file,
+      code.replace(
+        /^((?:import [^\n]*|\}) from '\.\/[\w./-]+\.js)'/gm,
+        '$1?v=' + revision + "'",
+      ),
+    )
+  }
+  for (const name of top.filter((n) => n.endsWith('.html'))) {
+    const file = temp + '/' + name
+    const html = readFileSync(file, 'utf8')
+    const versioned = html.replace(
+      /(href|src)="((?:\.\/)?(?:[\w-]+\.(?:css|js)|icons\/[\w-]+\.svg))"/g,
+      (_, attribute, path) => {
+        const id = path.endsWith('.js')
+          ? revision
+          : createHash('sha256')
+              .update(readFileSync(temp + '/' + path))
+              .digest('hex')
+              .slice(0, 12)
+        return attribute + '="' + path + '?v=' + id + '"'
+      },
+    )
+    writeFileSync(file, versioned)
+  }
+  // The original motion preview now opens the main Playground.
+  mkdirSync(temp + '/playing')
+  const preview = readFileSync(temp + '/motion.html', 'utf8')
+    .replace('href="base.css', 'href="../base.css')
+    .replace('src="./index-page.js', 'src="../index-page.js')
+    .replace(
+      'href="./editor.html?program=motion"',
+      'href="../editor.html?program=motion&amp;clip=Pattern"',
+    )
+  for (const page of ['index', 'editor'])
+    writeFileSync(temp + '/playing/' + page + '.html', preview)
   cpSync('sdk', temp + '/sdk', { recursive: true })
   mkdirSync(temp + '/downloads')
+  // Normalize only the staging copy, inside the owner-only build
+  // directory. The caller's umask and working files stay untouched.
+  for (const entry of readdirSync(temp + '/sdk', {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (!entry.isFile() && !entry.isDirectory())
+      throw Error('Unexpected SDK link')
+    chmodSync(
+      entry.parentPath + '/' + entry.name,
+      entry.isDirectory() ? 0o755 : 0o644,
+    )
+  }
   execFileSync('npm', [
     'pack',
     '--ignore-scripts',
@@ -62,7 +111,7 @@ try {
     '--silent',
     '--pack-destination',
     temp + '/downloads',
-    './sdk',
+    './' + temp + '/sdk',
   ])
   if (!existsSync(temp + '/downloads/' + bundle))
     throw Error('SDK archive missing')

@@ -25,6 +25,8 @@ export type Cell = {
   range: [number, number]
   notes: Spot[]
   frets: Shape
+  /** Physical tuning used to place an adapted voicing. Omitted for standard. */
+  tuning?: readonly number[]
 }
 
 export function pitchClass(input: string | number) {
@@ -221,7 +223,9 @@ export function adaptCell(
   maxFret = 20,
 ): Cell {
   checkSetup(open, capo)
-  const offsets = cell.notes.map((n) => n.f + tuning[6 - n.s] - open[6 - n.s])
+  const offsets = cell.notes.map(
+    (n) => n.f + (cell.tuning ?? tuning)[6 - n.s] - open[6 - n.s],
+  )
   const shift = [0, 12, -12, 24, -24].find((k) =>
     offsets.every((f) => f + k >= capo && f + k <= maxFret),
   )
@@ -234,6 +238,7 @@ export function adaptCell(
   const fret = frets[6 - cell.rootString]!
   return {
     ...cell,
+    tuning: [...open],
     fret,
     frets,
     notes,

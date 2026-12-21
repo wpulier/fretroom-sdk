@@ -6,7 +6,8 @@ import {
   texture,
   mix,
   vec4,
-  positionWorld as p,
+  positionWorld,
+  uniform,
   normalWorld as n,
   cameraPosition,
   normalize,
@@ -20,17 +21,51 @@ import {
   clamp,
 } from 'three/tsl'
 import type { Kind } from './music'
+import type { HandReport } from './performance.ts'
 
 // Two large diffusion panels and a narrow rim, seen in the lacquer and hardware.
 // The additional broad contact shadows approximate the part of the ambient
 // illumination blocked by the bridge, pickups, knobs and soundhole lining.
-export function studioFinish(kind: Kind, visibility: T.Texture) {
-  const view = normalize(cameraPosition.sub(p))
+export function studioFinish(kind: Kind, visibility: T.Texture, root: T.Group) {
+  const inverseRoot = uniform(new T.Matrix4()).onRenderUpdate(() =>
+    root.matrixWorld.clone().invert(),
+  )
+  const p = inverseRoot.mul(vec4(positionWorld, 1)).xyz
+  const view = normalize(cameraPosition.sub(positionWorld))
   const r = n.mul(dot(view, n).mul(2)).sub(view)
   const contact = texture(
     visibility,
     p.xz.add(vec2(208, 224)).div(vec2(416, 1104)),
   ).r
+  // A moving hand blocks a broad region of the studio dome. Keep this
+  // in instrument space so orbiting the camera cannot move the penumbra.
+  const anchors = [48, 43, 16, 20].map((radius) => ({
+    position: uniform(new T.Vector3(0, 1000, 0)),
+    radius,
+  }))
+  const strength = uniform(0)
+  let openSky: T.Node<'float'> = float(1)
+  for (const { position, radius } of anchors) {
+    const delta = position.sub(p)
+    const gap = abs(delta.y)
+    const extent = gap.mul(0.48).add(radius)
+    const falloff = exp(
+      delta.xz
+        .dot(delta.xz)
+        .div(extent.pow2())
+        .negate()
+        .sub(gap.div(radius * 1.55)),
+    )
+    openSky = openSky.mul(float(1).sub(falloff.mul(0.77)))
+  }
+  const hand = (pose?: HandReport, opacity = 1) => {
+    strength.value = pose ? opacity : 0
+    if (!pose) return
+    anchors[0].position.value.fromArray(pose.wrist)
+    anchors[1].position.value.fromArray(pose.origin)
+    anchors[2].position.value.fromArray(pose.fingers.index[3])
+    anchors[3].position.value.fromArray(pose.fingers.ring[3])
+  }
   const acoustic = kind === 'acoustic'
   const cache = new Map<string, T.Material>()
   const front = smoothstep(0.1, 0.82, n.y)
@@ -56,7 +91,7 @@ export function studioFinish(kind: Kind, visibility: T.Texture) {
     mat.copy(nodeSource(base))
     return mat
   }
-  return (id: string, m: T.MeshStandardMaterial) => {
+  const material = (id: string, m: T.MeshStandardMaterial) => {
     const name = m.name
     const key =
       id === 'body' ||
@@ -164,8 +199,11 @@ export function studioFinish(kind: Kind, visibility: T.Texture) {
     }
     const facing = smoothstep(-0.1, 0.87, n.y).mul(smoothstep(-12, -5, p.y))
     light = light.mul(mix(float(1), contact.pow(1.58), facing))
+    const top = smoothstep(-38, -14, p.y)
+    light = light.mul(mix(float(1), openSky, strength.mul(top)))
     mat.outputNode = vec4(light, output.a)
     cache.set(key, mat)
     return mat
   }
+  return { material, hand }
 }

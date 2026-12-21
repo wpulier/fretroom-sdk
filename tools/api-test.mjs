@@ -16,9 +16,40 @@ for (const method of [
 for (const name of ['Studio', 'Sound', 'Hands', 'renderer'])
   assert.equal(api[name], undefined)
 const spec = JSON.parse(readFileSync('sdk/models/acoustic.json', 'utf8'))
-const cell = api
-  .compileSheet(JSON.parse(readFileSync('sdk/chords.json', 'utf8')))
-  .cell(0, { root: 'C' })
+const chart = api.compileSheet(
+  JSON.parse(readFileSync('sdk/chords.json', 'utf8')),
+)
+const cell = chart.cell(0, { root: 'C' })
+assert.equal(Reflect.set(api.tuning, 0, 38), false)
+assert.equal(Reflect.set(api.names, 0, 'B♯'), false)
+const dropD = [...api.tuning]
+dropD[0] = 38
+const changed = api.adaptCell(cell, dropD)
+dropD[0] = 39
+assert.equal(changed.fret, 10)
+assert.equal(api.adaptCell(changed).fret, 8)
+assert.equal(api.pitch(6, 0), 40)
+assert.deepEqual(chart.cell(0, { root: 'C' }), cell)
+const formula = {
+  maj7: [0, 4, 7, 11],
+  7: [0, 4, 7, 10],
+  m7: [0, 3, 7, 10],
+  'm7♭5': [0, 3, 6, 10],
+  dim7: [0, 3, 6, 9],
+}
+for (let root = 0; root < 12; root++) {
+  for (const shape of chart.cells({ root })) {
+    assert.ok(shape.notes.every((n) => n.role))
+    const intervals = shape.notes.map(
+      (n) => (api.pitch(n.s, n.f) - root + 12) % 12,
+    )
+    assert.deepEqual(
+      intervals.sort((a, b) => a - b),
+      formula[shape.quality],
+      shape.title,
+    )
+  }
+}
 const view = api.boardFrame(
   {
     spec,

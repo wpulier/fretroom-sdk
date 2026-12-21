@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Fretroom · Touch studies</title>
+    <link rel="icon" href="data:," />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./three/build/three.webgpu.js",
+          "three/webgpu": "./three/build/three.webgpu.js",
+          "three/tsl": "./three/build/three.tsl.js",
+          "three/addons/": "./three/examples/jsm/",
+          "@fretroom/guitar/three": "./sdk/instrument.js"
+        }
+      }
+    </script>
+    <style>
+      @font-face {
+        font-family: DM;
+        src: url(./sdk/dm-sans.woff2);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font:
+          15px/1.45 DM,
+          system-ui;
+        color: #20211e;
+        background: #f7f6f2;
+        margin: 0;
+      }
+      main {
+        width: min(1230px, 96%);
+        margin: 0 auto 40px;
+      }
+      header,
+      nav,
+      .line,
+      .facts,
+      .controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      header {
+        justify-content: space-between;
+        padding: 20px 0 14px;
+      }
+      a {
+        color: #454741;
+        text-underline-offset: 4px;
+      }
+      h1 {
+        font-size: 23px;
+        letter-spacing: -0.8px;
+        margin: 0;
+        font-weight: 580;
+      }
+      button,
+      select {
+        font: inherit;
+        font-weight: 540;
+        cursor: pointer;
+        color: inherit;
+        padding: 7px 13px;
+        background: #fff;
+        border: 1px solid #cccac4;
+        border-radius: 8px;
+      }
+      button:hover,
+      select:hover {
+        border-color: #807e77;
+      }
+      button[aria-pressed='true'],
+      #play {
+        color: white;
+        background: #1d322d;
+        border-color: #1d322d;
+      }
+      nav {
+        padding-bottom: 15px;
+        gap: 6px;
+      }
+      nav button {
+        background: transparent;
+        border-color: transparent;
+      }
+      #scene {
+        position: relative;
+        border-radius: 15px;
+        overflow: hidden;
+        height: clamp(350px, 54vh, 690px);
+        background: radial-gradient(ellipse at 38% 16%, #65635f, #252729 85%);
+        color: white;
+      }
+      canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        position: absolute;
+      }
+      #caption,
+      #device {
+        position: absolute;
+        pointer-events: none;
+        text-shadow: 0 1px 6px black;
+      }
+      #caption {
+        bottom: 15px;
+        left: 20px;
+        font-size: 18px;
+        font-weight: 520;
+      }
+      #device {
+        top: 16px;
+        right: 18px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #edece8;
+      }
+      .line {
+        margin: 14px 0;
+        gap: 10px;
+      }
+      input {
+        accent-color: #b85432;
+        min-width: 0;
+        cursor: pointer;
+      }
+      #play {
+        min-width: 90px;
+      }
+      #copy-pose {
+        width: 9em;
+      }
+      header a {
+        margin-left: auto;
+      }
+      #seek {
+        flex: 1;
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+      }
+      #time {
+        font:
+          13px ui-monospace,
+          monospace;
+      }
+      #compare {
+        margin-bottom: 12px;
+      }
+      .facts {
+        padding: 17px 0;
+        border-block: 1px solid #d9d7cf;
+        justify-content: space-between;
+        gap: 19px;
+      }
+      #note {
+        max-width: 56ch;
+        margin: 0;
+      }
+      #metrics {
+        font:
+          13px ui-monospace,
+          monospace;
+        line-height: 1.65;
+        color: #365149;
+      }
+      .controls {
+        gap: 16px 30px;
+        margin-top: 19px;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 7px;
+      }
+      label output {
+        width: 39px;
+      }
+      label input {
+        width: 112px;
+      }
+      #status {
+        color: #8b3413;
+      }
+      @media (max-width: 690px) {
+        .line {
+          gap: 6px;
+        }
+        #seek {
+          flex: 1 0 96%;
+          order: -1;
+        }
+        #scene {
+          height: 41vh;
+          min-height: 240px;
+        }
+        #caption {
+          font-size: 14px;
+          left: 12px;
+        }
+        nav {
+          gap: 2px;
+        }
+        button,
+        select {
+          font-size: 13px;
+          padding: 7px 8px;
+        }
+        .facts {
+          gap: 10px;
+        }
+        .controls {
+          gap: 8px;
+        }
+        label {
+          width: 100%;
+        }
+        label input {
+          flex: 1;
+        }
+        #time {
+          font-size: 11px;
+        }
+        #play {
+          min-width: 64px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Fretroom &nbsp; / &nbsp; Touch studies</h1>
+        <a href="./">Performance lab</a>
+        <button
+          id="copy-pose"
+          aria-live="polite"
+          title="Pause and copy this local timestamp, camera and hand settings"
+        >
+          Copy pose link
+        </button>
+      </header>
+      <nav aria-label="Technique" id="studies"></nav>
+      <section id="scene">
+        <canvas aria-label="Drag to orbit the player. Scroll to zoom."></canvas
+        ><span id="device"></span
+        ><span id="caption">Preparing the instrument…</span>
+      </section>
+      <div class="line">
+        <button id="play">Play</button
+        ><button id="audio" aria-pressed="false">Sound off</button>
+        <select id="speed" aria-label="Playback rate">
+          <option value="0.25">¼×</option>
+          <option value="0.5">½×</option>
+          <option value="1" selected>1×</option>
+        </select>
+        <button
+          id="back"
+          aria-label="Previous frame"
+          title="Back one frame at 60 fps"
+        >
+          −1f
+        </button>
+        <button
+          id="forward"
+          aria-label="Next frame"
+          title="Advance one frame at 60 fps"
+        >
+          +1f
+        </button>
+        <input
+          type="range"
+          aria-label="Time"
+          id="seek"
+          min="0"
+          step="1"
+          value="0"
+        />
+        <output id="time"></output>
+        <select id="model" aria-label="Guitar">
+          <option value="electric">Electric</option>
+          <option value="acoustic">Acoustic</option>
+        </select>
+        <select id="fingering" hidden aria-label="Fingering">
+          <option value="auto">Automatic fingering</option>
+          <option value="written">Written fingering</option>
+        </select>
+        <select id="view" aria-label="Camera">
+          <option value="hands">Both hands</option>
+          <option value="board">Fretboard</option>
+          <option value="pad">Pad contact</option>
+          <option value="pick">Picking hand</option>
+          <option value="wire">String level</option>
+          <option value="bridge">From the bridge</option>
+          <option value="top">Overhead</option>
+          <option value="arm">Forearms</option>
+        </select>
+        <button id="reset">Reset view</button>
+      </div>
+      <div id="compare" hidden>
+        <button data-ms="150">Hover</button>
+        <button data-ms="1570">Touch</button>
+        <button data-ms="2950">Press</button>
+        <button data-ms="4070">Release</button>
+      </div>
+      <div class="facts">
+        <p id="note"></p>
+        <output id="metrics"></output>
+      </div>
+      <div class="controls">
+        <label
+          >Gravity<input
+            id="gravity"
+            type="range"
+            min="0"
+            max="2"
+            step="0.05"
+            value="1" /><output></output
+        ></label>
+        <label
+          >Arm mass<input
+            id="mass"
+            type="range"
+            min=".5"
+            max="2"
+            step=".05"
+            value="1" /><output></output
+        ></label>
+        <label
+          >Support<input
+            id="support"
+            type="range"
+            min="0"
+            max="1"
+            step=".02"
+            value=".84" /><output></output
+        ></label>
+        <label
+          >Attack<input
+            id="attack"
+            type="range"
+            min="0"
+            max="1"
+            step=".01"
+            value=".85" /><output></output
+        ></label>
+      </div>
+      <p id="status" role="status"></p>
+    </main>
+    <script type="module" src="./touch.js"></script>
+  </body>
+</html>

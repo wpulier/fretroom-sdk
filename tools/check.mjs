@@ -27,6 +27,8 @@ const expected = [
   'README.md',
   'ASSETS.md',
   'guitar.js',
+  'instrument.js',
+  'instrument.d.ts',
   'package.json',
   'mark.svg',
   'studio.hdr',
@@ -45,6 +47,8 @@ const expected = [
     'program',
     'score',
     'sound',
+    'touch',
+    'fingering',
   ].map((n) => n + '.d.ts'),
   ...['dm-sans', 'fraunces'].map((n) => n + '.woff2'),
   ...[
@@ -55,6 +59,7 @@ const expected = [
     'lucide.txt',
     'steel-cc0.txt',
     'three.txt',
+    'three-mesh-bvh.txt',
   ].map((n) => 'credits/' + n),
   ...['acoustic', 'electric'].flatMap((kind) =>
     ['.glb', '.json', '-contact.png', '-studio.glb', '-studio.json'].map(
@@ -95,6 +100,8 @@ const packaged = execFileSync('tar', ['-tzf', out + '/downloads/' + bundle], {
   .sort()
 assert.deepEqual(packaged, expected)
 const pages = [
+  'playing/index.html',
+  'playing/editor.html',
   'index.html',
   'icons/claude.svg',
   'icons/codex.svg',

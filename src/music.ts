@@ -23,6 +23,9 @@ export type Spec = {
   frets: number
   scale: number
   width: [number, number]
+  radius?: number
+  crown?: number
+  joint?: number
   tuning: number[]
   paths: { nut: Point; saddle: Point; radius: number; string: number }[]
   frames: Record<string, Frame>
@@ -61,8 +64,8 @@ export type Sheet = Lesson & {
   offsets: (number | null)[][][]
   roles: Record<string, string>
 }
-export const tuning = [40, 45, 50, 55, 59, 64]
-export const names = 'C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' ')
+export const tuning = Object.freeze([40, 45, 50, 55, 59, 64])
+export const names = Object.freeze('C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' '))
 export function pitch(s: number, f: number) {
   return tuning[6 - s] + f
 }

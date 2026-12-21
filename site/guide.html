@@ -157,7 +157,7 @@
         <h3>Run the starter</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-starter-3.4.1.zip" download
+          <a href="downloads/fretroom-starter-3.5.0.zip" download
             >starter ZIP</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -172,7 +172,7 @@
         <h3>Add the SDK to an existing site</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.4.1.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.5.0.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -211,6 +211,14 @@
           version 2 lesson document.
         </p>
         <h2 id="motions">Direct a performance</h2>
+        <p>
+          <a href="editor.html?program=motion&amp;clip=Pattern&amp;style=travis"
+            >Play Travis picking in E</a
+          >. The thumb alternates between the open sixth string (E2) and the
+          fourth string at fret 2 (E3). Choose Bass only to isolate the thumb.
+          Open D lowers E3 to D3 for E7. Click a string label to pause at
+          contact.
+        </p>
         <p>
           Open
           <a href="editor.html?program=motion">Motion in the Playground</a> to
@@ -404,6 +412,12 @@ g.set({
           fields merge. Invalid changes throw before the state changes.
         </p>
         <p>
+          A shape fits all active strings by default. Set
+          <code>camera.range</code> for a fixed crop and
+          <code>camera.autoFit</code> to true to resume automatic framing. Copy
+          the read-only tuning array before editing.
+        </p>
+        <p>
           Set <code>root</code> to a spelled tonic. With the default degree
           spelling, Dmaj7 uses F♯ and C♯. Use <code>spelling: 'sharp'</code> or
           <code>'flat'</code> for a fixed chromatic convention. Use
@@ -440,9 +454,8 @@ document.body.append(play)
           from the state at program creation. Labels and shapes change on cue.
           Zoom, light, orbit and target coordinates interpolate between numeric
           endpoints. Slides use absolute frets and bends use 0 to 2 semitones.
-          Keep the same starting fret during a slide. The Playground starts
-          silent. Turn on sound before playing a phrase. The first play must
-          follow a user gesture.
+          Keep the same starting fret during a slide. Press Play to start audio
+          in the Playground. Use Sound on to mute it.
         </p>
         <dl>
           <dt>Sound and timing</dt>
@@ -530,8 +543,9 @@ const off = g.subscribe(e =&gt; {
           <code>course.next()</code> after showing feedback. Use
           <code>course.player</code> for the current transport. Save both
           <code>course.definition()</code> and <code>course.snapshot()</code> as
-          JSON to reconstruct and restore a session. Assessment covers screen
-          input. It does not listen to a microphone.
+          JSON to reconstruct and restore a session. The definition captures the
+          initial guitar setup for all steps. Assessment covers screen input. It
+          does not listen to a microphone.
         </p>
         <h2 id="echo">Let the learner echo a phrase</h2>
         <p>
@@ -663,8 +677,10 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
           <dt>Layers and attached labels</dt>
           <dd>
             Markers use string, fret and text. Add <code>follow: true</code> to
-            track the contact on that string. Guides join from and to addresses
-            with kind 'arrow', 'path', 'barre' or 'region'. Set
+            track the contact on that string. Selecting a moving note or
+            following marker reports the nearest fret and sounding MIDI pitch.
+            Guides join from and to addresses with kind 'arrow', 'path', 'barre'
+            or 'region'. Set
             <code
               >callouts: [{part:'bridge',text:'Bridge',offset:[0,3,0]}]</code
             >
@@ -729,6 +745,46 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.5.0</dt>
+          <dd>
+            The picking hand has its own editable skeleton, mesh and nails. The
+            thumb and index share a grip around the blade. The other fingers can
+            curl independently. Fingerstyle contact uses the new mesh. The
+            Travis picking preset alternates strings 6 and 4 with a thumb
+            camera, bass isolation and an open D option.
+          </dd>
+          <dt>3.4.9</dt>
+          <dd>
+            The picking hand changes shape around bent knuckles. The thumb and
+            index now hold opposing faces of the pick in the neutral and angled
+            grips. Contact shading follows the finger segments.
+          </dd>
+          <dt>3.4.8</dt>
+          <dd>
+            The picking hand uses revised finger proportions and skin weights.
+            Use <code>approach</code> on a picking finger to guide its last
+            joint into a free stroke. A held pick can stay in place as the other
+            fingers open and close.
+          </dd>
+          <dt>3.4.7</dt>
+          <dd>
+            Bare-finger score plucks check the skinned fingertip against the
+            wire. Thumb loading uses a compliant pad and string model. Missed
+            plucks leave the string unexcited. Idle fingers share a more open
+            arch.
+          </dd>
+          <dt>3.4.6</dt>
+          <dd>
+            Fingerstyle plucks load the wire before release. Resting fingers
+            curl together, and the thumb rolls through wide pinches and grip
+            changes. Held chords reuse the same skin between movements.
+          </dd>
+          <dt>3.4.5</dt>
+          <dd>
+            Fixed slide grading, automatic chord framing and lesson restoration.
+            Isolated tuning defaults, corrected cached projections and gallery
+            lighting, and enabled temporal antialiasing for live boards.
+          </dd>
           <dt>3.4.1</dt>
           <dd>
             Added a self-contained starter, checksums for both downloads and

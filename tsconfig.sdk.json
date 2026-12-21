@@ -1,6 +1,9 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["src/guitar.ts"],
+  "include": [
+    "src/guitar.ts",
+    "src/instrument.ts"
+  ],
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "sdk",

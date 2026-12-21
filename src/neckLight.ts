@@ -47,7 +47,7 @@ function brushing() {
 
 // Studio strip lights are analytically integrated on the small curved metal surfaces.
 // Keep soft contact loss in world units. Vary it with the actual endpoints and contact.
-export function neckLight(spec: Spec) {
+export function neckLight(spec: Spec, root: T.Group) {
   const satin = brushing()
   const strings = spec.paths.map((p) => ({
     start: vec3(...p.nut),
@@ -55,20 +55,34 @@ export function neckLight(spec: Spec) {
     saddle: uniform(new T.Vector3(...p.saddle)),
     radius: uniform(p.radius),
   }))
-  const pads = Array.from({ length: 5 }, () =>
+  const pads = Array.from({ length: 10 }, () =>
     uniform(new T.Vector3(0, 1000, 0)),
   )
-  const P = positionWorld
+  const pickingTips = Array.from({ length: 5 }, () =>
+    uniform(new T.Vector3(0, 1000, 0)),
+  )
+  const inverseRoot = uniform(new T.Matrix4()).onRenderUpdate(() =>
+    root.matrixWorld.clone().invert(),
+  )
+  const P = inverseRoot.mul(vec4(positionWorld, 1)).xyz
   let padLight: T.Node<'float'> = float(1)
   for (const tip of pads) {
     const delta = P.sub(tip)
     const soft = exp(
-      delta.xz.dot(delta.xz).div(-126).sub(abs(delta.y).mul(0.105)),
+      delta.xz.dot(delta.xz).div(-169).sub(abs(delta.y).mul(0.08)),
     )
     const core = exp(delta.xz.dot(delta.xz).div(-31).sub(abs(delta.y).mul(0.3)))
-    padLight = padLight.mul(float(1).sub(soft.mul(0.44)).sub(core.mul(0.39)))
+    padLight = padLight.mul(float(1).sub(soft.mul(0.56)).sub(core.mul(0.37)))
   }
-  const eye = normalize(cameraPosition.sub(P))
+  // Occlude the reflected strip light only near a real picking pad.
+  // Evaluate in instrument millimetres even when the host moves the root.
+  let pickLight: T.Node<'float'> = float(1)
+  for (const tip of pickingTips) {
+    const delta = P.sub(tip)
+    const near = exp(delta.dot(delta).div(-77))
+    pickLight = pickLight.mul(float(1).sub(near.mul(0.74)))
+  }
+  const eye = normalize(cameraPosition.sub(positionWorld))
   const normal = normalWorld
   const incident = normal.mul(dot(normal, eye).mul(2)).sub(eye)
   const grain = texture(satin, P.xz.div(27.8)).r.sub(0.5)
@@ -111,7 +125,10 @@ export function neckLight(spec: Spec) {
   const slot = exp(max(0, dist.sub(1.08)).mul(-2.5))
   const occlusion = float(1).sub(slot.mul(0.56))
   return {
-    pads(points: number[][]) {
+    pads(points: number[][], picking: number[][] = []) {
+      pickingTips.forEach((p, i) =>
+        p.value.fromArray(picking[i] ?? [0, 1000, 0]),
+      )
       pads.forEach((p, i) => p.value.fromArray(points[i] ?? [0, 1000, 0]))
     },
     dispose() {
@@ -234,7 +251,7 @@ export function neckLight(spec: Spec) {
         )
         // Roll the wire highlights off before downsampling very thin strings.
         value = value.add(wrapRim.mul(0.21)).mul(grain.mul(0.24).add(1))
-        light = value.div(value.mul(wound ? 0.14 : 0.37).add(1))
+        light = value.div(value.mul(wound ? 0.14 : 0.37).add(1)).mul(pickLight)
       } else if (id.startsWith('inlay.') && !id.includes('side')) {
         const radius = positionLocal.xz.length().mul(1000)
         if (cut) {

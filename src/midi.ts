@@ -1,6 +1,16 @@
 import type { Guitar } from './guitar.ts'
 
 export type MidiOptions = {
+  mode?: 'play-along' | 'listen' | 'takeover'
+  onInput?: (note: {
+    channel: number
+    pitch: number
+    velocity: number
+    string: number
+    fret: number
+    pressed: boolean
+  }) => void
+
   /** One-based MIDI channel to physical string, e.g. {1:1,2:2}. */
   channelStrings?: Record<number, number>
   /** Prefer fingerings near this physical fret. */
@@ -22,12 +32,24 @@ export function createMidiInput(guitar: Guitar, options: MidiOptions = {}) {
     throw RangeError('Invalid MIDI channel, string or position')
   const notes = new Map<
     number,
-    { string: number; fret: number; channel: number }
+    { string: number; fret: number; channel: number; end?: () => void }
   >()
   const release = (id: number) => {
     const held = notes.get(id)
     if (!held) return false
     notes.delete(id)
+    options.onInput?.({
+      channel: held.channel,
+      pitch: id % 128,
+      velocity: 0,
+      string: held.string,
+      fret: held.fret,
+      pressed: false,
+    })
+    if (held.end) {
+      held.end()
+      return true
+    }
     if (guitar.snapshot().frets[6 - held.string] === held.fret) {
       guitar.mute(held.string)
       guitar.fret(held.string, null)
@@ -74,6 +96,19 @@ export function createMidiInput(guitar: Guitar, options: MidiOptions = {}) {
     for (const [other, n] of notes)
       if (other === id || n.string === choice.string) release(other)
     const fret = choice.fret === capo ? 0 : choice.fret
+    const string = choice.string,
+      velocity = value / 127
+    options.onInput?.({ channel, pitch, velocity, string, fret, pressed: true })
+    const end =
+      options.mode === 'listen'
+        ? () => {}
+        : options.mode === 'takeover'
+          ? undefined
+          : guitar.liveNote?.(string, fret, velocity)
+    if (end) {
+      notes.set(id, { string, fret, channel, end })
+      return true
+    }
     guitar.fret(choice.string, fret)
     notes.set(id, { string: choice.string, fret, channel })
     guitar.pluck(choice.string, { velocity: value / 127 })

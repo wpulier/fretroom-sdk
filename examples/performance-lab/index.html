@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Fretroom · Performance lab</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./lab.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./three/build/three.webgpu.js",
+          "three/webgpu": "./three/build/three.webgpu.js",
+          "three/tsl": "./three/build/three.tsl.js",
+          "three/addons/": "./three/examples/jsm/",
+          "@fretroom/guitar/three": "./sdk/instrument.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <strong
+          ><svg width="29" height="26" viewBox="0 0 26 26">
+            <path
+              d="M1 6V20 M7 2V24 M13 5V21 M19 8V18 M25 10V16"
+              stroke="#ac502d"
+              stroke-width="2.4"
+            /></svg
+          >Fretroom</strong
+        >
+        <span class="caps">Performance lab</span>
+        <a href="./touch.html" style="color:inherit">Touch studies</a>
+        <nav id="model">
+          <button value="electric" class="on">Electric</button
+          ><button value="acoustic">Acoustic</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="title row">
+        <div>
+          <small id="meta"></small>
+          <h1 id="title">Loading the score…</h1>
+        </div>
+        <select id="book" aria-label="Song sheets"></select>
+        <select id="fingering" aria-label="Fingering">
+          <option value="auto">Automatic fingering</option>
+          <option value="written">Written fingering</option>
+        </select>
+        <button id="variation">↻ New take</button
+        ><button id="edit">Edit sheet</button><button id="print">Print</button>
+      </section>
+      <form id="compose" hidden>
+        <label>Playing pattern<select id="style"></select></label>
+        <label
+          >Chords in order or scale<input
+            id="prompt"
+            required
+            maxlength="145"
+            autocomplete="off"
+        /></label>
+        <label
+          >BPM<input id="bpm" type="number" min="50" max="180" required
+        /></label>
+        <label
+          >Take<input id="seed" type="number" min="0" max="999999" required
+        /></label>
+        <label id="compactLabel" hidden
+          ><span>Short shifts</span
+          ><input type="checkbox" id="compact" /></label
+        ><button class="dark" id="generate">Generate</button>
+        <div id="hint"></div>
+      </form>
+      <div id="reachNotice" role="status" hidden style="margin: 0 0 14px">
+        <span id="reachText"></span>
+        <button id="refit" title="Change root strings and voicings while keeping the same harmony">Find clear positions</button>
+      </div>
+      <section class="deck">
+        <article class="player">
+          <div id="views" class="buttons">
+            <button value="wide">Player</button
+            ><button value="both">Both hands</button
+            ><button value="fretting" class="on">Fretting</button
+            ><button value="front">Front</button
+            ><button value="contact">Pad detail</button
+            ><button value="wire">Along neck</button
+            ><button value="picking">Picking</button
+            ><button value="edge">String height</button>
+          </div>
+          <div id="stage">
+            <canvas aria-label="Animated guitar and player"></canvas
+            ><span id="where"></span><button id="reset">↺ Reset</button
+            ><span id="cue" hidden role="status"></span
+            ><span id="load">Preparing the instrument…</span>
+          </div>
+          <div id="practice" aria-label="Practice controls" role="group">
+            <div class="tempo">
+              <span class="caps">Metronome</span>
+              <div id="beats" aria-label="Beat in bar">
+                <b>1</b><b>2</b><b>3</b><b>4</b>
+              </div>
+              <label
+                ><input
+                  id="tempo"
+                  type="number"
+                  aria-label="Tempo in BPM"
+                  min="50"
+                  max="180"
+                  step="1"
+                />
+                BPM</label
+              >
+              <button id="tap" title="Tap twice or more to set tempo">
+                Tap
+              </button>
+            </div>
+            <div class="mix">
+              <button
+                aria-pressed="false"
+                id="click"
+                title="Toggle audible metronome"
+              >
+                Click
+              </button>
+              <button
+                aria-pressed="false"
+                id="backing"
+                title="Play the guitar part with the animation"
+              >
+                Guitar
+              </button>
+              <select id="count" aria-label="Count-in">
+                <option value="0">No count-in</option>
+                <option value="1">1 bar in</option>
+                <option value="2">2 bars in</option>
+              </select>
+            </div>
+          </div>
+          <div class="transport">
+            <button class="dark" id="play">▶ Play</button
+            ><button
+              id="prev"
+              title="Previous string attack"
+              aria-label="Previous attack"
+            >
+              ‹</button
+            ><button
+              id="next"
+              title="Next string attack"
+              aria-label="Next attack"
+            >
+              ›
+            </button>
+            <input
+              id="scrub"
+              type="range"
+              step="1"
+              min="0"
+              max="1"
+              value="0"
+              aria-label="Sheet position"
+            /><output id="time"></output>
+            <select id="speed" aria-label="Playback speed">
+              <option value="1">1×</option>
+              <option value=".75">¾×</option>
+              <option value=".5">½×</option>
+              <option value=".25">¼×</option>
+            </select>
+          </div>
+        </article>
+        <aside>
+          <div class="row">
+            <h2>At the wire</h2>
+            <span id="status" class="caps">Live</span>
+          </div>
+          <p id="position"></p>
+          <div id="strings"></div>
+          <div id="metrics" class="row"></div>
+          <button id="check" class="dark">Check every attack</button>
+          <p id="summary" role="status">
+            Measure the pick and fretting pads against the animated strings.
+          </p>
+          <div id="issues"></div>
+          <button id="download">↓ Score JSON</button>
+        </aside>
+      </section>
+      <section class="row info">
+        <h2>Playing sheet</h2>
+        <span id="legend">Pick a bar or note to inspect it</span
+        ><label><input id="loop" type="checkbox" /> Loop this bar</label>
+      </section>
+      <div id="sheet"></div>
+      <footer>
+        <span id="backend"></span
+        ><span
+          ><span id="mode">Silent</span> · Drag to orbit · Scroll to zoom · ← →
+          step a frame</span
+        ><span>Standard tuning · 4/4</span>
+      </footer>
+    </main>
+    <script type="module" src="./lab.js"></script>
+  </body>
+</html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Fretroom · Hand study</title
+  ><link rel="icon" href="data:," />
+  <link rel="stylesheet" href="study.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./three/build/three.webgpu.js",
+        "three/webgpu": "./three/build/three.webgpu.js",
+        "three/tsl": "./three/build/three.tsl.js",
+        "three/addons/": "./three/examples/jsm/",
+        "@fretroom/guitar/three": "./sdk/instrument.js"
+      }
+    }
+  </script>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 26 26">
+        <path d="M1 6V20 M7 2V24 M13 5V21 M19 8V18 M25 10V16" />
+      </svg>
+      Fretroom
+    </div>
+    <span>Motion study &nbsp; / &nbsp; 04</span>
+    <nav id="model">
+      <button value="electric" class="on">Electric</button
+      ><button value="acoustic">Acoustic</button>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <div>
+        <p id="step">02 &nbsp; / &nbsp; 03</p>
+        <h1>Playing hands</h1>
+      </div>
+      <nav id="view">
+        <button value="fret">Fretting</button
+        ><button value="side">Fret edge</button
+        ><button value="arch">Fret wrist</button
+        ><button value="strum" class="on">Pick wrist</button
+        ><button value="pick">Picking</button
+        ><button value="edge">Pick edge</button
+        ><button value="grip">Grip</button><button value="front">Front</button
+        ><button value="wide">Both hands</button
+        ><button value="player">Player</button>
+      </nav>
+    </section>
+    <form id="compose">
+      <select id="example" aria-label="Example requests">
+        <option value="">Examples</option>
+        <option value="0">Pentatonic run</option>
+        <option value="1">Fingerstyle</option>
+        <option value="2">Tapping</option>
+        <option value="3">Chord change</option>
+        <option value="4">Fast scale</option>
+      </select>
+      <input
+        id="request"
+        aria-label="Playing request"
+        required
+        maxlength="180"
+        autocomplete="off"
+      />
+      <button>Generate</button>
+      <select id="angle" aria-label="Performance angle">
+        <option value="">Performance views</option>
+        <option value="lead">Lead close-up</option>
+        <option value="neck">Down the neck</option>
+        <option value="tap">Two hands</option>
+        <option value="seated">Seated front</option>
+        <option value="stage">Wide angle</option>
+      </select>
+    </form>
+    <article>
+      <div id="stage">
+        <canvas></canvas>
+        <div class="badge" id="where">G string · Fret 2</div>
+        <div id="loading">Preparing the instrument…</div>
+        <button id="reset" title="Reset camera">⟲ &nbsp; Reset view</button>
+      </div>
+      <div class="controls">
+        <button id="play">▶ &nbsp; Play</button><span id="time">1.000 s</span
+        ><input
+          type="range"
+          id="scrub"
+          aria-label="Time"
+          min="0"
+          max="3000"
+          value="1000"
+          step="1"
+        />
+        <nav id="speed">
+          <button value=".25">¼×</button
+          ><button value="1" class="on">1×</button>
+        </nav>
+      </div>
+    </article>
+    <div class="bottom">
+      <span id="caption" hidden></span>
+      <nav id="jump">
+        <button value="0">C</button><i>→</i
+        ><button value="1000" class="on">Am</button><i>→</i
+        ><button value="2000">C</button>
+      </nav>
+      <p>Drag to orbit · Scroll to zoom</p>
+      <button id="lift">Lift ring finger</button>
+    </div>
+    <div class="foot">
+      <span id="backend"></span
+      ><span>Silent playback &nbsp; · &nbsp; 3 s loop</span>
+    </div>
+  </main>
+  <script type="module" src="study.js"></script>
+</html>

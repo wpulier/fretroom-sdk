@@ -537,3 +537,144 @@ footer {
     gap: 5px;
   }
 }
+
+#patternForm {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rule);
+}
+#techniques {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#techniques button {
+  min-height: 30px;
+}
+.patternFields {
+  display: grid;
+  grid-template-columns: minmax(126px, 1fr) minmax(148px, 2fr) 70px;
+  gap: 10px;
+  align-items: end;
+  margin-top: 12px;
+}
+.patternFields label,
+#patternForm p {
+  font-size: 12px;
+  color: var(--muted);
+}
+#patternForm p {
+  margin: 8px 0 0;
+  line-height: 1.45;
+}
+.patternFields input {
+  display: block;
+  width: 100%;
+  height: 34px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  padding: 6px 8px;
+  margin-top: 4px;
+  font: 13px var(--mono);
+  background: #fff;
+  color: var(--ink);
+}
+@media (max-width: 1020px) {
+  .patternFields {
+    grid-template-columns: 1fr 1.35fr 60px;
+  }
+  .patternFields label {
+    min-width: 0;
+  }
+}
+
+#techniques button[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+@media (max-width: 400px) {
+  #camera button {
+    padding-inline: 4px;
+  }
+  #techniques button {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  #camera {
+    flex-wrap: wrap;
+  }
+}
+
+#bassNotes:not([hidden]),
+#bassNotes > div,
+#bassNotes label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#bassNotes:not([hidden]) {
+  margin-top: 10px;
+  gap: 12px;
+}
+#bassNotes label,
+#bassNotes button {
+  font-size: 12px;
+}
+#bassNotes label {
+  cursor: pointer;
+}
+#bassNotes input {
+  accent-color: var(--ink);
+  margin: 0;
+}
+#bassNotes button {
+  min-height: 29px;
+  font-variant-numeric: tabular-nums;
+}
+#bassNotes button.active {
+  border-color: #2e7154;
+  background: #ebf6ef;
+  color: #194f39;
+}
+#views {
+  flex-wrap: wrap;
+}
+
+#playPattern {
+  min-width: 130px;
+}
+#playPattern:not([hidden]) + #status {
+  margin-right: auto;
+}
+@media (max-width: 600px) {
+  #playPattern:not([hidden]) ~ #hint {
+    display: none;
+  }
+  .patternFields {
+    grid-template-columns: minmax(0, 1fr) 58px;
+  }
+  .patternFields label:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  #bassNotes > div {
+    flex-basis: 100%;
+  }
+  #techniques {
+    gap: 4px;
+  }
+  #techniques button {
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+  #patternForm {
+    padding: 10px;
+  }
+  #bassNotes:not([hidden]) {
+    gap: 9px;
+  }
+  .bottom {
+    padding-block: 8px;
+  }
+}

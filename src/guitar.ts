@@ -1,3 +1,5 @@
+import { pluckContacts } from './hands.ts'
+import { fingerDirection, sweepAt, fingerRelease } from './touch.ts'
 import {
   isPlayer,
   offsetForBend,
@@ -11,6 +13,7 @@ export type {
   Digit,
   DigitPose,
   HandPose,
+  BodyControls,
   RigControls,
   StringPose,
   HandReport,
@@ -31,10 +34,11 @@ import { compileSheet, type Cell, type Kind, type Part } from './chart.ts'
 import { type Frame, type Point, type Spec } from './music.ts'
 import {
   checkAddress,
+  touchAt,
   initial,
   patchState,
   sounding,
-  fromCell,
+  cellForTuning,
   type Cue,
   type Address,
   type GuitarState,
@@ -78,6 +82,16 @@ export type {
   Treatment,
 } from './program.ts'
 export * from './boards.ts'
+export {
+  excitation,
+  planPicking,
+  type PickingGroup,
+  voiceTone,
+  sweepAt,
+  type Contact,
+  type Excitation,
+} from './touch.ts'
+export { planFingerings, type FingeringStep } from './fingering.ts'
 export { tuningOffset } from './program.ts'
 export {
   name,
@@ -90,7 +104,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.4.1'
+export const version = '3.5.0'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -116,13 +130,23 @@ export type Director = (
   clock: ClockState,
   state: GuitarState,
 ) => Direction | void
-export type PluckOptions = Pick<Action, 'player' | 'velocity' | 'direction'>
+export type PluckOptions = Pick<
+  Action,
+  'player' | 'hybrid' | 'velocity' | 'direction'
+>
 export interface Guitar {
   readonly backend: string
   readonly chart: ReturnType<typeof compileSheet>
   performance(): PerformanceFrame
   snapshot(): GuitarState
   set(patch: Patch): void
+  releaseView(property?: keyof GuitarState['camera'] | 'labels' | 'hands'): void
+  /** Overlay a held note on the current program. The returned release only owns this attack. */
+  liveNote(
+    string: number,
+    fret: number,
+    velocity: number,
+  ): (() => void) | undefined
   show(cell: Cell): void
   parts(): Record<string, Part>
   anchor(string: number, fret: number): Frame
@@ -132,7 +156,11 @@ export interface Guitar {
   pluck(string: number, options?: PluckOptions): void
   strum(direction?: 'down' | 'up', spreadMs?: number): void
   stop(): void
-  program(cues: readonly Cue[], direct?: Director): Program
+  program(
+    cues: readonly Cue[],
+    direct?: Director,
+    baseline?: GuitarState,
+  ): Program
   /** 'fret' toggles a held dot. 'select' emits position or marker for app-directed input. */
   input(mode: NonNullable<Configuration['input']>): void
   /** Pass true to sound a note even on repeated taps. Pass null to clear the string. */
@@ -240,7 +268,23 @@ export async function createGuitar(
   const waves = new Map<number, number>()
   let posedStrokes: Stroke[] = []
   let transition: Playing['transition']
-  const dynamics = new Map<number, PluckOptions>()
+  const dynamics = new Map<number, Omit<Stroke, 'age' | 'string'>>()
+  function liveStrokes() {
+    const now = performance.now()
+    return [...waves]
+      .map(([string, start]) => ({
+        string,
+        age: now - start,
+        ...dynamics.get(string),
+      }))
+      .sort((a, b) => b.age - a.age)
+  }
+  let underlying: GuitarState | undefined,
+    view: Patch = {}
+  const held = new Map<
+    number,
+    { fret: number; started: number; velocity: number }
+  >()
   let cancelRun: (() => void) | undefined
   let input = config.input ?? 'play'
   function fret(s: number, f: number | null, pluck = false) {
@@ -308,14 +352,20 @@ export async function createGuitar(
       tuning: state.tuning,
       transition,
       capo: state.capo,
-      strokes: posedStrokes.length
-        ? posedStrokes
-        : [...waves].map(([string, start]) => ({
-            string,
-            age: performance.now() - start,
-            ...dynamics.get(string),
-          })),
+      strokes: held.size
+        ? [
+            ...posedStrokes.filter((st) => !held.has(st.string)),
+            ...Array.from(held, ([string, h]) => ({
+              string,
+              age: performance.now() - h.started,
+              velocity: h.velocity,
+            })),
+          ].sort((a, b) => b.age - a.age)
+        : posedStrokes.length
+          ? posedStrokes
+          : liveStrokes(),
       orbit: c.orbit ?? undefined,
+      roll: c.roll,
       target: c.target ?? undefined,
       zoom: c.zoom,
       light: c.light,
@@ -461,20 +511,30 @@ export async function createGuitar(
           }),
         )
       }
+      // Keep the rendered address on the actual button. A later animation
+      // frame can already be queued when a learner taps the visible one.
+      const marker = index === undefined ? undefined : state.markers[index]
+      const contact =
+        !marker || marker.follow ? o.notes.find((n) => n.s === s) : undefined
+      const fret = contact ? Math.round(contact.actual) : marker!.fret
+      const midi = contact
+        ? Math.round(contact.midi + contact.cents / 100)
+        : state.tuning[6 - s] + (fret || state.capo)
       const group = svg('g', {
         'data-string': s,
+        'data-fret': fret,
+        'data-midi': midi,
         'pointer-events': 'auto',
         style: 'cursor:pointer',
         role: 'button',
         tabindex: 0,
         opacity: ghost ? 0.52 : 1,
-        'aria-label':
-          text +
-          ', string ' +
-          s +
-          (index === undefined ? '' : ', fret ' + state.markers[index].fret),
+        'aria-label': text + ', string ' + s + ', fret ' + fret,
       })
-      if (index !== undefined) group.setAttribute('data-marker', String(index))
+      if (index !== undefined) {
+        group.setAttribute('data-marker', String(index))
+        group.setAttribute('data-text', text)
+      }
       group.append(
         svg('circle', {
           cx,
@@ -674,7 +734,14 @@ export async function createGuitar(
     })
     schedule()
   }
+  function clearLayers() {
+    view = {}
+    underlying = undefined
+    for (const s of held.keys()) sound?.cover(s, false)
+    held.clear()
+  }
   function stop() {
+    clearLayers()
     cancelRun?.()
     cancelRun = undefined
     revision++
@@ -757,10 +824,129 @@ export async function createGuitar(
     schedule()
     emit({ type: 'change', state })
   }
+  function drawLayers() {
+    if (!underlying) return
+    let result = Object.keys(view).length
+      ? patchState(underlying, view, specs)
+      : underlying
+    if (held.size) {
+      result = structuredClone(result)
+      for (const [s, n] of held) {
+        result.frets = result.frets.with(6 - s, n.fret)
+        for (const map of [
+          result.bends,
+          result.slides,
+          result.fingers,
+          result.vibrato,
+          result.roles,
+        ])
+          Reflect.deleteProperty(map, String(s))
+      }
+    }
+    commit(result, true)
+  }
+  function releaseView(
+    property?: keyof GuitarState['camera'] | 'hands' | 'labels',
+  ) {
+    guard()
+    if (!property) view = {}
+    else if (property === 'hands' || property === 'labels')
+      delete view[property]
+    else if (view.camera) delete view.camera[property]
+    drawLayers()
+  }
+  // A raised finger selects the open (or capo) sample without moving
+  // the target marker. A resting pad keeps the muted attack on that string.
+  function attackNote(n: ReturnType<typeof sounding>[number]) {
+    const touch = touchAt(state, n.s, 1, 'pluck')
+    if (touch.contact !== 'hover') return n
+    const midi = state.tuning[6 - n.s] + state.capo
+    return {
+      ...n,
+      f: state.capo,
+      actual: state.capo,
+      midi,
+      cents: 0,
+      detune: 100 * (state.tuning[6 - n.s] - [40, 45, 50, 55, 59, 64][6 - n.s]),
+    }
+  }
+  function liveNote(s: number, fret: number, velocity: number) {
+    guard()
+    checkAddress({ string: s, fret }, spec())
+    if (!underlying || !cancelRun) return
+    if (!Number.isFinite(velocity) || velocity < 0 || velocity > 1)
+      throw RangeError('Invalid note velocity')
+    const note = { fret, started: performance.now(), velocity },
+      kind = state.instrument
+    held.set(s, note)
+    sound?.cover(s, true)
+    drawLayers()
+    const hit = attackNote(
+      sounding(state, spec().scale).find((n) => n.s === s)!,
+    )
+    const bank = sound
+    if (bank)
+      bank
+        .prepare(kind, [hit])
+        .then(() => {
+          if (!destroyed && held.get(s) === note && sound === bank)
+            bank.note(
+              kind,
+              s,
+              hit.f,
+              -3,
+              bank.now,
+              0,
+              hit.detune,
+              velocity,
+              false,
+              'pluck',
+              0,
+              touchAt(state, s, velocity, 'pluck'),
+            )
+        })
+        .catch(bank.failure)
+    return () => {
+      if (destroyed || held.get(s) !== note) return
+      held.delete(s)
+      if (bank) {
+        for (const v of [...bank.live])
+          if (v.view === -3 && v.s === s) bank.cut(v)
+        bank.cover(s, false)
+      }
+      drawLayers()
+    }
+  }
   function set(p: Patch) {
     guard()
     const next = patchState(state, p, specs)
+    if (
+      cancelRun &&
+      underlying &&
+      Object.keys(p).every((k) =>
+        [
+          'camera',
+          'hands',
+          'labels',
+          'hiddenLayers',
+          'markers',
+          'guides',
+          'callouts',
+          'rig',
+          'solo',
+        ].includes(k),
+      )
+    ) {
+      view = {
+        ...view,
+        ...structuredClone(p),
+        camera: { ...view.camera, ...structuredClone(p.camera) },
+      }
+      drawLayers()
+      return
+    }
     if (cancelRun) {
+      clearLayers()
       cancelRun()
       cancelRun = undefined
       sound?.interrupt()
@@ -786,11 +972,16 @@ export async function createGuitar(
         emit({ type: 'muted', string: s })
         continue
       }
-      hits.push(n)
+      hits.push(attackNote(n))
     }
     const k = state.instrument
     const direction =
-      options.direction ?? (strings[0] < strings.at(-1)! ? 'up' : 'down')
+      options.direction ??
+      (strings.length === 1
+        ? fingerDirection(options.player ?? state.rig.plectrum?.player)
+        : strings[0] < strings.at(-1)!
+          ? 'up'
+          : 'down')
     transition = undefined
     posedStrokes = []
     function start() {
@@ -800,23 +991,65 @@ export async function createGuitar(
       mix()
       hits.forEach((hit, i) => {
         if (ids.get(hit.s) !== invalid.get(hit.s)) return
-        const n = sounding(state, spec().scale).find((x) => x.s === hit.s)
-        if (!n) return
-        waves.set(n.s, now + i * spread)
+        const fresh = sounding(state, spec().scale).find((x) => x.s === hit.s)
+        if (!fresh) return
+        const n = attackNote(fresh)
+        const delay = (j: number) =>
+          sweepAt(j, hits.length, spread, direction === 'up', state.physics)
+        const ms = delay(i)
+        const interval = hits.length < 2 ? 0 : i ? ms - delay(i - 1) : delay(1)
+        const speed = interval ? Math.sqrt(22 / Math.max(6, interval)) : 1
+        const player = options.player ?? state.rig.plectrum?.player
+        const velocity = options.velocity ?? 1
+        const duration = delay(hits.length - 1)
+        const release =
+          hits.length === 1 && player && player !== 'pick'
+            ? fingerRelease(
+                k,
+                spec().scale,
+                n.actual,
+                velocity,
+                state.rig,
+                player,
+              )
+            : undefined
+        if (release?.energy === 0) return
+        waves.delete(n.s)
+        waves.set(n.s, now + ms)
         dynamics.set(n.s, {
           direction,
-          player: options.player,
-          velocity: options.velocity,
+          player,
+          velocity,
+          release,
+          type: hits.length === 1 ? 'pluck' : 'strum',
+          sweep: duration
+            ? { offset: ms, duration, count: hits.length }
+            : undefined,
+          hybrid: options.hybrid,
+          speed,
         })
         sound?.note(
           k,
           n.s,
           n.f,
           0,
-          when + (i * spread) / 1000,
+          when + ms / 1000,
           0,
           n.detune,
-          options.velocity ?? 1,
+          release?.intensity ?? velocity,
+          false,
+          'pluck',
+          0,
+          touchAt(
+            state,
+            n.s,
+            release?.intensity ?? velocity,
+            'pluck',
+            direction,
+            player,
+            speed,
+            options.hybrid,
+          ),
         )
         emit({
           type: 'pluck',
@@ -920,30 +1153,28 @@ export async function createGuitar(
   }
   holder.onclick = (e) => {
     const marker = (e.target as Element).closest('[data-string]')
-    if (marker?.hasAttribute('data-marker')) {
-      const m = state.markers[Number(marker.getAttribute('data-marker'))]
-      if (m)
-        emit({
-          type: 'marker',
-          string: m.string,
-          fret: m.fret,
-          midi: state.tuning[6 - m.string] + (m.fret || state.capo),
-          text: m.text,
-        })
+    const rendered = marker && {
+      string: Number(marker.getAttribute('data-string')),
+      fret: Number(marker.getAttribute('data-fret')),
+      midi: Number(marker.getAttribute('data-midi')),
+    }
+    if (rendered && marker?.hasAttribute('data-marker')) {
+      emit({
+        type: 'marker',
+        ...rendered,
+        text: marker.getAttribute('data-text')!,
+      })
       return
     }
     if (input !== 'play') {
       const rect = canvas.getBoundingClientRect()
-      const string = Number(marker?.getAttribute('data-string'))
-      const a = marker
-        ? { string, fret: state.frets[6 - string] || state.capo }
-        : locate(e.clientX - rect.left, e.clientY - rect.top)
+      const a = rendered ?? locate(e.clientX - rect.left, e.clientY - rect.top)
       if (a) {
         if (input === 'fret') fret(a.string, marker ? null : a.fret, true)
         emit({
           type: 'position',
           ...a,
-          midi: state.tuning[6 - a.string] + a.fret,
+          midi: rendered?.midi ?? state.tuning[6 - a.string] + a.fret,
         })
       }
       return
@@ -993,7 +1224,9 @@ export async function createGuitar(
       return coords(camera(), s, f)
     },
     set,
-    show: (cell) => set(fromCell(cell)),
+    releaseView,
+    liveNote,
+    show: (cell) => set(cellForTuning(cell, state.tuning)),
     pick,
     subscribe(fn) {
       guard()
@@ -1010,6 +1243,11 @@ export async function createGuitar(
             options.velocity > 1)) ||
         (options.direction !== undefined &&
           !['up', 'down'].includes(options.direction)) ||
+        (options.hybrid !== undefined && typeof options.hybrid !== 'boolean') ||
+        ((state.rig.plectrum?.hybrid ?? options.hybrid) &&
+          ['thumb', 'index'].includes(
+            options.player ?? state.rig.plectrum?.player ?? 'pick',
+          )) ||
         (options.player !== undefined && !isPlayer(options.player))
       )
         throw RangeError('Invalid pluck options')
@@ -1042,7 +1280,7 @@ export async function createGuitar(
     disableAudio() {
       guard()
       stop()
-      if (sound?.ctx) void sound.ctx.close()
+      if (sound?.ctx && 'close' in sound.ctx) void sound.ctx.close()
       sound = undefined
     },
     async enableAudio() {
@@ -1057,9 +1295,11 @@ export async function createGuitar(
         )
       }
     },
-    program(cues, direct) {
+    program(cues, direct, baseline) {
       guard()
-      const seq = score(state, cues, specs)
+      const base =
+        baseline === undefined ? state : patchState(initial(), baseline, specs)
+      const seq = score(base, cues, specs, pluckContacts)
       return transport(seq, {
         get sound() {
           return sound
@@ -1071,7 +1311,7 @@ export async function createGuitar(
         },
         render(next, clock, live, hits) {
           waves.clear()
-          const gestures = seq.gestures(clock.time)
+          const gestures = seq.gestures(clock.time, clock.loop)
           posedStrokes = gestures.strokes ?? []
           transition = gestures.transition
           // A live visual override must not change pre-scheduled musical events.
@@ -1107,16 +1347,21 @@ export async function createGuitar(
               })
             }
           }
-          commit(next, true)
+          underlying = next
+          drawLayers()
           for (const v of hits) {
-            const n = sounding(seq.sample(v.at)).find((n) => n.s === v.s)
+            const onset = seq.sample(v.at)
+            const n = sounding(onset).find((n) => n.s === v.s)
             if (n)
               emit({
                 type: 'pluck',
                 string: n.s,
-                fret: n.actual,
-                midi: n.midi,
-                cents: n.cents,
+                fret: v.recording ?? n.actual,
+                midi:
+                  v.recording === undefined
+                    ? n.midi
+                    : onset.tuning[6 - v.s] + v.recording,
+                cents: v.recording === undefined ? n.cents : 0,
               })
           }
           emit({ type: 'time', clock })
@@ -1133,7 +1378,7 @@ export async function createGuitar(
       holder.remove()
       listeners.clear()
       engine.dispose()
-      if (sound?.ctx) void sound.ctx.close()
+      if (sound?.ctx && 'close' in sound.ctx) void sound.ctx.close()
     },
   }
 }

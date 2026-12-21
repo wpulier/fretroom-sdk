@@ -1,7 +1,10 @@
+import { sweepAt } from './sdk/guitar.js'
 const $ = (id) => document.getElementById(id)
 const presets = {
   fret: [-0.68, -0.38],
-  pick: [0.42, -0.64],
+  pick: [0.27, -0.59],
+  thumb: [0.14, -0.88],
+  edge: [0.11, -1.09],
   wide: [-0.59, 0.04],
 }
 const press = (el, b) => el.setAttribute('aria-pressed', String(b))
@@ -22,6 +25,7 @@ export function motionControls(guitar, refresh, current) {
     clip,
     angle,
     zoom = 1,
+    sweep = false,
     overrideView = false
   function frame() {
     const narrow = $('scene').offsetWidth < 520
@@ -29,12 +33,22 @@ export function motionControls(guitar, refresh, current) {
     const target =
       view === 'wide'
         ? [0, 6, 363]
-        : view === 'pick'
-          ? [8, 19, z]
-          : [11, 18, clip.z + 6]
+        : view === 'thumb'
+          ? [-10, 15, z - 21]
+          : view === 'pick' || view === 'edge'
+            ? [sweep ? 18 : 6, 26, z + 6]
+            : [11, 18, clip.z + 6]
     return {
       target,
       orbit: angle,
+      roll:
+        view === 'thumb'
+          ? Math.PI - 0.26
+          : view === 'pick'
+            ? Math.PI - 0.16
+            : view === 'edge'
+              ? Math.PI - 0.31
+              : 0,
       range: [4, 9],
       horizontal: true,
       light: 0.16,
@@ -42,21 +56,85 @@ export function motionControls(guitar, refresh, current) {
         zoom *
         (view === 'wide'
           ? 0.205
-          : view === 'fret'
+          : view === 'thumb'
             ? narrow
-              ? 1.04
-              : 0.76
-            : 0.76),
+              ? 1.07
+              : 0.9
+            : view === 'fret'
+              ? narrow
+                ? 1.04
+                : 0.76
+              : sweep
+                ? 0.46
+                : view === 'edge'
+                  ? 0.58
+                  : 0.53),
     }
   }
 
+  function bassLabel(wire) {
+    const midi = Math.round(69 + 12 * Math.log2(wire.hz / 440))
+    const pitch =
+      'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[midi % 12] +
+      (Math.floor(midi / 12) - 1)
+    return (
+      (wire.string === 6 ? '6 · Low E' : '4 · D') +
+      ' · ' +
+      (wire.fret ? 'fret ' + Number(wire.fret.toFixed(2)) : 'open') +
+      ' · ' +
+      pitch
+    )
+  }
   function render(clock, cues) {
-    const actions = cues
-      .flatMap((c) => (c.actions ?? []).map((a) => ({ ...a, at: c.at })))
-      .filter((a) => a.string)
-    const s =
-      (actions.findLast((a) => a.at <= clock.time) ?? actions[0])?.string ?? 2
-    const row = guitar.performance().strings[6 - s]
+    const active =
+      cues.findLast((c) => c.at <= clock.time && c.actions?.length) ??
+      cues.find((c) => c.actions?.length)
+    const action = active?.actions.find((a) => a.string || a.type === 'strum')
+    let s = action?.string ?? 2
+    if (action?.type === 'strum') {
+      const state = guitar.snapshot()
+      const order =
+        action.direction === 'up' ? [1, 2, 3, 4, 5, 6] : [6, 5, 4, 3, 2, 1]
+      const strings = (action.strings ?? order).filter(
+        (k) => state.frets[6 - k] !== null,
+      )
+      s =
+        strings.findLast(
+          (_, j) =>
+            active.at +
+              sweepAt(
+                j,
+                strings.length,
+                action.spread ?? 22,
+                action.direction === 'up',
+                state.physics,
+              ) <=
+            clock.time,
+        ) ??
+        strings[0] ??
+        2
+    }
+    const { strings } = guitar.performance()
+    if (!$('patternForm').hidden && !$('bassNotes').hidden) {
+      const last = cues.findLast(
+        (c) =>
+          c.at <= clock.time &&
+          c.actions?.some((a) => a.player === 'thumb' && a.string),
+      )
+      const bass = last?.actions.find((a) => a.player === 'thumb')?.string
+      for (const string of [6, 4]) {
+        const button = $('bass' + string)
+        const target = cues.find((c) =>
+          c.actions?.some((a) => a.player === 'thumb' && a.string === string),
+        )
+        const wire = strings[6 - string]
+        const text = target ? bassLabel(wire) : 'String ' + string + ' · idle'
+        if (button.textContent !== text) button.textContent = text
+        if (button.disabled !== !target) button.disabled = !target
+        button.classList.toggle('active', bass === string)
+      }
+    }
+    const row = strings[6 - s]
     $('string').textContent = s
     $('pitch').textContent = row.hz.toFixed(1) + ' Hz'
     $('fret').textContent = +row.fret.toFixed(2) || 'Open'
@@ -113,6 +191,13 @@ export function motionControls(guitar, refresh, current) {
     )
       throw Error('Start at time 0 with a six-string frets array.')
     const steps = structuredClone(cues)
+    // Frame the whole phrase once. Following each attack would move
+    // the camera just as the player is trying to watch the pick.
+    sweep = steps.some((c) =>
+      c.actions?.some(
+        (a) => a.type === 'strum' && (a.strings?.length ?? 6) > 2,
+      ),
+    )
     const first = steps[0].set
     steps[0].set = {
       ...initial,
@@ -163,9 +248,13 @@ export function motionControls(guitar, refresh, current) {
     $('side').value = prior?.side ?? clip.view
     $('digit').value =
       prior?.digit ??
-      (clip.name === 'Bend' || clip.name === 'Legato' ? 'ring' : 'index')
+      (clip.startView === 'thumb'
+        ? 'thumb'
+        : clip.name === 'Bend' || clip.name === 'Legato'
+          ? 'ring'
+          : 'index')
     display()
-    camera(prior?.view ?? clip.view)
+    camera(prior?.view ?? clip.startView ?? clip.view)
     if (prior) {
       angle = prior.angle
       zoom = prior.zoom
@@ -228,5 +317,5 @@ export function motionControls(guitar, refresh, current) {
       state: guitar.snapshot(),
       pose: guitar.performance(),
     })
-  return { choose, steps, bake, render, direct, orbit }
+  return { camera, choose, steps, bake, render, direct, orbit }
 }

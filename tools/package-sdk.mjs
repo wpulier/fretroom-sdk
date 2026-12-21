@@ -1,3 +1,4 @@
+import { verifyHandAsset } from './check-hand-asset.mjs'
 import { defaultChords } from './chords.mjs'
 import {
   cpSync,
@@ -6,6 +7,7 @@ import {
   unlinkSync,
   readdirSync,
 } from 'node:fs'
+verifyHandAsset()
 for (const name of [
   'acoustic',
   'electric',
@@ -45,6 +47,7 @@ for (const f of readdirSync('sdk').filter((f) => f.endsWith('.d.ts'))) {
   if (
     [
       'guitar',
+      'instrument',
       'boards',
       'board-types',
       'midi',
@@ -55,6 +58,8 @@ for (const f of readdirSync('sdk').filter((f) => f.endsWith('.d.ts'))) {
       'lesson',
       'score',
       'sound',
+      'touch',
+      'fingering',
     ].includes(f.split('.')[0])
   ) {
     writeFileSync(

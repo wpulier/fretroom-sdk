@@ -1,16 +1,38 @@
 {
   "name": "fretroom-sdk",
-  "version": "3.4.1",
+  "version": "3.5.0",
   "type": "module",
   "private": true,
   "license": "MIT",
   "scripts": {
-    "build": "vite build --config vite.sdk.ts && tsc -p tsconfig.sdk.json && node tools/package-sdk.mjs && node tools/site.mjs",
+    "build": "vite build --config vite.sdk.ts && vite build --config vite.instrument.ts && tsc -p tsconfig.sdk.json && node tools/package-sdk.mjs && node tools/site.mjs",
     "test": "node tools/api-test.mjs && node tools/check.mjs",
     "dev": "npm run build && python3 -m http.server 5193 --bind 127.0.0.1 --directory dist",
     "preview": "python3 -m http.server 5193 --bind 127.0.0.1 --directory dist",
-    "test:browser": "node tools/browser.mjs",
-    "test:starter": "node tools/starter-test.mjs"
+    "test:regression": "node tools/regression-test.mjs",
+    "test:browser": "npm run test:regression && node tools/browser.mjs",
+    "test:starter": "node tools/starter-test.mjs",
+    "test:review": "node tools/review-baseline.mjs",
+    "test:automatic": "node tools/fingering-solids.mjs --check && node --experimental-strip-types tools/automatic-fingering.mjs",
+    "test:generated": "npm run test:automatic && GENERATED=1 npm run test:performance && GENERATED=1 npm run test:stress",
+    "test:performance": "node --experimental-strip-types tools/shape-sweep.mjs && node --experimental-strip-types tools/performance-audit.mjs",
+    "test:stress": "node --experimental-strip-types tools/performance-audit.mjs --stress",
+    "test:picking": "node --experimental-strip-types tools/picking-path.mjs",
+    "test:fingerstyle": "node --experimental-strip-types tools/fingerstyle.mjs",
+    "test:picking-rig": "node --experimental-strip-types tools/picking-rig.mjs",
+    "test:thumb": "node --experimental-strip-types tools/thumb-motion.mjs",
+    "test:techniques": "node --experimental-strip-types tools/techniques.mjs",
+    "test:technique-views": "node tools/technique-views.mjs",
+    "test:grip": "node --experimental-strip-types tools/picking-clearance.mjs",
+    "test:fingers": "node --experimental-strip-types tools/finger-poses.mjs",
+    "test:shapes": "node --experimental-strip-types tools/fretting-shapes.mjs",
+    "test:barres": "node --experimental-strip-types tools/barre-motion.mjs",
+    "test:practice": "node tools/practice-clock.mjs",
+    "test:clearance": "node --experimental-strip-types tools/string-clearance.mjs",
+    "test:views": "node tools/performance-views.mjs",
+    "test:dynamics": "node --experimental-strip-types tools/dynamics.mjs",
+    "test:touch": "node tools/touch-check.mjs",
+    "test:contact": "node --experimental-strip-types tools/contact-check.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
@@ -20,6 +42,7 @@
   "devDependencies": {
     "@types/three": "0.187.0",
     "playwright": "1.65.0",
+    "three-mesh-bvh": "0.10.1",
     "typescript": "7.1.2",
     "vite": "8.4.4"
   }

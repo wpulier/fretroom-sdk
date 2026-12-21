@@ -1,9 +1,15 @@
-import { stringsAt, type Playing, type Motion } from './performance.ts'
+import {
+  stringsAt,
+  type Playing,
+  type PerformanceFrame,
+  type Motion,
+} from './performance.ts'
 import { Hands, perform } from './hands.ts'
 import type { Finger } from './program.ts'
 import { studioFinish } from './finish'
 import { neckLight } from './neckLight'
 import { pass, mrt, output, velocity } from 'three/tsl'
+import { traa } from 'three/addons/tsl/display/TRAANode.js'
 import * as T from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
@@ -26,6 +32,7 @@ type Component = {
 }
 type Rig = {
   detail?: {
+    hand: ReturnType<typeof studioFinish>['hand']
     out: Set<string>
     group: T.Group
     parts: Spec['parts']
@@ -56,24 +63,33 @@ export function project(cam: Cam, p: Point, w: number, h: number) {
   const v = V(p).project(cam)
   return [((v.x + 1) * w) / 2, ((1 - v.y) * h) / 2]
 }
+function cameraTarget(o: FrameOptions) {
+  if (o.whole) return new T.Vector3(0, 0, 328)
+  if (o.target) return V(o.target)
+  const [lo, hi] = o.range
+  const center =
+    (distance(o.spec.scale, lo - 1) + distance(o.spec.scale, hi)) / 2
+  return new T.Vector3(0, 0, center)
+}
 export function frame(o: FrameOptions, w: number, h: number): Cam {
   const [lo, hi] = o.range
-  let a = distance(o.spec.scale, lo - 1),
+  const a = distance(o.spec.scale, lo - 1),
     b = distance(o.spec.scale, hi)
-  let center = (a + b) / 2,
-    length = (b - a) * 1.085
+  const length = (b - a) * 1.085
+  const target = cameraTarget(o)
   let size =
     Math.max(
       o.horizontal ? (length * h) / w : length,
       o.horizontal ? 81 : (80 * h) / w,
     ) / (o.zoom || 1)
   if (o.ref) {
-    center =
-      o.ref === 'angle'
-        ? distance(o.spec.scale, 5)
-        : o.ref === '12'
-          ? (distance(o.spec.scale, 11) + distance(o.spec.scale, 15)) / 2
-          : (distance(o.spec.scale, 3) + distance(o.spec.scale, 6)) / 2
+    if (!o.whole && !o.target)
+      target.z =
+        o.ref === 'angle'
+          ? distance(o.spec.scale, 5)
+          : o.ref === '12'
+            ? (distance(o.spec.scale, 11) + distance(o.spec.scale, 15)) / 2
+            : (distance(o.spec.scale, 3) + distance(o.spec.scale, 6)) / 2
     size = o.ref === 'angle' ? 92 : o.ref === '12' ? 104 : 112
   }
   if (o.whole)
@@ -83,11 +99,6 @@ export function frame(o: FrameOptions, w: number, h: number): Cam {
         o.horizontal ? 428 : (428 * h) / w,
       ) / (o.zoom || 1)
   if (o.gallery) size = o.gallery.span
-  const target = o.whole
-    ? new T.Vector3(0, 0, 328)
-    : o.target
-      ? V(o.target)
-      : new T.Vector3(0, 0, center)
   const up = o.horizontal ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 0, -1)
   let cam: Cam
   if (o.orbit) {
@@ -128,11 +139,9 @@ export function frame(o: FrameOptions, w: number, h: number): Cam {
       )
   }
   cam.up.copy(o.ref === 'angle' ? new T.Vector3(0, 1, 0) : up)
-  if (o.gallery)
-    cam.up.applyAxisAngle(
-      cam.position.clone().sub(target).normalize(),
-      o.gallery.roll,
-    )
+  const roll = o.gallery?.roll ?? o.roll
+  if (roll)
+    cam.up.applyAxisAngle(cam.position.clone().sub(target).normalize(), roll)
   cam.lookAt(target)
   cam.updateMatrixWorld()
   return cam
@@ -146,11 +155,12 @@ export class Studio {
   }
   private light = new T.DirectionalLight(0xfff8ed, 1.32)
   private contacts: T.Texture[] = []
+  readonly root = new T.Group()
   private hands?: Hands
   private pending = new Map<Kind, Promise<void>>()
   async loadGallery(kind: Kind) {
     const rig = this.rigs.get(kind)
-    if (!rig || !this.renderer) throw Error('3D rendering unavailable')
+    if (!rig) throw Error('3D rendering unavailable')
     if (rig.detail) return
     if (this.pending.has(kind)) return this.pending.get(kind)
     const job = (async () => {
@@ -181,7 +191,7 @@ export class Studio {
       const seen = new Set<string>()
       visibility.flipY = false
       this.contacts.push(visibility)
-      const finish = studioFinish(kind, visibility)
+      const finish = studioFinish(kind, visibility, this.root)
       group.traverse((node) => {
         if (!(node as T.Mesh).isMesh) return
         const id = node.userData.part
@@ -189,7 +199,10 @@ export class Studio {
           throw Error('Unregistered part ' + id)
         seen.add(id)
         const mesh = node as T.Mesh
-        mesh.material = finish(id, mesh.material as T.MeshStandardMaterial)
+        mesh.material = finish.material(
+          id,
+          mesh.material as T.MeshStandardMaterial,
+        )
         components.set(id, {
           object: mesh,
           original: mesh.material as T.MeshStandardMaterial,
@@ -204,6 +217,7 @@ export class Studio {
       group.visible = false
       rig.detail = {
         out: new Set(manifest.replace),
+        hand: finish.hand,
         group,
         parts: manifest.parts,
         components,
@@ -224,7 +238,7 @@ export class Studio {
     key.intensity = performing ? 2.02 : 1.32
     const spec = o.gallery
     const focus = spec
-      ? V(o.target!)
+      ? cameraTarget(o)
       : o.hands && o.hands !== 'off' && o.target
         ? V(o.target)
         : new T.Vector3(0, 0, 205)
@@ -283,6 +297,8 @@ export class Studio {
     }
     this.hands?.dispose()
     this.rigs.clear()
+    this.root.removeFromParent()
+    this.root.clear()
     this.scene.clear()
     for (const mat of materials) {
       for (const value of Object.values(mat))
@@ -292,7 +308,7 @@ export class Studio {
     for (const tex of textures) tex.dispose()
     this.scene.environment?.dispose()
     this.light.shadow.dispose()
-    this.pipe?.dispose()
+    this.clearTemporal()
     this.renderer?.dispose()
     this.renderer = undefined
     this.active = undefined
@@ -305,9 +321,11 @@ export class Studio {
   cache = new Map<string, HTMLCanvasElement>()
   temporal: boolean
   failure = () => {}
-  pipe?: T.RenderPipeline
-  pipelineCam?: Cam
-  lastKey = ''
+  private history?: ReturnType<Studio['temporalPipeline']>
+  private clearTemporal() {
+    this.history?.dispose()
+    this.history = undefined
+  }
   async init(specs: Spec[], allow2D = false) {
     if (this.args.has('flat')) return
     let gpu: T.WebGPURenderer
@@ -357,7 +375,10 @@ export class Studio {
     key.shadow.radius = 3
     key.castShadow = true
     gpu.shadowMap.enabled = true
-    this.scene.add(key, key.target)
+    this.scene.add(key, key.target, this.root)
+    await this.loadModels(specs)
+  }
+  async loadModels(specs: Spec[]) {
     const loaded = await Promise.allSettled(
       specs.map(async (spec) => {
         const model = (
@@ -366,7 +387,7 @@ export class Studio {
           )
         ).scene
         const components = new Map<string, Component>()
-        const illumination = neckLight(spec)
+        const illumination = neckLight(spec, this.root)
         model.scale.setScalar(1000)
         model.updateMatrixWorld(true)
         model.traverse((node) => {
@@ -442,13 +463,13 @@ export class Studio {
   performance(o: FrameOptions) {
     return perform(o, this.performanceStrings(o), o.hands).report
   }
-  private setPose(o: FrameOptions) {
+  setPose(o: FrameOptions): PerformanceFrame {
     const { spec, notes, edits = {}, relative, solo } = o
     const rig = this.rigs.get(spec.id)!
     if (rig !== this.active) {
-      if (this.active) this.scene.remove(this.active.model)
+      if (this.active) this.root.remove(this.active.model)
       this.active = rig
-      this.scene.add(rig.model)
+      this.root.add(rig.model)
     }
     this.setLights(o)
     const detail = rig.detail,
@@ -456,7 +477,7 @@ export class Studio {
     if (detail) detail.group.visible = studio
     if (!this.hands && (o.capo || (o.hands && o.hands !== 'off'))) {
       this.hands = new Hands()
-      this.scene.add(this.hands)
+      this.root.add(this.hands)
     }
     if (this.hands) {
       this.hands.visible = !solo && !o.gallery
@@ -553,8 +574,14 @@ export class Studio {
     }
     const strings = this.performanceStrings(o)
     const pose = this.hands?.visible ? this.hands.update(o, strings) : undefined
+    if (studio) detail?.hand(pose?.pick, o.rig?.opacity)
     rig.illumination.pads(
-      Object.values(pose?.fret?.fingers ?? {}).map((d) => d[3]),
+      Object.values(
+        (o.rig?.opacity ?? 1) > 0.1 ? (pose?.fret?.fingers ?? {}) : {},
+      ).flatMap((d) => [d[3], d[2]]),
+      Object.values(
+        (o.rig?.opacity ?? 1) > 0.1 ? (pose?.pick?.fingers ?? {}) : {},
+      ).map((d) => d[3]),
     )
     for (const row of strings) {
       const s = row.string,
@@ -582,6 +609,7 @@ export class Studio {
       g.boundingBox = null
     }
     rig.model.updateMatrixWorld()
+    return pose ?? { strings }
   }
   attachment(id: string, offset: Point): Point | null {
     const rig = this.active
@@ -610,8 +638,9 @@ export class Studio {
     )[0]
     return result?.object.userData.part as string | undefined
   }
-  async prepareTemporal(cam: Cam) {
-    const { traa } = await import('three/addons/tsl/display/TRAANode.js')
+  private temporalPipeline(source: Cam) {
+    // Jitter only the internal camera. Overlay projections must stay stable.
+    const cam = source.clone()
     const p = pass(this.scene, cam)
     p.setMRT(mrt({ output, velocity }))
     const taa = traa(
@@ -620,8 +649,52 @@ export class Studio {
       p.getTextureNode('velocity'),
       cam,
     )
-    this.pipe = new T.RenderPipeline(this.renderer!, taa)
-    this.pipelineCam = cam
+    const pipeline = new T.RenderPipeline(this.renderer!, taa)
+    let previousCanvas: HTMLCanvasElement | undefined
+    let previousView = ''
+    return {
+      type: cam.type,
+      render(canvas: HTMLCanvasElement, next: Cam, view: string) {
+        // TRAA restarts on resize. Force a fresh beauty buffer on a cut or
+        // when sharing this renderer across canvases, even at the same size.
+        const cut =
+          previousCanvas !== canvas ||
+          previousView !== view ||
+          cam.quaternion.angleTo(next.quaternion) > Math.PI / 6 ||
+          cam.position.distanceTo(next.position) > 80 ||
+          Math.abs(
+            Math.log(
+              next.projectionMatrix.elements[5] /
+                cam.projectionMatrix.elements[5],
+            ),
+          ) > 0.2
+        if (
+          previousCanvas &&
+          cut &&
+          'setSize' in taa &&
+          typeof taa.setSize === 'function'
+        )
+          taa.setSize(1, 1)
+        previousCanvas = canvas
+        previousView = view
+        if (
+          cam instanceof T.PerspectiveCamera &&
+          next instanceof T.PerspectiveCamera
+        )
+          cam.copy(next)
+        if (
+          cam instanceof T.OrthographicCamera &&
+          next instanceof T.OrthographicCamera
+        )
+          cam.copy(next)
+        pipeline.render()
+      },
+      dispose() {
+        pipeline.dispose()
+        taa.dispose()
+        p.dispose()
+      },
+    }
   }
   draw(canvas: HTMLCanvasElement, o: FrameOptions, cache = false) {
     const w = canvas.clientWidth,
@@ -640,16 +713,24 @@ export class Studio {
     }
     const ctx = canvas.getContext('2d')!
     ctx.clearRect(0, 0, W, H)
-    const id = [
-      o.spec.id,
-      o.horizontal,
-      o.range,
-      o.notes.map(({ s, f }) => s + ':' + f).join(','),
-      o.relative,
-      W,
-      H,
-      this.backend,
-    ].join('|')
+    // Specs belong to the collection. Include the loaded detail revision and
+    // every caller-controlled option, without serializing the whole model.
+    const { spec, ...drawing } = o
+    const detailed =
+      !!this.rigs.get(spec.id)?.detail && !!(o.gallery || o.detailed)
+    const id = cache
+      ? JSON.stringify([
+          spec.id,
+          detailed,
+          drawing,
+          w,
+          h,
+          W,
+          H,
+          scale,
+          this.backend,
+        ])
+      : ''
     if (cache && this.cache.has(id)) {
       ctx.drawImage(this.cache.get(id)!, 0, 0)
       return cam
@@ -658,15 +739,34 @@ export class Studio {
       this.setPose(o)
       if (gpu.domElement.width !== W || gpu.domElement.height !== H)
         gpu.setSize(W, H, false)
-      if (
-        this.pipe &&
-        this.pipelineCam &&
-        !cache &&
-        this.pipelineCam.type === cam.type
-      ) {
-        this.pipelineCam.copy(cam as any)
-        this.pipe.render()
-      } else gpu.render(this.scene, cam)
+      if (this.temporal && !cache) {
+        if (this.history?.type !== cam.type) {
+          this.clearTemporal()
+          this.history = this.temporalPipeline(cam)
+        }
+        this.history.render(
+          canvas,
+          cam,
+          JSON.stringify([
+            spec.id,
+            o.view,
+            detailed,
+            o.whole,
+            o.horizontal,
+            o.range,
+            o.solo,
+            o.ref,
+            o.relative,
+            o.capo,
+            o.hands,
+            o.notes,
+            o.edits,
+            o.gallery?.span,
+          ]),
+        )
+      } else {
+        gpu.render(this.scene, cam)
+      }
       ctx.drawImage(gpu.domElement, 0, 0)
     } else {
       ctx.save()

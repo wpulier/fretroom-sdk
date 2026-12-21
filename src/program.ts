@@ -1,4 +1,7 @@
+import { planFingerings } from './fingering.ts'
+import { padLoad, type Excitation } from './touch.ts'
 import {
+  digits,
   validateControl,
   tweenControl,
   type RigControls,
@@ -30,9 +33,11 @@ export type Action = {
   velocity?: number
   duration?: number
   player?: Digit | 'pick'
+  /** Hold the pick with thumb and index while the outer fingers pluck. */
+  hybrid?: boolean
   direction?: 'up' | 'down'
 } & (
-  | { type: 'pluck' | 'hammer' | 'pull' | 'harmonic'; string: number }
+  | { type: 'pluck' | 'dead' | 'hammer' | 'pull' | 'harmonic'; string: number }
   | {
       type: 'strum'
       spread?: number
@@ -57,9 +62,13 @@ export type Treatment = {
   value?: number
 }
 export type Camera = {
+  /** Keep every active contact in range unless the caller requests a crop. */
+  autoFit?: boolean
   range: [number, number]
   horizontal: boolean
   zoom: number
+  /** Bank of the view around its optical axis, in radians. */
+  roll?: number
   orbit: [number, number] | null
   target: Point | null
   light: number
@@ -91,7 +100,8 @@ export type GuitarState = {
   solo: string | null
   camera: Camera
 }
-export type Patch = Partial<Omit<GuitarState, 'camera' | 'root'>> & {
+export type Patch = Partial<Omit<GuitarState, 'camera' | 'root' | 'tuning'>> & {
+  tuning?: readonly number[]
   root?: number | string
   camera?: Partial<Camera>
 }
@@ -128,24 +138,35 @@ export const initial = (): GuitarState => ({
   solo: null,
   camera: {
     range: [3, 7],
+    autoFit: true,
     horizontal: false,
     zoom: 1,
     orbit: null,
+    roll: 0,
     target: null,
     light: 0,
     whole: false,
   },
 })
 export function fromCell(cell: Cell): Patch {
+  return cellForTuning(cell, cell.tuning ?? tuning)
+}
+export function cellForTuning(cell: Cell, open: readonly number[]): Patch {
+  const authored = cell.tuning ?? tuning
+  // Preserve enharmonic degrees only on strings that still play those pitches.
+  const notes = cell.notes.filter(
+    ({ s }) => (open[6 - s] - authored[6 - s]) % 12 === 0,
+  )
+
   return {
     frets: [...cell.frets],
     root: cell.tonic ?? cell.root,
-    roles: Object.fromEntries(cell.notes.map((n) => [n.s, n.role])),
+    roles: Object.fromEntries(notes.map((n) => [n.s, n.role])),
     bends: {},
     slides: {},
     guides: [],
     markers: [],
-    camera: { range: [...cell.range], target: null },
+    camera: { range: [...cell.range], target: null, autoFit: true },
   }
 }
 const strings = ['1', '2', '3', '4', '5', '6']
@@ -192,10 +213,19 @@ export function patchState(
   patch: Patch,
   specs: Record<Kind, Spec>,
 ): GuitarState {
+  return applyPatch(state, patch, specs, true)
+}
+function applyPatch(
+  state: GuitarState,
+  patch: Patch,
+  specs: Record<Kind, Spec>,
+  planSingle: boolean,
+): GuitarState {
   object(patch, 'patch', Object.keys(state))
   if ('camera' in patch)
     object(patch.camera, 'camera', Object.keys(state.camera))
   const raw = structuredClone(patch)
+  if ('tuning' in raw) valid(Array.isArray(raw.tuning), 'tuning')
   const next = {
     ...state,
     ...('frets' in raw
@@ -204,6 +234,7 @@ export function patchState(
         ? { roles: {} }
         : {}),
     ...raw,
+    tuning: raw.tuning ? [...raw.tuning] : state.tuning,
     tonic: raw.tonic ?? ('root' in raw ? tonicName(raw.root!) : state.tonic),
     root: 'root' in raw ? pitchClass(raw.root!) : state.root,
     camera: { ...state.camera, ...raw.camera },
@@ -215,13 +246,25 @@ export function patchState(
   const spec = specs[next.instrument],
     cam = next.camera
   checkShape(next.frets, spec.frets)
-  if (raw.frets && !raw.camera?.range && !cam.target) {
+  if (raw.camera?.range && raw.camera.autoFit === undefined) cam.autoFit = false
+  valid(typeof cam.autoFit === 'boolean', 'camera.autoFit')
+  if (
+    (raw.frets ||
+      raw.capo !== undefined ||
+      raw.camera?.autoFit ||
+      raw.instrument) &&
+    cam.autoFit &&
+    !raw.camera?.range &&
+    !cam.target &&
+    !cam.whole
+  ) {
     const points = next.frets
       .filter((n): n is number => n !== null)
       .map((n) => n || next.capo)
     if (
       points.length &&
-      points.every((f) => f < cam.range[0] || f > cam.range[1])
+      (cam.range[1] > spec.frets ||
+        points.some((f) => f < cam.range[0] || f > cam.range[1]))
     )
       cam.range = [
         Math.max(0, Math.min(...points) - 1),
@@ -249,6 +292,20 @@ export function patchState(
   object(next.fingers, 'fingers', strings)
   for (const n of Object.values(next.fingers))
     valid([1, 2, 3, 4, 'T'].includes(n), 'finger')
+  // Keep arbitrary diagram-only shapes legal. Physically impossible grips
+  // can be rejected explicitly with planFingerings before publishing a lesson.
+  if (
+    planSingle &&
+    raw.frets &&
+    next.hands !== 'off' &&
+    next.frets.some((f, i) => f && f > next.capo && !next.fingers[6 - i])
+  ) {
+    try {
+      next.fingers = planFingerings([next])[0]
+    } catch (e) {
+      if (!(e instanceof RangeError)) throw e
+    }
+  }
   object(next.vibrato, 'vibrato', strings)
   for (const [s, v] of Object.entries(next.vibrato)) {
     valid(Number(next.frets[6 - Number(s)]) > next.capo, 'vibrato contact')
@@ -290,6 +347,8 @@ export function patchState(
   num(b, a, spec.frets, 'last fret', true)
   valid(typeof cam.whole === 'boolean', 'whole')
   valid(typeof cam.horizontal === 'boolean', 'horizontal')
+  if (cam.roll !== undefined)
+    num(cam.roll, -Math.PI * 8, Math.PI * 8, 'camera.roll')
   if (cam.orbit !== null) {
     tuple(cam.orbit, 2, 'orbit')
     num(cam.orbit[1], -1.55, 1.55, 'elevation')
@@ -407,6 +466,54 @@ export function sounding(st: GuitarState, scale = 647.7) {
     ]
   })
 }
+export function touchAt(
+  st: GuitarState,
+  s: number,
+  velocity: number,
+  technique: string,
+  direction?: Action['direction'],
+  player?: Action['player'],
+  speed?: number,
+  hybrid?: boolean,
+): Excitation {
+  const i = 6 - s
+  const fret = st.slides[s] ?? (st.frets[i] || st.capo)
+  const finger = st.fingers[s]
+  const digit =
+    finger && fret > st.capo ? digits[finger === 'T' ? 0 : finger] : undefined
+  const { pressure, contact } = padLoad(digit, st.rig)
+  const actual = contact === 'hover' ? st.capo : fret
+  return {
+    kind: st.instrument,
+    string: s,
+    fret: actual,
+    hz:
+      440 *
+      2 **
+        ((st.tuning[i] +
+          actual +
+          (contact === 'hover' ? 0 : (st.bends[s] ?? 0)) -
+          69) /
+          12),
+    contact:
+      technique === 'dead'
+        ? 'touch'
+        : technique === 'harmonic'
+          ? 'harmonic'
+          : contact,
+    pressure,
+    velocity,
+    technique,
+    direction,
+    player: player ?? st.rig.plectrum?.player,
+    hybrid: st.rig.plectrum?.hybrid ?? hybrid,
+    distance: st.rig.plectrum?.distance,
+    depth: st.rig.plectrum?.depth,
+    resonance: st.physics.resonance,
+    damping: st.physics.strings?.[s]?.damping,
+    speed,
+  }
+}
 /** Sample immutable cumulative steps. All cues are validated before use.
  * Between cues, only continuous controls interpolate. Frets/labels step. */
 export function timeline(
@@ -417,6 +524,7 @@ export function timeline(
   valid(Array.isArray(cues) && cues.length, 'timeline')
   let last = -1,
     current = base
+  const writes = new Map<number, Patch>()
   const keys = cues.map((cue: Cue) => {
     object(cue, 'cue', ['at', 'set', 'actions', 'caption', 'ease'])
     const { at, set = {}, actions = [], caption } = cue
@@ -424,7 +532,9 @@ export function timeline(
     valid(Array.isArray(actions), 'actions')
     valid(Number.isFinite(at) && at >= 0 && at > last, 'cue time')
     last = at
-    current = patchState(current, set, specs)
+    writes.set(at, set)
+    // Plan the phrase once after all authored constraints are known.
+    current = applyPatch(current, set, specs, false)
     const ease = cue.ease ?? 'linear'
     valid(['smooth', 'linear', 'in', 'out'].includes(ease), 'ease')
     return {
@@ -443,6 +553,115 @@ export function timeline(
       actions: [],
       caption: undefined,
     })
+  const grips = keys.filter((k) => writes.get(k.at)?.frets)
+  if (
+    grips.some(
+      (k) =>
+        k.state.hands !== 'off' &&
+        k.state.frets.some(
+          (f, i) =>
+            f && f > k.state.capo && !writes.get(k.at)?.fingers?.[6 - i],
+        ),
+    )
+  ) {
+    try {
+      const plans = planFingerings(
+        grips.map((k) => ({
+          instrument: k.state.instrument,
+          frets: k.state.frets,
+          capo: k.state.capo,
+          fingers: writes.get(k.at)?.fingers,
+        })),
+      )
+      // Apply a plan to inherited frames up to the next written grip.
+      const replacements = new Map(
+        grips.map((k, i) => [k.state.fingers, plans[i]]),
+      )
+      for (const k of keys) {
+        const fingers = replacements.get(k.state.fingers)
+        if (fingers) k.state = { ...k.state, fingers }
+      }
+    } catch (e) {
+      if (!(e instanceof RangeError)) throw e
+      // Keep an unplayable diagram from disabling inference on all
+      // neighbouring grips. Explicitly authored assignments are retained.
+      const individual = new Map<
+        GuitarState['fingers'],
+        GuitarState['fingers']
+      >()
+      for (const k of grips) {
+        const st = k.state
+        if (
+          st.hands === 'off' ||
+          !st.frets.some((f, i) => f && f > st.capo && !st.fingers[6 - i])
+        )
+          continue
+        try {
+          individual.set(st.fingers, planFingerings([st])[0])
+        } catch (fault) {
+          if (!(fault instanceof RangeError)) throw fault
+        }
+      }
+      for (const k of keys) {
+        const fingers = individual.get(k.state.fingers)
+        if (fingers) k.state = { ...k.state, fingers }
+      }
+    }
+  }
+  // Store the preceding and following authored keys at each step. A caption
+  // or a camera move must never become a control point on a string curve.
+  function track(
+    written: (patch: Patch, state: GuitarState, prev: GuitarState) => boolean,
+  ) {
+    let left = 0,
+      right = -1
+    const slots = keys.map(({ at, state }, i) => {
+      const authored = !i || written(writes.get(at)!, state, keys[i - 1].state)
+      if (authored) left = i
+      return { left, right }
+    })
+    for (let i = slots.length - 1; i >= 0; i--) {
+      slots[i].right = right
+      if (slots[i].left === i) right = i
+    }
+    return (i: number, ms: number) => {
+      const slot = slots[i]
+      const a = keys[slot.left],
+        b = keys[slot.right]
+      if (!b) return { a: a.state, b: a.state, t: 0 }
+      const u = (ms - a.at) / (b.at - a.at)
+      const t =
+        b.ease === 'smooth'
+          ? u * u * (3 - 2 * u)
+          : b.ease === 'in'
+            ? u * u
+            : b.ease === 'out'
+              ? u * (2 - u)
+              : u
+      return { a: a.state, b: b.state, t }
+    }
+  }
+  const strings = Array.from({ length: 6 }, (_, i) => {
+    const segment = (state: GuitarState, prev: GuitarState) =>
+      state.instrument !== prev.instrument ||
+      state.capo !== prev.capo ||
+      state.tuning[i] !== prev.tuning[i] ||
+      state.frets[i] !== prev.frets[i]
+    const curve = (key: 'slides' | 'bends') =>
+      track(
+        (p, st, prev) =>
+          segment(st, prev) ||
+          !!p.frets ||
+          !!(p[key] && (6 - i in p[key]! || 6 - i in prev[key])),
+      )
+    return { bend: curve('bends'), slide: curve('slides'), segment }
+  })
+  const cameraTracks = (
+    ['zoom', 'light', 'orbit', 'target', 'roll'] as const
+  ).map((k) => [k, track((p) => !!p.camera && k in p.camera)] as const)
+  const rigTrack = track((p) => !!p.rig),
+    physicsTrack = track((p) => !!p.physics)
+  const partTrack = track((p) => !!p.parts || !!p.instrument)
   function rawSample(ms: number) {
     num(ms, 0, Number.MAX_VALUE, 'time')
     let lo = 0,
@@ -454,45 +673,37 @@ export function timeline(
     }
     const i = lo === keys.length ? -1 : lo
     if (i < 0) return keys[keys.length - 1].state
-    const left = keys[i - 1],
-      right = keys[i]
-    const a = left.state,
-      b = right.state
-    const u = (ms - left.at) / (right.at - left.at)
-    const t =
-      right.ease === 'smooth'
-        ? u * u * (3 - 2 * u)
-        : right.ease === 'in'
-          ? u * u
-          : right.ease === 'out'
-            ? u * (2 - u)
-            : u
-    const lerp = (x: number, y: number) => x + (y - x) * t
-    const camera = {
-      ...a.camera,
-      zoom: lerp(a.camera.zoom, b.camera.zoom),
-      light: lerp(a.camera.light, b.camera.light),
+    const step = i - 1,
+      a = keys[step].state
+    const camera = { ...a.camera }
+    for (const [field, sampleTrack] of cameraTracks) {
+      const { a: from, b: to, t } = sampleTrack(step, ms)
+      const x = field === 'roll' ? (from.camera.roll ?? 0) : from.camera[field],
+        y = field === 'roll' ? (to.camera.roll ?? 0) : to.camera[field]
+      if (x !== null && y !== null)
+        Object.assign(camera, { [field]: tweenControl(x, y, t) })
     }
-    if (a.camera.orbit && b.camera.orbit)
-      camera.orbit = [
-        lerp(a.camera.orbit[0], b.camera.orbit[0]),
-        lerp(a.camera.orbit[1], b.camera.orbit[1]),
-      ]
-    if (a.camera.target && b.camera.target)
-      camera.target = a.camera.target.map((x, i) =>
-        lerp(x, b.camera.target![i]),
-      ) as Point
-    const bends: Record<number, number> = {},
-      slides: Record<number, number> = {}
-    if (a.instrument === b.instrument)
-      for (let s = 1; s <= 6; s++) {
-        const f = a.frets[6 - s]
-        if (!f || b.frets[6 - s] !== f) continue
-        if (s in a.bends || s in b.bends)
-          bends[s] = lerp(a.bends[s] ?? 0, b.bends[s] ?? 0)
-        if (s in a.slides || s in b.slides)
-          slides[s] = lerp(a.slides[s] ?? f, b.slides[s] ?? f)
+    const bends = { ...a.bends },
+      slides = { ...a.slides }
+    for (let j = 0; j < 6; j++) {
+      const f = a.frets[j],
+        s = 6 - j
+      if (!f) continue
+      const { bend, slide, segment } = strings[j]
+      for (const [key, source, output, rest] of [
+        ['bends', bend, bends, 0],
+        ['slides', slide, slides, f],
+      ] as const) {
+        const { a: from, b: to, t } = source(step, ms)
+        if (segment(from, to) || !(s in from[key] || s in to[key])) continue
+        const x = from[key][s] ?? rest
+        output[s] = x + ((to[key][s] ?? rest) - x) * t
       }
+    }
+    const rig = rigTrack(step, ms),
+      physics = physicsTrack(step, ms)
+    const { b, t } = partTrack(step, ms)
+    const lerp = (x: number, y: number) => x + (y - x) * t
     let parts = a.parts
     if (a.instrument === b.instrument) {
       for (const [id, next] of Object.entries(b.parts)) {
@@ -507,8 +718,8 @@ export function timeline(
     }
     return {
       ...a,
-      rig: tweenControl(a.rig, b.rig, t),
-      physics: tweenControl(a.physics, b.physics, t),
+      rig: tweenControl(rig.a.rig, rig.b.rig, rig.t),
+      physics: tweenControl(physics.a.physics, physics.b.physics, physics.t),
       parts,
       camera,
       bends: { ...a.bends, ...bends },

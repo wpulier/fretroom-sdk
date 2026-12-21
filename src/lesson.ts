@@ -1,5 +1,5 @@
 import type { Guitar } from './guitar.ts'
-import type { Address, Cue } from './program.ts'
+import type { Address, Cue, GuitarState } from './program.ts'
 import type { ClockState } from './score.ts'
 export type Question = {
   prompt: string
@@ -17,7 +17,14 @@ export type Step = {
   question?: Question
   next?: string
 }
-export type Lesson = { version: 2; id: string; title: string; steps: Step[] }
+export type Lesson = {
+  version: 2
+  id: string
+  title: string
+  /** Frozen in the exported definition so sparse cues replay on a new host. */
+  initial?: GuitarState
+  steps: Step[]
+}
 export type Progress = {
   lesson: string
   step: string
@@ -41,6 +48,7 @@ export function createLesson(g: Guitar, source: Lesson) {
     !doc.steps.length
   )
     throw TypeError('Invalid lesson')
+  const baseline = (doc.initial ??= g.snapshot())
   const steps = new Map(doc.steps.map((step) => [step.id, step]))
   if (steps.size !== doc.steps.length) throw RangeError('Duplicate step')
   const programs = new Map(
@@ -63,9 +71,7 @@ export function createLesson(g: Guitar, source: Lesson) {
           throw RangeError('Incomplete question')
         const state = step.cues[0].set
         const max =
-          (state?.instrument ?? g.snapshot().instrument) === 'electric'
-            ? 22
-            : 20
+          (state?.instrument ?? baseline.instrument) === 'electric' ? 22 : 20
         for (const answer of q.answers) {
           if (!answer.length || new Set(answer.map(key)).size !== answer.length)
             throw RangeError('Invalid answer')
@@ -81,7 +87,7 @@ export function createLesson(g: Guitar, source: Lesson) {
               throw RangeError('Answer outside fretboard')
         }
       }
-      return [step.id, g.program(step.cues)]
+      return [step.id, g.program(step.cues, undefined, baseline)]
     }),
   )
   let current = doc.steps[0],

@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.4.1.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.4.1.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.5.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.5.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -19,6 +19,192 @@ const unsubscribe = guitar.subscribe(event => console.log(event))
 ```
 
 A bundler can import the same API from `@fretroom/guitar` with `assets: '/sdk/'` in the configuration. The module includes its 3D dependencies. Assets are local. Audio needs a user gesture. The default renderer automatically falls back to a playable 2D board when both WebGPU and WebGL 2 are unavailable. Check `guitar.backend === '2D'` to show alternative instructions for the missing hand visuals. An explicit `renderer: 'webgl2'` requires WebGL 2. Missing files are still reported.
+
+## Use your own Three.js scene
+
+The experimental `@fretroom/guitar/three` entry uses the host's Three.js installation. Install `three@0.187.0` and, for TypeScript, `@types/three@0.187.0`. Use a single module instance for `three/webgpu` and `three/tsl`. Initialize a `WebGPURenderer` with your own canvas, environment, lights, camera and animation loop. For WebGL 2, pass `forceWebGL: true` to that renderer.
+
+```js
+import { createInstrument } from '@fretroom/guitar/three'
+
+const instrument = await createInstrument({
+  model: 'electric', assets: '/sdk/', initial: { hands: 'both', quality: 'studio' }
+})
+scene.add(instrument.root)
+await instrument.prepareQuality()
+instrument.contact(2).add(marker)
+instrument.program([
+  { at: 0, set: { frets: [null,null,null,null,2,null], slides: { 2: 2 } } },
+  { at: 1000, set: { slides: { 2: 6 } } }
+])
+function draw(timeMs) {
+  const pose = instrument.updateAt(timeMs)
+  renderer.render(scene, camera)
+  return pose
+}
+draw(500)
+```
+
+Each root is independent. Local coordinates are millimeters, with positive Z toward the bridge and positive Y above the fretboard. Use `anchor(2, 5)` for a fixed local point and `contact(2)` for a moving attachment. Convert with `root.localToWorld(point)` or use the attachment's `getWorldPosition`. The return value of `updateAt` includes string curves, pad locations and the enabled hands' joints. Call `part('fret.02')` to inspect the active mesh. Resolve parts again after switching detail. No clock or audio starts automatically.
+
+Use `instrument.pose('fret','ring',{lift:8})` to take over the ring finger. Call `instrument.release('fret','ring',160)` and advance the host clock to blend lift, pressure, twist, spread and offsets back to the score. Explicit joint arrays, targets and curls switch back at the end of the release. A zero duration releases immediately. Use `set(patch)` to exit the program at its current pose. Call `destroy()` to remove the instance. The host owns its renderer, scene, lights and any objects it attaches.
+
+## Direct the picking hand
+
+During a bare finger stroke, `approach` guides the direction from the last joint toward the tip. This optional vector uses guitar coordinates. Its magnitude has no effect. A zero vector leaves the automatic solve in control. The solver blends toward the direction during the stroke, respects available reach and fits the pad to the string. Explicit `curl` and `joints` take priority. A manually chosen direction can still miss a string or catch a neighbour.
+
+```js
+instrument.program([
+  { at: 0, set: {
+    hands: 'both', frets: [0, 0, 0, 0, 0, 0],
+    rig: { pick: { fingers: {
+      thumb: { approach: [0.42, -0.56, -0.72], twist: -9 }
+    } } }
+  } },
+  { at: 310, actions: [
+    { type: 'pluck', string: 6, player: 'thumb', velocity: 0.74 },
+    { type: 'pluck', string: 3, player: 'index', velocity: 0.74 },
+    { type: 'pluck', string: 2, player: 'middle', velocity: 0.74 }
+  ] },
+  { at: 1000 }
+])
+instrument.updateAt(310)
+```
+
+For a flatpick stroke, the thumb and index share the blade. Change the other fingers independently with `instrument.pose('pick', 'middle', { curl: [11, 35, 16] })`. Curl angles are in degrees, starting at the knuckle nearest the palm. The example poses and collision tests in `tools/picking-rig.mjs` run with `npm run test:picking-rig` in the source checkout.
+
+## Fit the player to the guitar
+
+Set `initial: { hands: 'both', rig: { body: { visible: true } } }` to see the torso, sleeves and head in the Three.js host. The player is a proportion guide. The arm solver runs with or without the guide. Both hands must be enabled to show the torso. Frame the full player using the host camera.
+
+The shoulder midpoint defaults to `origin: [-231, -228, 456]` in local millimeters. Use `shoulderWidth` (418), `upperArm` (308) and `forearm` (254) to adjust the two arms together. Set `rig.body.follow` between 0 and 1 to move the shoulder midpoint slightly with changes in fingering and picking. The default of 0 holds it fixed. The silent review uses 1. The shoulder tilt stays fixed and the adjustment is calculated from the pose at each time, so it works when seeking backward too. Each elbow is solved from the shoulder and wrist. Hands retain their contact targets even when the selected dimensions make the pose unreachable. Read `pose.pick.reachError` or `pose.fret.reachError` for the resulting upper arm length error in millimeters. Each hand also reports `shoulder`, `elbow` and `wrist`. The older `arm` field is a point 120 mm from the wrist. A manual hand `arm` override takes precedence over the automatic direction.
+
+For automatic flatpicking, set `rig.plectrum.openness` from `0` (default, fingers tucked) to `1` (fingers extended). The palm rolls with the pick while the three free fingers unfold in separate planes. A supplied blade rotation sets the angle directly. Individual finger targets, curls and joint chains still take priority. In hybrid picking the thumb and index hold the blade while the free fingers leave the arch for their own string contacts. Explicit palm placement uses separate reach controls.
+
+For pick strokes, `pose.plectrum` is the tip. `pose.blade` supplies the grip point, normal toward the index finger and direction toward the tip. The default picking pose coordinates the thumb and index around the two faces. Explicit finger overrides can break the grip. Tune or check those contacts in your own application.
+
+## Play a picking pattern
+
+Open **Playground → Motion → Picking patterns** for a playable score. Enter six frets in bass-to-treble order, using x for a muted string. Each space advances one eighth note. Try `6+1 3 2 3 5+1 3 2 3` over `0 2 2 0 0 0`. Use D and U for a sweep, D432 for a partial sweep and a dash for a rest. Play pattern generates JSON. Edit individual actions there for precise timing, changes of chord or finger overrides. Export lesson saves the applied score.
+
+The Side camera shows the approach along the strings. Set `camera.roll` in radians to bank a 3D view around its optical axis. Zero preserves the default orientation. A roll of `Math.PI` turns a horizontal neck to face the audience. The picking presets use a slight additional tilt.
+
+Both entry points export `planPicking`. Give it one group per onset, with conventional string numbers from 6 (bass) to 1 (treble). The result is an array of ordinary editable action arrays. Your cues determine tempo and chord changes.
+
+```js
+import { planPicking } from '@fretroom/guitar/three'
+
+const beats = planPicking([
+  [5, 2], [4], [3], [2], [2], [],
+  [5, 3, 2, 1],
+  { strings: [5, 4, 3, 2, 1], direction: 'down', spread: 24 },
+  { strings: [1, 2, 3], direction: 'up', spread: 16 },
+])
+const cues = beats.map((actions, i) => ({
+  at: i * 250,
+  ...(i === 0 ? { set: { frets: [null, 3, 2, 0, 1, 0] } } : {}),
+  actions,
+}))
+instrument.program([...cues, { at: 2600 }])
+```
+
+The planner assigns independent thumb, index, middle and ring strokes to groups of up to four notes. A repeated treble note alternates fingers. Larger groups roll across the strings. An explicit direction or spread requests a brush, and an empty group leaves the strings ringing. Use `planPicking(groups, 'pick')` for alternating flatpicking and pick sweeps. Override individual actions for a specific player's fingering. A finger pluck defaults to up, a thumb or pick to down. Authored directions take priority.
+
+### Hybrid picking
+
+Use `planPicking(groups, 'hybrid')` to keep the pick between thumb and index. On each beat the pick plays the lowest string in the group and the middle and ring fingers take the higher strings. Four or more notes, an explicit direction or an explicit spread request a pick sweep. To pluck just a treble note while holding the pick, specify its player.
+
+```js
+const [pinch, inside, sweep] = planPicking([
+  [6, 2, 1], [5, 3], { strings: [1, 2, 3], direction: 'up', spread: 26 }
+], 'hybrid')
+
+instrument.program([
+  { at: 0, set: { hands: 'both', frets: [0, 2, 2, 0, 0, 0] }, actions: pinch },
+  { at: 320, actions: [{ type: 'pluck', player: 'ring', string: 1, hybrid: true }] },
+  { at: 640, actions: inside },
+  { at: 960, actions: sweep },
+  { at: 1600 }
+])
+```
+
+A scored phrase containing a pick and outside fingers, with no thumb or index strokes, infers the held grip. A simultaneous pick and finger attack also selects it regardless of action order. Set `rig.plectrum.hybrid` to `true` to maintain a grip through a finger-only passage, or use `hybrid: true` on individual actions or live plucks. The thumb and index are occupied in that grip. Schedule a separate fingerstyle passage to use them. Explicit hand and pick targets remain available. Extreme custom poses can still intersect the instrument.
+
+`rig.plectrum.distance` sets the center of the picking area in millimeters from the saddle. Each finger has a separate contact point along the string, shared by the animation, string excitation and tone. `rig.plectrum.travel` sets the stroke excursion. The fingers prepare, load, release and recover independently. The palm follows wide reaches. `rig.pick.fingers` can still override a fingertip or an entire joint chain.
+
+Use `{ type: 'dead', string: 5, player: 'thumb' }` for an audible damped hit on an enabled string (75 ms by default, up to 120 ms). A `mute` action stops an existing voice. A `null` fret disables a string. Hammer-ons, pull-offs and slide targets move the fretting hand without a new picking stroke.
+
+## Plan a phrase and feel the contact
+
+Use the public Three.js entry point with the instrument and draw function above. The planner searches for a low-travel path across the phrase. It favors common fingers, penalizes stretches and can use an index barre. Give it absolute frets from string 6 to string 1. Use `null` to mute a string and `0` to play it open. Supply a partial `fingers` map keyed by string number to keep a particular finger in place.
+
+```js
+import { planFingerings } from '@fretroom/guitar/three'
+
+const changes = [
+  { frets: [null, 3, 2, 0, 1, 0], fingers: { 2: 1 } },
+  { frets: [null, 0, 2, 2, 1, 0] },
+  { frets: [1, 3, 3, 2, 1, 1] },
+]
+const model = instrument.snapshot().instrument
+const path = planFingerings(changes.map(step => ({
+  ...step,
+  instrument: model,
+  requireBodyClearance: true,
+})))
+const cues = changes.map(({ frets }, i) => ({
+  at: i * 1200,
+  set: {
+    frets, fingers: path[i],
+    rig: { body: { follow: 1, support: 0.84, mass: 1 } },
+    physics: { gravity: 1, inertia: 1, sweep: 0.9, resonance: 0.6 },
+  },
+  actions: [{ type: 'strum', direction: 'down', spread: 19, velocity: 0.8 }],
+}))
+instrument.program([...cues, { at: 3600 }])
+const pose = draw(30)
+console.log(pose.strings[4].contact, pose.fret.supportTorque)
+```
+
+With hands enabled, omit `fingers` on a new fret shape to plan automatically. A partial map locks those strings while the solver fills in the remaining digits. Programs use the loaded guitar. When calling `planFingerings` separately, give each step an `instrument` of `'electric'` (default) or `'acoustic'`. Plan the whole phrase once, outside the animation loop. The first call builds a spatial index of the hand and subsequent calls reuse checks for the same instrument, capo, frets and finger assignments.
+
+The planner scores finger movement relative to the wrist, common notes, first-position reaches, independent mutes and full or partial index barres. It checks the default rig at rest for joint limits, bone spacing, intersecting skin, fingertip contact and clearance along each sounding string. The string test includes the radius and begins 3 mm beyond the fret. It also tests against the exported headstock, heel and body collision meshes. Set `requireBodyClearance: true` on each step to reject a grip when all possible assignments intersect these surfaces. By default the SDK favors a clear grip but can preserve the requested position when the wrist cannot clear a high barre. The test uses the base body and both levels of detail for headstock and heel. The offline performance audit checks both complete guitar exports. The planner preserves pitches, strings and tempo.
+
+Call `planFingerings` directly when an application must reject a shape. It throws a `RangeError` if no assignment passes the hard checks. The general display API still accepts an unplayable diagram and may use a fallback pose for it. Custom joint overrides, bends, moving strings and travel time require playback checks. Use explicit fingers to direct uncommon grips and thumb fretting.
+
+| Control | Effect |
+| --- | --- |
+| `rig.body.support` (0–1) and `mass` (0.5–2) | Fraction of gravity supported and relative arm mass. The hand report gives approximate shoulder torque in N·m. |
+| `physics.gravity` and `inertia` (0–2) | Relative gravity and the strength of trailing arm motion. The response can be scrubbed in either direction. |
+| `physics.sweep` (0–1) | Zero keeps equal spacing. Higher values accelerate a downstroke and slow an upstroke while preserving the first and last attacks. `sweepAt(index, count, spreadMs, isUp, physics)` returns a zero-based attack offset in ms. |
+| `physics.resonance` (0–1) | Mix the short string reflection and instrument body color into the recorded attack. |
+| `rig.fret.fingers.index` | Animate `lift` in mm and `pressure` from 0 to 1 in a cue. A lift unloads the compressed pad before opening a gap. Use the same controls on other digits. |
+
+Each string reports `contact` (free, hover, touch, pressed or harmonic) and `compression` in mm. With a finger assigned, a gap above 0.1 mm leaves the string hovering. An effective load below 0.72 at contact damps the note. Full pressure compresses the modeled pad by 0.44 mm. These are tunable pose and sound approximations. The arm solver uses joint constraints and analytic load response. It does not compute forces between every mesh triangle.
+
+## Synchronize sound with a host scene
+
+Prepare the current score on a host-owned audio context. Start a live context inside a user gesture. Schedule ahead and sample that same clock on every frame. This example plays the three grips above once.
+
+```js
+async function play(context) {
+  await context.resume()
+  const track = await instrument.prepareAudio(context)
+  const start = context.currentTime + 0.08
+  track.schedule(start, 0, 3600, 1)
+  function tick() {
+    const ms = Math.max(0, (context.currentTime - start) * 1000)
+    draw(Math.min(ms, 3600))
+    if (ms < 3600) requestAnimationFrame(tick)
+    else track.destroy()
+  }
+  tick()
+}
+```
+
+`prepareAudio(context, destination)` accepts an optional mixer input belonging to the same context. `schedule(whenSeconds, fromMs, toMs, speed)` uses a half-open score window and speed 0.05–4. Call `stop()` to cancel scheduled voices or `destroy()` to free the track. Replacing the program with `set` or `program` invalidates prepared tracks. Live `pose` overrides are visual. Author pressure, damping and release as score cues when the audio should follow.
+
+For a silent bounce use `const ctx = new OfflineAudioContext(2, 4 * 48000, 48000)`, prepare the track, call `track.schedule(0, 0, 3600)`, then `await ctx.startRendering()`. The host owns the context. The Touch studies example in the source repository (`examples/performance-lab/touch.js`) shows looping, scrubbing and slow playback.
 
 ## Build an interaction
 
@@ -36,6 +222,14 @@ document.querySelector('#play').onclick = () => player.play(0)
 ```
 
 Cue and player times are milliseconds. Use `createLesson(guitar, document)` with a version 2 lesson, call `session.open(stepId)`, then use `session.player` or `session.submit({string:2,fret:7})`. See lessons/phrase.json and lessons/movement.json. Use `player.follow(media)` for an external audio or video clock. The return value detaches the listener.
+
+## Portable lessons and camera framing
+
+Save `session.definition()` and `session.snapshot()` together. The version 2 definition now includes the initial guitar state used by every step. To resume on a different mount, call `createLesson(guitar, definition)` and then `session.restore(progress)`. Older definitions without `initial` inherit the current guitar when loaded. Load any studio-only parts with `prepareQuality(kind)` before creating a lesson that refers to them.
+
+Automatic framing includes open strings and all active frets. Set `camera.range` for a fixed crop or `camera.autoFit: true` to resume automatic framing. A whole guitar view or a custom target takes precedence. A selected moving badge reports the nearest physical fret and nearest sounding MIDI pitch. A bend changes pitch while the contact stays on the same fret. A following marker follows these rules too.
+
+The exported standard tuning and note names are read-only. Edit a copy such as `const dropD = [...tuning]`. Use `adaptCell(cell, dropD, capo)` to keep a chord’s concert pitches. Showing the standard cell at a different tuning preserves its physical shape and recomputes changed intervals.
 
 ## A call and response lesson
 
@@ -80,6 +274,8 @@ midi.send([0x80, 66, 0])
 // Call midi.reset() before switching modes or disconnecting.
 ```
 
+During playback the default MIDI mode, `play-along`, temporarily takes control of the played string. Releasing it restores the score at the current time. Use `mode: 'listen'` with `onInput` to observe input, or `mode: 'takeover'` to take control of the guitar. Live camera and label edits leave the program clock running. Call `guitar.releaseView('zoom')` to return zoom to the program or `guitar.releaseView()` to clear all view overrides.
+
 Messages include note on, note off, velocity, CC 120 and CC 123. Zero velocity releases the note. Set channelStrings to a one-based channel-to-string map for per-string controllers. Unmapped channels use free strings near the requested fret. Out-of-range, unsupported or unplayable messages return false. The adapter never requests device access. It does not parse MIDI files, handle pitch wheels or send hardware output.
 
 ## Multiple boards
@@ -96,4 +292,26 @@ const point = view?.project(spec.frames['6:8'].label, canvas.clientWidth, canvas
 
 Use the same collection for all canvases. Projection uses CSS pixels. Call view.pick(x,y) with normalized 0–1 coordinates on the last live drawing. For still diagrams only, pass true as the final draw argument to cache. Call boards.prepareQuality(kind) for the gallery models. From a click handler use boards.audio.pluck(kind,string,fret,viewId). For a scheduled chord, await boards.audio.prepare(kind,cell.notes) and call boards.audio.note(kind,s,f,viewId,boards.audio.now + delaySeconds) per note. Use boards.audio.strokes(viewId), boards.audio.retune(viewId, centsForString) and boards.audio.stop(). Audio clock times use seconds. Call boards.destroy() on unmount.
 
+Pass `{temporal: true}` to `createBoards` to accumulate samples across repeated live 3D draws. Cached stills use supersampling. Keep the same view ID and canvas for a continuous shot. Change the view ID on a cut to discard history. Gallery lighting defaults to the center of the view if you omit the target.
+
 See guitar.d.ts and its linked declarations for the full public contract. Import through the package root or guitar.js. The original SDK source is MIT licensed. Original 3D assets use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [ASSETS.md](ASSETS.md) for suggested attribution and scope. Keep the separate third-party notices for source assets, samples, fonts and included third-party code in credits/index.html.
+
+### Fingerstyle playback
+
+For a scored pluck, the cue time is the release and the audio onset. A bare thumb begins loading 40 ms earlier. Other free fingers use 31 ms, with 18 ms for hybrid plucks. Leave a lead-in before the first note to show the approach. A note at zero begins at release. These times refer to the score clock, so playing at quarter speed makes the loading phase four times longer on screen.
+
+Use the same frame from `instrument.updateAt(ms)` for the joints and wire. On `frame.strings[6 - string]`, subtract `pickRest` from `pick` to inspect displacement in millimetres. A fingertip joint is inside the skin. Contact is resolved against the pad surface. When a programmed picking hand is visible, bare-finger plucks check the distal skin triangles against the curved string segments and their radii at release. The thumb also checks the start of loading. The renderer and scheduler use the same decision. A missed gesture continues through the air without exciting the wire or scheduling a new note. Author lifts and targets in the score for deterministic playback. The Three.js host also checks active picking-finger overrides when scheduling. Stop and reschedule a prepared track after changing live poses to replace audio already queued.
+
+For a bare thumb, the side of the pad drives a compliant string. A quasistatic spring model uses the picking location, effective span, effort, available travel and nominal material properties to estimate the draw. Friction limits that draw. Stored energy sets the intensity of the recorded voice. Adjust picking-thumb `pressure` from 0 to 1 or use `lift` in millimetres. A zero-pressure stroke produces no attack. `physics.gain` and `physics.strings[string].amplitude` remain visual controls. The released string uses damped modes. Score time still sets the release deadline. This model does not simulate unrestricted contacts or synthesize the acoustic body from scratch. Strums, hybrid strokes, standalone sample triggers and MIDI retain their own timing paths.
+
+A score programmed through the Three.js entry point uses the next stroke of the same finger to plan its recovery. The timing comes from the score, so reverse seeks and speed changes reproduce the same hand. A thumb sweep follows the string spacing through the final contact.
+
+For bare fingerstyle, an explicit `{type: 'mute'}` returns available fingers to ringing strings. A second stop after a dead note silently returns to that string. A single-string stop accepts `string` as usual. These touches never schedule another note. The visual stop supports up to five strings at once. A sixth string still stops in the audio. Blade and hybrid strokes keep their existing grip. An explicit finger target or authored pose takes priority.
+
+Set `rig.body.visible` for the seated player and `rig.body.follow` to adjust posture response. The player is a study model. Joint transforms, shading and wire interaction are approximations. Developers can use any camera with the public scene root.
+
+## Picking-hand asset in 3.5.0
+
+The picking hand is embedded in both SDK entry points. Existing `rig.pick`, `rig.plectrum` and digit controls drive the new mesh. The four reported points still mark the start of each link and the endpoint. For the default grip, leave the thumb and index unassigned and set the other fingers individually. Explicit joint locations or targets can deliberately break the grip. For hybrid picking use middle, ring or pinky alongside the blade. The fretting mesh is unchanged.
+
+The Blender source and export instructions are in the repository under `authoring/`. Personal footage and reference photos are excluded.

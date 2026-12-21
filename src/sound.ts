@@ -1,6 +1,8 @@
+import { voiceTone, excitation, type Excitation } from './touch.ts'
 import { cueState, type Exercise, type Spot, type Kind } from './music.ts'
 type Sample = { file: string; midi: number; sourceMidi: number; cents: number }
 type Voice = {
+  bus: GainNode
   gain: GainNode
   node: AudioBufferSourceNode
   s: number
@@ -11,36 +13,78 @@ type Voice = {
   bias: number
 }
 export class Sound {
-  ctx!: AudioContext
+  ctx!: AudioContext | OfflineAudioContext
   bank = new Map<string, AudioBuffer>()
   pending = new Map<string, Promise<void>>()
   live: Voice[] = []
   log: { s: number; f: number; start: number; view: number; kind: Kind }[] = []
   invalid = 0
-  private sustain = new WeakMap<AudioBuffer, AudioBuffer>()
+  attach(context: AudioContext | OfflineAudioContext, destination: AudioNode) {
+    if (this.ctx || destination.context !== context)
+      throw Error('Invalid audio routing')
+    this.ctx = context
+    this.output = context.createGain()
+    this.filter = context.createBiquadFilter()
+    this.filter.type = 'lowpass'
+    this.filter.frequency.value = Math.min(20000, context.sampleRate * 0.47)
+    this.filter.Q.value = -3
+    this.filter.connect(this.output).connect(destination)
+  }
+  private sustain = new WeakMap<
+    AudioBuffer,
+    { buffer: AudioBuffer; begin: number; end: number }
+  >()
   // Crossfade a short section of the real decay so long holds do not restart the attack.
   private extended(source: AudioBuffer) {
     const existing = this.sustain.get(source)
     if (existing) return existing
-    const b = this.ctx.createBuffer(
-      source.numberOfChannels,
-      source.length,
-      source.sampleRate,
+    const rate = source.sampleRate
+    const begin = Math.floor(source.length * 0.29)
+    const nominal = Math.floor(source.length * 0.46)
+    const fade = Math.min(
+      Math.round(rate * 0.05),
+      Math.floor(source.length * 0.05),
     )
-    const end = Math.floor(source.length * 0.51),
-      begin = Math.floor(source.length * 0.32),
-      fade = Math.floor(source.length * 0.04)
-    for (let c = 0; c < b.numberOfChannels; c++) {
-      const out = b.getChannelData(c)
-      out.set(source.getChannelData(c))
-      for (let i = 0; i < fade; i++) {
-        const t = i / fade
+    const radius = Math.min(Math.round(rate * 0.008), fade)
+    // Search about one low-E period for a phase match. Use normalized
+    // correlation so an already decaying tail cannot win by being quiet.
+    const x = source.getChannelData(0)
+    let end = nominal,
+      best = -Infinity
+    for (
+      let candidate = nominal - radius;
+      candidate <= nominal + radius;
+      candidate++
+    ) {
+      let ab = 0,
+        aa = 0,
+        bb = 0
+      for (let i = 0; i < fade; i += 8) {
+        const a = x[begin - fade + i],
+          b = x[candidate - fade + i]
+        ab += a * b
+        aa += a * a
+        bb += b * b
+      }
+      const score = ab / Math.sqrt(aa * bb + 1e-20)
+      if (score > best) {
+        best = score
+        end = candidate
+      }
+    }
+    const buffer = this.ctx.createBuffer(source.numberOfChannels, end + 1, rate)
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      const out = buffer.getChannelData(c)
+      out.set(source.getChannelData(c).subarray(0, end + 1))
+      for (let i = 0; i <= fade; i++) {
+        const t = 0.5 - 0.5 * Math.cos((Math.PI * i) / fade)
         out[end - fade + i] =
           out[end - fade + i] * (1 - t) + out[begin - fade + i] * t
       }
     }
-    this.sustain.set(source, b)
-    return b
+    const loop = { buffer, begin: begin / rate, end: end / rate }
+    this.sustain.set(source, loop)
+    return loop
   }
   output?: GainNode
   filter?: BiquadFilterNode
@@ -59,13 +103,8 @@ export class Sound {
   }
   unlock() {
     if (!this.ctx) {
-      this.ctx = new AudioContext({ latencyHint: 'interactive' })
-      this.output = this.ctx.createGain()
-      this.filter = this.ctx.createBiquadFilter()
-      this.filter.type = 'lowpass'
-      this.filter.frequency.value = 20000
-      this.filter.Q.value = -3
-      this.filter.connect(this.output).connect(this.ctx.destination)
+      const context = new AudioContext({ latencyHint: 'interactive' })
+      this.attach(context, context.destination)
     }
     if (this.ctx.state !== 'running') void this.ctx.resume().catch(this.failure)
   }
@@ -99,7 +138,16 @@ export class Sound {
     } catch {}
     this.live = this.live.filter((x) => x !== v)
   }
+  private covered = new Set<number>()
+  cover(s: number, on: boolean) {
+    if (on) this.covered.add(s)
+    else this.covered.delete(s)
+    for (const v of this.live)
+      if (v.view === -2 && v.s === s)
+        v.bus.gain.setTargetAtTime(on ? 0 : 1, this.now, 0.006)
+  }
   stop() {
+    this.covered.clear()
     this.invalid++
     for (const v of [...this.live]) this.cut(v)
   }
@@ -130,6 +178,7 @@ export class Sound {
     scheduled = false,
     technique = 'pluck',
     hold = 0,
+    input?: Excitation,
   ) {
     const info = this.sample(k, s, f),
       buf = this.bank.get(info.file)
@@ -137,38 +186,53 @@ export class Sound {
     const long =
       scheduled &&
       hold > 0 &&
-      (offset + hold) * 2 ** (detune / 1200) > buf.duration * 0.84
+      (offset + hold) * 2 ** (detune / 1200) > buf.duration * 0.58
     if (!long && offset >= buf.duration) return
     if (!scheduled)
       for (const v of [...this.live])
-        if (v.s === s && v.start <= when) this.cut(v, when)
+        if (v.s === s && v.start <= when && (view !== -3 || v.view === -3))
+          this.cut(v, when)
     const node = this.ctx.createBufferSource(),
       gain = this.ctx.createGain()
     const bias =
       (info.midi + Math.max(f - 15, 0) - info.sourceMidi) * 100 - info.cents
-    node.buffer = long ? this.extended(buf) : buf
     if (long) {
+      const loop = this.extended(buf)
+      node.buffer = loop.buffer
       node.loop = true
-      node.loopStart = Math.floor(buf.length * 0.32) / buf.sampleRate
-      node.loopEnd = Math.floor(buf.length * 0.51) / buf.sampleRate
-    }
+      node.loopStart = loop.begin
+      node.loopEnd = loop.end
+    } else node.buffer = buf
     node.detune.value = bias + detune
-    const soft = technique === 'hammer' || technique === 'pull'
-    const amp = 0.39 * velocity * (soft ? 0.76 : 1)
-    const attack = offset ? 0.012 : soft ? 0.007 : 0.002
+    const profile = input ?? {
+      kind: k,
+      string: s,
+      fret: f,
+      velocity,
+      technique,
+      hz:
+        440 * 2 ** ((info.midi + Math.max(0, f - 15) + detune / 100 - 69) / 12),
+    }
+    const response = excitation(profile)
+    const amp = 0.39 * response.amplitude * Math.exp(-offset / response.decay)
+    const attack = offset ? 0.012 : response.attack
     gain.gain.setValueAtTime(0, when)
     gain.gain.linearRampToValueAtTime(amp, when + attack)
-    node.connect(gain)
+    const bus = this.ctx.createGain()
+    bus.gain.value = scheduled && this.covered.has(s) ? 0 : 1
+    const tone = voiceTone(node, profile, when)
+    tone.connect(gain).connect(bus)
     if (technique === 'harmonic') {
       const resonator = this.ctx.createBiquadFilter()
       resonator.type = 'bandpass'
       resonator.frequency.value =
         440 * 2 ** ((info.midi + Math.max(0, f - 15) + detune / 100 - 69) / 12)
       resonator.Q.value = 6
-      gain.connect(resonator).connect(this.filter!)
-    } else gain.connect(this.filter!)
+      bus.connect(resonator).connect(this.filter!)
+    } else bus.connect(this.filter!)
     const v = {
       node,
+      bus,
       gain,
       s,
       f,
@@ -181,10 +245,18 @@ export class Sound {
     node.onended = () => {
       this.live = this.live.filter((x) => x !== v)
       node.disconnect()
+      tone.disconnect()
       gain.disconnect()
+      bus.disconnect()
     }
-    if (long)
-      gain.gain.setTargetAtTime(amp * 0.58, when + Math.min(hold * 0.4, 1), 2.6)
+    if (response.decay < 100)
+      gain.gain.setTargetAtTime(0, when + attack, response.decay)
+    else if (long)
+      gain.gain.setTargetAtTime(
+        0,
+        when + Math.min(hold * 0.4, 1),
+        k === 'acoustic' ? 2.1 : 3.2,
+      )
     const position =
       long && offset >= node.loopEnd
         ? node.loopStart +

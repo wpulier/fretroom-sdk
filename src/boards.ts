@@ -9,6 +9,7 @@ export type { Spec, Exercise, Spot } from './music.ts'
 export type BoardConfig = Pick<Configuration, 'renderer' | 'assets'> & {
   onGraphicsError?: (error: unknown) => void
   onAudioError?: () => void
+  /** Use temporal antialiasing on live 3D draws. Cached stills use supersampling. */
   temporal?: boolean
   /** @deprecated Reserved. Packaged model textures are selected automatically. */
   compressed?: boolean
@@ -153,7 +154,7 @@ export async function createBoards(config: BoardConfig = {}) {
       if (disposed) return
       disposed = true
       sound.stop()
-      if (sound.ctx) void sound.ctx.close()
+      if (sound.ctx && 'close' in sound.ctx) void sound.ctx.close()
       studio.dispose()
     },
   }
