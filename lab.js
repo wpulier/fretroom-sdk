@@ -1,20 +1,21 @@
 import {
   createGuitar,
+  planPicking,
   createLesson,
   createMidiInput,
   fromCell,
   version,
-} from './sdk/guitar.js'
-import { motionControls } from './motion.js'
-import { labPrograms, motionPrograms, playgroundURL } from './workspace.js'
-import { saveLesson, lessonFor } from './example.js'
+} from './sdk/guitar.js?v=5b88eceaea19'
+import { motionControls } from './motion.js?v=5b88eceaea19'
+import { labPrograms, motionPrograms, playgroundURL } from './workspace.js?v=5b88eceaea19'
+import { saveLesson, lessonFor } from './example.js?v=5b88eceaea19'
 const el = (id) => document.getElementById(id)
 const status = el('status')
 const editor = document.querySelector('textarea')
 const result = el('result')
 try {
   const instrument = await createGuitar(el('neck'), {
-    audio: false,
+    audio: true,
     renderer: location.search.includes('gl') ? 'webgl2' : 'auto',
   })
   const { tonic, ...neutral } = instrument.snapshot()
@@ -227,7 +228,8 @@ try {
   const activeDoc = () => (applied?.version === 2 ? applied : undefined)
   const label = () =>
     activeDoc()?.title ?? (selected === 0 ? shape().title : names[selected])
-  const draftKey = (i) => 'fretroom.lab.' + catalog[i][0]
+  const draftKey = (i) =>
+    'fretroom.lab.' + catalog[i][0] + (i === patternIndex ? '.' + style : '')
   function remember() {
     if (!edited) return
     try {
@@ -460,6 +462,238 @@ try {
       return false
     }
   }
+  // Generate ordinary editable SDK cues. The same clock drives the hands,
+  // string display, sound and exported lesson.
+  const takes = {
+    Travis: ['6 3 4 1 6+2 3 4 2', 92, '0 2 2 1 0 0'],
+    Fingerstyle: ['6+1 3 2 3 5+1 3 2 3', 88],
+    Strum: ['D - D U - U D U', 96],
+    Flatpick: ['6 5 4 3 2 1 2 3', 112],
+    Hybrid: ['6+2 3 4+1 3 5+2 3 4+1 3', 90],
+  }
+  const patternStyles = Object.keys(takes)
+  const patternIndex = catalog.findIndex(([key]) => key === 'Pattern')
+  const input = el('pattern')
+  let style =
+    patternStyles.find(
+      (x) => x.toLowerCase() === params.get('style')?.toLowerCase(),
+    ) ?? 'Travis'
+  const drafts = new Map()
+  function displayPattern(reset = false) {
+    if (reset) drafts.delete(style)
+    const [pattern, bpm, frets] = (!reset && drafts.get(style)) || takes[style]
+    el('bassNotes').hidden = style !== 'Travis'
+    el('bassOnly').checked = false
+    input.value = pattern
+    el('tempo').value = bpm
+    el('voicing').value = frets ?? '0 2 2 0 0 0'
+    syncFourth()
+    for (const b of el('techniques').children)
+      b.setAttribute('aria-pressed', String(style === b.dataset.style))
+  }
+  function syncFourth() {
+    el('openD').checked = el('voicing').value.trim().split(/\s+/)[2] === '0'
+  }
+  el('voicing').oninput = syncFourth
+  el('openD').onchange = () => {
+    const frets = el('voicing').value.trim().split(/\s+/)
+    frets[2] = el('openD').checked ? '0' : '2'
+    el('voicing').value = frets.join(' ')
+    playPattern()
+  }
+  el('bassOnly').onchange = playPattern
+  for (const s of [6, 4]) {
+    el('bass' + s).onclick = () => {
+      const cue = applied.find((c) =>
+        c.actions?.some((a) => a.player === 'thumb' && a.string === s),
+      )
+      if (cue) {
+        halt()
+        scrub(cue.at)
+      }
+    }
+  }
+  function makePattern() {
+    const raw = el('voicing').value.trim().split(/\s+/)
+    if (raw.length !== 6 || raw.some((x) => !/^(?:[xX]|\d|1\d|20)$/.test(x)))
+      throw Error(
+        'Enter six frets from string 6 to 1. Use x for a muted string.',
+      )
+    const frets = raw.map((x) => (/^x$/i.test(x) ? null : Number(x)))
+    const strings = frets.flatMap((f, i) => (f === null ? [] : [6 - i]))
+    const bpm = Number(el('tempo').value)
+    if (!Number.isFinite(bpm) || bpm < 35 || bpm > 220)
+      throw Error('Choose a tempo from 35 to 220 BPM.')
+    const tokens = input.value.trim().toUpperCase().split(/\s+/)
+    if (tokens.length > 64)
+      throw Error(
+        'Use up to 64 eighth notes here or edit the JSON for a longer score.',
+      )
+    const tick = 30000 / bpm
+    const groups = tokens.map((token, i) => {
+      if (token === '-') return []
+      const m = /^([DU])?([1-6](?:\+?[1-6]){0,5})?$/.exec(token)
+      if (!m || !token)
+        throw Error(
+          'Use string numbers, + for a pinch, D or U for a sweep, and - to rest.',
+        )
+      const direction = m[1] ? (m[1] === 'D' ? 'down' : 'up') : undefined
+      const selected = m[2]
+        ? m[2].replaceAll('+', '').split('').map(Number)
+        : strings
+      if (!selected.length || new Set(selected).size !== selected.length)
+        throw Error('Choose distinct sounding strings for each stroke.')
+      const muted = selected.find((s) => !strings.includes(s))
+      if (muted)
+        throw Error(
+          'String ' +
+            muted +
+            ' is muted. Change its fret or remove it from the pattern.',
+        )
+      return {
+        strings: selected,
+        direction,
+        velocity: i % 4 === 0 ? 0.84 : i % 2 === 0 ? 0.72 : 0.62,
+        ...(direction || (style === 'Strum' && selected.length > 1)
+          ? {
+              spread: Math.min(
+                direction === 'up' ? 16 : 21,
+                (tick * 0.55) / selected.length,
+              ),
+            }
+          : {}),
+      }
+    })
+    const playingStyle =
+      style === 'Fingerstyle' || style === 'Travis'
+        ? 'fingerstyle'
+        : style === 'Hybrid'
+          ? 'hybrid'
+          : 'pick'
+    const notes = planPicking(groups, playingStyle)
+    // Keep all eighth-note slots, including the rests after each bass.
+    if (style === 'Travis' && el('bassOnly').checked)
+      for (const [i, group] of notes.entries())
+        notes[i] = group.filter(
+          (a) => a.player === 'thumb' && a.type === 'pluck',
+        )
+    if (!notes.some((a) => a.length))
+      throw Error('Give the pattern at least one note.')
+    const opening = style === 'Strum' ? 0.77 : 0
+    const cues = [
+      {
+        at: 0,
+        set: {
+          frets,
+          rig: { plectrum: { openness: opening } },
+          physics: { sweep: 0.45 },
+        },
+        caption: style,
+      },
+    ]
+    // The loop starts and ends halfway between beats.
+    for (let i = 0; i < notes.length; i++) {
+      const actions = notes[i]
+      if (!actions.length) continue
+      const caption = actions
+        .map((a) =>
+          a.type === 'strum'
+            ? a.direction === 'up'
+              ? 'Upstroke'
+              : 'Downstroke'
+            : (a.player === 'pick'
+                ? a.direction === 'up'
+                  ? 'Up'
+                  : 'Down'
+                : a.player) +
+              ' · ' +
+              a.string,
+        )
+        .join('  +  ')
+      cues.push({ at: Math.round((i + 0.5) * tick), caption, actions })
+    }
+    cues.push({ at: Math.round(tokens.length * tick) })
+    return cues
+  }
+  function patternURL() {
+    const url = playgroundURL('Pattern', true)
+    url.searchParams.set('style', style.toLowerCase())
+    if (params.has('gl')) url.searchParams.set('gl', '1')
+    history.replaceState(null, '', url)
+  }
+  let dirtyPattern = false
+  function patternButton(playing) {
+    const text = dirtyPattern
+      ? 'Play changes'
+      : playing
+        ? 'Pause'
+        : el('sound').getAttribute('aria-pressed') === 'true'
+          ? 'Play with sound'
+          : 'Play muted'
+    if (el('playPattern').textContent !== text)
+      el('playPattern').textContent = text
+  }
+  el('patternForm').oninput = () => {
+    dirtyPattern = true
+    patternButton(false)
+  }
+  function playPattern() {
+    const old = editor.value,
+      wasEdited = edited
+    try {
+      const next = makePattern()
+      edited = false
+      editor.value = pretty(next)
+      if (!apply(0)) {
+        editor.value = old
+        edited = wasEdited
+        return
+      }
+      try {
+        sessionStorage.removeItem(draftKey(patternIndex))
+      } catch {}
+      drafts.set(style, [input.value, el('tempo').value, el('voicing').value])
+      dirtyPattern = false
+      patternURL()
+      sequence.play(0).catch(fail)
+    } catch (e) {
+      editor.value = old
+      edited = wasEdited
+      fail(e)
+    }
+  }
+  el('patternForm').onsubmit = (e) => {
+    e.preventDefault()
+    if (dirtyPattern) playPattern()
+    else el('animate').click()
+  }
+  el('techniques').onclick = (e) => {
+    const key = e.target.dataset.style
+    if (!patternStyles.includes(key)) return
+    remember()
+    const voicing = el('voicing').value
+    const beat = el('tempo').value
+    const custom = input.value !== takes[style][0] ? input.value : null
+    const bpm = beat !== String(takes[style][1]) ? beat : null
+    if (key === style) {
+      playPattern()
+      return
+    }
+    const switchStudy = style === 'Travis' || key === 'Travis'
+    style = key
+    displayPattern()
+    if (switchStudy) {
+      motion.camera(style === 'Travis' ? 'thumb' : 'pick')
+      el('side').value = 'pick'
+      el('digit').value = style === 'Travis' ? 'thumb' : 'index'
+      el('digit').onchange()
+    } else {
+      el('voicing').value = voicing
+      if (custom) input.value = custom
+      if (bpm) el('tempo').value = bpm
+    }
+    playPattern()
+  }
   function preset(i, reset = false) {
     remember()
     resetMidi()
@@ -470,7 +704,29 @@ try {
     else lastGuitar = i
     lastHit = undefined
     const [key, title, , topic] = catalog[i]
-    const clip = moving ? clips.find((c) => c.name === key) : null
+    const pattern = i === patternIndex
+    el('patternForm').hidden = el('playPattern').hidden = !pattern
+    dirtyPattern = false
+    if (pattern) displayPattern(reset)
+    const clip = pattern
+      ? {
+          name: key,
+          view: 'pick',
+          startView: style === 'Travis' ? 'thumb' : 'pick',
+          z: 160,
+          start: 0,
+          description:
+            'Change the frets or rhythm and play to update the JSON. In Travis, select a bass note to pause at thumb contact. Edit cues directly for chord changes.',
+          cues: makePattern(),
+        }
+      : moving
+        ? clips.find((c) => c.name === key)
+        : null
+    if (pattern) {
+      clip.start = clip.cues[1].at
+      el('slow').checked = false
+      el('scale').textContent = 'Real-time wave'
+    }
     el('contextHelp').textContent = moving ? 'Hands and strings' : title
     el('contextHelp').href = 'guide.html#' + (moving ? 'motions' : topic)
     el('source').href = moving ? 'motion.js' : 'lab.js'
@@ -481,7 +737,7 @@ try {
     el('guitarMode').setAttribute('aria-pressed', String(!moving))
     el('motionMode').setAttribute('aria-pressed', String(moving))
     el('hint').textContent = moving ? '← → 10 ms' : 'Drag to rotate'
-    el('rate').value = moving ? '.5' : '1'
+    el('rate').value = moving && !pattern ? '.5' : '1'
     el('loop').setAttribute('aria-pressed', String(moving))
     instrument.input(moving || i === 8 ? 'select' : i === 5 ? 'fret' : 'play')
     el('window').value = 0
@@ -510,6 +766,11 @@ try {
       edited = true
       if (apply(clip?.start ?? 0)) result.textContent = 'Draft restored'
       else panel('json')
+    }
+    if (pattern) {
+      patternButton(false)
+      patternURL()
+      return
     }
     const url = playgroundURL(key, moving)
     if (params.has('gl')) url.searchParams.set('gl', '1')
@@ -558,6 +819,7 @@ try {
         status.textContent = event.clock.caption || names[selected]
         motion.render(event.clock, applied)
       }
+      if (selected === patternIndex) patternButton(event.clock.playing)
       el('animate').textContent = event.clock.playing ? 'Pause' : 'Play'
       el('progress').value = event.clock.time
       el('time').textContent = (event.clock.time / 1000).toFixed(2) + ' s'
@@ -613,6 +875,7 @@ try {
       else instrument.disableAudio()
       el('sound').textContent = enable ? 'Sound on' : 'Sound off'
       el('sound').setAttribute('aria-pressed', String(enable))
+      patternButton(playing)
       if (player === sequence && playing) await player.play(time)
     } catch (e) {
       fail(e)
@@ -642,8 +905,9 @@ try {
       return
     }
     const value = +el('progress').value
+    const firstStroke = selected === patternIndex && value === applied[1]?.at
     try {
-      await sequence.play(value >= sequence.duration ? 0 : value)
+      await sequence.play(firstStroke || value >= sequence.duration ? 0 : value)
     } catch (e) {
       result.textContent = e.message
     }
@@ -732,7 +996,9 @@ try {
         edited = true
       }
     } catch {}
-    apply(moving ? sequence.snapshot().time : 0)
+    const here = sequence.snapshot()
+    if (apply(moving ? here.time : 0) && moving && here.playing)
+      sequence.play(here.time).catch(fail)
   }
   el('reset').onclick = () => preset(selected, true)
   editor.oninput = () => {
@@ -777,8 +1043,9 @@ try {
   el('preview').disabled = el('preset').disabled = el('sound').disabled = false
   const requested = params.get('program')
   if (requested === 'motion') {
-    el('kind').value = 'electric'
-    const clip = params.get('clip')?.toLowerCase()
+    el('kind').value =
+      params.get('clip') === 'Pattern' ? 'acoustic' : 'electric'
+    const clip = params.get('clip')?.toLowerCase() ?? 'bend'
     preset(
       labPrograms.length +
         Math.max(

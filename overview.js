@@ -1,4 +1,4 @@
-import { createGuitar, createMidiInput } from './sdk/guitar.js'
+import { createGuitar, createMidiInput } from './sdk/guitar.js?v=5b88eceaea19'
 const $ = (id) => document.getElementById(id)
 const clips = [...document.querySelectorAll('[data-clip]')]
 const instruments = [...document.querySelectorAll('[data-kind]')]

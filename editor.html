@@ -10,12 +10,12 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="data:," />
     <title>Playground · Fretroom</title>
-    <link rel="stylesheet" href="base.css" />
-    <link rel="stylesheet" href="lab.css" />
+    <link rel="stylesheet" href="base.css?v=836b7a755d6d" />
+    <link rel="stylesheet" href="lab.css?v=de5c36a6f023" />
   </head>
   <body>
     <fretroom-nav page="editor"></fretroom-nav>
-    <script type="module" src="./workspace.js"></script>
+    <script type="module" src="./workspace.js?v=5b88eceaea19"></script>
     <main class="wrap">
       <header class="toolbar">
         <h1>Playground</h1>
@@ -29,7 +29,7 @@
             <option value="acoustic">Acoustic</option>
             <option value="electric">Electric</option>
           </select>
-          <button id="sound" disabled aria-pressed="false">Sound off</button>
+          <button id="sound" disabled aria-pressed="true">Sound on</button>
           <button disabled class="accent" id="preview">Export lesson ↓</button>
         </div>
       </header>
@@ -44,6 +44,8 @@
               <div id="views" class="group" role="group" aria-label="Camera">
                 <button data-view="fret">Fretting</button
                 ><button data-view="pick">Picking</button
+                ><button data-view="thumb">Thumb</button
+                ><button data-view="edge">Side</button
                 ><button data-view="wide">Both hands</button>
               </div>
               <div id="lens">
@@ -54,6 +56,15 @@
             </div>
           </div>
           <div class="bottom">
+            <button
+              type="submit"
+              id="playPattern"
+              form="patternForm"
+              class="accent"
+              hidden
+            >
+              Play with sound
+            </button>
             <span id="status" role="status">Loading instrument…</span>
             <span id="hint">Drag to rotate</span>
           </div>
@@ -107,6 +118,54 @@
               ><button data-midi="69">A4</button>
             </div>
           </div>
+          <form id="patternForm" hidden>
+            <div id="techniques" role="group" aria-label="Technique">
+              <button type="button" data-style="Travis">Travis · E</button>
+              <button type="button" data-style="Fingerstyle">
+                Fingerstyle
+              </button>
+              <button type="button" data-style="Strum">Strum</button>
+              <button type="button" data-style="Flatpick">Flatpick</button>
+              <button type="button" data-style="Hybrid">Hybrid</button>
+            </div>
+            <div id="bassNotes" hidden>
+              <div role="group" aria-label="Pause at a thumb stroke">
+                <button
+                  type="button"
+                  id="bass6"
+                  title="Pause at thumb contact on string 6"
+                ></button>
+                <button
+                  type="button"
+                  id="bass4"
+                  title="Pause at thumb contact on string 4"
+                ></button>
+              </div>
+              <label><input type="checkbox" id="bassOnly" /> Bass only</label>
+              <label><input type="checkbox" id="openD" /> Open D</label>
+            </div>
+            <div class="patternFields">
+              <label
+                >Frets · 6 to 1<input
+                  id="voicing"
+                  maxlength="26"
+                  spellcheck="false"
+              /></label>
+              <label
+                >Pattern · eighth notes<input
+                  id="pattern"
+                  maxlength="560"
+                  spellcheck="false"
+              /></label>
+              <label
+                >BPM<input type="number" id="tempo" min="35" max="220"
+              /></label>
+            </div>
+            <p>
+              6 is low E. Use + to pinch, D or U to strum, - to rest and x to
+              mute a fret.
+            </p>
+          </form>
           <div id="transport" hidden>
             <div id="rail">
               <input
@@ -265,10 +324,10 @@
         <span class="push" id="version"></span>
         <a id="contextHelp" href="guide.html#shape">Chord shapes</a>
         <a href="guide.html#api">API reference</a>
-        <a id="source" href="lab.js">Example source</a>
+        <a id="source" href="lab.js?v=5b88eceaea19">Example source</a>
         <a href="sdk/guitar.d.ts">Type definitions</a>
       </footer>
     </main>
-    <script type="module" src="./lab.js"></script>
+    <script type="module" src="./lab.js?v=5b88eceaea19"></script>
   </body>
 </html>

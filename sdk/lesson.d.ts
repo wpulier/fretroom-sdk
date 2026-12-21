@@ -1,5 +1,5 @@
 import type { Guitar } from './guitar.js';
-import type { Address, Cue } from './program.js';
+import type { Address, Cue, GuitarState } from './program.js';
 import type { ClockState } from './score.js';
 export type Question = {
     prompt: string;
@@ -21,6 +21,8 @@ export type Lesson = {
     version: 2;
     id: string;
     title: string;
+    /** Frozen in the exported definition so sparse cues replay on a new host. */
+    initial?: GuitarState;
     steps: Step[];
 };
 export type Progress = {

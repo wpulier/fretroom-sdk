@@ -45,13 +45,14 @@ export interface Program {
 export declare function score(base: GuitarState, cues: readonly Cue[], specs: Record<Kind, Spec>, probe?: (o: Playing, voices: Attack[]) => boolean[]): {
     sample: (ms: number) => GuitarState;
     gestures: (time: number, loop?: ClockState['loop']) => Pick<Playing, 'strokes' | 'transition' | 'damping'>;
+    tail: number;
     releaseAt(s: number, from: number, to: number): number | undefined;
     duration: number;
     voices: Attack[];
     caption: (ms: number) => string;
 };
 type Score = ReturnType<typeof score>;
-export declare function scheduleAudio(bank: Sound, seq: Score, from: number, to: number, when: number, speed: number): void;
+export declare function scheduleAudio(bank: Sound, seq: Score, from: number, to: number, when: number, speed: number, loop?: ClockState['loop']): void;
 export declare function transport(seq: Score, host: {
     sound?: Sound;
     claim(cancel: () => void): void;

@@ -1,4 +1,4 @@
-var e = 1e3, t = 1001, n = 1002, r = 1003, i = 1004, a = 1005, o = 1006, s = 1007, c = 1008, l = 1009, u = 1010, d = 1011, f = 1012, p = 1013, m = 1014, h = 1015, g = 1016, _ = 1020, v = 35902, y = 35899, b = 1022, x = 1023, S = 1026, C = 1027, w = 1028, T = 1029, E = 1030, D = 1031, O = 1033, k = 33776, A = 33777, ee = 33778, j = 33779, te = 36196, ne = 37492, re = 37496, M = 37488, N = 37489, ie = 37490, ae = 37491, oe = 37808, se = 37809, ce = 37810, le = 37811, ue = 37812, de = 37813, fe = 37814, pe = 37815, me = 37816, he = 37817, ge = 37818, _e = 37819, ve = 37820, ye = 37821, be = 36492, xe = 36494, Se = 36495, Ce = 36283, we = 36284, Te = 36285, Ee = 36286, et = 2300, tt = 2301, nt = 2302, rt = 2303, it = 2400, at = 2401, ot = 2402, st = "srgb", ct = "srgb-linear", lt = "linear", ut = 7680, dt = 35044, ft = 35048, pt = 2e3, mt = 2001, ht = {
+var e = 1e3, t = 1001, n = 1002, r = 1003, i = 1004, a = 1005, o = 1006, s = 1007, c = 1008, l = 1009, u = 1010, d = 1011, f = 1012, p = 1013, m = 1014, h = 1015, g = 1016, _ = 1020, v = 35902, y = 35899, b = 1022, x = 1023, S = 1026, C = 1027, w = 1028, T = 1029, E = 1030, D = 1031, O = 1033, k = 33776, A = 33777, ee = 33778, j = 33779, M = 36196, te = 37492, ne = 37496, N = 37488, re = 37489, ie = 37490, ae = 37491, oe = 37808, se = 37809, ce = 37810, le = 37811, ue = 37812, de = 37813, fe = 37814, pe = 37815, me = 37816, he = 37817, ge = 37818, _e = 37819, ve = 37820, ye = 37821, be = 36492, xe = 36494, Se = 36495, Ce = 36283, we = 36284, Te = 36285, Ee = 36286, et = 2300, tt = 2301, nt = 2302, rt = 2303, it = 2400, at = 2401, ot = 2402, st = "srgb", ct = "srgb-linear", lt = "linear", ut = 7680, dt = 35044, ft = 35048, pt = 2e3, mt = 2001, ht = {
 	COMPUTE: "compute",
 	RENDER: "render"
 }, gt = { TEXTURE_COMPARE: "depthTextureCompare" }, _t = {
@@ -1623,8 +1623,8 @@ var sr = class {
 		return this.multiplyMatrices(e, this);
 	}
 	multiplyMatrices(e, t) {
-		let n = e.elements, r = t.elements, i = this.elements, a = n[0], o = n[4], s = n[8], c = n[12], l = n[1], u = n[5], d = n[9], f = n[13], p = n[2], m = n[6], h = n[10], g = n[14], _ = n[3], v = n[7], y = n[11], b = n[15], x = r[0], S = r[4], C = r[8], w = r[12], T = r[1], E = r[5], D = r[9], O = r[13], k = r[2], A = r[6], ee = r[10], j = r[14], te = r[3], ne = r[7], re = r[11], M = r[15];
-		return i[0] = a * x + o * T + s * k + c * te, i[4] = a * S + o * E + s * A + c * ne, i[8] = a * C + o * D + s * ee + c * re, i[12] = a * w + o * O + s * j + c * M, i[1] = l * x + u * T + d * k + f * te, i[5] = l * S + u * E + d * A + f * ne, i[9] = l * C + u * D + d * ee + f * re, i[13] = l * w + u * O + d * j + f * M, i[2] = p * x + m * T + h * k + g * te, i[6] = p * S + m * E + h * A + g * ne, i[10] = p * C + m * D + h * ee + g * re, i[14] = p * w + m * O + h * j + g * M, i[3] = _ * x + v * T + y * k + b * te, i[7] = _ * S + v * E + y * A + b * ne, i[11] = _ * C + v * D + y * ee + b * re, i[15] = _ * w + v * O + y * j + b * M, this;
+		let n = e.elements, r = t.elements, i = this.elements, a = n[0], o = n[4], s = n[8], c = n[12], l = n[1], u = n[5], d = n[9], f = n[13], p = n[2], m = n[6], h = n[10], g = n[14], _ = n[3], v = n[7], y = n[11], b = n[15], x = r[0], S = r[4], C = r[8], w = r[12], T = r[1], E = r[5], D = r[9], O = r[13], k = r[2], A = r[6], ee = r[10], j = r[14], M = r[3], te = r[7], ne = r[11], N = r[15];
+		return i[0] = a * x + o * T + s * k + c * M, i[4] = a * S + o * E + s * A + c * te, i[8] = a * C + o * D + s * ee + c * ne, i[12] = a * w + o * O + s * j + c * N, i[1] = l * x + u * T + d * k + f * M, i[5] = l * S + u * E + d * A + f * te, i[9] = l * C + u * D + d * ee + f * ne, i[13] = l * w + u * O + d * j + f * N, i[2] = p * x + m * T + h * k + g * M, i[6] = p * S + m * E + h * A + g * te, i[10] = p * C + m * D + h * ee + g * ne, i[14] = p * w + m * O + h * j + g * N, i[3] = _ * x + v * T + y * k + b * M, i[7] = _ * S + v * E + y * A + b * te, i[11] = _ * C + v * D + y * ee + b * ne, i[15] = _ * w + v * O + y * j + b * N, this;
 	}
 	multiplyScalar(e) {
 		let t = this.elements;
@@ -3817,15 +3817,15 @@ var So = /*@__PURE__*/ new L(), Co = class e {
 		return this.intersectBox(e, is) !== null;
 	}
 	intersectTriangle(e, t, n, r, i) {
-		let a = this.origin, o = this.direction, s = o.x, c = o.y, l = o.z, u = e.x - a.x, d = e.y - a.y, f = e.z - a.z, p = t.x - a.x, m = t.y - a.y, h = t.z - a.z, g = n.x - a.x, _ = n.y - a.y, v = n.z - a.z, y = Math.abs(s), b = Math.abs(c), x = Math.abs(l), S, C, w, T, E, D, O, k, A, ee, j, te;
-		if (y >= b && y >= x ? (w = s, D = u, A = p, te = g, s >= 0 ? (S = c, C = l, T = d, E = f, O = m, k = h, ee = _, j = v) : (S = l, C = c, T = f, E = d, O = h, k = m, ee = v, j = _)) : b >= x ? (w = c, D = d, A = m, te = _, c >= 0 ? (S = l, C = s, T = f, E = u, O = h, k = p, ee = v, j = g) : (S = s, C = l, T = u, E = f, O = p, k = h, ee = g, j = v)) : (w = l, D = f, A = h, te = v, l >= 0 ? (S = s, C = c, T = u, E = d, O = p, k = m, ee = g, j = _) : (S = c, C = s, T = d, E = u, O = m, k = p, ee = _, j = g)), w === 0) return null;
-		let ne = S / w, re = C / w, M = 1 / w, N = T - ne * D, ie = E - re * D, ae = O - ne * A, oe = k - re * A, se = ee - ne * te, ce = j - re * te, le = se * oe - ce * ae, ue = N * ce - ie * se, de = ae * ie - oe * N;
+		let a = this.origin, o = this.direction, s = o.x, c = o.y, l = o.z, u = e.x - a.x, d = e.y - a.y, f = e.z - a.z, p = t.x - a.x, m = t.y - a.y, h = t.z - a.z, g = n.x - a.x, _ = n.y - a.y, v = n.z - a.z, y = Math.abs(s), b = Math.abs(c), x = Math.abs(l), S, C, w, T, E, D, O, k, A, ee, j, M;
+		if (y >= b && y >= x ? (w = s, D = u, A = p, M = g, s >= 0 ? (S = c, C = l, T = d, E = f, O = m, k = h, ee = _, j = v) : (S = l, C = c, T = f, E = d, O = h, k = m, ee = v, j = _)) : b >= x ? (w = c, D = d, A = m, M = _, c >= 0 ? (S = l, C = s, T = f, E = u, O = h, k = p, ee = v, j = g) : (S = s, C = l, T = u, E = f, O = p, k = h, ee = g, j = v)) : (w = l, D = f, A = h, M = v, l >= 0 ? (S = s, C = c, T = u, E = d, O = p, k = m, ee = g, j = _) : (S = c, C = s, T = d, E = u, O = m, k = p, ee = _, j = g)), w === 0) return null;
+		let te = S / w, ne = C / w, N = 1 / w, re = T - te * D, ie = E - ne * D, ae = O - te * A, oe = k - ne * A, se = ee - te * M, ce = j - ne * M, le = se * oe - ce * ae, ue = re * ce - ie * se, de = ae * ie - oe * re;
 		if (r) {
 			if (le < 0 || ue < 0 || de < 0) return null;
 		} else if ((le < 0 || ue < 0 || de < 0) && (le > 0 || ue > 0 || de > 0)) return null;
 		let fe = le + ue + de;
 		if (fe === 0) return null;
-		let pe = M * (le * D + ue * A + de * te);
+		let pe = N * (le * D + ue * A + de * M);
 		return (fe > 0 ? pe < 0 : pe > 0) ? null : this.at(pe / fe, i);
 	}
 	applyMatrix4(e) {
@@ -5544,15 +5544,15 @@ var lf = class e extends yo {
 			}
 			let ee = [];
 			for (let e = 0, t = D.length, n = t - 1, r = e + 1; e < t; e++, n++, r++) n === t && (n = 0), r === t && (r = 0), ee[e] = A(D[e], D[n], D[r]);
-			let j = [], te, ne = ee.concat();
+			let j = [], M, te = ee.concat();
 			for (let e = 0, t = E; e < t; e++) {
 				let t = w[e];
-				te = [];
-				for (let e = 0, n = t.length, r = n - 1, i = e + 1; e < n; e++, r++, i++) r === n && (r = 0), i === n && (i = 0), te[e] = A(t[e], t[r], t[i]);
-				j.push(te), ne = ne.concat(te);
+				M = [];
+				for (let e = 0, n = t.length, r = n - 1, i = e + 1; e < n; e++, r++, i++) r === n && (r = 0), i === n && (i = 0), M[e] = A(t[e], t[r], t[i]);
+				j.push(M), te = te.concat(M);
 			}
-			let re;
-			if (p === 0) re = of.triangulateShape(D, w);
+			let ne;
+			if (p === 0) ne = of.triangulateShape(D, w);
 			else {
 				let e = [], t = [];
 				for (let n = 0; n < p; n++) {
@@ -5563,24 +5563,24 @@ var lf = class e extends yo {
 					}
 					for (let e = 0, n = E; e < n; e++) {
 						let n = w[e];
-						te = j[e];
+						M = j[e];
 						let o = [];
 						for (let e = 0, t = n.length; e < t; e++) {
-							let t = O(n[e], te[e], a);
+							let t = O(n[e], M[e], a);
 							ae(t.x, t.y, -i), r === 0 && o.push(t);
 						}
 						r === 0 && t.push(o);
 					}
 				}
-				re = of.triangulateShape(e, t);
+				ne = of.triangulateShape(e, t);
 			}
-			let M = re.length, N = d + f;
+			let N = ne.length, re = d + f;
 			for (let e = 0; e < k; e++) {
-				let t = l ? O(C[e], ne[e], N) : C[e];
+				let t = l ? O(C[e], te[e], re) : C[e];
 				_ ? (b.copy(v.normals[0]).multiplyScalar(t.x), y.copy(v.binormals[0]).multiplyScalar(t.y), x.copy(g[0]).add(b).add(y), ae(x.x, x.y, x.z)) : ae(t.x, t.y, 0);
 			}
 			for (let e = 1; e <= s; e++) for (let t = 0; t < k; t++) {
-				let n = l ? O(C[t], ne[t], N) : C[t];
+				let n = l ? O(C[t], te[t], re) : C[t];
 				_ ? (b.copy(v.normals[e]).multiplyScalar(n.x), y.copy(v.binormals[e]).multiplyScalar(n.y), x.copy(g[e]).add(b).add(y), ae(x.x, x.y, x.z)) : ae(n.x, n.y, c / s * e);
 			}
 			for (let e = p - 1; e >= 0; e--) {
@@ -5591,9 +5591,9 @@ var lf = class e extends yo {
 				}
 				for (let e = 0, t = w.length; e < t; e++) {
 					let t = w[e];
-					te = j[e];
+					M = j[e];
 					for (let e = 0, i = t.length; e < i; e++) {
-						let i = O(t[e], te[e], r);
+						let i = O(t[e], M[e], r);
 						_ ? ae(i.x, i.y + g[s - 1].y, g[s - 1].x + n) : ae(i.x, i.y, c + n);
 					}
 				}
@@ -5602,22 +5602,22 @@ var lf = class e extends yo {
 				let e = r.length / 3;
 				if (l) {
 					let e = 0, t = k * e;
-					for (let e = 0; e < M; e++) {
-						let n = re[e];
+					for (let e = 0; e < N; e++) {
+						let n = ne[e];
 						oe(n[2] + t, n[1] + t, n[0] + t);
 					}
 					e = s + p * 2, t = k * e;
-					for (let e = 0; e < M; e++) {
-						let n = re[e];
+					for (let e = 0; e < N; e++) {
+						let n = ne[e];
 						oe(n[0] + t, n[1] + t, n[2] + t);
 					}
 				} else {
-					for (let e = 0; e < M; e++) {
-						let t = re[e];
+					for (let e = 0; e < N; e++) {
+						let t = ne[e];
 						oe(t[2], t[1], t[0]);
 					}
-					for (let e = 0; e < M; e++) {
-						let t = re[e];
+					for (let e = 0; e < N; e++) {
+						let t = ne[e];
 						oe(t[0] + k * s, t[1] + k * s, t[2] + k * s);
 					}
 				}
@@ -7537,11 +7537,11 @@ function og(e, t, n, r) {
 		case 35843: return Math.max(e, 16) * Math.max(t, 8) / 4;
 		case 35840:
 		case 35842: return Math.max(e, 8) * Math.max(t, 8) / 2;
-		case te:
-		case ne:
 		case M:
-		case N: return Math.floor((e + 3) / 4) * Math.floor((t + 3) / 4) * 8;
-		case re:
+		case te:
+		case N:
+		case re: return Math.floor((e + 3) / 4) * Math.floor((t + 3) / 4) * 8;
+		case ne:
 		case ie:
 		case ae:
 		case oe: return Math.floor((e + 3) / 4) * Math.floor((t + 3) / 4) * 16;
@@ -22604,17 +22604,17 @@ function rK(e, t) {
 		case Se:
 			s = Q.BC6HRGBUFloat;
 			break;
-		case ne:
 		case te:
+		case M:
 			s = o === "srgb" ? Q.ETC2RGB8UnormSRGB : Q.ETC2RGB8Unorm;
 			break;
-		case re:
+		case ne:
 			s = o === "srgb" ? Q.ETC2RGBA8UnormSRGB : Q.ETC2RGBA8Unorm;
 			break;
-		case M:
+		case N:
 			s = Q.EACR11Unorm;
 			break;
-		case N:
+		case re:
 			s = Q.EACR11Snorm;
 			break;
 		case ie:
@@ -25803,32 +25803,32 @@ function aX(e, t) {
 			s[0],
 			s[1] - .44 * d,
 			s[2] - D
-		] : [...s], k = g ?? h, A = TY(1 - sY(n.id, k?.player ?? i?.plectrum?.player, i?.plectrum?.distance, i?.plectrum?.hybrid ?? k?.hybrid) / (l[2] - v[2])), ee = Math.max(.04, Math.min(.96, A)), j = k?.type === "dead" || !_ && t.contact === "touch", te = rX(k && j ? {
+		] : [...s], k = g ?? h, A = TY(1 - sY(n.id, k?.player ?? i?.plectrum?.player, i?.plectrum?.distance, i?.plectrum?.hybrid ?? k?.hybrid) / (l[2] - v[2])), ee = Math.max(.04, Math.min(.96, A)), j = k?.type === "dead" || !_ && t.contact === "touch", M = rX(k && j ? {
 			...k,
 			velocity: (k.velocity ?? .85) * .24
 		} : k, f, _ ? Math.max(.04, ee * 2 % 1) : ee, j ? {
 			...p,
 			damping: Math.max(38, p.damping ?? 0)
-		} : p, r, i?.plectrum?.depth), ne = g && h && !j && h.type !== "harmonic" && !_ ? rX(h, f, Math.max(.04, Math.min(.96, 1 - sY(n.id, h.player ?? i?.plectrum?.player, i?.plectrum?.distance, h.hybrid) / (l[2] - v[2]))), p, r, i?.plectrum?.depth) : void 0, re = ne && g ? 1 - $((1 + g.age / nX(g)) / .55) : 0, M = [];
+		} : p, r, i?.plectrum?.depth), te = g && h && !j && h.type !== "harmonic" && !_ ? rX(h, f, Math.max(.04, Math.min(.96, 1 - sY(n.id, h.player ?? i?.plectrum?.player, i?.plectrum?.distance, h.hybrid) / (l[2] - v[2]))), p, r, i?.plectrum?.depth) : void 0, ne = te && g ? 1 - $((1 + g.age / nX(g)) / .55) : 0, N = [];
 		for (let e of c) {
 			if (!e.offset || a === e.string) continue;
 			let t = e.wire[2], r = eX(n, a, e.fret)[0], i = eX(n, e.string, e.fret)[0] - r, o = Math.sign(e.offset);
 			if (o * i >= 0) continue;
 			let s = Math.max(0, (i + e.offset) * o + 1.45) * o;
-			s && M.push({
+			s && N.push({
 				z: t,
 				delta: s
 			});
 		}
-		function N(e) {
-			let t = EY(v, l, e), n = (_ && e < .5 ? -1 : 1) * te(_ ? e * 2 % 1 : e) + (re && ne ? re * ne(e) : 0);
+		function re(e) {
+			let t = EY(v, l, e), n = (_ && e < .5 ? -1 : 1) * M(_ ? e * 2 % 1 : e) + (ne && te ? ne * te(e) : 0);
 			return t[0] += n, t[1] -= (p.polarization ?? .23) * n, t;
 		}
 		let ie = [], ae = v === s && u ? Math.max(3, Math.round(80 * s[2] / l[2])) : 0;
 		for (let e = 0; e <= 80; e++) {
 			let n = (e - ae) / (80 - ae), r;
-			e === 0 ? r = [...o] : e === 80 ? r = [...l] : e === ae - 1 ? r = [...O] : e === ae - 2 && ae > 2 ? (r = [...y], r[0] += t.offset * (y[2] / O[2]), y[2] === 0 && (r = EY(o, O, (ae - 2) / (ae - 1)))) : e < ae - 2 ? (r = y[2] === 0 ? EY(o, O, e / (ae - 1)) : EY(o, y, e / (ae - 2)), y[2] !== 0 && (r[0] += t.offset * (r[2] / O[2]))) : r = N(n);
-			for (let e of M) r[0] += e.delta * TY(Math.min(r[2] / e.z, (l[2] - r[2]) / (l[2] - e.z)));
+			e === 0 ? r = [...o] : e === 80 ? r = [...l] : e === ae - 1 ? r = [...O] : e === ae - 2 && ae > 2 ? (r = [...y], r[0] += t.offset * (y[2] / O[2]), y[2] === 0 && (r = EY(o, O, (ae - 2) / (ae - 1)))) : e < ae - 2 ? (r = y[2] === 0 ? EY(o, O, e / (ae - 1)) : EY(o, y, e / (ae - 2)), y[2] !== 0 && (r[0] += t.offset * (r[2] / O[2]))) : r = re(n);
+			for (let e of N) r[0] += e.delta * TY(Math.min(r[2] / e.z, (l[2] - r[2]) / (l[2] - e.z)));
 			ie.push(r);
 		}
 		return {
@@ -25836,7 +25836,7 @@ function aX(e, t) {
 			contact: _ ? "harmonic" : t.contact,
 			points: ie,
 			pad: O,
-			pick: N(ee),
+			pick: re(ee),
 			pickRest: EY(v, l, ee),
 			pickRatio: ee,
 			hz: f
@@ -25940,56 +25940,56 @@ function lX(e, t, n, r, i, a = !1, o = !1) {
 			let t = n.rig?.body?.visible ? 1 - .31 * $((e - .42) / .58) : 1;
 			s *= t, m *= t;
 		}
-		let x = 0, C = 0, te = 0;
+		let x = 0, C = 0, M = 0;
 		for (let e = r; e < r + 4 && u[e]; e++) {
 			let t = g[l[e]], n = u[e] / 255;
-			x += n * (o * t[0] + s * t[4] + m * t[8] + t[12]), C += n * (o * t[1] + s * t[5] + m * t[9] + t[13]), te += n * (o * t[2] + s * t[6] + m * t[10] + t[14]);
+			x += n * (o * t[0] + s * t[4] + m * t[8] + t[12]), C += n * (o * t[1] + s * t[5] + m * t[9] + t[13]), M += n * (o * t[2] + s * t[6] + m * t[10] + t[14]);
 		}
-		let ne = l[r + 1];
-		if (u[r + 1] && (i === 3 && ne === 2 || i === 2 && ne === 3)) {
+		let te = l[r + 1];
+		if (u[r + 1] && (i === 3 && te === 2 || i === 2 && te === 3)) {
 			let e = (i === 3 ? u[r] : u[r + 1]) / (u[r] + u[r + 1]);
 			y.slerpQuaternions(v[0], v[1], e), b.set(o - _.x, s - _.y, _.z - m).applyQuaternion(y).add(ee[1].pivot);
 			let t = .36 * $((u[r] + u[r + 1] - 150) / 105);
-			x += (b.x - x) * t, C += (b.y - C) * t, te += (b.z - te) * t;
-		} else if (u[r + 1] && Math.abs(i - ne) === 1 && (Math.max(i, ne) - 2) % 3 && Math.min(i, ne) >= 2) {
-			let { pivot: e, axis: t, angle: n } = ee[Math.max(i, ne) - 2], a = (x - e.x) * t.x + (C - e.y) * t.y + (te - e.z) * t.z;
+			x += (b.x - x) * t, C += (b.y - C) * t, M += (b.z - M) * t;
+		} else if (u[r + 1] && Math.abs(i - te) === 1 && (Math.max(i, te) - 2) % 3 && Math.min(i, te) >= 2) {
+			let { pivot: e, axis: t, angle: n } = ee[Math.max(i, te) - 2], a = (x - e.x) * t.x + (C - e.y) * t.y + (M - e.z) * t.z;
 			if (a > 0) {
-				let e = u[r + 1] / 255, o = 1 / Math.sqrt(1 - n * e * (1 - e)) - 1, s = 4 * e * (1 - e), c = Math.max(i, ne) > 4 ? 1.42 - .42 * s : .97, l = Math.min(3.6, o * a * c);
-				x += l * t.x, C += l * t.y, te += l * t.z;
+				let e = u[r + 1] / 255, o = 1 / Math.sqrt(1 - n * e * (1 - e)) - 1, s = 4 * e * (1 - e), c = Math.max(i, te) > 4 ? 1.42 - .42 * s : .97, l = Math.min(3.6, o * a * c);
+				x += l * t.x, C += l * t.y, M += l * t.z;
 			}
 		}
 		if (s < -20 && o < -12 && o > -78 && !d[e]) {
-			let e = ee[0], t = x - e.pivot.x, n = C - e.pivot.y, r = te - e.pivot.z, i = (t * e.line.x + n * e.line.y + r * e.line.z) * e.inv;
+			let e = ee[0], t = x - e.pivot.x, n = C - e.pivot.y, r = M - e.pivot.z, i = (t * e.line.x + n * e.line.y + r * e.line.z) * e.inv;
 			if (i > 0 && i < 1.49) {
 				let a = ee[1].line, c = (i - 1 + Math.hypot(i - 1, .24)) * .5, l = i - c, u = c * 1.46;
 				t -= l * e.line.x + u * a.x, n -= l * e.line.y + u * a.y, r -= l * e.line.z + u * a.z;
 				let d = Math.sqrt(t * t + n * n + r * r), f = 11.1 + 7.4 * (1 - $((i + .02) / 1.06)), p = $((-s - 20) / 17) * $(i / .46) * $((1.49 - i) / .51) * $((-12 - o) / 23) * $((o + 78) / 17), m = d - f, h = p * .77 * .5 * (m + Math.hypot(m, 2.1)) / Math.max(1, d);
-				x -= t * h, C -= n * h, te -= r * h;
+				x -= t * h, C -= n * h, M -= r * h;
 			}
 		}
-		let re = 0, M = n.rig?.pick?.fingers?.[i === 4 ? "thumb" : "index"];
-		if (!d[e] && T && E && D && (i === 4 || i === 7 || i === 6) && !M?.target && !M?.joints && !M?.offset) {
-			let e = i === 4 ? -1 : 1, t = e * ((x - E.x) * T.x + (C - E.y) * T.y + (te - E.z) * T.z);
+		let ne = 0, N = n.rig?.pick?.fingers?.[i === 4 ? "thumb" : "index"];
+		if (!d[e] && T && E && D && (i === 4 || i === 7 || i === 6) && !N?.target && !N?.joints && !N?.offset) {
+			let e = i === 4 ? -1 : 1, t = e * ((x - E.x) * T.x + (C - E.y) * T.y + (M - E.z) * T.z);
 			if (t < 5 && t > -10) {
-				re = O * $((18 - Math.hypot(x - D.x, C - D.y, te - D.z)) / 6) * $((5 - t) / 4.5);
-				let n = e * re * (.48 - t + Math.hypot(.48 - t, .43)) * .5;
-				x += n * T.x, C += n * T.y, te += n * T.z;
+				ne = O * $((18 - Math.hypot(x - D.x, C - D.y, M - D.z)) / 6) * $((5 - t) / 4.5);
+				let n = e * ne * (.48 - t + Math.hypot(.48 - t, .43)) * .5;
+				x += n * T.x, C += n * T.y, M += n * T.z;
 			}
 		}
 		if (!d[e] && j.length) for (let { bone: e, row: t, amount: n } of j) {
 			if (e !== i) continue;
-			let r = x - t.pick[0], a = te - t.pick[2], o = C - t.pick[1] - t.radius;
+			let r = x - t.pick[0], a = M - t.pick[2], o = C - t.pick[1] - t.radius;
 			if (Math.abs(r) > 4 || Math.abs(a) > 6 || o > 3) continue;
 			let s = n * $(1 - Math.abs(a) / 6) * $(1 - Math.abs(r) / 4) * $(1 - o / 3);
 			x += .045 * r * s, C += s * Math.max(0, Math.min(.65, -o - .075));
 		}
-		if (k && i === 7 && te > 0 && te < A && Math.abs(x) < n.spec.width[1] / 2 && !d[e] && (C = Math.max(C, .08)), !a) {
-			let n = Math.floor((i - 2) / 3), r = 1 - re * .43;
+		if (k && i === 7 && M > 0 && M < A && Math.abs(x) < n.spec.width[1] / 2 && !d[e] && (C = Math.max(C, .08)), !a) {
+			let n = Math.floor((i - 2) / 3), r = 1 - ne * .43;
 			if (o > -100) for (let e = 0; e < 5; e++) {
 				if (n === e || n < 0 && e === 0 && s < -20 && o < -9) continue;
 				let t = 0;
 				for (let n = 3 * e; n < 3 * e + 3; n++) {
-					let { pivot: e, line: r, inv: i, radius: a } = ee[n], o = x - e.x, s = C - e.y, c = te - e.z, l = Math.max(0, Math.min(1, (o * r.x + s * r.y + c * r.z) * i));
+					let { pivot: e, line: r, inv: i, radius: a } = ee[n], o = x - e.x, s = C - e.y, c = M - e.z, l = Math.max(0, Math.min(1, (o * r.x + s * r.y + c * r.z) * i));
 					o -= l * r.x, s -= l * r.y, c -= l * r.z;
 					let u = o * o + s * s + c * c;
 					if (u > 1050) continue;
@@ -26005,16 +26005,16 @@ function lX(e, t, n, r, i, a = !1, o = !1) {
 				h[t] = (.555 + .023 * a + .048 * e) * l, h[t + 1] = (.277 - .046 * a + .023 * e) * r, h[t + 2] = (.184 - .021 * a + .031 * e) * r;
 			}
 		}
-		S[t] = x, S[t + 1] = C, S[t + 2] = -te;
+		S[t] = x, S[t + 1] = C, S[t + 2] = -M;
 	}
 	nY(S, e.geometry.attributes.digitId.array, c, t.report.fingers, -1, d);
-	let { stencil: te, influence: ne, web: re, webFade: M } = cX(), N = e.userData.smooth ??= new Float32Array(S.length);
+	let { stencil: M, influence: te, web: ne, webFade: N } = cX(), re = e.userData.smooth ??= new Float32Array(S.length);
 	for (let e = 0; e < 31; e++) {
-		let t = e < 3 ? te : re;
-		if (e <= 3) N.set(S);
+		let t = e < 3 ? M : ne;
+		if (e <= 3) re.set(S);
 		else for (let e = 0; e < t.length;) {
 			let n = t[e++];
-			N[n] = S[n], N[n + 1] = S[n + 1], N[n + 2] = S[n + 2];
+			re[n] = S[n], re[n + 1] = S[n + 1], re[n + 2] = S[n + 2];
 			let r = t[e++];
 			e += r;
 		}
@@ -26022,10 +26022,10 @@ function lX(e, t, n, r, i, a = !1, o = !1) {
 			let i = t[n++], a = t[n++], o = 0, s = 0, c = 0;
 			for (let e = 0; e < a; e++) {
 				let e = t[n++];
-				o += N[e], s += N[e + 1], c += N[e + 2];
+				o += re[e], s += re[e + 1], c += re[e + 2];
 			}
-			let l = e < 3 ? ne[r] : M[r];
-			S[i] += l * (o / a - N[i]), S[i + 1] += l * (s / a - N[i + 1]), S[i + 2] += l * (c / a - N[i + 2]);
+			let l = e < 3 ? te[r] : N[r];
+			S[i] += l * (o / a - re[i]), S[i + 1] += l * (s / a - re[i + 1]), S[i + 2] += l * (c / a - re[i + 2]);
 		}
 	}
 	a || (x.needsUpdate = !0, m.needsUpdate = !0);
@@ -26819,8 +26819,8 @@ r$.prototype.closestPointToSegment = (function() {
 		i.copy(p.normal), a.copy(h.normal);
 		let D = i.cross(a), O = 0, k = Math.abs(D.x), A = Math.abs(D.y);
 		A > k && (k = A, O = 1), Math.abs(D.z) > k && (O = 2);
-		let ee = EQ[O], j = this.a[ee], te = this.b[ee], ne = this.c[ee], re = t.a[ee], M = t.b[ee], N = t.c[ee];
-		if (m(this, j, te, ne, b, x, g, _, y, u, s) || m(t, re, M, N, T, E, S, C, w, d, c)) return f(this, t, n, r);
+		let ee = EQ[O], j = this.a[ee], M = this.b[ee], te = this.c[ee], ne = t.a[ee], N = t.b[ee], re = t.c[ee];
+		if (m(this, j, M, te, b, x, g, _, y, u, s) || m(t, ne, N, re, T, E, S, C, w, d, c)) return f(this, t, n, r);
 		if (u.y < u.x) {
 			let e = u.y;
 			u.y = u.x, u.x = e, l.copy(s.start), s.start.copy(s.end), s.end.copy(l);
@@ -97575,25 +97575,25 @@ function qr(e, t, n, r, i = 0, a = e) {
 	(T || E) && D.premultiply(new gn().setFromAxisAngle(qn, T * .61 - E * .01)), t && u && D.premultiply(Hr(r));
 	let O = (e) => $(((e?.reduce((e, t) => Math.max(e, t.fret), 0) ?? 0) - 8) / 5), k = w ? hn.lerp(O(e.motions), O(e.transition?.motions), f) * (1 - v) : 0, A = (e) => $((e?.reduce((e, t) => Math.max(e, t.fret), 0) ?? 0) - 13), ee = e.spec.id === "acoustic" ? k * (1 - p) * hn.lerp(A(e.motions), A(e.transition?.motions), f) : 0;
 	w && !c.rotation && (D.premultiply(new gn().setFromAxisAngle(Hn(0, 0, 1), p * (.18 + g * .53))), D.premultiply(new gn().setFromAxisAngle(Hn(1, 0, 0), k * (.28 + .16 * p) + .12 * ee)));
-	let j = Kn(t ? u ? Hn(.725, -.03, -.735) : c.origin ? Hn(.96, -.23, .03) : Hn(.85, -.105, -.55) : Hn(-.2, 1, -.37)).applyQuaternion(D), te = t && !u && !c.origin && !c.wrist ? e.damping?.find((e) => e.player === "pinky")?.velocity ?? 0 : 0, ne = Jn.clone().applyQuaternion(D), re = Kn(j.clone().cross(ne)).multiplyScalar(l), M = re.clone().cross(j).multiplyScalar(l);
+	let j = Kn(t ? u ? Hn(.725, -.03, -.735) : c.origin ? Hn(.96, -.23, .03) : Hn(.85, -.105, -.55) : Hn(-.2, 1, -.37)).applyQuaternion(D), M = t && !u && !c.origin && !c.wrist ? e.damping?.find((e) => e.player === "pinky")?.velocity ?? 0 : 0, te = Jn.clone().applyQuaternion(D), ne = Kn(j.clone().cross(te)).multiplyScalar(l), N = ne.clone().cross(j).multiplyScalar(l);
 	if (t && !u && !c.origin) {
 		let t = 0;
-		if (!c.rotation && !c.wrist && !te) for (let n of e.strokes ?? []) {
+		if (!c.rotation && !c.wrist && !M) for (let n of e.strokes ?? []) {
 			let r = n.player ?? e.rig?.plectrum?.player;
 			if (!r || r === "pick" || n.type !== "pluck") continue;
 			let i = r === "thumb" ? 1 : -(.36 + .12 * gY.indexOf(r)), a = n.age < 0 ? .22 * Math.sin(Math.PI * $(1 + n.age / 126)) : 0;
 			t += i * (n.velocity ?? .85) * (zr(n.age, 62) - a);
 		}
-		let n = -.31 + .33 * te + .046 * Math.tanh(t);
-		M.applyAxisAngle(j, n), re.applyAxisAngle(j, n);
+		let n = -.31 + .33 * M + .046 * Math.tanh(t);
+		N.applyAxisAngle(j, n), ne.applyAxisAngle(j, n);
 	}
 	if (t && u) {
 		let e = r.hybrid ? -.31 + .33 * r.opening : -.48;
-		M.applyAxisAngle(j, e), re.applyAxisAngle(j, e);
+		N.applyAxisAngle(j, e), ne.applyAxisAngle(j, e);
 	}
-	let N = t && Ur(e, r) ? eY(r.point, Wr(e, r), e.rig?.plectrum?.openness) : void 0;
-	N && (j.copy(N.forward), M.copy(N.across), re.copy(N.back));
-	let ie = new R().makeBasis(j, M, re), ae = u ? r.point : Hn(0, 4, e.spec.scale - (e.rig?.plectrum?.distance ?? (e.spec.id === "electric" ? 89 : 133))), oe = 0, se = 0, ce = 20;
+	let re = t && Ur(e, r) ? eY(r.point, Wr(e, r), e.rig?.plectrum?.openness) : void 0;
+	re && (j.copy(re.forward), N.copy(re.across), ne.copy(re.back));
+	let ie = new R().makeBasis(j, N, ne), ae = u ? r.point : Hn(0, 4, e.spec.scale - (e.rig?.plectrum?.distance ?? (e.spec.id === "electric" ? 89 : 133))), oe = 0, se = 0, ce = 20;
 	for (let [e, t] of n) {
 		let n = gY.indexOf(e);
 		n && (oe += (t.point.z - o[n][0].clone().applyMatrix4(ie).z) * t.amount, se += t.amount, ce = Math.min(ce, 20 + (t.point.x - 20) * t.amount));
@@ -97651,25 +97651,25 @@ function qr(e, t, n, r, i = 0, a = e) {
 		let e = r.strings.reduce((e, t) => Math.abs(t.offset) > Math.abs(e) ? t.offset : e, 0);
 		de.x += e * .18, de.y += Math.abs(e) * .09;
 	}
-	let pe = t && !u ? Gr(e) : void 0, me = pe ? $(.5 * pe.opening) * (1 - te) : 0, he = pe && !c.origin && !c.wrist ? 1 - te : 0;
+	let pe = t && !u ? Gr(e) : void 0, me = pe ? $(.5 * pe.opening) * (1 - M) : 0, he = pe && !c.origin && !c.wrist ? 1 - M : 0;
 	for (let t of e.strokes ?? []) {
 		if (!t.player || t.player === "thumb" || t.player === "pick" || t.type === "hammer" || t.type === "pull") continue;
-		let e = t.player === "index" && t.string === 1 ? .84 : t.string >= 4 || t.player === "ring" && t.string > 1 ? 1 : t.player === "ring" ? $((pe?.carry ?? 0) / 1.7) : 0;
+		let e = t.player === "index" && t.string === 1 ? .84 : t.string >= 4 || t.player === "ring" && t.string > 1 ? 1 : t.player === "ring" ? Math.max(.31, $((pe?.carry ?? 0) / 1.7)) : 0;
 		he = Math.min(he, 1 - e * (1 - $((Math.abs(t.age) - 48) / 141)));
 	}
 	let ge = 25.5 * he;
-	if (t && !c.origin && !c.wrist && (r.hybrid && (de.x += 2, de.y -= 2), pe && (de.x += pe.x - 2 * te - 14.5 * he - 5.8 * me, de.y += pe.y + 6 * te + ge + 7.7 * (1 - he) + 9.7 * me)), N && de.copy(N.position), c.origin && de.copy(Vn(c.origin)), de.add(Vn(c.offset)), c.wrist) {
+	if (t && !c.origin && !c.wrist && (r.hybrid && (de.x += 2, de.y -= 2), pe && (de.x += pe.x - 2 * M - 14.5 * he - 5.8 * me, de.y += pe.y + 6 * M + ge + 7.7 * (1 - he) + 9.7 * me)), re && de.copy(re.position), c.origin && de.copy(Vn(c.origin)), de.add(Vn(c.offset)), c.wrist) {
 		let e = de.clone().sub(Vn(c.wrist));
 		if (e.lengthSq() > .01) {
 			let t = new gn().setFromUnitVectors(j, e.clone().normalize());
-			j.applyQuaternion(t), M.applyQuaternion(t), re.applyQuaternion(t), ie.makeBasis(j, M, re).scale(Hn(e.length() / s.length(), 1, 1));
+			j.applyQuaternion(t), N.applyQuaternion(t), ne.applyQuaternion(t), ie.makeBasis(j, N, ne).scale(Hn(e.length() / s.length(), 1, 1));
 		}
 	}
 	if (w && e.transition && !v) {
 		let t = e.transition.amount, n = Math.min(1.2, 180 / (e.transition.duration ?? 180)), r = Math.sin(Math.PI * t) ** 2 * (e.physics?.inertia ?? 1);
 		de.y += r * 1.6 * n, de.z -= r * Math.cos(Math.PI * t) * 2.3 * n;
 	}
-	let _e = kr(Vn(), de, ie.clone()), ve = s.clone().applyMatrix4(_e), { direction: ye, report: be } = Nn(t, ve, e.rig?.body, c.arm, t && u && !c.origin && !c.wrist ? Math.tanh((r.point.x - 5) / 35) : 0, a), xe = [_e, kr(s, ve, Or(ye.clone().negate(), M, l))], Se = {
+	let _e = kr(Vn(), de, ie.clone()), ve = s.clone().applyMatrix4(_e), { direction: ye, report: be } = Nn(t, ve, e.rig?.body, c.arm, t && u && !c.origin && !c.wrist ? Math.tanh((r.point.x - 5) / 35) : 0, a), xe = [_e, kr(s, ve, Or(ye.clone().negate(), N, l))], Se = {
 		...be,
 		origin: Un(de),
 		wrist: Un(ve),
@@ -97677,11 +97677,11 @@ function qr(e, t, n, r, i = 0, a = e) {
 		fingers: {}
 	};
 	for (let [i, a] of gY.entries()) {
-		let s = o[i], f = c.fingers?.[a] ?? {}, m = N ? N.base[i].clone() : s[0].clone().applyMatrix4(_e), h = N && (!r.hybrid || i < 2) && !f.joints && (i > 1 || !f.curl) && (i || !f.spread) && !f.target && !f.approach ? N : void 0, g = t && i > +!!u && !f.joints && !f.target && !f.approach && !f.curl ? Br(e, i, r) : void 0;
+		let s = o[i], f = c.fingers?.[a] ?? {}, m = re ? re.base[i].clone() : s[0].clone().applyMatrix4(_e), h = re && (!r.hybrid || i < 2) && !f.joints && (i > 1 || !f.curl) && (i || !f.spread) && !f.target && !f.approach ? re : void 0, g = t && i > +!!u && !f.joints && !f.target && !f.approach && !f.curl ? Br(e, i, r) : void 0;
 		if (i === 0 && pe && !c.wrist && !c.origin && !f.target && !f.joints && !f.curl) {
-			m.y -= ge * .73 + 3 * te - 1.5 * pe.thumbReach + 4.6 * me, m.z -= 5.2 + 5.7 * pe.drive, m.x -= 5.5 - 4.9 * me, m.x += 15.5 * he;
+			m.y -= ge * .73 + 3 * M - 1.5 * pe.thumbReach + 4.6 * me, m.z -= 5.2 + 5.7 * pe.drive, m.x -= 5.5 - 4.9 * me, m.x += 15.5 * he;
 			let e = $(-pe.x / 5) * pe.thumbReach;
-			m.z -= 5.2 * e + 3.7 * $((pe.x + 3) / 8) * pe.thumbReach, m.x += 1.4 * e + 6.8 * pe.drive, m.z -= pe.drive * 1.7 + 6 * te;
+			m.z -= 5.2 * e + 3.7 * $((pe.x + 3) / 8) * pe.thumbReach, m.x += 1.4 * e + 6.8 * pe.drive, m.z -= pe.drive * 1.7 + 6 * M;
 		}
 		let _ = n.get(a), b, x = 0, S, D, O, k, A = 1;
 		if (!t) {
@@ -97743,11 +97743,11 @@ function qr(e, t, n, r, i = 0, a = e) {
 			!_ && !t && S.addScaledVector(Vn(c.offset), .75);
 		} else if (u && (!r.hybrid || i < 2)) {
 			let t = !i;
-			t && !N && !c.wrist && !c.origin && m.add(Hn(10, -7, -7).applyQuaternion(Hr(r)));
+			t && !re && !c.wrist && !c.origin && m.add(Hn(10, -7, -7).applyQuaternion(Hr(r)));
 			let n = Wr(e, r);
 			D = Kn(t ? Hn(.46, -.75, .45) : Hn(-.84, -.52, -.12)).applyQuaternion(n), S = Hn(t ? 1.7 : 1.3, t ? 15.3 : 17, t ? -10.28 : 6.84).applyQuaternion(n).add(ae).addScaledVector(D, t ? 9 : 7), O = (t ? Hn(-.66, .89, -.59) : Hn(1, .86, -.13)).applyQuaternion(Hr(r));
 		} else {
-			i && (O = j.clone().addScaledVector(re, .24).addScaledVector(M, c.origin ? (i - 2) * .065 : .055 + (i - 2) * .22 - .26 * me * Number(i === 1)));
+			i && (O = j.clone().addScaledVector(ne, .24).addScaledVector(N, c.origin ? (i - 2) * .065 : .055 + (i - 2) * .22 - .26 * me * Number(i === 1)));
 			let t = Kr(e, r.strings, a, i, ae, pe);
 			if (S = t.tip, pe && i && O && !c.wrist && !c.origin) {
 				let e = (1 - t.weight) * (.69 + .31 * he), [n, r, a, o] = [
@@ -97800,19 +97800,19 @@ function qr(e, t, n, r, i = 0, a = e) {
 						][i] * he
 					],
 					spread: o + (g?.spread ?? 0)
-				}, m, S, () => [], Ar(s), j, re, l), u = c[3].clone();
+				}, m, S, () => [], Ar(s), j, ne, l), u = c[3].clone();
 				u.y += Math.max(0, [
 					0,
 					13,
 					14,
 					17,
 					21
-				][i] - u.y), g && !f.offset && !f.lift && f.spread === void 0 && (b = c, x = (.74 + .17 * he) * e), S.lerp(u, .53 * e), O.addScaledVector(M, (-.18 + .085 * (i - 1)) * e), O.addScaledVector(re, .18 * e);
+				][i] - u.y), g && !f.offset && !f.lift && f.spread === void 0 && (b = c, x = (.74 + .17 * he) * e), S.lerp(u, .53 * e), O.addScaledVector(N, (-.18 + .085 * (i - 1)) * e), O.addScaledVector(ne, .18 * e);
 			}
-			N && r.hybrid && g && !f.offset && !f.lift && f.spread === void 0 && (b = N.pose(i, Ar(s), {}, g, !0), x = 1 - t.weight), k = t.surface, A = t.weight;
+			re && r.hybrid && g && !f.offset && !f.lift && f.spread === void 0 && (b = re.pose(i, Ar(s), {}, g, !0), x = 1 - t.weight), k = t.surface, A = t.weight;
 		}
 		let ee = f;
-		if (!N && u && !r.hybrid && g) {
+		if (!re && u && !r.hybrid && g) {
 			let [e, t, n, r] = [
 				[
 					25,
@@ -97843,79 +97843,79 @@ function qr(e, t, n, r, i = 0, a = e) {
 				]
 			};
 		}
-		let ne = Ar(s);
+		let te = Ar(s);
 		if (!i && pe && !f.target && !f.joints && !f.curl && !f.offset) {
 			if (!c.wrist && !c.origin) {
-				let e = $((4 - (ne[0] + ne[1] + ne[2] - S.distanceTo(m))) / 5.5) * A;
+				let e = $((4 - (te[0] + te[1] + te[2] - S.distanceTo(m))) / 5.5) * A;
 				m.z -= 4.8 * e, m.x += 1.5 * e;
 			}
-			let e = S.clone().sub(m), t = e.length(), n = ne[0] + ne[1] + ne[2] - .68, r = 2.3;
+			let e = S.clone().sub(m), t = e.length(), n = te[0] + te[1] + te[2] - .68, r = 2.3;
 			if (t > n - r) {
 				let i = Math.max(0, n + r - t), a = n - i * i / (4 * r), o = $((A - .6) / .4);
 				S.lerp(m.clone().add(e.setLength(a)), 1 - o);
 			}
 		}
-		let se = !i && pe && !f.target && !f.joints && !f.curl && !f.offset && !f.approach && !f.lift && f.spread === void 0 && !c.origin && !c.wrist, ce = se ? pe.bassStroke : 0, le = se ? $(1 - A) * (1 - ce) : 0, de = ce * (.37 + .63 * me) + .23 * le;
+		let se = !i && pe && !f.target && !f.joints && !f.curl && !f.offset && !f.approach && !f.lift && f.twist === void 0 && f.spread === void 0 && !c.origin && !c.wrist, ce = se ? pe.bassStroke : 0, le = se ? $(1 - A) * (1 - ce) : 0, de = ce * (.37 + .63 * me) + .23 * le;
 		if (ce && pe) {
-			let e = pe.bassCrossing * (.25 + .75 * Math.max(me, te, pe.bassStop));
+			let e = pe.bassCrossing * (.25 + .75 * Math.max(me, M, pe.bassStop));
 			m.z -= 10.2 * e, m.x += 3.4 * e, m.y -= 1.7 * e, S.y += 5.4 * ce * A;
 		}
-		!i && pe && (O = Hn(.65, -.26 + .1 * he - .012 * de, .23 + .06 * he)), O && O.addScaledVector(M, .02);
-		let ve = pe && f.approach ? Vn(f.approach) : void 0, ye = (i === 1 && pe ? .53 - .13 * me : .52) - (i === 1 ? .035 * te : 0) + .027 * he * (1 - A) + .009 * i, be = () => {
+		!i && pe && (O = Hn(.65, -.26 + .1 * he - .012 * de, .23 + .06 * he)), O && O.addScaledVector(N, .02);
+		let ve = pe && f.approach ? Vn(f.approach) : void 0, ye = (i === 1 && pe ? .53 - .13 * me : .52) - (i === 1 ? .035 * M : 0) + .027 * he * (1 - A) + .009 * i, be = -.29 + .08 * A + .83 * de, Ce = se ? hn.lerp(.035 - .075 * ce + .04 * A, be, $(Math.max(me, M))) : be, we = () => {
 			if (ve && ve.lengthSq() > 1e-8) {
-				let e = O ?? Hn(-.38, .1 - .085 * A, -1), t = Mr(m, S, e, ne, i ? ye : .35), n = Kn(ve.clone()), r = new gn().setFromUnitVectors(t, n), a = t.applyQuaternion(new gn().slerp(r, $(A)));
-				return jr(m, S, a, e, ne);
+				let e = O ?? Hn(-.38, .1 - .085 * A, -1), t = Mr(m, S, e, te, i ? ye : .35), n = Kn(ve.clone()), r = new gn().setFromUnitVectors(t, n), a = t.applyQuaternion(new gn().slerp(r, $(A)));
+				return jr(m, S, a, e, te);
 			}
-			if (!t || !O) return Nr(m, S, ne, i, t, i === 1 ? .45 * T : !i && pe ? .085 * A : 0);
-			let e = D || Mr(m, S, O, ne, i || !pe ? ye : -.29 + .08 * A + .83 * de), n = de ? O.clone().applyAxisAngle(Kn(S.clone().sub(m)), .19 * de) : O;
-			return jr(m, S, e, n, ne);
-		}, Ce = t && u && i > 1 && !r.hybrid ? [
+			if (!t || !O) return Nr(m, S, te, i, t, i === 1 ? .45 * T : !i && pe ? .085 * A : 0);
+			let e = D || Mr(m, S, O, te, i || !pe ? ye : Ce), n = de ? O.clone().applyAxisAngle(Kn(S.clone().sub(m)), .19 * de) : O;
+			return jr(m, S, e, n, te);
+		}, Te = t && u && i > 1 && !r.hybrid ? [
 			0,
 			0,
 			.238,
 			.249,
 			.235
-		][i] : 0, we = Ce ? j.clone().applyAxisAngle(re, -Ce) : j, Te = Ce ? re.clone().applyAxisAngle(we, .18 + .026 * (i - 2)) : re, Ee = h ? h.pose(i, ne, f, g) : Pr(ee, m, S, be, ne, we, Te, l);
+		][i] : 0, Ee = Te ? j.clone().applyAxisAngle(ne, -Te) : j, et = Te ? ne.clone().applyAxisAngle(Ee, .18 + .026 * (i - 2)) : ne, tt = h ? h.pose(i, te, f, g) : Pr(ee, m, S, we, te, Ee, et, l);
 		if (b && x) {
-			let e = [Ee[0]], t = (g?.phase ?? 0) * x * (1 - x);
+			let e = [tt[0]], t = (g?.phase ?? 0) * x * (1 - x);
 			for (let n = 1; n < 4; n++) {
-				let r = Ee[n].clone().sub(Ee[n - 1]).normalize(), i = b[n].clone().sub(b[n - 1]).normalize(), a = new gn().setFromUnitVectors(r, i), o = x + .48 * (n - 2) * t;
-				r.applyQuaternion(new gn().slerp(a, o)), e.push(e[n - 1].clone().addScaledVector(r, ne[n - 1]));
+				let r = tt[n].clone().sub(tt[n - 1]).normalize(), i = b[n].clone().sub(b[n - 1]).normalize(), a = new gn().setFromUnitVectors(r, i), o = x + .48 * (n - 2) * t;
+				r.applyQuaternion(new gn().slerp(a, o)), e.push(e[n - 1].clone().addScaledVector(r, te[n - 1]));
 			}
-			Ee = e;
+			tt = e;
 		}
 		if (t && i && (!u || r.hybrid && i >= 2) && !f.joints && !f.target && !f.curl && !f.lift && !f.offset && !f.spread) {
 			let e = $((.96 - A) / .55);
 			if (e > 0) {
-				let t = Math.max(...r.strings.map((e) => e.pickRest[1] + e.radius)), n = Ee[3], a = $((t + 12 - n.y) / 10);
+				let t = Math.max(...r.strings.map((e) => e.pickRest[1] + e.radius)), n = tt[3], a = $((t + 12 - n.y) / 10);
 				if (a > 0) {
-					let t = Kn(Ee[2].clone().sub(Ee[1]).cross(Ee[3].clone().sub(Ee[2])));
-					for (let n = 2; n <= 3; n++) Ee[n].sub(Ee[1]).applyAxisAngle(t, e * a * .12).add(Ee[1]);
+					let t = Kn(tt[2].clone().sub(tt[1]).cross(tt[3].clone().sub(tt[2])));
+					for (let n = 2; n <= 3; n++) tt[n].sub(tt[1]).applyAxisAngle(t, e * a * .12).add(tt[1]);
 				}
 				for (let n = 3; n >= 1; n--) {
-					let r = Ee[n].clone().sub(m), a = r.length(), o = t + [
+					let r = tt[n].clone().sub(m), a = r.length(), o = t + [
 						0,
 						9.7,
 						10.7,
 						10.6,
 						8.6
 					][i] + (n === 1 ? 1.4 : 0);
-					if (Ee[n].y >= o || a < 1) continue;
+					if (tt[n].y >= o || a < 1) continue;
 					let s = r.clone().setY(0);
 					s.lengthSq() < 1e-6 && s.copy(j).setY(0);
 					let c = s.cross(qn).normalize(), l = e * (Math.asin(hn.clamp((o - m.y) / a, -1, 1)) - Math.asin(hn.clamp(r.y / a, -1, 1)));
-					for (let e = 1; e <= 3; e++) Ee[e].sub(m).applyAxisAngle(c, l).add(m);
+					for (let e = 1; e <= 3; e++) tt[e].sub(m).applyAxisAngle(c, l).add(m);
 				}
 			}
 		}
 		if (ee !== f || h && (f.offset || f.lift)) {
 			let e = Vn(f.offset).addScaledVector(qn, f.lift ?? 0);
-			Ee.forEach((t, n) => t.addScaledVector(e, n / 3));
+			tt.forEach((t, n) => t.addScaledVector(e, n / 3));
 		}
-		function et(e) {
-			let n = Or(s[e + 1].clone().sub(s[e]), i === 0 ? t ? Hn(0, -1, .26).cross(s[e + 1].clone().sub(s[e])) : Jn : qn, 1).invert(), r = Ee[e + 1].clone().sub(Ee[e]), a = (f.twist ?? 0) * Wn + (i === 0 && !t ? .69 : 0), o = Or(r, M, l, a);
+		function nt(e) {
+			let n = Or(s[e + 1].clone().sub(s[e]), i === 0 ? t ? Hn(0, -1, .26).cross(s[e + 1].clone().sub(s[e])) : Jn : qn, 1).invert(), r = tt[e + 1].clone().sub(tt[e]), a = (f.twist ?? 0) * Wn + (i === 0 && !t ? .69 : 0), o = Or(r, N, l, a);
 			if (t) {
-				let t = (e) => Kn(Ee[e + 1].clone().sub(Ee[e])), n = t(i ? 0 : 2), a = u ? Hn(-.92, .16, -.66) : Hn(-.27 - .14 * (pe?.opposition ?? 0), 1, .45 + .12 * (pe?.drive ?? 0)), c = Ce ? Te.clone().cross(we).multiplyScalar(l) : M, d = i ? c.clone().addScaledVector(n, -c.dot(n)) : n.clone().cross(a);
+				let t = (e) => Kn(tt[e + 1].clone().sub(tt[e])), n = t(i ? 0 : 2), a = u ? Hn(-.92, .16, -.66) : Hn(-.27 - .14 * (pe?.opposition ?? 0), 1, .45 + .12 * (pe?.drive ?? 0)), c = Te ? et.clone().cross(Ee).multiplyScalar(l) : N, d = i ? c.clone().addScaledVector(n, -c.dot(n)) : n.clone().cross(a);
 				for (let r = i ? 0 : 2; r !== e;) {
 					r += i ? 1 : -1;
 					let e = t(r);
@@ -97938,10 +97938,10 @@ function qr(e, t, n, r, i = 0, a = e) {
 					1
 				][e]) + p);
 			} else if (i === 0 && !_) {
-				let i = Kn(Ee[3].clone().sub(Ee[2])), a = Hn(-.1, -1, .015);
+				let i = Kn(tt[3].clone().sub(tt[2])), a = Hn(-.1, -1, .015);
 				a.addScaledVector(i, -a.dot(i)).normalize();
 				for (let t = 2; t > e; t--) {
-					let e = Kn(Ee[t].clone().sub(Ee[t - 1]));
+					let e = Kn(tt[t].clone().sub(tt[t - 1]));
 					a.applyQuaternion(new gn().setFromUnitVectors(i, e)), i.copy(e);
 				}
 				if (o = Or(r, a, l, (f.twist ?? 0) * Wn), e === 0 || !t && e === 1) {
@@ -97950,31 +97950,31 @@ function qr(e, t, n, r, i = 0, a = e) {
 				}
 			}
 			let c = Math.max(.001, r.length() / s[e + 1].distanceTo(s[e]));
-			return o.scale(Hn(c, 1, 1)), kr(s[e], Ee[e], o.multiply(n));
+			return o.scale(Hn(c, 1, 1)), kr(s[e], tt[e], o.multiply(n));
 		}
-		let tt = $(t ? (A - .6) / .4 : (A - .925) / .075);
-		if (k && tt > 0 && !f.target && !f.curl && !f.joints && !f.offset && !f.spread) {
+		let rt = $(t ? (A - .6) / .4 : (A - .925) / .075);
+		if (k && rt > 0 && !f.target && !f.curl && !f.joints && !f.offset && !f.spread) {
 			let n = _ && !t ? dY(a, e.rig) : void 0, r = n && _ ? n.compression * Math.min(1, _.pressure / Math.max(1e-5, n.pressure)) : 0;
 			k.y += (n && (f.lift ?? 0) > 0 ? n.gap : f.lift ?? 0) - r;
 			for (let e = 0; e < (t && pe && !i ? 4 : 2); e++) {
-				let e = et(2), n = Dr(i, e, k, t);
+				let e = nt(2), n = Dr(i, e, k, t);
 				if (pe && !i && k.x < -8) {
 					let r = k.clone();
 					r.z -= 1.42 * $((-k.x - 8) / 13), n = Math.min(n, Dr(i, e, r, t));
 				}
 				if (!Number.isFinite(n) || Math.abs(k.y - n - .025) < .006) break;
 				let r = Math.min(2.5, Math.max(-2.5, k.y - n - .025));
-				S.y += r * tt, Ee = be();
+				S.y += r * rt, tt = we();
 			}
 		}
 		if (fe.length && i === 1 && !f.spread) {
-			let e = Vn(f.offset).addScaledVector(qn, f.lift ?? 0), t = Ee.slice();
+			let e = Vn(f.offset).addScaledVector(qn, f.lift ?? 0), t = tt.slice();
 			for (let n = 1; n <= 3; n++) {
 				let r = fe[n].clone().sub(fe[n - 1]), i = t[n].clone().sub(t[n - 1]).lerp(r, v);
-				Ee[n] = Ee[n - 1].clone().add(i.setLength(ne[n - 1])), Ee[n].addScaledVector(e, v / 3);
+				tt[n] = tt[n - 1].clone().add(i.setLength(te[n - 1])), tt[n].addScaledVector(e, v / 3);
 			}
 		}
-		Se.fingers[a] = Ee.map(Un), xe.push(et(0), et(1), et(2));
+		Se.fingers[a] = tt.map(Un), xe.push(nt(0), nt(1), nt(2));
 	}
 	return {
 		report: Se,
@@ -98150,25 +98150,25 @@ function Zr(t = !1) {
 	let S = new dF({
 		vertexColors: !0,
 		roughness: .52
-	}), C = r8("anatomy", "vec4"), T = r8("tipSpace", "vec4"), E = r8("digitId", "float").greaterThan(.5).and(r8("digitId", "float").lessThan(1.5)), D = T.w, O = t ? T.y.mul(E.select(.76, .93)) : E.select(T.y.sub(G(.25).sub(T.x.sub(.5).mul(.68))).mul(1.14), T.y), k = t ? T.x.sub(.635).mul(2.65) : T.x.sub(E.select(.772, .73)).add(O.pow2().mul(.024)).add(O.mul(.004)).div(E.select(.23, .223)), A = k.pow2().pow2().add(O.pow2().mul(.92).add(O.pow2().pow2().mul(.18))).add(k.pow2().sub(k.pow2().pow2()).mul(.42)), ee = E3(.56, 1.75, T.z), j = t ? E3(.01, .05, D) : G(1).sub(E3(.86, 1.085, A)).mul(ee), te = C2(A.sub(1.19).mul(3.7).pow2().negate()).mul(ee).mul(G(1).sub(E3(.72, .98, k))), ne = t ? E3(.89, .944, D.add(O.pow2().mul(.107)).add(o4(O.mul(8)).mul(.006))) : E3(E.select(.918, .882), E.select(.953, .915), T.x.add(O.pow2().mul(.046).add(O.mul(.009))).add(o4(O.mul(7.2)).mul(.003))).mul(j), re = t ? G(1).sub(E3(.29, .38, D.add(O.pow2().mul(.25)))).mul(j) : G(1).sub(E3(.566, .606, T.x.add(O.pow2().mul(.104)))).mul(j);
+	}), C = r8("anatomy", "vec4"), T = r8("tipSpace", "vec4"), E = r8("digitId", "float").greaterThan(.5).and(r8("digitId", "float").lessThan(1.5)), D = T.w, O = t ? T.y.mul(E.select(.76, .93)) : E.select(T.y.sub(G(.25).sub(T.x.sub(.5).mul(.68))).mul(1.14), T.y), k = t ? T.x.sub(.635).mul(2.65) : T.x.sub(E.select(.772, .73)).add(O.pow2().mul(.024)).add(O.mul(.004)).div(E.select(.23, .223)), A = k.pow2().pow2().add(O.pow2().mul(.92).add(O.pow2().pow2().mul(.18))).add(k.pow2().sub(k.pow2().pow2()).mul(.42)), ee = E3(.56, 1.75, T.z), j = t ? E3(.01, .05, D) : G(1).sub(E3(.86, 1.085, A)).mul(ee), M = C2(A.sub(1.19).mul(3.7).pow2().negate()).mul(ee).mul(G(1).sub(E3(.72, .98, k))), te = t ? E3(.89, .944, D.add(O.pow2().mul(.107)).add(o4(O.mul(8)).mul(.006))) : E3(E.select(.918, .882), E.select(.953, .915), T.x.add(O.pow2().mul(.046).add(O.mul(.009))).add(o4(O.mul(7.2)).mul(.003))).mul(j), ne = t ? G(1).sub(E3(.29, .38, D.add(O.pow2().mul(.25)))).mul(j) : G(1).sub(E3(.566, .606, T.x.add(O.pow2().mul(.104)))).mul(j);
 	l.setAttribute("skinCoord", new no(r, 3)), l.computeVertexNormals();
-	let M = l.getAttribute("normal"), N = new Float32Array(n * 3);
+	let N = l.getAttribute("normal"), re = new Float32Array(n * 3);
 	for (let e = 0; e < n; e++) {
-		let t = M.getX(e) ** 2, n = M.getY(e) ** 2, r = M.getZ(e) ** 2, i = Math.hypot(t, n, r) || 1;
-		N.set([
+		let t = N.getX(e) ** 2, n = N.getY(e) ** 2, r = N.getZ(e) ** 2, i = Math.hypot(t, n, r) || 1;
+		re.set([
 			r / i,
 			t / i,
 			n / i
 		], 3 * e);
 	}
-	l.setAttribute("coverage", new no(N, 3));
+	l.setAttribute("coverage", new no(re, 3));
 	let ie = r8("coverage", "vec3"), ae = r8("skinCoord", "vec3").div(18), oe = (e) => {
 		let t = ae.mul(e), n = e * 37.5 + .46, r = (e, t) => {
 			let r = Math.cos(n + t), i = Math.sin(n + t);
 			return _7(h, e.mul(r).add(e.yx.mul(m0(-i, i)))).r;
 		};
 		return d3(K(r(t.xy, 0), r(t.yz, .8), r(t.zx, 1.6)).sub(.5), ie).mul(.92);
-	}, se = oe(1), ce = oe(.185), le = oe(.032), ue = C.x.lessThan(C.z.abs()).and(C.x.greaterThan(C.z.abs().negate())).select(C.x, C.z), de = ue.add(o4(C.y.mul(.46)).mul(.24)).add(C.y.pow2().mul(.013)).add(ce.mul(.21)).add(le.mul(.67)), fe = Y(t ? .72 : .2), pe = C2(ue.mul(.183).pow2().negate()).mul(E3(.91, 1, C.w).add(E3(.24, .76, C.w).mul(G(1).sub(E3(.8, .91, C.w))).mul(fe))), me = oe(.47), he = oe(.076), ge = de.add(he.mul(.5)).add(me.mul(.12)), _e = ge.sub(2.56).add(o4(C.y.mul(.91)).mul(.49)).sub(C.y.mul(.23)).add(he.mul(.87)), ve = r8("digitId", "float").mul(4.1), ye = C.y, be = ge.add(ye.mul(.18)).add(o4(ye.mul(.6).add(ve)).mul(.31)), xe = (e, t) => C2(e.mul(t).pow2().negate()), Se = xe(be.add(2.4), 3.1).add(xe(be.add(3.8).add(ye.mul(.16)), 3.9).mul(.52)).add(xe(be.sub(3.5).sub(ye.mul(.29)), 3.6).mul(.68)).mul(E3(-.18, .34, o4(ye.mul(.51).add(ve)).add(he))), Ce = C2(ge.mul(2.85).pow2().negate()).add(Se.mul(t ? .83 : .55)).add(C2(_e.mul(3.9).pow2().negate()).mul(.31)).add(C2(ge.sub(1.55).add(o4(C.y.mul(.71)).mul(.33)).mul(3.4).pow2().negate()).mul(.55)).add(C2(ge.add(1.1).sub(C.y.mul(.08)).mul(3.7).pow2().negate()).mul(.45)).mul(pe).mul(G(1).sub(E3(4.8, 8.2, v4(ye)).mul(.74))).mul(G(1).sub(j)), we = G(1).sub(j), Te = G(1).add(se.mul(.055)).add(me.mul(.097)).add(ce.mul(.091)).add(he.mul(.145)).add(le.mul(.13)), Ee = oe(.009), et = E3(.33, .89, T.x).mul(E3(-2.6, 1.3, T.z.negate())), tt = T.x.sub(.83).mul(24).pow2().add(T.y.mul(4).add(.7).pow2()).add(.23).sqrt().mul(14.8).add(me.mul(.41)), nt = o4(tt).mul(et).mul(G(1).sub(E3(.64, 2.9, tt.fwidth()))), rt = K(1.29, 1.34, 1.44).add(K(-.13, .054, .095).mul(Ee)).sub(K(.032, .17, .154).mul(pe)).sub(K(.22, .34, .32).mul(Ce).mul(t ? .76 : 1)).sub(K(.078, .146, .127).mul(te)).add(K(.204, -.09, -.074).mul(le)).add(K(.127, .028, .036).mul(et)).add(nt.mul(.013)), it = o4(O.mul(94).add(k.mul(.47)).add(ce.mul(1.32))), at = C2(k.add(.21).mul(2).pow2().negate()), ot = C2(k.add(.85).add(O.pow2().mul(.46)).mul(4).pow2().negate()), ct = (t ? K(1.15, 1.31, 1.3) : K(1.28, 1.47, 1.4)).add(K(.054, .095, .073).mul(ot)).add(K(.105, .085, .072).mul(he)).add(K(.056, -.045, -.026).mul(at)).add(K(.066, .163, .135).mul(re)).add(K(.47, .71, .66).mul(ne)).sub(K(.03, .09, .086).mul(O.pow2())).add(it.mul(t ? .012 : .005)), lt = rt.mul(we).add(ct.mul(j)).mul(Te.sub(Te.sub(1).mul(j).mul(.89))), ut = se.mul(.009).add(me.mul(.019)).add(ce.mul(.033)).mul(we).add(nt.mul(.006)).sub(Ce.mul(t ? .113 : .137)).sub(te.mul(t ? .074 : .042)).add(j.mul(G(.098).sub(O.pow2().mul(.143)).sub(k.pow2().mul(.038)).add(it.mul(25e-5)))), dt = v5.dFdx(), pt = v5.dFdy().cross(r7), mt = r7.cross(dt), ht = dt.dot(pt), gt = pt.mul(ut.dFdx()).add(mt.mul(ut.dFdy()));
+	}, se = oe(1), ce = oe(.185), le = oe(.032), ue = C.x.lessThan(C.z.abs()).and(C.x.greaterThan(C.z.abs().negate())).select(C.x, C.z), de = ue.add(o4(C.y.mul(.46)).mul(.24)).add(C.y.pow2().mul(.013)).add(ce.mul(.21)).add(le.mul(.67)), fe = Y(t ? .72 : .2), pe = C2(ue.mul(.183).pow2().negate()).mul(E3(.91, 1, C.w).add(E3(.24, .76, C.w).mul(G(1).sub(E3(.8, .91, C.w))).mul(fe))), me = oe(.47), he = oe(.076), ge = de.add(he.mul(.5)).add(me.mul(.12)), _e = ge.sub(2.56).add(o4(C.y.mul(.91)).mul(.49)).sub(C.y.mul(.23)).add(he.mul(.87)), ve = r8("digitId", "float").mul(4.1), ye = C.y, be = ge.add(ye.mul(.18)).add(o4(ye.mul(.6).add(ve)).mul(.31)), xe = (e, t) => C2(e.mul(t).pow2().negate()), Se = xe(be.add(2.4), 3.1).add(xe(be.add(3.8).add(ye.mul(.16)), 3.9).mul(.52)).add(xe(be.sub(3.5).sub(ye.mul(.29)), 3.6).mul(.68)).mul(E3(-.18, .34, o4(ye.mul(.51).add(ve)).add(he))), Ce = C2(ge.mul(2.85).pow2().negate()).add(Se.mul(t ? .83 : .55)).add(C2(_e.mul(3.9).pow2().negate()).mul(.31)).add(C2(ge.sub(1.55).add(o4(C.y.mul(.71)).mul(.33)).mul(3.4).pow2().negate()).mul(.55)).add(C2(ge.add(1.1).sub(C.y.mul(.08)).mul(3.7).pow2().negate()).mul(.45)).mul(pe).mul(G(1).sub(E3(4.8, 8.2, v4(ye)).mul(.74))).mul(G(1).sub(j)), we = G(1).sub(j), Te = G(1).add(se.mul(.055)).add(me.mul(.097)).add(ce.mul(.091)).add(he.mul(.145)).add(le.mul(.13)), Ee = oe(.009), et = E3(.33, .89, T.x).mul(E3(-2.6, 1.3, T.z.negate())), tt = T.x.sub(.83).mul(24).pow2().add(T.y.mul(4).add(.7).pow2()).add(.23).sqrt().mul(14.8).add(me.mul(.41)), nt = o4(tt).mul(et).mul(G(1).sub(E3(.64, 2.9, tt.fwidth()))), rt = K(1.29, 1.34, 1.44).add(K(-.13, .054, .095).mul(Ee)).sub(K(.032, .17, .154).mul(pe)).sub(K(.22, .34, .32).mul(Ce).mul(t ? .76 : 1)).sub(K(.078, .146, .127).mul(M)).add(K(.204, -.09, -.074).mul(le)).add(K(.127, .028, .036).mul(et)).add(nt.mul(.013)), it = o4(O.mul(94).add(k.mul(.47)).add(ce.mul(1.32))), at = C2(k.add(.21).mul(2).pow2().negate()), ot = C2(k.add(.85).add(O.pow2().mul(.46)).mul(4).pow2().negate()), ct = (t ? K(1.15, 1.31, 1.3) : K(1.28, 1.47, 1.4)).add(K(.054, .095, .073).mul(ot)).add(K(.105, .085, .072).mul(he)).add(K(.056, -.045, -.026).mul(at)).add(K(.066, .163, .135).mul(ne)).add(K(.47, .71, .66).mul(te)).sub(K(.03, .09, .086).mul(O.pow2())).add(it.mul(t ? .012 : .005)), lt = rt.mul(we).add(ct.mul(j)).mul(Te.sub(Te.sub(1).mul(j).mul(.89))), ut = se.mul(.009).add(me.mul(.019)).add(ce.mul(.033)).mul(we).add(nt.mul(.006)).sub(Ce.mul(t ? .113 : .137)).sub(M.mul(t ? .074 : .042)).add(j.mul(G(.098).sub(O.pow2().mul(.143)).sub(k.pow2().mul(.038)).add(it.mul(25e-5)))), dt = v5.dFdx(), pt = v5.dFdy().cross(r7), mt = r7.cross(dt), ht = dt.dot(pt), gt = pt.mul(ut.dFdx()).add(mt.mul(ut.dFdy()));
 	S.normalNode = i4(r7.sub(gt.mul(ht.sign().div(ht.abs().max(5e-4)))));
 	let _t = i4(n5.sub(g5)), vt = G(1).sub(C3(d3(_t, i7), 0, 1)).pow(3), yt = K(.015, .008, .005).mul(vt).mul(we), bt = C2(d3(_t, i7).sub(.82).mul(9).pow2().negate()).mul(C2(O.add(.34).add(k.mul(.12)).mul(6).pow2().negate())).mul(j), xt = t ? Array.from({ length: 6 }, () => Y(new L())) : [], St = G(1);
 	for (let e of xt) {
@@ -98318,25 +98318,25 @@ function ki(e, t, n, r, i, a, o = !1, s = !1) {
 	}
 	let { n: c, id: l } = Zn(), { joints: u, weight: d } = Qn(n), { polish: f, p, joints: m, radius: h, cover: g, relief: _, tone: v, vascular: y, blend: b, neighbors: x, oppose: S, flex: C } = $r ??= Qr(), [w, T, E, D] = t.report.fingers.thumb.map(Vn), O = E.clone().sub(T), k = O.angleTo(D.clone().sub(E)), A = O.angleTo(T.clone().sub(w)), ee = $(k / 1.05), j = .58 + .42 * $(A / 1.1);
 	o || (e.userData.thumbFold.value = .44 + .48 * ee);
-	let te = gY.flatMap((e) => t.report.fingers[e].slice(0, 3)), ne = Zn().wrist.x, re = !n && !i.some((e) => e.finger === "thumb") && !r.rig?.fret?.fingers?.thumb && !r.rig?.fret?.origin && !r.rig?.fret?.wrist && !r.rig?.fret?.offset && !r.rig?.fret?.rotation, M = r.spec.joint ?? (r.spec.id === "electric" ? 17 : 14), N = r.spec.scale * (1 - 2 ** (-M / 12)) + 10, ie = Vn(t.report.wrist).distanceTo(Vn(t.report.elbow)), ae = Math.min(1, i.reduce((e, t) => e + (t.finger ? t.pressure * .17 + Math.abs(t.offset) * .045 : 0), 0)), oe = r.rig?.body?.visible, se = oe ? ie * .655 : ie, ce = e.geometry.getAttribute("position"), le = ce.array, ue = t.bones.map((e) => e.elements), de = e.geometry.getAttribute("color"), fe = e.userData.base ??= de.array.slice(), pe = /* @__PURE__ */ new Float64Array(45);
+	let M = gY.flatMap((e) => t.report.fingers[e].slice(0, 3)), te = Zn().wrist.x, ne = !n && !i.some((e) => e.finger === "thumb") && !r.rig?.fret?.fingers?.thumb && !r.rig?.fret?.origin && !r.rig?.fret?.wrist && !r.rig?.fret?.offset && !r.rig?.fret?.rotation, N = r.spec.joint ?? (r.spec.id === "electric" ? 17 : 14), re = r.spec.scale * (1 - 2 ** (-N / 12)) + 10, ie = Vn(t.report.wrist).distanceTo(Vn(t.report.elbow)), ae = Math.min(1, i.reduce((e, t) => e + (t.finger ? t.pressure * .17 + Math.abs(t.offset) * .045 : 0), 0)), oe = r.rig?.body?.visible, se = oe ? ie * .655 : ie, ce = e.geometry.getAttribute("position"), le = ce.array, ue = t.bones.map((e) => e.elements), de = e.geometry.getAttribute("color"), fe = e.userData.base ??= de.array.slice(), pe = /* @__PURE__ */ new Float64Array(45);
 	for (let e = 0; e < gY.length; e++) {
 		let n = t.report.fingers[gY[e]];
 		for (let t = 0; t < 3; t++) pe.set(n[t + 1], 3 * (3 * e + t));
 	}
 	e.scale.z = 1;
 	for (let e = 0; e < c; e++) {
-		let t = 3 * e, a = p[t] + S[t] * j + C[t] * ee, s = p[t + 1] + S[t + 1] * j + C[t + 1] * ee, c = p[t + 2] + _[e] + S[t + 2] * j + C[t + 2] * ee, f = 0, b = 0, x = 0, w = 0, T = a < ne + 30 ? $((ne + 30 - a) / 72) : 0, E = Math.max(0, ne - a), D = c + T * (2.2 + .21 * E), O = s + T * (.041 * E - 1);
+		let t = 3 * e, a = p[t] + S[t] * j + C[t] * ee, s = p[t + 1] + S[t + 1] * j + C[t + 1] * ee, c = p[t + 2] + _[e] + S[t + 2] * j + C[t + 2] * ee, f = 0, b = 0, x = 0, w = 0, T = a < te + 30 ? $((te + 30 - a) / 72) : 0, E = Math.max(0, te - a), D = c + T * (2.2 + .21 * E), O = s + T * (.041 * E - 1);
 		for (let t = e * 4; t < e * 4 + 4 && d[t]; t++) {
-			let e = d[t], n = ue[u[t]], r = u[t] === 1 ? Math.max(0, ne - 30 - a) : 0, i = a - r * ((se - 121) / 94), o = (1 + .08 * $(r / 90)) * (oe ? 1 - .69 * $((r - 56) / 25) : 1), s = $((r - 4) / 62), c = O * o * (1 + s * (.125 + .035 * ae)), l = D * o * (1 + s * (.072 + .045 * ae)) + s * 1.5;
+			let e = d[t], n = ue[u[t]], r = u[t] === 1 ? Math.max(0, te - 30 - a) : 0, i = a - r * ((se - 121) / 94), o = (1 + .08 * $(r / 90)) * (oe ? 1 - .69 * $((r - 56) / 25) : 1), s = $((r - 4) / 62), c = O * o * (1 + s * (.125 + .035 * ae)), l = D * o * (1 + s * (.072 + .045 * ae)) + s * 1.5;
 			f += e * (n[0] * i + n[4] * c + n[8] * l + n[12]), b += e * (n[1] * i + n[5] * c + n[9] * l + n[13]), x += e * (n[2] * i + n[6] * c + n[10] * l + n[14]), w += e;
 		}
 		if (f /= w, b /= w, x /= w, g[e] > 0) {
-			let t = te[m[e]], n = f - t[0], r = b - t[1], i = x - t[2], a = Math.sqrt(n * n + r * r + i * i), o = .7 * g[e] * hn.clamp(h[e] / Math.max(a, .1) - 1, 0, .73);
+			let t = M[m[e]], n = f - t[0], r = b - t[1], i = x - t[2], a = Math.sqrt(n * n + r * r + i * i), o = .7 * g[e] * hn.clamp(h[e] / Math.max(a, .1) - 1, 0, .73);
 			f += n * o, b += r * o, x += i * o;
 		}
 		let k = l[4 * e], A = 0;
-		if (re && k >= 2 && k <= 4 && x >= 0 && x <= N && b < -5.9) {
-			let e = .5 * r.spec.width[0] + (r.spec.width[1] - r.spec.width[0]) * x / r.spec.scale, t = f / e, n = -5.9 - (15 + 3 * x / N) * Math.sqrt(Math.max(0, 1 - t * t)), i = Math.max(0, b - n + .1 + .3 * $((Math.abs(t) - .42) / .24));
+		if (ne && k >= 2 && k <= 4 && x >= 0 && x <= re && b < -5.9) {
+			let e = .5 * r.spec.width[0] + (r.spec.width[1] - r.spec.width[0]) * x / r.spec.scale, t = f / e, n = -5.9 - (15 + 3 * x / re) * Math.sqrt(Math.max(0, 1 - t * t)), i = Math.max(0, b - n + .1 + .3 * $((Math.abs(t) - .42) / .24));
 			i > 0 && (b -= i * $((1 - Math.abs(t)) / .13), A = TY(i * .45));
 		}
 		if (!n && k >= 4 && ((k - 4) % 3 == 0 || k === 6 || k === 5)) {
@@ -98350,9 +98350,9 @@ function ki(e, t, n, r, i, a, o = !1, s = !1) {
 			}
 		}
 		if (le[t] = f, le[t + 1] = b, le[t + 2] = +x, o) continue;
-		let M = l[4 * e], ie = 1;
-		if (b > 0 && Math.abs(f) < 26 && x >= 0 && x < 480 && (ie *= 1 - .39 * Math.exp(-b * .19)), M >= 2 || a > -80) {
-			let e = Math.floor((M - 2) / 3), t = 600;
+		let N = l[4 * e], ie = 1;
+		if (b > 0 && Math.abs(f) < 26 && x >= 0 && x < 480 && (ie *= 1 - .39 * Math.exp(-b * .19)), N >= 2 || a > -80) {
+			let e = Math.floor((N - 2) / 3), t = 600;
 			for (let n = 0; n < 15; n++) {
 				if (e === (n / 3 | 0) || e < 0 && n % 3 == 0) continue;
 				let r = f - pe[3 * n], i = b - pe[3 * n + 1], a = x - pe[3 * n + 2], o = r * r + i * i + a * a;
@@ -101741,38 +101741,39 @@ function Ho(e, t, n, r) {
 			if (a.at >= e.end) break;
 		}
 	}
-	let A = i.keys.filter((e) => e.caption !== void 0);
+	let A = t.every((e, t) => (!t || !e.set) && (e.actions ?? []).every((e) => e.type === "pluck" && e.duration === void 0)) ? Math.min(400, d.find((e) => !e.missed)?.at ?? 0) : 0, ee = i.keys.filter((e) => e.caption !== void 0);
 	return {
 		sample: i.sample,
 		gestures: k,
+		tail: A,
 		releaseAt(e, t, n) {
 			let r = m.find((r) => r.key.at > t && r.start < n && r.moving[6 - e]), i = r && r.start + (r.land - r.start) * .18;
 			return i === void 0 ? void 0 : Math.max(t, i);
 		},
 		duration: c,
 		voices: d.filter((e) => e.end > e.at && !e.missed),
-		caption: (e) => A.findLast((t) => t.at <= e)?.caption ?? ""
+		caption: (e) => ee.findLast((t) => t.at <= e)?.caption ?? ""
 	};
 }
-function Uo(e, t, n, r, i, a) {
-	for (let o of t.voices) {
-		let s = Math.max(n, o.at), c = Math.min(o.end, r);
-		if (c <= s) continue;
-		let l = i + (s - n) / (a * 1e3), u = (c - s) / (a * 1e3), d = t.sample(s), f = o.release?.intensity ?? o.velocity, p = Ro(s > o.at ? t.sample(o.at) : d, o.s, f, o.type, o.direction, o.player, o.speed, o.hybrid), m = (e) => o.recording === void 0 ? Lo(t.sample(e)).find((e) => e.s === o.s)?.detune ?? 0 : 100 * (d.tuning[6 - o.s] - [
+function Uo(e, t, n, r, i, a, o = !1) {
+	for (let s of t.voices) {
+		let c = Math.max(n, s.at), l = Math.min(s.end, r);
+		if (l <= c) continue;
+		let u = i + (c - n) / (a * 1e3), d = (l - c) / (a * 1e3), f = t.sample(c), p = s.release?.intensity ?? s.velocity, m = Ro(c > s.at ? t.sample(s.at) : f, s.s, p, s.type, s.direction, s.player, s.speed, s.hybrid), h = (e) => s.recording === void 0 ? Lo(t.sample(e)).find((e) => e.s === s.s)?.detune ?? 0 : 100 * (f.tuning[6 - s.s] - [
 			40,
 			45,
 			50,
 			55,
 			59,
 			64
-		][6 - o.s]), h = p.contact === "pressed" ? t.releaseAt(o.s, o.at, c) : void 0;
-		if (h !== void 0 && h <= s) continue;
-		let g = e.note(o.kind, o.s, o.recording ?? o.f, -2, l, o.skip + (s - o.at) / (1e3 * a) * 2 ** (m(s) / 1200), m(s), f, !0, o.type, u, p);
-		if (!g) continue;
-		let _ = Math.min(8192, Math.max(2, Math.ceil((c - s) / 8) + 1)), v = Float32Array.from({ length: _ }, (e, t) => g.bias + m(s + (c - s - 1e-5) * t / (_ - 1)));
-		v.some((e) => e !== v[0]) && g.node.detune.setValueCurveAtTime(v, l, u);
-		let y = l + (Math.min(c, h ?? c) - s) / (1e3 * a);
-		y < l + u && g.gain.gain.cancelScheduledValues(y), g.gain.gain.setTargetAtTime(0, y, .007), g.node.stop(l + u + .04);
+		][6 - s.s]), g = m.contact === "pressed" ? t.releaseAt(s.s, s.at, l) : void 0;
+		if (g !== void 0 && g <= c) continue;
+		let _ = e.note(s.kind, s.s, s.recording ?? s.f, -2, u, s.skip + (c - s.at) / (1e3 * a) * 2 ** (h(c) / 1200), h(c), p, !0, s.type, d, m);
+		if (!_) continue;
+		let v = Math.min(8192, Math.max(2, Math.ceil((l - c) / 8) + 1)), y = Float32Array.from({ length: v }, (e, t) => _.bias + h(c + (l - c - 1e-5) * t / (v - 1)));
+		y.some((e) => e !== y[0]) && _.node.detune.setValueCurveAtTime(y, u, d);
+		let b = o && o[0] === 0 && o[1] === t.duration && l === t.duration && g === void 0 ? t.tail / (1e3 * a) : 0, x = u + (Math.min(l, g ?? l) - c) / (1e3 * a) + b;
+		x < u + d && _.gain.gain.cancelScheduledValues(x), _.gain.gain.setTargetAtTime(0, x, .007), _.node.stop(u + d + b + .04);
 	}
 }
 function Wo(e, t) {
@@ -101809,7 +101810,7 @@ function Wo(e, t) {
 		}
 		let h = () => f ? f.now : performance.now() / 1e3, g = r, _ = h() + (f ? .045 : 0), v = g - 1e-4, y = !1, b = a ? a[1] : n;
 		if (f) try {
-			Uo(f, e, g, b, _, i);
+			Uo(f, e, g, b, _, i, a);
 		} catch (e) {
 			throw o = !1, f.stop(), e;
 		}
@@ -101821,7 +101822,7 @@ function Wo(e, t) {
 				return;
 			}
 			let n = g + Math.max(0, h() - _) * i * 1e3;
-			if (a && f && !y && t - h() < .18 && (Uo(f, e, a[0], b, t, i), y = !0), n >= b) {
+			if (a && f && !y && t - h() < .18 && (Uo(f, e, a[0], b, t, i, a), y = !0), n >= b) {
 				if (!a) {
 					if (o = !1, p(b), d !== c) return;
 					for (let e of [...l]) try {
@@ -104562,10 +104563,10 @@ async function Fu(e, t = {}) {
 		message: "Sample playback failed"
 	}), n) : void 0, v = !1, y = 0, b = 0, x = /* @__PURE__ */ new Map(), S = [], C, w = /* @__PURE__ */ new Map(), T, E = {}, D = /* @__PURE__ */ new Map(), O, k = t.input ?? "play";
 	function A(e, t, n = !1) {
-		N(), No({
+		re(), No({
 			string: e,
 			fret: t ?? 0
-		}, M());
+		}, N());
 		let r = [...u.frets];
 		r[6 - e] = t;
 		let { roles: i, fingers: a, slides: o, bends: s, vibrato: c } = structuredClone(u);
@@ -104585,32 +104586,32 @@ async function Fu(e, t = {}) {
 			vibrato: c
 		}), t !== null && n && ye([e], 0);
 	}
-	let ee = /* @__PURE__ */ new Map(), j = /* @__PURE__ */ new Map(), te = /* @__PURE__ */ new Set(), ne = /* @__PURE__ */ new Set();
-	function re(e = u.instrument) {
-		if (N(), !d.renderer) return Promise.reject(Error("Studio requires 3D"));
-		if (te.has(e)) return Promise.resolve();
-		ne.delete(e);
+	let ee = /* @__PURE__ */ new Map(), j = /* @__PURE__ */ new Map(), M = /* @__PURE__ */ new Set(), te = /* @__PURE__ */ new Set();
+	function ne(e = u.instrument) {
+		if (re(), !d.renderer) return Promise.reject(Error("Studio requires 3D"));
+		if (M.has(e)) return Promise.resolve();
+		te.delete(e);
 		let t = j.get(e);
 		if (t) return t;
 		let n = d.loadGallery(e).then(() => {
 			if (v) return;
-			te.add(e);
+			M.add(e);
 			let t = d.rigs.get(e).detail;
 			for (let [n, r] of Object.entries(t.parts)) c[e].parts[n] || (c[e].parts[n] = r);
 			le = "", ce();
 		}).finally(() => j.delete(e));
 		return j.set(e, n), n;
 	}
-	let M = () => c[u.instrument], N = () => {
+	let N = () => c[u.instrument], re = () => {
 		if (v) throw Error("Guitar destroyed");
-	}, ie = (e, t) => (N(), No({
+	}, ie = (e, t) => (re(), No({
 		string: e,
 		fret: t
-	}, M()), structuredClone(M().frames[e + ":" + t]));
+	}, N()), structuredClone(N().frames[e + ":" + t]));
 	function ae() {
-		let e = u.camera, t = Lo(u, M().scale);
+		let e = u.camera, t = Lo(u, N().scale);
 		return {
-			spec: M(),
+			spec: N(),
 			view: 0,
 			notes: t,
 			range: e.range,
@@ -104653,12 +104654,12 @@ async function Fu(e, t = {}) {
 		};
 	}
 	function oe() {
-		if (N(), !p.clientWidth || !p.clientHeight) throw Error("Guitar host needs a nonzero width and height");
+		if (re(), !p.clientWidth || !p.clientHeight) throw Error("Guitar host needs a nonzero width and height");
 		return Xl(ae(), p.clientWidth, p.clientHeight);
 	}
 	function se(e, t, n, r = 0) {
-		let i = M().frames[t + ":" + Math.floor(n)].label, a = M().frames[t + ":" + Math.ceil(n)].label, o = i.map((e, t) => e + (a[t] - e) * (n % 1));
-		return o[0] += tX(M(), t, n, r, u.physics, u.capo), Jl(e, o, p.clientWidth, p.clientHeight);
+		let i = N().frames[t + ":" + Math.floor(n)].label, a = N().frames[t + ":" + Math.ceil(n)].label, o = i.map((e, t) => e + (a[t] - e) * (n % 1));
+		return o[0] += tX(N(), t, n, r, u.physics, u.capo), Jl(e, o, p.clientWidth, p.clientHeight);
 	}
 	function ce() {
 		!y && !v && (y = requestAnimationFrame(ue));
@@ -104867,10 +104868,10 @@ async function Fu(e, t = {}) {
 		de(), O?.(), O = void 0, b++, C = void 0, S = [], x.clear(), _?.stop(), ce();
 	}
 	function pe(e) {
-		N(), e === void 0 ? fe() : (No({
+		re(), e === void 0 ? fe() : (No({
 			string: e,
 			fret: 0
-		}, M()), ee.set(e, (ee.get(e) ?? 0) + 1), x.delete(e), _?.mute(e), ce());
+		}, N()), ee.set(e, (ee.get(e) ?? 0) + 1), x.delete(e), _?.mute(e), ce());
 	}
 	function me() {
 		if (!_) return;
@@ -104880,17 +104881,17 @@ async function Fu(e, t = {}) {
 	function he(e, t = !1) {
 		if (t || (u.instrument === e.instrument ? u.frets.forEach((t, n) => {
 			(t !== e.frets[n] || u.tuning[n] !== e.tuning[n] || u.capo !== e.capo) && pe(6 - n);
-		}) : fe()), u = e, u.quality === "studio" && d.renderer && !te.has(u.instrument) && !j.has(u.instrument) && !ne.has(u.instrument)) {
+		}) : fe()), u = e, u.quality === "studio" && d.renderer && !M.has(u.instrument) && !j.has(u.instrument) && !te.has(u.instrument)) {
 			let e = u.instrument;
-			re().catch(() => {
-				ne.add(e), v || g({
+			ne().catch(() => {
+				te.add(e), v || g({
 					type: "error",
 					message: "Studio detail unavailable. Using the study model."
 				});
 			});
 		}
 		if (me(), !t && _?.live.length) {
-			let e = Lo(u, M().scale);
+			let e = Lo(u, N().scale);
 			for (let t of _.live) {
 				let n = e.find((e) => e.s === t.s);
 				n && t.node.detune.setTargetAtTime(t.bias + n.detune, _.now, .012);
@@ -104939,7 +104940,7 @@ async function Fu(e, t = {}) {
 		};
 	}
 	function ve(e) {
-		N();
+		re();
 		let t = Po(u, e, c);
 		O && T && Object.keys(e).every((e) => [
 			"camera",
@@ -104961,13 +104962,13 @@ async function Fu(e, t = {}) {
 		}, ge()) : (O && (de(), O(), O = void 0, _?.interrupt(), C = void 0, S = []), he(t));
 	}
 	function ye(e, t, n = {}) {
-		N();
-		let r = Lo(u, M().scale), i = [], a = new Map(ee), o = b;
+		re();
+		let r = Lo(u, N().scale), i = [], a = new Map(ee), o = b;
 		for (let t of e) {
 			No({
 				string: t,
 				fret: 0
-			}, M());
+			}, N());
 			let e = r.find((e) => e.s === t);
 			e ? i.push(_e(e)) : g({
 				type: "muted",
@@ -104981,9 +104982,9 @@ async function Fu(e, t = {}) {
 			let e = _?.now ?? 0, r = performance.now();
 			me(), i.forEach((o, l) => {
 				if (a.get(o.s) !== ee.get(o.s)) return;
-				let d = Lo(u, M().scale).find((e) => e.s === o.s);
+				let d = Lo(u, N().scale).find((e) => e.s === o.s);
 				if (!d) return;
-				let f = _e(d), p = (e) => uY(e, i.length, t, c === "up", u.physics), m = p(l), h = i.length < 2 ? 0 : l ? m - p(l - 1) : p(1), v = h ? Math.sqrt(22 / Math.max(6, h)) : 1, y = n.player ?? u.rig.plectrum?.player, b = n.velocity ?? 1, S = p(i.length - 1), C = i.length === 1 && y && y !== "pick" ? pY(s, M().scale, f.actual, b, u.rig, y) : void 0;
+				let f = _e(d), p = (e) => uY(e, i.length, t, c === "up", u.physics), m = p(l), h = i.length < 2 ? 0 : l ? m - p(l - 1) : p(1), v = h ? Math.sqrt(22 / Math.max(6, h)) : 1, y = n.player ?? u.rig.plectrum?.player, b = n.velocity ?? 1, S = p(i.length - 1), C = i.length === 1 && y && y !== "pick" ? pY(s, N().scale, f.actual, b, u.rig, y) : void 0;
 				C?.energy !== 0 && (x.delete(f.s), x.set(f.s, r + m), w.set(f.s, {
 					direction: c,
 					player: y,
@@ -105015,9 +105016,9 @@ async function Fu(e, t = {}) {
 	], n = oe()) {
 		if (e.startsWith("string.")) {
 			let r = Number(e.split(".")[1]), i = u.slides[r] ?? (u.frets[6 - r] || u.capo);
-			if (!M().parts[e] || u.parts[e]?.hidden) return null;
-			let a = M().frames[r + ":" + Math.floor(i)].contact, o = M().frames[r + ":" + Math.ceil(i)].contact, s = a.map((e, n) => e + (o[n] - e) * (i % 1) + t[n]);
-			return s[0] += tX(M(), r, i, u.bends[r] ?? 0, u.physics, u.capo), Jl(n, s, p.clientWidth, p.clientHeight);
+			if (!N().parts[e] || u.parts[e]?.hidden) return null;
+			let a = N().frames[r + ":" + Math.floor(i)].contact, o = N().frames[r + ":" + Math.ceil(i)].contact, s = a.map((e, n) => e + (o[n] - e) * (i % 1) + t[n]);
+			return s[0] += tX(N(), r, i, u.bends[r] ?? 0, u.physics, u.capo), Jl(n, s, p.clientWidth, p.clientHeight);
 		}
 		let r = d.attachment(e, t);
 		return r ? Jl(n, r, p.clientWidth, p.clientHeight) : null;
@@ -105026,8 +105027,8 @@ async function Fu(e, t = {}) {
 		let n = oe();
 		if (u.solo || u.camera.orbit && Math.cos(u.camera.orbit[0]) <= 0) return null;
 		let r = null, i = 1e400;
-		for (let a = 1; a <= 6; a++) if (!u.parts["string." + a]?.hidden) for (let o = u.capo; o <= M().frets; o++) {
-			let [s, c] = se(n, a, o), [l, u] = se(n, a, o === M().frets ? o - 1 : o + 1), [d, f] = se(n, a === 1 ? 2 : a - 1, o), p = Math.max(9, Math.hypot(s - l, c - u) * .56), m = Math.max(8, Math.hypot(s - d, c - f) * .68), h = Math.atan2(c - u, s - l), g = (e - s) * Math.cos(h) + (t - c) * Math.sin(h), _ = (t - c) * Math.cos(h) - (e - s) * Math.sin(h), v = (g / p) ** 2 + (_ / m) ** 2;
+		for (let a = 1; a <= 6; a++) if (!u.parts["string." + a]?.hidden) for (let o = u.capo; o <= N().frets; o++) {
+			let [s, c] = se(n, a, o), [l, u] = se(n, a, o === N().frets ? o - 1 : o + 1), [d, f] = se(n, a === 1 ? 2 : a - 1, o), p = Math.max(9, Math.hypot(s - l, c - u) * .56), m = Math.max(8, Math.hypot(s - d, c - f) * .68), h = Math.atan2(c - u, s - l), g = (e - s) * Math.cos(h) + (t - c) * Math.sin(h), _ = (t - c) * Math.cos(h) - (e - s) * Math.sin(h), v = (g / p) ** 2 + (_ / m) ** 2;
 			Math.abs(g) <= p && Math.abs(_) <= m && v < i && (i = v, r = {
 				string: a,
 				fret: o
@@ -105076,7 +105077,7 @@ async function Fu(e, t = {}) {
 	};
 	let Ce = new ResizeObserver(ce);
 	if (Ce.observe(f), u.quality === "studio" && d.renderer) try {
-		await re();
+		await ne();
 	} catch (e) {
 		throw f.remove(), Ce.disconnect(), d.dispose(), e;
 	}
@@ -105086,9 +105087,9 @@ async function Fu(e, t = {}) {
 		},
 		chart: l,
 		snapshot: () => structuredClone(u),
-		performance: () => (N(), structuredClone(d.performance(ae()))),
+		performance: () => (re(), structuredClone(d.performance(ae()))),
 		parts: () => structuredClone({
-			...M().parts,
+			...N().parts,
 			...u.quality === "studio" ? d.rigs.get(u.instrument)?.detail?.parts : {}
 		}),
 		anchor: ie,
@@ -105096,17 +105097,17 @@ async function Fu(e, t = {}) {
 			return No({
 				string: e,
 				fret: t
-			}, M()), se(oe(), e, t);
+			}, N()), se(oe(), e, t);
 		},
 		set: ve,
 		releaseView: function(e) {
-			N(), e ? e === "hands" || e === "labels" ? delete E[e] : E.camera && delete E.camera[e] : E = {}, ge();
+			re(), e ? e === "hands" || e === "labels" ? delete E[e] : E.camera && delete E.camera[e] : E = {}, ge();
 		},
 		liveNote: function(e, t, n) {
-			if (N(), No({
+			if (re(), No({
 				string: e,
 				fret: t
-			}, M()), !T || !O) return;
+			}, N()), !T || !O) return;
 			if (!Number.isFinite(n) || n < 0 || n > 1) throw RangeError("Invalid note velocity");
 			let r = {
 				fret: t,
@@ -105114,7 +105115,7 @@ async function Fu(e, t = {}) {
 				velocity: n
 			}, i = u.instrument;
 			D.set(e, r), _?.cover(e, !0), ge();
-			let a = _e(Lo(u, M().scale).find((t) => t.s === e)), o = _;
+			let a = _e(Lo(u, N().scale).find((t) => t.s === e)), o = _;
 			return o && o.prepare(i, [a]).then(() => {
 				!v && D.get(e) === r && _ === o && o.note(i, e, a.f, -3, o.now, 0, a.detune, n, !1, "pluck", 0, Ro(u, e, n, "pluck"));
 			}).catch(o.failure), () => {
@@ -105130,7 +105131,7 @@ async function Fu(e, t = {}) {
 		show: (e) => ve(Qa(e, u.tuning)),
 		pick: Se,
 		subscribe(e) {
-			return N(), h.add(e), () => {
+			return re(), h.add(e), () => {
 				h.delete(e);
 			};
 		},
@@ -105158,7 +105159,7 @@ async function Fu(e, t = {}) {
 		},
 		fret: A,
 		input(e) {
-			if (N(), ![
+			if (re(), ![
 				"play",
 				"select",
 				"fret"
@@ -105167,28 +105168,28 @@ async function Fu(e, t = {}) {
 		},
 		locate: xe,
 		projectPart: be,
-		prepareQuality: re,
+		prepareQuality: ne,
 		mute: pe,
 		disableAudio() {
-			N(), fe(), _?.ctx && "close" in _.ctx && _.ctx.close(), _ = void 0;
+			re(), fe(), _?.ctx && "close" in _.ctx && _.ctx.close(), _ = void 0;
 		},
 		async enableAudio() {
-			if (N(), !_) {
+			if (re(), !_) {
 				let e = await r("/audio/index.json");
-				N(), _ ??= new Ql(e, () => g({
+				re(), _ ??= new Ql(e, () => g({
 					type: "error",
 					message: "Sample playback failed"
 				}), n);
 			}
 		},
 		program(e, t, n) {
-			N();
+			re();
 			let r = Ho(n === void 0 ? u : Po(Xa(), n, c), e, c, Pi);
 			return Wo(r, {
 				get sound() {
 					return _;
 				},
-				guard: N,
+				guard: re,
 				claim(e) {
 					fe(), O = e;
 				},

@@ -1,5 +1,5 @@
 import { type PerformanceFrame } from './performance.js';
-export type { Physics, StringSettings, Digit, DigitPose, HandPose, RigControls, StringPose, HandReport, PerformanceFrame, } from './performance.js';
+export type { Physics, StringSettings, Digit, DigitPose, HandPose, BodyControls, RigControls, StringPose, HandReport, PerformanceFrame, } from './performance.js';
 export { createLesson, type Lesson, type Progress, type Question, type Step, } from './lesson.js';
 import { type Program, type ClockState } from './score.js';
 import { compileSheet, type Cell, type Kind, type Part } from './chart.js';
@@ -12,10 +12,12 @@ export { fromCell, sounding } from './program.js';
 export type { Cell, Chart, Shape, Position, Sheet, Kind, Frame, Part, Point, } from './chart.js';
 export type { Action, Finger, Callout, Layer, Vibrato, Cue, Address, Camera, Marker, Guide, Patch, GuitarState, Treatment, } from './program.js';
 export * from './boards.js';
+export { excitation, planPicking, type PickingGroup, voiceTone, sweepAt, type Contact, type Excitation, } from './touch.js';
+export { planFingerings, type FingeringStep } from './fingering.js';
 export { tuningOffset } from './program.js';
 export { name, names, distance, pitch, rootAt, checkLesson, cueState, crossed, } from './music.js';
 export { createMidiInput, type MidiOptions } from './midi.js';
-export declare const version = "3.4.1";
+export declare const version = "3.5.0";
 export type GuitarEvent = {
     type: 'time';
     clock: ClockState;
@@ -59,13 +61,16 @@ export type Configuration = {
 };
 export type Direction = Pick<Patch, 'hands' | 'rig' | 'physics' | 'camera' | 'fingers'>;
 export type Director = (clock: ClockState, state: GuitarState) => Direction | void;
-export type PluckOptions = Pick<Action, 'player' | 'velocity' | 'direction'>;
+export type PluckOptions = Pick<Action, 'player' | 'hybrid' | 'velocity' | 'direction'>;
 export interface Guitar {
     readonly backend: string;
     readonly chart: ReturnType<typeof compileSheet>;
     performance(): PerformanceFrame;
     snapshot(): GuitarState;
     set(patch: Patch): void;
+    releaseView(property?: keyof GuitarState['camera'] | 'labels' | 'hands'): void;
+    /** Overlay a held note on the current program. The returned release only owns this attack. */
+    liveNote(string: number, fret: number, velocity: number): (() => void) | undefined;
     show(cell: Cell): void;
     parts(): Record<string, Part>;
     anchor(string: number, fret: number): Frame;
@@ -75,7 +80,7 @@ export interface Guitar {
     pluck(string: number, options?: PluckOptions): void;
     strum(direction?: 'down' | 'up', spreadMs?: number): void;
     stop(): void;
-    program(cues: readonly Cue[], direct?: Director): Program;
+    program(cues: readonly Cue[], direct?: Director, baseline?: GuitarState): Program;
     /** 'fret' toggles a held dot. 'select' emits position or marker for app-directed input. */
     input(mode: NonNullable<Configuration['input']>): void;
     /** Pass true to sound a note even on repeated taps. Pass null to clear the string. */

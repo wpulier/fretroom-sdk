@@ -6,6 +6,7 @@ export type { Spec, Exercise, Spot } from './music.js';
 export type BoardConfig = Pick<Configuration, 'renderer' | 'assets'> & {
     onGraphicsError?: (error: unknown) => void;
     onAudioError?: () => void;
+    /** Use temporal antialiasing on live 3D draws. Cached stills use supersampling. */
     temporal?: boolean;
     /** @deprecated Reserved. Packaged model textures are selected automatically. */
     compressed?: boolean;

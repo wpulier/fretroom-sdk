@@ -21,6 +21,8 @@ export type Cell = {
     range: [number, number];
     notes: Spot[];
     frets: Shape;
+    /** Physical tuning used to place an adapted voicing. Omitted for standard. */
+    tuning?: readonly number[];
 };
 export declare function pitchClass(input: string | number): number;
 export declare function resolvePosition(position: Position): {

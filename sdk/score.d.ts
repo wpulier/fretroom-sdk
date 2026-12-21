@@ -9,9 +9,15 @@ export type Attack = {
     end: number;
     kind: Kind;
     velocity: number;
+    missed?: boolean;
+    release?: Stroke['release'];
+    sweep?: Stroke['sweep'];
     type: string;
+    recording?: number;
+    speed?: number;
     skip: number;
     direction?: Stroke['direction'];
+    hybrid?: boolean;
     player?: Stroke['player'];
     hold?: Stroke['hold'];
 };
@@ -36,15 +42,17 @@ export interface Program {
     restore(state: ClockState): void;
     follow(media: HTMLMediaElement, offsetMs?: number): () => void;
 }
-export declare function score(base: GuitarState, cues: readonly Cue[], specs: Record<Kind, Spec>): {
+export declare function score(base: GuitarState, cues: readonly Cue[], specs: Record<Kind, Spec>, probe?: (o: Playing, voices: Attack[]) => boolean[]): {
     sample: (ms: number) => GuitarState;
-    gestures: (time: number) => Pick<Playing, 'strokes' | 'transition'>;
+    gestures: (time: number, loop?: ClockState['loop']) => Pick<Playing, 'strokes' | 'transition' | 'damping'>;
+    tail: number;
+    releaseAt(s: number, from: number, to: number): number | undefined;
     duration: number;
     voices: Attack[];
     caption: (ms: number) => string;
 };
 type Score = ReturnType<typeof score>;
-export declare function scheduleAudio(bank: Sound, seq: Score, from: number, to: number, when: number, speed: number): void;
+export declare function scheduleAudio(bank: Sound, seq: Score, from: number, to: number, when: number, speed: number, loop?: ClockState['loop']): void;
 export declare function transport(seq: Score, host: {
     sound?: Sound;
     claim(cancel: () => void): void;

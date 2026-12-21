@@ -19,6 +19,7 @@ export type FrameOptions = Playing & {
     relative: boolean;
     notes: Spot[];
     zoom?: number;
+    roll?: number;
     orbit?: [number, number];
     target?: Point;
     edits?: Edits;

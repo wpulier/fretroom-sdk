@@ -1,3 +1,4 @@
+import { type Excitation } from './touch.js';
 import { type RigControls, type Physics, type Digit } from './performance.js';
 import { type Cell, type Shape } from './chart.js';
 import { type Kind, type Spec, type Point } from './music.js';
@@ -24,9 +25,11 @@ export type Action = {
     velocity?: number;
     duration?: number;
     player?: Digit | 'pick';
+    /** Hold the pick with thumb and index while the outer fingers pluck. */
+    hybrid?: boolean;
     direction?: 'up' | 'down';
 } & ({
-    type: 'pluck' | 'hammer' | 'pull' | 'harmonic';
+    type: 'pluck' | 'dead' | 'hammer' | 'pull' | 'harmonic';
     string: number;
 } | {
     type: 'strum';
@@ -55,9 +58,13 @@ export type Treatment = {
     value?: number;
 };
 export type Camera = {
+    /** Keep every active contact in range unless the caller requests a crop. */
+    autoFit?: boolean;
     range: [number, number];
     horizontal: boolean;
     zoom: number;
+    /** Bank of the view around its optical axis, in radians. */
+    roll?: number;
     orbit: [number, number] | null;
     target: Point | null;
     light: number;
@@ -89,7 +96,8 @@ export type GuitarState = {
     solo: string | null;
     camera: Camera;
 };
-export type Patch = Partial<Omit<GuitarState, 'camera' | 'root'>> & {
+export type Patch = Partial<Omit<GuitarState, 'camera' | 'root' | 'tuning'>> & {
+    tuning?: readonly number[];
     root?: number | string;
     camera?: Partial<Camera>;
 };
@@ -102,6 +110,7 @@ export type Cue = {
 };
 export declare const initial: () => GuitarState;
 export declare function fromCell(cell: Cell): Patch;
+export declare function cellForTuning(cell: Cell, open: readonly number[]): Patch;
 export declare function checkAddress(p: Address, spec: Spec): void;
 export declare function patchState(state: GuitarState, patch: Patch, specs: Record<Kind, Spec>): GuitarState;
 /** Convert tuning hardware and bend travel into pitch change in cents. */
@@ -116,6 +125,7 @@ export declare function sounding(st: GuitarState, scale?: number): {
     cents: number;
     detune: number;
 }[];
+export declare function touchAt(st: GuitarState, s: number, velocity: number, technique: string, direction?: Action['direction'], player?: Action['player'], speed?: number, hybrid?: boolean): Excitation;
 /** Sample immutable cumulative steps. All cues are validated before use.
  * Between cues, only continuous controls interpolate. Frets/labels step. */
 export declare function timeline(base: GuitarState, cues: readonly Cue[], specs: Record<Kind, Spec>): {

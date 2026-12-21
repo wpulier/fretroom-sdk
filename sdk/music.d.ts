@@ -27,6 +27,9 @@ export type Spec = {
     frets: number;
     scale: number;
     width: [number, number];
+    radius?: number;
+    crown?: number;
+    joint?: number;
     tuning: number[];
     paths: {
         nut: Point;
@@ -74,8 +77,8 @@ export type Sheet = Lesson & {
     offsets: (number | null)[][][];
     roles: Record<string, string>;
 };
-export declare const tuning: number[];
-export declare const names: string[];
+export declare const tuning: readonly number[];
+export declare const names: readonly string[];
 export declare function pitch(s: number, f: number): number;
 export declare function name(n: number): string;
 /** A chord degree determines the letter. The sounding pitch determines its accidental. */
