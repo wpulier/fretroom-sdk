@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Docs · Fretroom</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      main {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 780px);
+        gap: clamp(36px, 7vw, 108px);
+        padding-block: 48px 80px;
+      }
+      aside {
+        position: sticky;
+        top: 20px;
+        align-self: start;
+        display: grid;
+        gap: 2px;
+        max-height: calc(100vh - 40px);
+        overflow-y: auto;
+      }
+      aside b {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 10px;
+      }
+      aside a {
+        font-size: 14px;
+        padding: 6px 12px;
+        border-left: 1px solid var(--rule);
+        color: var(--muted);
+      }
+      aside a[aria-current] {
+        border-color: var(--ink);
+        color: var(--ink);
+        font-weight: 600;
+      }
+      article {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        font-size: 16px;
+        line-height: 1.68;
+      }
+      article [id] {
+        scroll-margin-top: 24px;
+      }
+      article h2 {
+        font-size: 26px;
+        padding-top: 30px;
+        margin: 38px 0 16px;
+        border-top: 1px solid var(--rule);
+      }
+      article h3 {
+        font-size: 18px;
+        letter-spacing: -0.02em;
+        margin: 24px 0 8px;
+      }
+      article a {
+        text-decoration: underline;
+        text-decoration-color: #a2a4a9;
+        text-underline-offset: 3px;
+        font-weight: 500;
+      }
+      article a:hover {
+        text-decoration-color: currentColor;
+      }
+      p {
+        margin: 14px 0;
+        color: #41454b;
+      }
+      pre {
+        background: var(--soft);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        padding: 16px 20px;
+        margin: 18px 0;
+      }
+      code {
+        background: var(--soft);
+        border-radius: 4px;
+        padding: 2px 4px;
+      }
+      dt {
+        font-weight: 600;
+        border-top: 1px solid var(--rule);
+        padding-top: 15px;
+      }
+      dd {
+        margin: 6px 0 16px;
+        color: #41454b;
+      }
+      #section-menu {
+        display: none;
+      }
+      @media (max-width: 820px) {
+        main {
+          display: block;
+          padding-top: 14px;
+        }
+        aside {
+          display: none;
+        }
+        #section-menu {
+          display: block;
+          margin: 4px 0 24px;
+          width: 100%;
+          min-height: 42px;
+        }
+        article {
+          font-size: 15px;
+        }
+        pre {
+          font-size: 12px;
+          padding: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <fretroom-nav page="guide"></fretroom-nav>
+    <script type="module" src="./workspace.js"></script>
+    <main class="wrap">
+      <aside aria-label="Table of contents">
+        <b>Documentation</b>
+        <a href="#start">Getting started</a>
+        <a href="#motions">Hands and strings</a>
+        <a href="#shape">Chord shapes</a>
+        <a href="#movement">Motion cues</a>
+        <a href="#lessons">Lessons and quizzes</a>
+        <a href="#echo">Call and response</a>
+        <a href="#sheets">Sheet engine</a>
+        <a href="#midi">MIDI input</a>
+        <a href="#boards">Multiple fretboards</a>
+        <a href="#api">API reference</a>
+        <a href="#changelog">Changelog</a>
+        <a href="sdk/guitar.d.ts">Type definitions ↗</a>
+        <a href="../#agent">Copy for your agent</a>
+      </aside>
+      <select id="section-menu" aria-label="Table of contents">
+        <option value="">Jump to section</option>
+      </select>
+      <article>
+        <h1 id="start">Motion preview</h1>
+        <p>Open <a href="./">Picking patterns</a> to play a pattern with the new hand rig. Choose a technique, set the frets and enter a rhythm. Play pattern writes the score to the JSON tab. Use Export lesson to save your cues. This preview has its own SDK build.</p>
+        <p>Use the <a href="../guide.html">published guide</a> for the stable release. The controls below apply to the preview.</p>
+        <pre>
+&lt;div id="guitar" style="height:480px"&gt;&lt;/div&gt;
+&lt;script type="module"&gt;
+  import { createGuitar } from './sdk/guitar.js'
+  const g = await createGuitar(document.querySelector('#guitar'))
+  g.show(g.chart.chord('Db', 'm7♭5', 5))
+  g.set({ camera: { horizontal: true } })
+&lt;/script&gt;</pre>
+        <p>
+          For a bundler, install the archive and import from
+          <code>@fretroom/guitar</code>. Copy the entire installed package to
+          <code>public/sdk/</code>. Pass <code>{ assets: '/sdk/' }</code>
+          or your deployment’s asset URL. Keep the model, audio, chord and
+          lighting files together.
+        </p>
+        <p>
+          The code uses the
+          <a href="https://github.com/wpulier/fretroom-sdk/blob/main/LICENSE"
+            >MIT license</a
+          >. Include the
+          <a href="sdk/ASSETS.md"
+            >CC BY 4.0 attribution for original 3D assets</a
+          >
+          and the separate <a href="sdk/credits/">third-party credits</a>.
+        </p>
+        <h3>Use the Playground</h3>
+        <p>
+          Choose an <a href="examples.html">example</a>. Edit its JSON and
+          select Apply. JavaScript shows the code for your app. Inspect reports
+          the current string and hand positions. Export lesson downloads a
+          version 2 lesson document.
+        </p>
+        <h2 id="motions">Direct a performance</h2>
+        <p>
+          Open
+          <a href="editor.html?program=motion">Motion in the Playground</a> to
+          edit six techniques. In Hands, choose a finger and adjust lift, spread
+          and twist. Move the playhead with the arrow keys in 10 ms steps. Save
+          cues downloads the applied JSON. Save pose captures the current frame.
+          Export lesson includes the hand adjustments. The
+          <a href="sdk/lessons/movement.json">cue library</a> is plain JSON. The
+          <a href="motion.js">player source</a> uses the same API available to
+          your app. The rig and its skin are included in the browser module.
+        </p>
+        <pre>
+g.set({
+  hands: 'both', quality: 'studio', labels: 'none',
+  instrument: 'electric',
+  camera: { horizontal: true, range: [4,9],
+    orbit: [-0.68,-0.38], target: [11,18,219], zoom: 0.76 }
+})
+await g.prepareQuality()
+let lift = 0
+const take = g.program([
+  { at: 0, set: {
+    frets: [null,null,null,null,7,null], fingers: {2:3},
+    rig: {brace:true, plectrum:{distance:93, depth:1.2}},
+    physics: {timeScale:1/80}
+  }},
+  { at: 320, actions: [
+    {type:'pluck', string:2, direction:'down', velocity:0.9}
+  ]},
+  { at: 550 },
+  { at: 1300, ease:'smooth', set: {bends:{2:2}} },
+  { at: 1800 },
+  { at: 2600, ease:'smooth', set: {bends:{2:0}} }
+], (clock, state) =&gt; ({
+  rig: {...state.rig, fret:{fingers:{pinky:{lift}}}}
+}))
+take.seek(1300)
+const pose = g.performance()
+console.log(pose.fret.fingers.ring, pose.strings[4].wire)
+// In a button handler
+await g.enableAudio()
+await take.play(0)</pre>
+        <p>
+          Change <code>lift</code> while playback runs. The optional synchronous
+          director receives copies of the clock and state on each frame or seek.
+          It may return <code>camera</code>, <code>hands</code>,
+          <code>rig</code>, <code>physics</code> and <code>fingers</code>.
+          Return a whole replacement for each map you change. Schedule musical
+          changes in the cues so the audio clock can prepare them in advance. A
+          rejected direction emits an error and leaves that frame on its
+          authored pose.
+        </p>
+        <h3>Coordinates and targeting</h3>
+        <p>
+          Points are [X,Y,Z] in millimetres from the nut. Positive X moves
+          toward the high E string, positive Y away from the board and positive
+          Z toward the bridge. Rig angles use degrees in XYZ order. Camera orbit
+          uses radians. A number in <code>fingers</code> selects the index
+          through little finger from 1 to 4. Use <code>'T'</code> for the thumb.
+          An unassigned shape uses a fret-order estimate. Supply explicit finger
+          numbers for teaching.
+        </p>
+        <dl>
+          <dt>rig.fret and rig.pick</dt>
+          <dd>
+            <code>origin</code> sets the middle knuckle.
+            <code>offset</code> moves the hand relative to the solve.
+            <code>rotation</code> turns its palm. <code>wrist</code> places the
+            wrist and <code>arm</code> aims the forearm toward a world point.
+            <code>rig.brace</code> places available lower fingers behind the
+            fretting finger for support. <code>rig.skin</code> multiplies the
+            skin color by a six-digit hex tint. <code>rig.opacity</code> ranges
+            from 0 to 1.
+          </dd>
+          <dt>rig.fret.fingers.index or rig.pick.fingers.thumb</dt>
+          <dd>
+            Both hands expose <code>thumb</code>, <code>index</code>,
+            <code>middle</code>, <code>ring</code> and <code>pinky</code>.
+            Automatic placement tracks the string. Use <code>target</code> for
+            an absolute end point, <code>offset</code> for a local correction in
+            guitar coordinates and <code>lift</code> for extra height.
+            <code>pressure</code> controls visual fretting from 0 to 1.
+            <code>spread</code> turns the digit sideways and
+            <code>twist</code> rolls its skin. A lift or hand edit alone does
+            not mute scheduled audio. Send a mute action on release.
+          </dd>
+          <dt>Explicit animation</dt>
+          <dd>
+            <code>curl:[base,middle,distal]</code> specifies successive relative
+            flexion angles from the palm, overriding fingertip targeting.
+            <code>joints:[base,middle,distal,tip]</code> supplies all four world
+            points and takes precedence over the solve and curl. Use measured
+            joint spacing from <code>g.performance()</code> as your starting
+            point. For the thumb the chain starts at its base. Extreme targets
+            and manual poses can stretch or intersect the instrument. The solver
+            does not enforce anatomical limits.
+          </dd>
+          <dt>Picking and plucking</dt>
+          <dd>
+            Use
+            <code
+              >g.pluck(2,{player:'middle',direction:'up',velocity:.75})</code
+            >
+            for an immediate attack. A cue action can also specify
+            <code>player</code> as a digit or <code>'pick'</code>. Each action
+            overrides the default <code>rig.plectrum.player</code>. Use
+            <code>distance</code> from the saddle (10–250 mm),
+            <code>depth</code> (0–6 mm), <code>travel</code> (0–35 mm),
+            <code>target</code>, <code>offset</code> and
+            <code>rotation</code> on the plectrum. The pick tip follows the
+            string at release. Hammer-ons and pull-offs skip the picking stroke.
+          </dd>
+        </dl>
+        <h3>Animate a digit independently</h3>
+        <pre>
+const hand = lift =&gt; ({ rig: { fret: {
+  fingers: { index: {lift, pressure: lift ? 0 : 1} }
+}}})
+const press = g.program([
+  {at:0, set:{frets:[null,null,null,null,5,null],
+    fingers:{2:1}, ...hand(9)}},
+  {at:340, ease:'in', set:hand(0)},
+  {at:400, actions:[{type:'pluck',string:2,player:'thumb'}]},
+  {at:1250, actions:[{type:'mute',string:2}]},
+  {at:1490, ease:'out', set:hand(9)}
+])
+press.seek(340)</pre>
+        <p>
+          Define a numeric channel at both ends for interpolation. A cue with no
+          set inherits its predecessor. Setting <code>rig</code> or
+          <code>physics</code> replaces that object. The incoming cue chooses
+          <code>linear</code> (default), <code>smooth</code>, <code>in</code> or
+          <code>out</code>. Use successive keyframes for holds. Include time
+          before an attack to see its approach.
+        </p>
+        <h3>String response and readback</h3>
+        <p>
+          <code>physics.timeScale</code> changes the speed of the visible
+          oscillation from 0.0001 to 4. <code>physics.gain</code> magnifies its
+          displacement from 0 to 10. Both default to 1. These controls leave the
+          played pitch alone. The graph in the Hands panel magnifies the lateral
+          vibration. Slow wave scales the oscillation by 1/80.
+        </p>
+        <pre>
+g.set({physics:{
+  timeScale: 1/80, gain: 1,
+  strings: {2: {amplitude: 1.24, damping: 2.6, dispersion: 0.000075,
+    polarization: 0.23, compliance: 0.004, direction: -1}}
+}})</pre>
+        <p>
+          Per-string settings control the initial displacement in millimetres,
+          decay rate per second, partial dispersion, vertical motion relative to
+          lateral motion, effective compliance and bend direction (−1 or 1). The
+          visual model estimates bend travel from two stretched spans and the
+          target pitch. It sums 18 damped modes for vibration. The result is a
+          teaching simulation. Real string sets, fingertip softness, friction,
+          pick flex and full collision dynamics are not measured. Sound uses
+          recorded samples with scheduled pitch curves.
+        </p>
+        <p>
+          <code>g.performance()</code> returns a detached snapshot. Each visible
+          hand provides origin, wrist, forearm direction point and four joint
+          coordinates per digit. The plectrum gives its tip when visible.
+          Strings run from 6 to 1 in the array. Each reports nut, pad, wire,
+          saddle, pick point, pitch in Hz, lateral offset, pressure and 81
+          sampled centerline points. Read these values to align your own
+          overlays, or select Save pose in the Hands panel. The hand mesh
+          requires WebGPU or WebGL 2. With no GPU context, automatic mode falls
+          back to a playable 2D board. Supply text cues for hand movements when
+          <code>g.backend === '2D'</code>. <code>g.disableAudio()</code> stops
+          the transport and closes its audio context.
+        </p>
+        <h2 id="shape">Program a shape</h2>
+        <pre>
+g.set({
+  instrument: 'electric',
+  frets: [null, 3, 2, 0, 1, 0],
+  root: 'C',
+  labels: 'note',
+  camera: { range: [0, 4], orbit: [0.2, 0.1], light: -0.3 },
+  parts: { 'fret.03': { lit: true } }
+})</pre>
+        <p>
+          Frets go from low E to high E. Use null for a muted string and 0 for
+          open. Address strings by number from 6 (bass) to 1 (treble). Set
+          <code>tuning</code> to six open MIDI pitches, low to high. The default
+          is [40,45,50,55,59,64]. Use <code>capo</code> for frets 0–12. All
+          positive fret numbers refer to physical frets, and open strings sound
+          at the capo. A new shape clears bends, slides, vibrato, fingering and
+          interval overrides. Maps and arrays replace the previous value. Camera
+          fields merge. Invalid changes throw before the state changes.
+        </p>
+        <p>
+          A shape fits all active strings by default. Set <code>camera.range</code>
+          for a fixed crop and <code>camera.autoFit</code> to true to resume
+          automatic framing. Copy the read-only tuning array before editing.
+        </p>
+        <p>
+          Set <code>root</code> to a spelled tonic. With the default degree
+          spelling, Dmaj7 uses F♯ and C♯. Use <code>spelling: 'sharp'</code> or
+          <code>'flat'</code> for a fixed chromatic convention. Use
+          <code>roles</code> to distinguish enharmonic degrees, such as ♭♭7 and
+          6. A standard shape stays at the same frets when you change tuning. To
+          preserve its concert pitches, adapt the positions first.
+        </p>
+        <pre>
+import { adaptCell } from './sdk/guitar.js'
+const tuning = [38, 45, 50, 55, 59, 64]
+const voicing = adaptCell(g.chart.chord('D', 'maj7', 6), tuning, 2)
+g.set({ frets: [null,null,null,null,null,null], tuning, capo: 2 })
+g.show(voicing)</pre>
+        <h2 id="movement">Teach movement</h2>
+        <pre>
+await g.enableAudio()
+const lesson = g.program([
+  { at: 0, set: { frets: [null,null,null,null,5,null],
+    camera: { range: [4,8] }, parts: {}, root:'E' },
+    actions: [{type:'pluck', string:2, velocity:0.8}] },
+  { at: 900, set: { bends: { 2: 2 } } },
+  { at: 1800, set: { bends: {} } },
+  { at: 3000, set: { slides: { 2: 7 } } },
+  { at: 3900, actions: [{type:'mute'}] }
+])
+lesson.seek(0)
+const play = document.createElement('button')
+play.textContent = 'Play phrase'
+play.onclick = () =&gt; lesson.play()
+document.body.append(play)
+</pre>
+        <p>
+          Times are milliseconds, in strictly increasing order. Cues accumulate
+          from the state at program creation. Labels and shapes change on cue.
+          Zoom, light, orbit and target coordinates interpolate between numeric
+          endpoints. Slides use absolute frets and bends use 0 to 2 semitones.
+          Keep the same starting fret during a slide. The Playground starts
+          silent. Turn on sound before playing a phrase. The first play must
+          follow a user gesture.
+        </p>
+        <dl>
+          <dt>Sound and timing</dt>
+          <dd>
+            Each cue can contain a caption, a set patch and an actions array.
+            Use
+            <code>pluck</code>, <code>hammer</code>, <code>pull</code> or
+            <code>harmonic</code> with a string number. A hammer moves up from a
+            held fret and a pull moves down. Set the destination fret in that
+            cue. A harmonic filters the sampled pitch, so select the sounding
+            fret. Specify a velocity from 0 to 1 and an optional duration in
+            milliseconds. A mute with no string ends all voices. Unchanged
+            strings sustain through a new chord.
+          </dd>
+          <dt>Strums and picking patterns</dt>
+          <dd>
+            <code>{ type: 'strum', strings: [6,4,3,2,1], spread: 90 }</code>
+            picks in order. Without strings, direction is 'down' or 'up'. Spread
+            is the spacing in milliseconds. Use separate pluck cues to repeat
+            one string. Add a final cue to define the end of a phrase. For
+            vibrato use <code>vibrato: { 2: { depth: 0.3, hz: 5 } }</code>.
+            Depth is in semitones.
+          </dd>
+          <dt>Playback</dt>
+          <dd>
+            Use <code>play(ms?)</code>, <code>pause()</code>,
+            <code>seek(ms)</code>, <code>speed(0.75)</code> and
+            <code>loop([500,2500])</code>. True repeats the entire program and
+            false disables looping. Playback speed ranges from 0.25 to 3. A seek
+            or restore leaves playback paused. Listen for
+            <code>time</code> events to display the current caption and cursor.
+            Web Audio schedules attacks and pitch curves after sample decoding.
+            Keep phrases short enough to preload.
+          </dd>
+          <dt>Sync to an existing player</dt>
+          <dd>
+            Call <code>const detach = lesson.follow(media, offsetMs)</code> with
+            an HTML audio or video element. The visuals follow its currentTime,
+            including stalls and seeks. Positive offsets delay the lesson. The
+            media owns sound and transport. Call <code>detach()</code> before
+            returning to local playback.
+          </dd>
+        </dl>
+        <h2 id="lessons">Build a lesson with questions</h2>
+        <p>
+          Open a
+          <a href="editor.html?program=lesson">lesson in the Playground</a>. See
+          the <a href="sdk/lessons/phrase.json">two-fret slide</a> and
+          <a href="sdk/lesson.d.ts">lesson types</a>.
+        </p>
+        <pre>
+import {createLesson} from './sdk/guitar.js'
+const course = createLesson(g, {
+  version:2, id:'example', title:'One step',
+  steps:[{
+    id:'pick', title:'Find the interval',
+    cues:[{at:0, set:{
+      frets:[null,null,null,null,null,null],
+      labels:'none', camera:{range:[4,7]},
+      markers:[{string:2,fret:5,text:'A'},
+               {string:2,fret:6,text:'B'}]
+    }}],
+    question:{
+      prompt:'Which note is one fret above fret five?',
+      answers:[[{string:2,fret:6}]],
+      correct:'That is a half step.',
+      retry:'Move toward the bridge.'
+    }
+  }]
+})
+course.open('pick')
+g.input('select')
+const off = g.subscribe(e =&gt; {
+  if (e.type === 'marker' || e.type === 'position') {
+    const result = course.submit(e)
+    console.log(result.feedback)
+  }
+})</pre>
+        <p>
+          Each answer is an unordered set of contacts. List multiple sets to
+          accept equivalent fingerings. Submit the whole set as one array. Give
+          each step a unique ID, a cue at 0, and an optional
+          <code>next</code> destination. Question fields <code>pass</code> and
+          <code>fail</code> select different destinations. Call
+          <code>course.next()</code> after showing feedback. Use
+          <code>course.player</code> for the current transport. Save both
+          <code>course.definition()</code> and <code>course.snapshot()</code> as
+          JSON to reconstruct and restore a session. The definition captures
+          the initial guitar setup for all steps. Assessment covers screen
+          input. It does not listen to a microphone.
+        </p>
+        <h2 id="echo">Let the learner echo a phrase</h2>
+        <p>
+          A lesson can demonstrate a phrase, then hand control to the learner.
+          Keep ordered scoring in your app.
+        </p>
+        <p>
+          Set <code>const player = course.player</code> after opening the step.
+          Use this pattern with a player that demonstrates C, C, D. The app
+          checks each contact in order. A wrong note leaves the cursor in place.
+          With <code>input('select')</code> both taps on C sound. With
+          <code>input('fret')</code> the second tap on a held dot clears it.
+        </p>
+        <pre>
+const phrase = [{string: 3, fret: 5}, {string: 3, fret: 5}, {string: 3, fret: 7}]
+let cursor = 0, listening = false
+g.input('select')
+const offEnd = player.onEnd(() =&gt; { listening = true })
+const offTap = g.subscribe(e =&gt; {
+  if (!listening || (e.type !== 'position' &amp;&amp; e.type !== 'marker')) return
+  g.fret(e.string, e.fret, true)
+  const target = phrase[cursor]
+  if (target.string !== e.string || target.fret !== e.fret) return
+  if (++cursor === phrase.length) {
+    listening = false
+    console.log('Phrase complete')
+  }
+})
+function replay() {
+  cursor = 0
+  listening = false
+  return player.play(0)
+}
+// On step change or unmount, call offTap(), offEnd() and player.pause().</pre>
+        <p>
+          Call <code>replay()</code> from a button. The promise from
+          <code>play(0)</code> resolves at startup. Register
+          <code>onEnd</code> once per player before pressing Play. It runs at
+          each natural finish of local playback, including slow retries.
+          Pausing, seeking, cancelling, looping and other players never trigger
+          it. For external media use the media element’s
+          <code>ended</code> event.
+        </p>
+        <h2 id="sheets">Use the sheet engine on its own</h2>
+        <pre>
+import { compileSheet } from './sdk/guitar.js'
+const data = await fetch('./sdk/chords.json').then(r =&gt; r.json())
+const chart = compileSheet(data)
+const shapes = chart.cells({ root: 'G' })
+const first = chart.cell(0, { fret: 5 })
+g.show(first)</pre>
+        <p>
+          Choose a pitch class (C = 0, or a note name with a sharp or flat) or a
+          root fret from 2 to 13. See the
+          <a href="sdk/chords.json">default chord dictionary</a> for the schema.
+          Rows name root strings. Each shape has six relative fret offsets, with
+          0 on the root string and null on silent strings. The roles table names
+          semitones above the root. The same column must give the same intervals
+          in every row.
+        </p>
+        <h2 id="midi">MIDI input</h2>
+        <p>
+          Play up to six notes with velocity. The adapter accepts complete MIDI
+          1.0 note on, note off and all-notes-off messages (CC 120 and 123). Use
+          channelStrings to route one-based channels to fixed strings. Other
+          channels use available strings near the requested position. It returns
+          false on unsupported messages or unplayable pitches. Use the host to
+          request device access after a user gesture.
+        </p>
+        <pre>
+import { createMidiInput } from './sdk/guitar.js'
+const midi = createMidiInput(g, {position:5,channelStrings:{1:2}})
+midi.send([144, 66, 96]) // F♯4, string 2, fret 7
+midi.send([128, 66, 0])
+// With an authorized MIDIInput
+input.onmidimessage = event =&gt; midi.send(event.data)
+// When disconnecting
+input.onmidimessage = null
+midi.reset()</pre>
+        <p>
+          MIDI file parsing, pitch wheels and output to hardware are outside
+          this adapter. For timed pitch changes use bends and slides.
+        </p>
+        <h2 id="boards">Multiple fretboards</h2>
+        <p>
+          Use one board collection for many canvases. The public spec provides
+          paths, pivots and fret positions. Project anchors to CSS pixels for
+          your own overlays.
+        </p>
+        <pre>
+import {createBoards, compileSheet} from './sdk/guitar.js'
+const boards = await createBoards()
+const spec = boards.specs.electric
+const sheet = await fetch('./sdk/chords.json').then(r =&gt; r.json())
+const cell = compileSheet(sheet).cell(0,{root:'C'})
+const view = boards.draw(canvas, {
+  spec, view:0, range:cell.range, notes:cell.notes,
+  horizontal:true, relative:true
+})
+const [x,y] = view.project(spec.frames['6:8'].label,
+  canvas.clientWidth, canvas.clientHeight)
+canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
+// Call boards.destroy() on unmount.</pre>
+        <p>
+          Use <a href="sdk/boards.d.ts">the board types</a> for picking,
+          scheduled notes, visible parts, graphics fallback and the shared
+          clock. Board audio scheduling and the original ear exercises use
+          seconds. Version 2 cue times use milliseconds.
+        </p>
+        <h2 id="api">Controls and events</h2>
+        <dl>
+          <dt>g.set(patch) · g.snapshot() · g.show(cell)</dt>
+          <dd>
+            Apply an atomic change, read a detached copy, or display a compiled
+            voicing. The renderer batches consecutive changes into a frame.
+            Labels support interval, note, finger, all or none. Map string
+            numbers to 1–4 or 'T' in <code>fingers</code>. Use
+            <code>hands</code> with 'off', 'fret', 'pick' or 'both' to show the
+            articulated hands.
+          </dd>
+          <dt>g.parts() · g.anchor(string, fret) · g.project(string, fret)</dt>
+          <dd>
+            List editable parts and their physical limits, inspect a rest frame
+            in millimetres, or locate the resting label in host CSS pixels. The
+            nut is the origin. X points toward high E, Y away from the board, Z
+            toward the bridge. Camera orbit is [azimuth, elevation] in radians.
+            The light slider spans −1 to 1.
+          </dd>
+          <dt>Layers and attached labels</dt>
+          <dd>
+            Markers use string, fret and text. Add <code>follow: true</code> to
+            track the contact on that string. Selecting a moving note or
+            following marker reports the nearest fret and sounding MIDI pitch. Guides join from and to addresses
+            with kind 'arrow', 'path', 'barre' or 'region'. Set
+            <code
+              >callouts: [{part:'bridge',text:'Bridge',offset:[0,3,0]}]</code
+            >
+            for a label attached in millimetres. Each accepts a six-digit hex
+            color, ghost and layer. Hide whole layers by name with
+            <code>hiddenLayers</code>. The default layer names are notes,
+            markers, guides and callouts. Dense layouts move labels and retain
+            target anchors. A full neck can show a separate scale diagram.
+          </dd>
+          <dt>g.input(mode) · g.fret(2,5,true) · g.mute(2)</dt>
+          <dd>
+            Choose 'play' for plucking, 'select' to receive position events or
+            'fret' to set a fret by tapping the neck. In fret mode, tap a held
+            dot to clear it. Pass null to clear a contact. The third argument to
+            fret triggers an attack. Use <code>locate(x,y)</code> for a string
+            and fret in local CSS pixels, or
+            <code>projectPart(id,offset)</code> for a posed mesh attachment
+            after drawing.
+          </dd>
+          <dt>g.pick(x, y) · g.subscribe(handler)</dt>
+          <dd>
+            Pick a visible mesh or subscribe to change, position, marker, time,
+            select, pluck, muted and error events. The returned function
+            unsubscribes. Marker clicks identify an address without changing the
+            played shape.
+          </dd>
+          <dt>g.pluck(2) · g.strum('up', 22) · g.stop()</dt>
+          <dd>
+            Stroke spacing is in milliseconds. Sound is off by default. Set
+            audio to true at creation and call pluck or strum inside a user
+            gesture to start it. Samples above fret 15 are transposed. Stop
+            cancels active motion and playback.
+          </dd>
+          <dt>g.destroy()</dt>
+          <dd>
+            Call when unmounting. Each instance owns its canvas, renderer,
+            state, listeners and optional audio context. Reuse one instance for
+            multiple lessons. Use the pure chart engine for large grids.
+          </dd>
+        </dl>
+        <p>
+          Use <code>await g.prepareQuality('electric')</code> before naming
+          studio-only hardware. Apply
+          <code
+            >g.set({instrument:'electric', quality:'studio',
+            camera:{whole:true}})</code
+          >
+          to show it. The default 'study' loads lighter models. Move parts
+          within their declared limits using value. Angles use degrees and
+          saddle offsets use millimetres. Visibility, highlight, tint, ghost and
+          surface roughness controls use hidden, lit, tint, ghost and gloss
+          respectively. Volume and pickup controls approximate level and tone
+          with gain and filtering. A 2D renderer is available for simple
+          projected diagrams without mesh picking or physical materials. Use the
+          automatic renderer for 3D, or request
+          <code>renderer: 'webgl2'</code>.
+        </p>
+        <p>
+          <a href="lab.js">Playground source</a> ·
+          <a href="sdk/guitar.d.ts">Type definitions</a> ·
+          <a href="sdk/credits/">Asset credits</a>
+        </p>
+        <h2 id="changelog">Changelog</h2>
+        <dl>
+          <dt>3.5.0</dt>
+          <dd>
+            The picking hand has its own editable skeleton, mesh and nails.
+            The thumb and index share a grip around the blade. The other
+            fingers can curl independently. Fingerstyle contact uses the
+            new mesh. This rig is in visual review.
+          </dd>
+          <dt>3.4.9</dt>
+          <dd>
+            The picking hand changes shape around bent knuckles. The thumb and
+            index now hold opposing faces of the pick in the neutral and
+            angled grips. Contact shading follows the finger segments.
+          </dd>
+          <dt>3.4.8</dt>
+          <dd>
+            The picking hand uses revised finger proportions and skin weights.
+            Use <code>approach</code> on a picking finger to guide its last joint
+            into a free stroke. A held pick can stay in place as the other
+            fingers open and close.
+          </dd>
+          <dt>3.4.7</dt>
+          <dd>
+            Bare-finger score plucks check the skinned fingertip against the wire.
+            Thumb loading uses a compliant pad and string model. Missed plucks
+            leave the string unexcited. Idle fingers share a more open arch.
+          </dd>
+          <dt>3.4.6</dt>
+          <dd>
+            Fingerstyle plucks load the wire before release. Resting fingers
+            curl together, and the thumb rolls through wide pinches and grip
+            changes. Held chords reuse the same skin between movements.
+          </dd>
+          <dt>3.4.5</dt>
+          <dd>
+            Fixed slide grading, automatic chord framing and lesson restoration.
+            Isolated tuning defaults, corrected cached projections and gallery
+            lighting, and enabled temporal antialiasing for live boards.
+          </dd>
+          <dt>3.4.1</dt>
+          <dd>
+            Added a self-contained starter, checksums for both downloads and
+            explicit reuse terms for the original 3D models.
+          </dd>
+          <dt>3.4.0</dt>
+          <dd>
+            First public release with two guitars, animated hands, MIDI support,
+            chord diagrams and lesson playback.
+          </dd>
+        </dl>
+      </article>
+    </main>
+    <script defer src="./guide-page.js"></script>
+  </body>
+</html>

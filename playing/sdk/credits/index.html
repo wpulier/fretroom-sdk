@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sources · Fretroom</title>
+    <style>
+      body {
+        margin: 0;
+        background: #fafaf7;
+      }
+      main {
+        font:
+          17px/1.65 system-ui,
+          sans-serif;
+        max-width: 720px;
+        margin: 12px auto;
+        padding: 20px;
+        background: #fafaf7;
+        color: #192927;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        line-height: 1.2;
+      }
+      h2 {
+        margin-top: 2em;
+      }
+      a {
+        color: #00695f;
+      }
+    </style>
+  </head>
+  <body>
+
+    <main>
+      <h1>Sources &amp; credits</h1>
+      <h2>Guitars and light</h2>
+      <p>
+        The SDK includes original runtime models and generated wood maps. The MIT license covers original code and documentation. Original 3D assets © 2026 <a href="https://github.com/wpulier/fretroom-sdk">wpulier</a> are licensed under
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+        You can adapt, share and sell them with attribution. Link to the source and license, and indicate changes.
+        See <a href="../ASSETS.md">scope and suggested credit</a>. Third-party inputs retain their own terms.
+        Neck dimensions reference the
+        <a href="https://www.ibanez.com/usa/products/detail/aw54_1p_03.html"
+          >Ibanez AW54</a
+        >
+        and the
+        <a
+          href="https://www.fender.com/products/player-ii-stratocaster?variant=45947063009502"
+          >Fender Player II Stratocaster</a
+        >. The study view keeps the bodies simple. Studio quality loads
+        separate detailed fittings and shells.
+      </p>
+
+      <p>
+        Studio reflections use
+        <a href="https://polyhaven.com/a/studio_small_08">Studio Small 08</a> by
+        Sergej Majboroda for Poly Haven, CC0.
+      </p>
+      <h2>Instruments you hear</h2>
+      <p>
+        The acoustic uses
+        <a
+          href="https://github.com/facebookincubator/Meta-open-sound/releases/tag/meta-steel-guitar-v1.0.0"
+          >Meta Steel Guitar</a
+        >
+        from Meta Open Sound, layer 2. <a href="steel-cc0.txt">CC0</a>.
+      </p>
+      <p>
+        Electric samples come from the P2 single-note microphone recording in
+        <a href="https://zenodo.org/records/14963133">Guitar-TECHS</a> by Hegel
+        Emmanuel Pedroza Villalobos, Termeh Taheri, Wallace Abreu, Ryan Corey
+        and Iran R. Roman, licensed under
+        <a href="https://creativecommons.org/licenses/by/4.0/"
+          >Creative Commons Attribution 4.0</a
+        >.
+      </p>
+      <p>
+        Recordings were segmented, trimmed, normalized, faded, pitch adjusted
+        and converted to mono MP3. Acoustic string 6 fret 7 uses fret 6 raised
+        one semitone. Electric open D uses fret 1 lowered one semitone. For
+        inspection above fret 15 the player transposes that string’s fret 15.
+        See the
+        <a href="../audio/index.json">recording index</a>.
+      </p>
+      <h2>Hands</h2>
+      <p>
+        The picking hand adapts Dan Ulrich’s
+        <a href="https://commons.wikimedia.org/wiki/File:Hand_realistic_by_Dan_Ulrich_%28CC0%29.stl">CC0 realistic hand</a>
+        from Blender Studio’s Human Base Meshes. Original Fretroom sculpt edits,
+        rig, nail geometry and pose library © 2026 wpulier
+        are available under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+        The fretting hand uses the
+        <a
+          href="https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.mhclo"
+          >MakeHuman HM08 mesh</a
+        >, default skeleton and skinning weights, with color sampled from the
+        <a
+          href="https://github.com/s20220526/makehuman-assets/blob/master/base/skins/middleage_caucasian_male/middleage_caucasian_male.mhmat"
+          >MakeHuman skin material</a
+        >. Credits include Data Collection AB, Joel Palmius and Jonas Hauquier.
+        The art is available under <a href="hand-cc0.txt">CC0</a>. This edition
+        isolates, subdivides and re-rigs that hand and adds custom shading,
+        motion and string contact.
+      </p>
+      <h2>Design and software</h2>
+      <p>
+        Typography
+        uses <a href="fraunces.txt">Fraunces</a> and
+        <a href="dm-sans.txt">DM Sans</a>. The application uses
+        <a href="three.txt">Three.js</a> and <a href="lucide.txt">Lucide</a>.
+      </p>
+    </main>
+  </body>
+</html>
