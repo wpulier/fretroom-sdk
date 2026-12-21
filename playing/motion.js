@@ -1,4 +1,4 @@
-import { sweepAt } from './sdk/guitar.js?v=sweep2'
+import { sweepAt } from './sdk/guitar.js?v=relax1'
 const $ = (id) => document.getElementById(id)
 const presets = {
   fret: [-0.68, -0.38],
