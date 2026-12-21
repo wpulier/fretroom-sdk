@@ -126,7 +126,7 @@
   </head>
   <body>
     <fretroom-nav page="guide"></fretroom-nav>
-    <script type="module" src="./workspace.js?v=5b88eceaea19"></script>
+    <script type="module" src="./workspace.js?v=e70d2d007e89"></script>
     <main class="wrap">
       <aside aria-label="Table of contents">
         <b>Documentation</b>
@@ -205,10 +205,12 @@
         </p>
         <h3>Use the Playground</h3>
         <p>
-          Choose an <a href="examples.html">example</a>. Edit its JSON and
-          select Apply. JavaScript shows the code for your app. Inspect reports
-          the current string and hand positions. Export lesson downloads a
-          version 2 lesson document.
+          Select the title above the guitar to switch
+          <a href="examples.html">examples</a>. Use the speaker button to mute
+          or unmute. Open <strong>Edit &amp; code</strong>
+          to edit JSON and select Apply. JavaScript shows the code for your app.
+          Inspect reports the current string and hand positions. Export lesson
+          downloads a version 2 lesson document.
         </p>
         <h2 id="motions">Direct a performance</h2>
         <p>
@@ -216,18 +218,20 @@
             >Play Travis picking in E</a
           >. The thumb alternates between the open sixth string (E2) and the
           fourth string at fret 2 (E3). Choose Bass only to isolate the thumb.
-          Open D lowers E3 to D3 for E7. Click a string label to pause at
-          contact.
+          Select a string to pause at contact. To hear E7, open Edit &amp; code,
+          select Open D string in Pattern and choose Apply pattern. This lowers
+          E3 to D3.
         </p>
         <p>
           Open
           <a href="editor.html?program=motion">Motion in the Playground</a> to
-          edit six techniques. In Hands, choose a finger and adjust lift, spread
-          and twist. Move the playhead with the arrow keys in 10 ms steps. Save
-          cues downloads the applied JSON. Save pose captures the current frame.
-          Export lesson includes the hand adjustments. The
+          see the hand in motion. Open Edit &amp; code and select Hands. Choose
+          a finger and adjust lift, spread and twist. Move the playhead with the
+          arrow keys in 10 ms steps. Save cues downloads the applied JSON. Save
+          pose captures the current frame. Export lesson includes the hand
+          adjustments. The
           <a href="sdk/lessons/movement.json">cue library</a> is plain JSON. The
-          <a href="motion.js?v=5b88eceaea19">player source</a> uses the same API available to
+          <a href="motion.js?v=e70d2d007e89">player source</a> uses the same API available to
           your app. The rig and its skin are included in the browser module.
         </p>
         <pre>
@@ -455,7 +459,7 @@ document.body.append(play)
           Zoom, light, orbit and target coordinates interpolate between numeric
           endpoints. Slides use absolute frets and bends use 0 to 2 semitones.
           Keep the same starting fret during a slide. Press Play to start audio
-          in the Playground. Use Sound on to mute it.
+          in the Playground. Use the speaker button to mute it.
         </p>
         <dl>
           <dt>Sound and timing</dt>
@@ -739,7 +743,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
           <code>renderer: 'webgl2'</code>.
         </p>
         <p>
-          <a href="lab.js?v=5b88eceaea19">Playground source</a> ·
+          <a href="lab.js?v=e70d2d007e89">Playground source</a> ·
           <a href="sdk/guitar.d.ts">Type definitions</a> ·
           <a href="sdk/credits/">Asset credits</a>
         </p>
@@ -798,6 +802,6 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </dl>
       </article>
     </main>
-    <script defer src="./guide-page.js?v=5b88eceaea19"></script>
+    <script defer src="./guide-page.js?v=e70d2d007e89"></script>
   </body>
 </html>

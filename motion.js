@@ -1,4 +1,4 @@
-import { sweepAt } from './sdk/guitar.js?v=5b88eceaea19'
+import { sweepAt } from './sdk/guitar.js?v=e70d2d007e89'
 const $ = (id) => document.getElementById(id)
 const presets = {
   fret: [-0.68, -0.38],
@@ -7,8 +7,6 @@ const presets = {
   edge: [0.11, -1.09],
   wide: [-0.59, 0.04],
 }
-const press = (el, b) => el.setAttribute('aria-pressed', String(b))
-
 function save(name, value) {
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }),
@@ -72,18 +70,22 @@ export function motionControls(guitar, refresh, current) {
     }
   }
 
-  function bassLabel(wire) {
+  function labelStroke(button, wire, available) {
     const midi = Math.round(69 + 12 * Math.log2(wire.hz / 440))
     const pitch =
       'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[midi % 12] +
       (Math.floor(midi / 12) - 1)
-    return (
-      (wire.string === 6 ? '6 · Low E' : '4 · D') +
-      ' · ' +
-      (wire.fret ? 'fret ' + Number(wire.fret.toFixed(2)) : 'open') +
-      ' · ' +
-      pitch
-    )
+    const fret = wire.fret ? 'Fret ' + Number(wire.fret.toFixed(2)) : 'Open'
+    const label =
+      (wire.string === 6 ? 'Low E' : 'D') + ' · ' + (available ? fret : 'Idle')
+    const title = available
+      ? 'Pause on string ' + wire.string + ', ' + label + ' (' + pitch + ')'
+      : 'No thumb stroke on string ' + wire.string
+    if (button.title === title) return
+    button.title = title
+    button.setAttribute('aria-label', title)
+    button.lastElementChild.textContent = label
+    button.disabled = !available
   }
   function render(clock, cues) {
     const active =
@@ -115,7 +117,7 @@ export function motionControls(guitar, refresh, current) {
         2
     }
     const { strings } = guitar.performance()
-    if (!$('patternForm').hidden && !$('bassNotes').hidden) {
+    if (!$('bassNotes').hidden) {
       const last = cues.findLast(
         (c) =>
           c.at <= clock.time &&
@@ -127,10 +129,7 @@ export function motionControls(guitar, refresh, current) {
         const target = cues.find((c) =>
           c.actions?.some((a) => a.player === 'thumb' && a.string === string),
         )
-        const wire = strings[6 - string]
-        const text = target ? bassLabel(wire) : 'String ' + string + ' · idle'
-        if (button.textContent !== text) button.textContent = text
-        if (button.disabled !== !target) button.disabled = !target
+        labelStroke(button, strings[6 - string], Boolean(target))
         button.classList.toggle('active', bass === string)
       }
     }
@@ -226,7 +225,8 @@ export function motionControls(guitar, refresh, current) {
     view = name
     angle = [...presets[view]]
     zoom = 1
-    for (const b of $('views').children) press(b, b.dataset.view === name)
+    $('views').value = name
+    $('viewName').textContent = $('views').selectedOptions[0].text
   }
 
   function choose(example, reset) {
@@ -265,11 +265,10 @@ export function motionControls(guitar, refresh, current) {
     overrideView = true
     refresh()
   }
-  for (const b of $('views').children)
-    b.onclick = () => {
-      camera(b.dataset.view)
-      updateCamera()
-    }
+  $('views').onchange = () => {
+    camera($('views').value)
+    updateCamera()
+  }
   $('side').onchange = $('digit').onchange = display
   $('clearHands').onclick = () => {
     adjustments.clear()

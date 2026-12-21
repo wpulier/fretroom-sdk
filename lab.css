@@ -1,17 +1,16 @@
-main.wrap {
-  width: min(1280px, 94%);
-}
 .toolbar,
 .options,
-#modes,
+.choice,
+.player,
+#transport,
+#fine,
+#bassNotes,
+#bassNotes > div,
+#bassNotes label,
 .bar,
 .bar label,
-.bottom,
 .editor-row,
 .panel-tabs > div,
-#camera,
-#views,
-#lens,
 .wave > div,
 .wave label,
 .who,
@@ -21,79 +20,91 @@ main.wrap {
   gap: 8px;
 }
 .toolbar {
-  padding-block: 28px;
-  gap: 12px;
+  margin: clamp(18px, 3.6vh, 36px) 0 22px;
+  gap: 18px;
 }
-h1 {
-  font-size: 25px;
-  margin-right: 12px;
+.toolbar h1 {
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 600;
+  gap: 12px;
+  min-width: 0;
+}
+.choice {
+  position: relative;
+  width: fit-content;
+  min-height: 36px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.choice select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.choice:has(:focus-visible) {
+  outline: 2px solid #3066c2;
+  outline-offset: 2px;
+}
+.choice .chevron {
+  width: 15px;
+  flex: none;
+}
+h1.choice .chevron {
+  width: 21px;
+  height: 21px;
+}
+.choice:hover .chevron {
+  color: var(--ink);
+  transform: translateY(1px);
 }
 .options {
   margin-left: auto;
+  gap: 4px;
 }
-button,
-select {
-  font-size: 13px;
-  padding-inline: 10px;
-  min-height: 34px;
+.options .choice,
+.speed {
+  padding: 0 9px;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 530;
+  white-space: nowrap;
 }
-select {
-  max-width: 100%;
-  min-width: 0;
+.options .choice:hover,
+.speed:hover,
+#tools[aria-expanded='true'] {
+  background: var(--soft);
 }
-#modes,
-#views,
-#lens {
-  gap: 0;
+#tools {
+  border-radius: 8px;
+  height: 38px;
 }
-#modes button,
-#camera button {
-  border-radius: 0;
-}
-#modes button:first-child,
-#camera button:first-child {
-  border-radius: 6px 0 0 6px;
-}
-#modes button:last-child,
-#camera button:last-child {
-  border-radius: 0 6px 6px 0;
-}
-#modes button + button,
-#camera button + button {
-  border-left: 0;
-}
-#modes [aria-pressed='true'],
-#views [aria-pressed='true'],
-#loop[aria-pressed='true'] {
-  background: #282a2f;
-  color: white;
-  border-color: #282a2f;
+#tools[aria-expanded='true'] {
+  border-color: var(--ink);
 }
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(380px, 1fr);
-  border: 1px solid var(--rule);
-  border-radius: 9px;
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 }
 .workbench,
 aside {
+  border: 1px solid var(--rule);
+  border-radius: 13px;
+  overflow: hidden;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-}
-.workbench {
-  min-height: clamp(555px, 72vh, 830px);
 }
 #scene {
   position: relative;
-  min-height: 365px;
-  background-color: #f6f7f8;
-  background-image: radial-gradient(#dadddf 0.65px, transparent 0.85px);
-  background-size: 18px 18px;
   isolation: isolate;
   overflow: hidden;
-  flex: 1;
+  background-color: var(--soft);
+  background-image: radial-gradient(#dadddf 0.65px, transparent 0.85px);
+  background-size: 18px 18px;
+  height: clamp(315px, min(52vw, 100svh - 332px), 570px);
 }
 #neck {
   position: absolute;
@@ -105,91 +116,328 @@ aside {
 #neck:active {
   cursor: grabbing;
 }
-#camera {
+#lens {
   position: absolute;
-  inset: 14px 14px auto;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  pointer-events: none;
-}
-#camera button {
-  font-size: 12px;
-  min-height: 31px;
-  pointer-events: auto;
-}
-#camera button:not([aria-pressed='true']) {
+  right: 16px;
+  bottom: 16px;
+  display: flex;
   background: #ffffffed;
+  border-radius: 9px;
+  box-shadow: 0 1px 6px #0002;
+  overflow: hidden;
+  transition: opacity 0.16s ease;
 }
-#camera button:hover:not([aria-pressed='true']) {
-  background: #eff0f1;
+#lens button,
+.icon {
+  padding: 0;
+  width: 36px;
+  border: 0;
+  flex-shrink: 0;
+  background: transparent;
 }
-.bottom,
-.editor-row {
-  justify-content: space-between;
-  padding: 12px 16px;
+#lens button {
+  border-radius: 0;
 }
-.bottom {
-  font-size: 12px;
-  border-block: 1px solid var(--rule);
-  color: var(--muted);
+@media (hover: hover) and (pointer: fine) {
+  #scene:not(:hover) #lens:not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
-#status,
-#time {
-  font: 12px/1.5 var(--mono);
-  color: #43464c;
+.player,
+#fine,
+#bassNotes,
+#guitarControls {
+  border-top: 1px solid var(--rule);
+  padding: 14px 20px;
 }
-#hint {
+.player,
+#transport {
+  gap: 10px;
+}
+#transport {
+  flex: 1;
+  min-width: 0;
+}
+#animate {
+  width: 94px;
+  border-radius: 22px;
+  height: 40px;
+  padding-inline: 12px;
+  font-size: 14px;
+  gap: 6px;
+}
+#animate.playing .play,
+#animate:not(.playing) .pause,
+#sound[aria-pressed='true'] .off,
+#sound[aria-pressed='false'] .on {
+  display: none;
+}
+#time,
+#duration,
+#millis {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.bar {
-  flex-wrap: wrap;
-  padding: 14px 16px;
+#time {
+  margin-left: 8px;
 }
-.bar + .bar,
-#guitarControls:not([hidden]) + #transport {
-  border-top: 1px solid var(--rule);
-}
-.bar label {
-  margin-left: auto;
-  font-size: 13px;
+#duration {
   color: var(--muted);
-}
-#light {
-  width: 80px;
+  margin-right: 6px;
 }
 #rail {
+  flex: 1;
+  min-width: 40px;
   position: relative;
-  margin: 16px 20px 6px;
+  margin: 0 6px;
 }
 #progress {
-  position: relative;
   display: block;
   width: 100%;
-  z-index: 1;
+  height: 32px;
+  appearance: none;
+  background: linear-gradient(
+      to right,
+      var(--ink) var(--played, 0%),
+      #e5e6e9 var(--played, 0%)
+    )
+    center/100% 4px no-repeat;
+}
+#progress::-webkit-slider-thumb {
+  appearance: none;
+  border-radius: 100%;
+  width: 13px;
+  height: 13px;
+  background: var(--ink);
+}
+#progress::-moz-range-thumb {
+  border: none;
+  border-radius: 100%;
+  width: 13px;
+  height: 13px;
+  background: var(--ink);
 }
 #events {
+  display: none;
   position: absolute;
-  inset: 0 8px;
+  inset: 24px 7px 0;
   pointer-events: none;
+}
+.layout:has(aside:not([hidden])) #events {
+  display: block;
 }
 #events i {
   position: absolute;
-  top: 100%;
+  background: #acafb4;
+  height: 4px;
   width: 1px;
-  height: 5px;
-  background: #9fa1a6;
 }
-#animate {
-  min-width: 72px;
+#loop {
+  color: var(--muted);
 }
-#time {
-  margin-left: 4px;
+#loop[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--ink);
+  position: relative;
+  border-radius: 8px;
 }
-#rate {
+#loop[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 50%;
+}
+#sound {
   margin-left: auto;
 }
+#sound[aria-pressed='true'] {
+  background: transparent;
+}
+#sound:hover,
+#loop:hover {
+  background: #ebedf0;
+}
+#status,
+#fine,
+#bassNotes,
+.bar {
+  font-size: 14px;
+}
+#status {
+  overflow-wrap: anywhere;
+}
+#transport:not([hidden]) + #status {
+  display: none;
+}
+#fine {
+  padding-block: 10px;
+}
+#fine button,
+.save button,
+.editor-row button:not(.panel-tabs button) {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 0 10px;
+}
+#millis {
+  min-width: 62px;
+  text-align: center;
+}
+#caption {
+  margin-left: auto;
+  color: var(--muted);
+  text-align: right;
+}
+#bassNotes {
+  gap: 16px;
+  padding-block: 13px;
+}
+#bassNotes strong {
+  font-weight: 550;
+}
+#bassNotes label {
+  margin-left: auto;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#bassOnly {
+  margin: 0;
+  appearance: none;
+  width: 31px;
+  height: 18px;
+  border: 1px solid #c5c7cb;
+  border-radius: 10px;
+  background: #d3d5d9;
+  cursor: pointer;
+  padding: 2px;
+}
+#bassOnly:checked {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+#bassOnly::before {
+  content: '';
+  display: block;
+  background: white;
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+}
+#bassOnly:checked::before {
+  transform: translateX(13px);
+}
+#bassNotes button {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  padding-inline: 12px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+#bassNotes button b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eff0f2;
+  font-size: 11px;
+  width: 18px;
+  height: 18px;
+  font-weight: 620;
+}
+#bassNotes button.active {
+  background: #eff7f3;
+  border-color: #badbcb;
+  color: #144f39;
+}
+#bassNotes button.active b {
+  color: white;
+  background: #1a8156;
+}
+.bar {
+  flex-wrap: wrap;
+}
+.bar label {
+  color: var(--muted);
+  margin-left: auto;
+}
+.bar + .bar {
+  margin-top: 10px;
+}
+#light {
+  width: 90px;
+}
 aside {
-  border-left: 1px solid var(--rule);
+  height: clamp(530px, 100svh - 226px, 760px);
+}
+.editor-row {
+  padding: 10px 16px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#editor .title {
+  font-size: 12px;
+  gap: 6px;
+}
+.title strong,
+#result {
+  margin-right: auto;
+}
+#result {
+  flex: 1;
+  min-width: 90px;
+}
+.panel-tabs > div {
+  gap: 6px;
+  width: 100%;
+  justify-content: space-between;
+}
+.panel-tabs > div button {
+  font-size: 13px;
+}
+#patternForm {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px;
+  font-size: 13px;
+}
+.patternFields {
+  display: grid;
+  gap: 14px 10px;
+  grid-template-columns: 1fr 104px;
+}
+.patternFields label {
+  min-width: 0;
+  font-weight: 550;
+}
+.patternFields label:last-child {
+  grid-column: 1/-1;
+}
+.patternFields input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font: 14px var(--mono);
+  margin-top: 6px;
+}
+#patternForm p {
+  margin: 10px 0 16px;
+}
+#variation {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+}
+#applyPattern {
+  margin-top: 20px;
 }
 .panel-tabs,
 .title {
@@ -199,9 +447,7 @@ aside {
   padding-block: 0;
   min-height: 51px;
 }
-.panel-tabs > div {
-  gap: 18px;
-}
+
 .panel-tabs > div button {
   border: 0;
   border-radius: 0;
@@ -348,333 +594,252 @@ footer {
   margin-top: 5px;
   border: 0;
 }
-@media (max-width: 1050px) {
-  .toolbar {
+
+#editor #reset {
+  padding-inline: 4px;
+}
+#notice {
+  color: #a12929;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+#closeTools {
+  display: none;
+}
+@media (min-width: 921px) {
+  .layout:has(aside:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 34vw, 416px);
+  }
+  .layout:has(aside:not([hidden])) #scene {
+    flex: 1;
+    min-height: 282px;
+  }
+
+  .layout:has(aside:not([hidden])) .player,
+  .layout:has(aside:not([hidden])) #transport {
+    gap: 4px;
+  }
+  .layout:has(aside:not([hidden])) #bassNotes {
+    gap: 8px;
     flex-wrap: wrap;
   }
-  .workbench {
-    min-height: 610px;
+}
+@media (max-width: 1080px) and (min-width: 921px) {
+  .layout:has(aside:not([hidden])) #bassNotes strong {
+    display: none;
   }
-  .bar label {
-    margin-left: 0;
-  }
-  #camera {
-    gap: 4px;
-    inset: 10px 10px auto;
-  }
-  #camera button {
+  .layout:has(aside:not([hidden])) #bassNotes button {
     padding: 0 7px;
-  }
-}
-@media (min-width: 861px) and (max-width: 960px), (max-width: 375px) {
-  #transport .bar {
-    gap: 5px;
-  }
-  #transport .bar button,
-  #transport select {
     font-size: 12px;
-    padding-inline: 6px;
   }
-  #transport #animate {
-    min-width: 48px;
+  .layout:has(aside:not([hidden])) .player {
+    padding-inline: 10px;
   }
-  #transport #time {
-    margin-left: 0;
+  .layout:has(aside:not([hidden])) #duration {
+    display: none;
   }
 }
-@media (max-width: 860px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .workbench {
-    min-height: 0;
-  }
-  #scene {
-    min-height: clamp(280px, 48vw, 390px);
-  }
-  aside {
-    border: 0;
-    border-top: 1px solid var(--rule);
-    height: 575px;
-  }
-  aside:has(#handPanel:not([hidden])) {
-    height: auto;
-  }
-  #handPanel {
-    height: auto;
-    flex: auto;
-  }
-  .toolbar {
-    padding-block: 18px;
-  }
-  .options {
-    margin-left: 0;
-  }
-  .bar label {
+@media (max-width: 920px) {
+  #closeTools {
+    display: inline-flex;
+    min-width: 24px;
     margin-left: auto;
+    justify-content: flex-end;
   }
-  h1 {
-    width: 100%;
+  #editor .panel-tabs {
+    padding-right: 10px;
   }
-}
-@media (max-width: 620px) {
-  main.wrap {
-    width: calc(100% - 28px);
+
+  aside {
+    height: clamp(475px, 65svh, 620px);
   }
-  .toolbar {
-    gap: 10px 7px;
-  }
-  .options {
-    width: 100%;
-    gap: 6px;
-  }
-  button,
-  select {
-    padding-inline: 8px;
-    font-size: 12px;
-  }
-  .options #kind,
-  #preset {
-    flex: 1;
-  }
-  #preset {
-    width: 0;
+  .panel-tabs > div {
+    justify-content: flex-start;
+    gap: 20px;
   }
   #scene {
-    min-height: clamp(245px, 62vw, 315px);
+    height: clamp(315px, 60vw, 530px);
   }
-  #camera {
-    inset: 8px 7px auto;
+}
+@media (max-width: 760px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    margin: 18px 0 10px;
   }
-  #camera button {
-    padding: 0 6px;
-    font-size: 11px;
-    min-height: 29px;
+  .options {
+    grid-row: 2;
+    grid-column: 1/-1;
+    margin: 0;
+    gap: 14px;
   }
-  .bottom,
-  .bar,
-  .editor-row,
-  textarea,
-  #handPanel,
-  #readout {
-    padding-inline: 11px;
+  .options .choice {
+    padding: 0;
   }
-  .bar {
+  #tools {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  #bassNotes,
+  .player {
+    padding: 12px;
+    gap: 8px;
+  }
+  #bassNotes strong {
+    display: none;
+  }
+  #transport {
     gap: 6px;
-    padding-block: 10px;
   }
-  .bar label {
-    margin-left: 0;
-  }
-  #transport .bar button,
-  #rate {
-    padding-inline: 6px;
+  #duration {
+    margin: 0;
   }
   #time {
     margin: 0;
   }
-  #animate {
-    min-width: 52px;
-  }
-  .panel-tabs > div {
-    gap: 14px;
-  }
-  .panel-tabs button {
-    font-size: 12px;
-  }
-  dl {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .adjust label {
-    min-height: 38px;
-  }
-  #status,
-  #hint {
-    font-size: 11px;
-  }
-}
-@media (max-width: 470px), (min-width: 861px) and (max-width: 960px) {
-  #transport {
-    position: relative;
-  }
-  #rail {
-    margin-right: 80px;
-  }
-  #transport #time {
-    position: absolute;
-    right: 14px;
-    top: 15px;
-  }
-  #transport .bar {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 5px;
-  }
-  #transport #rate {
-    width: 100%;
+  .bar label {
     margin: 0;
   }
 }
-@media (max-width: 380px) {
-  #transport .bar {
-    padding-inline: 6px;
-  }
-  #transport .bar button,
-  #transport #rate {
-    padding-inline: 2px;
-    font-size: 11px;
-  }
-  .options {
-    flex-wrap: wrap;
-  }
-  .panel-tabs > div {
-    gap: 9px;
+@media (max-width: 620px) {
+  #scene {
+    height: clamp(265px, 88vw, 405px);
   }
   #lens {
-    margin-left: auto;
+    bottom: 10px;
+    right: 10px;
   }
-  .bar {
+  .toolbar h1 {
+    justify-self: start;
+    font-size: 21px;
+    gap: 3px;
+  }
+  #tools {
     gap: 5px;
   }
-}
-
-#patternForm {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--rule);
-}
-#techniques {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-#techniques button {
-  min-height: 30px;
-}
-.patternFields {
-  display: grid;
-  grid-template-columns: minmax(126px, 1fr) minmax(148px, 2fr) 70px;
-  gap: 10px;
-  align-items: end;
-  margin-top: 12px;
-}
-.patternFields label,
-#patternForm p {
-  font-size: 12px;
-  color: var(--muted);
-}
-#patternForm p {
-  margin: 8px 0 0;
-  line-height: 1.45;
-}
-.patternFields input {
-  display: block;
-  width: 100%;
-  height: 34px;
-  border: 1px solid var(--rule);
-  border-radius: 5px;
-  padding: 6px 8px;
-  margin-top: 4px;
-  font: 13px var(--mono);
-  background: #fff;
-  color: var(--ink);
-}
-@media (max-width: 1020px) {
-  .patternFields {
-    grid-template-columns: 1fr 1.35fr 60px;
+  #tools svg {
+    width: 16px;
   }
-  .patternFields label {
-    min-width: 0;
+  #animate {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    padding: 0;
   }
-}
-
-#techniques button[aria-pressed='true'] {
-  background: var(--ink);
-  color: white;
-  border-color: var(--ink);
-}
-@media (max-width: 400px) {
-  #camera button {
-    padding-inline: 4px;
-  }
-  #techniques button {
-    padding-inline: 7px;
-    font-size: 12px;
-  }
-  #camera {
-    flex-wrap: wrap;
-  }
-}
-
-#bassNotes:not([hidden]),
-#bassNotes > div,
-#bassNotes label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-#bassNotes:not([hidden]) {
-  margin-top: 10px;
-  gap: 12px;
-}
-#bassNotes label,
-#bassNotes button {
-  font-size: 12px;
-}
-#bassNotes label {
-  cursor: pointer;
-}
-#bassNotes input {
-  accent-color: var(--ink);
-  margin: 0;
-}
-#bassNotes button {
-  min-height: 29px;
-  font-variant-numeric: tabular-nums;
-}
-#bassNotes button.active {
-  border-color: #2e7154;
-  background: #ebf6ef;
-  color: #194f39;
-}
-#views {
-  flex-wrap: wrap;
-}
-
-#playPattern {
-  min-width: 130px;
-}
-#playPattern:not([hidden]) + #status {
-  margin-right: auto;
-}
-@media (max-width: 600px) {
-  #playPattern:not([hidden]) ~ #hint {
+  #animate span,
+  #duration {
     display: none;
   }
-  .patternFields {
-    grid-template-columns: minmax(0, 1fr) 58px;
+  #time {
+    font-size: 12px;
+    margin-left: 4px;
   }
-  .patternFields label:nth-child(2) {
-    grid-row: 2;
-    grid-column: 1 / -1;
+  #rail {
+    margin: 0 4px;
   }
-  #bassNotes > div {
-    flex-basis: 100%;
+  .speed {
+    padding: 0 4px;
+    font-size: 13px;
+    gap: 1px;
   }
-  #techniques {
+  #transport,
+  .player {
     gap: 4px;
   }
-  #techniques button {
-    padding-inline: 5px;
+  #bassNotes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 12px 14px;
+    row-gap: 10px;
+    font-size: 13px;
+  }
+  #bassNotes strong {
+    display: block;
+  }
+  #bassNotes label {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  #bassNotes > div {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #bassNotes button {
+    padding: 0 4px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  #fine {
+    padding: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  #caption {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  #editor .panel-tabs > div {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  #closeTools {
+    margin-left: 0;
+  }
+  .panel-tabs > div button {
+    font-size: 12px;
+  }
+  #handPanel,
+  #patternForm,
+  .editor-row,
+  #guitarControls {
+    padding-inline: 12px;
+  }
+  #editor .title {
+    flex-wrap: wrap;
+  }
+
+  footer {
+    font-size: 12px;
+    gap: 8px 14px;
+  }
+}
+@media (max-width: 385px) {
+  #tools svg,
+  .speed .chevron {
+    display: none;
+  }
+  #tools {
+    padding-inline: 8px;
+  }
+  .toolbar h1 {
+    font-size: 19px;
+  }
+  #bassNotes {
+    padding-inline: 7px;
+  }
+  #bassNotes button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  #time {
+    display: none;
+  }
+  .panel-tabs {
+    padding-inline: 6px;
+  }
+  #closeTools {
+    min-width: 18px;
+  }
+  #editor .panel-tabs button {
     font-size: 11px;
   }
-  #patternForm {
-    padding: 10px;
+  .who select {
+    min-width: 0;
+    font-size: 13px;
   }
-  #bassNotes:not([hidden]) {
-    gap: 9px;
-  }
-  .bottom {
-    padding-block: 8px;
+  dl {
+    grid-template-columns: 1fr 1fr;
   }
 }
