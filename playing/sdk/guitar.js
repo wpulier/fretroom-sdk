@@ -97146,7 +97146,7 @@ function zr(e, t) {
 			let i = r.age + r.sweep.offset, a = r.sweep.duration, o = Math.min(1, (r.sweep.count - 1) / 4), l = $(1 - Math.max(0, -i, i - a) / (i < 0 ? 126 : 164)), f = hn.clamp((i + 36) / (a + 72), 0, 1), p = s && c && !t ? r === s ? 1 - n : n : 1;
 			e += d(r) * o * l * p * (2 * f - 1);
 		}
-		m.travel += 2.3 * e;
+		m.sweepArc = e, m.travel += 2.3 * e;
 	}
 	if (a) {
 		let i = $(Math.min(s?.age ?? 1e400, -(c?.age ?? -1e400)) / 90), a = 0, o = 0, l = 1e400;
@@ -97168,8 +97168,8 @@ function zr(e, t) {
 	return n?.target && m.point.copy(Bn(n.target)), m.point.add(Bn(n?.offset)), m;
 }
 function Br(e) {
-	let t = .0018 * e.point.x - .028, n = .016 * e.travel + .023 * e.stroke;
-	return new gn().setFromEuler(new yr(n, t, .01 * e.travel, "YXZ"));
+	let t = e.sweepArc ?? 0, n = .0018 * e.point.x - .028 - .085 * t, r = .016 * e.travel + .023 * e.stroke;
+	return new gn().setFromEuler(new yr(r, n, .01 * e.travel + .14 * t, "YXZ"));
 }
 function Vr(e, t) {
 	let n = e.rig?.pick;

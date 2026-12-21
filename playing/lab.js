@@ -5,8 +5,8 @@ import {
   createMidiInput,
   fromCell,
   version,
-} from './sdk/guitar.js'
-import { motionControls } from './motion.js'
+} from './sdk/guitar.js?v=sweep2'
+import { motionControls } from './motion.js?v=sweep2'
 import { labPrograms, motionPrograms, playgroundURL } from './workspace.js'
 import { saveLesson, lessonFor } from './example.js'
 const el = (id) => document.getElementById(id)

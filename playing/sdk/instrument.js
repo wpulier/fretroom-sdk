@@ -71956,7 +71956,7 @@ function _p(t, n) {
 			let a = i.age + i.sweep.offset, o = i.sweep.duration, s = Math.min(1, (i.sweep.count - 1) / 4), u = q(1 - Math.max(0, -a, a - o) / (a < 0 ? 126 : 164)), p = e.MathUtils.clamp((a + 36) / (o + 72), 0, 1), m = c && l && !n ? i === c ? 1 - r : r : 1;
 			t += f(i) * s * u * m * (2 * p - 1);
 		}
-		h.travel += 2.3 * t;
+		h.sweepArc = t, h.travel += 2.3 * t;
 	}
 	if (o) {
 		let a = q(Math.min(c?.age ?? 1e400, -(l?.age ?? -1e400)) / 90), o = 0, s = 0, u = 1e400;
@@ -71978,8 +71978,8 @@ function _p(t, n) {
 	return r?.target && h.point.copy(X(r.target)), h.point.add(X(r?.offset)), h;
 }
 function em(t) {
-	let n = .0018 * t.point.x - .028, r = .016 * t.travel + .023 * t.stroke;
-	return new e.Quaternion().setFromEuler(new e.Euler(r, n, .01 * t.travel, "YXZ"));
+	let n = t.sweepArc ?? 0, r = .0018 * t.point.x - .028 - .085 * n, i = .016 * t.travel + .023 * t.stroke;
+	return new e.Quaternion().setFromEuler(new e.Euler(i, r, .01 * t.travel + .14 * n, "YXZ"));
 }
 function tm(e, t) {
 	let n = e.rig?.pick;

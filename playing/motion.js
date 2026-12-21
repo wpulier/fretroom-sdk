@@ -1,4 +1,4 @@
-import { sweepAt } from './sdk/guitar.js'
+import { sweepAt } from './sdk/guitar.js?v=sweep2'
 const $ = (id) => document.getElementById(id)
 const presets = {
   fret: [-0.68, -0.38],
@@ -24,6 +24,7 @@ export function motionControls(guitar, refresh, current) {
     clip,
     angle,
     zoom = 1,
+    sweep = false,
     overrideView = false
   function frame() {
     const narrow = $('scene').offsetWidth < 520
@@ -32,7 +33,7 @@ export function motionControls(guitar, refresh, current) {
       view === 'wide'
         ? [0, 6, 363]
         : view === 'pick' || view === 'edge'
-          ? [2, 26, z + 6]
+          ? [sweep ? 18 : 6, 26, z + 6]
           : [11, 18, clip.z + 6]
     return {
       target,
@@ -50,9 +51,11 @@ export function motionControls(guitar, refresh, current) {
             ? narrow
               ? 1.04
               : 0.76
-            : view === 'edge'
-              ? 0.6
-              : 0.55),
+            : sweep
+              ? 0.46
+              : view === 'edge'
+                ? 0.58
+                : 0.53),
     }
   }
 
@@ -142,6 +145,13 @@ export function motionControls(guitar, refresh, current) {
     )
       throw Error('Start at time 0 with a six-string frets array.')
     const steps = structuredClone(cues)
+    // Frame the whole phrase once. Following each attack would move
+    // the camera just as the player is trying to watch the pick.
+    sweep = steps.some((c) =>
+      c.actions?.some(
+        (a) => a.type === 'strum' && (a.strings?.length ?? 6) > 2,
+      ),
+    )
     const first = steps[0].set
     steps[0].set = {
       ...initial,
