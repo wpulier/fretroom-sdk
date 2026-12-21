@@ -18,55 +18,332 @@
     <script type="module" src="./workspace.js"></script>
     <main class="wrap">
       <header class="toolbar">
-        <h1>Playground</h1>
-        <div id="modes" role="group" aria-label="Workspace">
-          <button id="guitarMode" aria-pressed="true">Guitar</button>
-          <button id="motionMode" aria-pressed="false">Motion</button>
-        </div>
-        <select id="preset" aria-label="Example" disabled></select>
+        <h1 class="choice">
+          <span id="exampleName">Playground</span
+          ><svg
+            class="chevron"
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" /></svg
+          ><select id="preset" aria-label="Example" disabled></select>
+        </h1>
         <div class="options">
-          <select id="kind" aria-label="Instrument">
-            <option value="acoustic">Acoustic</option>
-            <option value="electric">Electric</option>
-          </select>
-          <button id="sound" disabled aria-pressed="true">Sound on</button>
-          <button disabled class="accent" id="preview">Export lesson ↓</button>
+          <div class="choice">
+            <span id="guitarName">Acoustic</span
+            ><svg
+              class="chevron"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+            <select id="kind" aria-label="Instrument">
+              <option value="acoustic">Acoustic</option>
+              <option value="electric">Electric</option>
+            </select>
+          </div>
+          <div class="choice" id="camera" hidden>
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M3 6.5h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a1 1 0 0 1 1-1Z"
+              />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <span id="viewName"></span
+            ><svg
+              class="chevron"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+            <select id="views" aria-label="Camera angle">
+              <option value="thumb">Thumb view</option>
+              <option value="pick">Picking hand</option>
+              <option value="fret">Fretting hand</option>
+              <option value="edge">Side view</option>
+              <option value="wide">Both hands</option>
+            </select>
+          </div>
         </div>
+        <button
+          id="tools"
+          aria-expanded="false"
+          aria-controls="editor"
+          disabled
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
+          </svg>
+          Edit &amp; code
+        </button>
       </header>
       <p id="fallback" hidden>
         2D fretboard view. Hand animation requires WebGL 2 or WebGPU.
       </p>
+      <p id="notice" role="alert" hidden></p>
       <div class="layout">
         <section class="workbench" aria-label="Guitar preview">
           <div id="scene">
             <div id="neck"></div>
-            <div id="camera" hidden>
-              <div id="views" class="group" role="group" aria-label="Camera">
-                <button data-view="fret">Fretting</button
-                ><button data-view="pick">Picking</button
-                ><button data-view="thumb">Thumb</button
-                ><button data-view="edge">Side</button
-                ><button data-view="wide">Both hands</button>
-              </div>
-              <div id="lens">
-                <button aria-label="Zoom out" id="out">−</button
-                ><button id="home" aria-label="Reset view">Reset</button
-                ><button aria-label="Zoom in" id="in">+</button>
-              </div>
+
+            <div id="lens" hidden>
+              <button id="out" aria-label="Zoom out" title="Zoom out">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14" />
+                </svg>
+              </button>
+              <button id="home" aria-label="Reset view" title="Reset view">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 4v6h6M4.5 10a8 8 0 1 1 1 7" />
+                </svg>
+              </button>
+              <button id="in" aria-label="Zoom in" title="Zoom in">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M12 5v14" />
+                </svg>
+              </button>
             </div>
           </div>
-          <div class="bottom">
-            <button
-              type="submit"
-              id="playPattern"
-              form="patternForm"
-              class="accent"
-              hidden
-            >
-              Play with sound
-            </button>
+          <div class="player">
+            <div id="transport" hidden>
+              <button
+                id="animate"
+                class="accent"
+                title="Play"
+                aria-label="Play"
+              >
+                <svg
+                  class="play"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M6 4.5Q6 3 7.5 4L20 11.2Q21.3 12 20 12.8L7.5 20Q6 21 6 19.5Z"
+                    fill="currentColor"
+                    stroke="none"
+                  />
+                </svg>
+                <svg
+                  class="pause"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M8 5v14m8-14v14"
+                    stroke-width="4"
+                    stroke-linecap="butt"
+                  />
+                </svg>
+                <span>Play</span>
+              </button>
+              <output id="time" aria-live="off">0.00 s</output>
+              <div id="rail">
+                <input
+                  id="progress"
+                  type="range"
+                  min="0"
+                  step="1"
+                  value="0"
+                  aria-label="Playhead"
+                />
+                <div id="events"></div>
+              </div>
+              <span id="duration"></span>
+              <div class="choice speed">
+                <span id="speed">1×</span
+                ><svg
+                  class="chevron"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+                <select id="rate" aria-label="Playback speed">
+                  <option value=".25">0.25×</option>
+                  <option value=".5">0.5×</option>
+                  <option value="1" selected>1×</option>
+                </select>
+              </div>
+              <button
+                id="loop"
+                class="icon"
+                title="Loop"
+                aria-label="Loop"
+                aria-pressed="false"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="m15 2 4 4-4 4M19 6H6a3 3 0 0 0-3 3v3m6 10-4-4 4-4M5 18h13a3 3 0 0 0 3-3v-3"
+                  />
+                </svg>
+              </button>
+            </div>
             <span id="status" role="status">Loading instrument…</span>
-            <span id="hint">Drag to rotate</span>
+            <button
+              id="sound"
+              class="icon"
+              title="Mute"
+              aria-label="Sound"
+              disabled
+              aria-pressed="true"
+            >
+              <svg
+                class="on"
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11 4 5 9H2v6h3l6 5zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"
+                />
+              </svg>
+              <svg
+                class="off"
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6" />
+              </svg>
+            </button>
+          </div>
+          <div id="fine" hidden>
+            <button aria-label="Step back 10 milliseconds" id="back">
+              −10 ms
+            </button>
+            <output id="millis"></output>
+            <button aria-label="Advance 10 milliseconds" id="next">
+              +10 ms
+            </button>
+            <span id="caption"></span>
+          </div>
+          <div id="bassNotes" hidden>
+            <strong>Thumb strokes</strong>
+            <div role="group" aria-label="Pause at a thumb stroke">
+              <button type="button" id="bass6"><b>6</b><span></span></button>
+              <button type="button" id="bass4"><b>4</b><span></span></button>
+            </div>
+
+            <label
+              ><input type="checkbox" id="bassOnly" role="switch" /> Bass
+              only</label
+            >
           </div>
           <div id="guitarControls">
             <div class="bar">
@@ -118,94 +395,73 @@
               ><button data-midi="69">A4</button>
             </div>
           </div>
-          <form id="patternForm" hidden>
-            <div id="techniques" role="group" aria-label="Technique">
-              <button type="button" data-style="Travis">Travis · E</button>
-              <button type="button" data-style="Fingerstyle">
-                Fingerstyle
+        </section>
+        <aside id="editor" aria-label="Developer tools" hidden>
+          <div class="editor-row panel-tabs">
+            <div role="group" aria-label="Inspector">
+              <button id="editPattern" aria-pressed="false" hidden>
+                Pattern
               </button>
-              <button type="button" data-style="Strum">Strum</button>
-              <button type="button" data-style="Flatpick">Flatpick</button>
-              <button type="button" data-style="Hybrid">Hybrid</button>
+              <button id="hands" aria-pressed="false" hidden>Hands</button>
+              <button id="json" aria-pressed="true">JSON</button>
+              <button id="code" aria-pressed="false">JavaScript</button>
+              <button id="inspect" aria-pressed="false">Inspect</button>
+              <button
+                id="closeTools"
+                title="Close editor"
+                aria-label="Close editor"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 3l10 10M3 13 13 3"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-width="1.6"
+                  />
+                </svg>
+              </button>
             </div>
-            <div id="bassNotes" hidden>
-              <div role="group" aria-label="Pause at a thumb stroke">
-                <button
-                  type="button"
-                  id="bass6"
-                  title="Pause at thumb contact on string 6"
-                ></button>
-                <button
-                  type="button"
-                  id="bass4"
-                  title="Pause at thumb contact on string 4"
-                ></button>
-              </div>
-              <label><input type="checkbox" id="bassOnly" /> Bass only</label>
-              <label><input type="checkbox" id="openD" /> Open D</label>
-            </div>
+          </div>
+          <form id="patternForm" hidden>
             <div class="patternFields">
               <label
-                >Frets · 6 to 1<input
+                >Frets · low E to high E<input
                   id="voicing"
                   maxlength="26"
                   spellcheck="false"
               /></label>
               <label
-                >Pattern · eighth notes<input
+                >Tempo (BPM)<input
+                  type="number"
+                  id="tempo"
+                  min="35"
+                  max="220"
+                  required
+              /></label>
+              <label
+                >Picking pattern · eighth notes<input
                   id="pattern"
                   maxlength="560"
                   spellcheck="false"
               /></label>
-              <label
-                >BPM<input type="number" id="tempo" min="35" max="220"
-              /></label>
             </div>
             <p>
-              6 is low E. Use + to pinch, D or U to strum, - to rest and x to
-              mute a fret.
+              Use 6 for low E and 1 for high E. Combine strings with + for a
+              pinch. Use D or U to strum, - to rest and x to mute a fret.
             </p>
+            <label id="variation"
+              ><input type="checkbox" id="openD" /> Open D string</label
+            >
+            <button type="submit" id="applyPattern" class="accent">
+              Apply pattern
+            </button>
           </form>
-          <div id="transport" hidden>
-            <div id="rail">
-              <input
-                id="progress"
-                type="range"
-                min="0"
-                step="1"
-                value="0"
-                aria-label="Playhead"
-              />
-              <div id="events"></div>
-            </div>
-            <div class="bar">
-              <button id="animate" class="accent">Play</button>
-              <button aria-label="Step back 10 milliseconds" id="back">
-                −10 ms
-              </button>
-              <button aria-label="Advance 10 milliseconds" id="next">
-                +10 ms
-              </button>
-              <output id="time">0.00 s</output>
-              <select id="rate" aria-label="Playback speed">
-                <option value=".25">0.25×</option>
-                <option value=".5">0.5×</option>
-                <option value="1" selected>1×</option>
-              </select>
-              <button id="loop" aria-pressed="false">Loop</button>
-            </div>
-          </div>
-        </section>
-        <aside aria-label="Developer tools">
-          <div class="editor-row panel-tabs">
-            <div role="group" aria-label="Inspector">
-              <button id="hands" aria-pressed="false" hidden>Hands</button>
-              <button id="json" aria-pressed="true">JSON</button>
-              <button id="code" aria-pressed="false">JavaScript</button>
-              <button id="inspect" aria-pressed="false">Inspect</button>
-            </div>
-            <button id="copy">Copy</button>
-          </div>
           <section id="handPanel" aria-label="Hand controls" hidden>
             <p id="desc"></p>
             <dl>
@@ -303,9 +559,11 @@
               </button>
             </div>
           </section>
+
           <div class="editor-row title">
-            <strong id="editorLabel">Program JSON</strong
-            ><button id="reset">Restore example</button>
+            <strong id="editorLabel">Program JSON</strong>
+            <button id="reset">Restore example</button>
+            <button id="copy">Copy</button>
           </div>
           <textarea
             disabled
@@ -316,6 +574,8 @@
           <pre id="readout" tabindex="0" hidden></pre>
           <div class="editor-row actions">
             <span id="result" role="status">Preparing editor…</span>
+
+            <button disabled id="preview">Export lesson ↓</button>
             <button disabled id="apply" class="accent">Apply</button>
           </div>
         </aside>

@@ -160,8 +160,9 @@ try {
   assert.equal((await copyButton.textContent()).trim(), idleLabel)
   await p.setViewportSize({ width: 1380, height: 920 })
   await get('editor.html?program=lesson')
-  await p.locator('#preview:enabled').waitFor()
+  await p.locator('#tools:enabled').waitFor()
   await snap('editor')
+  await p.click('#tools')
   const download = p.waitForEvent('download')
   await p.locator('#preview').click()
   const lesson = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
@@ -180,7 +181,7 @@ try {
     )
   }
   await p.locator('#kind').selectOption('electric')
-  await p.locator('#motionMode').click()
+  await p.selectOption('#preset', 'Bend')
   await assertReady()
   assert.equal(await p.inputValue('#kind'), 'electric')
   assert.equal(await p.inputValue('#preset'), 'Bend')
@@ -189,8 +190,8 @@ try {
   assert.equal(+(await p.inputValue('#progress')), time + 10)
   await p.click('#back')
   assert.equal(+(await p.inputValue('#progress')), time)
-  await p.click('[data-view=wide]')
-  await p.click('[data-view=fret]')
+  await p.selectOption('#views', 'wide')
+  await p.selectOption('#views', 'fret')
   await p.fill('#lift', '4.5')
   await p.click('#code')
   assert.match(await p.innerText('#readout'), /"lift": 4.5/)
@@ -207,8 +208,8 @@ try {
     time,
   )
   await p.click('#animate')
-  await p.click('#guitarMode')
-  await p.click('#motionMode')
+  await p.selectOption('#preset', 'lesson')
+  await p.selectOption('#preset', 'Bend')
   assert.equal(await p.inputValue('#lift'), '4.5')
   await p.click('#clearHands')
   await snap('motion')
@@ -221,19 +222,22 @@ try {
   await p.click('#apply')
   await assertReady()
   assert.equal(await p.textContent('#status'), 'Test caption')
-  await p.click('#guitarMode')
+  await p.selectOption('#preset', 'lesson')
   assert.equal(await p.inputValue('#preset'), 'lesson')
-  await p.click('#motionMode')
+  await p.selectOption('#preset', 'Bend')
   assert.match(await p.inputValue('textarea'), /Test caption/)
   await p.click('#json')
   await p.click('#reset')
   assert.equal(await p.inputValue('textarea'), raw)
-  for (const mode of ['motion', 'guitar']) {
-    await p.click('#' + mode + 'Mode')
+  for (const [group, count] of [
+    ['Picking patterns', 5],
+    ['Techniques', 6],
+    ['Guitar', 9],
+  ]) {
     const options = await p
-      .locator('#preset option')
+      .locator('#preset optgroup[label="' + group + '"] option')
       .evaluateAll((els) => els.map((el) => el.value))
-    assert.equal(options.length, mode === 'motion' ? 6 : 9)
+    assert.equal(options.length, count)
     for (const key of options) {
       await p.selectOption('#preset', key)
       await assertReady()
@@ -246,10 +250,10 @@ try {
     }
   }
   console.log(
-    'One renderer, all 15 presets, timing, edits, hand export and session drafts passed.',
+    'One renderer, all 20 presets, timing, edits, hand export and session drafts passed.',
   )
   await get('motion.html?clip=Slide')
-  await p.locator('#preview:enabled').waitFor()
+  await p.locator('#tools:enabled').waitFor()
   assert.equal(await p.inputValue('#preset'), 'Slide')
   assert.match(p.url(), /editor\.html\?program=motion&clip=Slide/)
   await p.setViewportSize({ width: 390, height: 844 })
@@ -257,10 +261,10 @@ try {
   assert.ok(await fits())
   await p.click('fretroom-nav a[href="examples.html"]')
   await p.locator('#motion a').first().waitFor()
-  assert.equal(await p.locator('main section a').count(), 15)
+  assert.equal(await p.locator('main section a').count(), 16)
   assert.ok(await fits())
   await p.locator('#motion a').last().click()
-  await p.locator('#preview:enabled').waitFor()
+  await p.locator('#tools:enabled').waitFor()
   assert.equal(await p.inputValue('#preset'), 'Fingerstyle')
   await p.click('fretroom-nav a[href="guide.html"]')
   await p.locator('#start').waitFor()

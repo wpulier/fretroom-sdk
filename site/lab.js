@@ -196,8 +196,6 @@ try {
   ]
   let selected = 0,
     moving = false,
-    lastGuitar = 0,
-    lastMotion = labPrograms.length,
     sequence,
     applied,
     tab = 'json',
@@ -286,7 +284,7 @@ try {
     return code.join('\n')
   }
   function readout() {
-    if (tab === 'json' || tab === 'hands' || !sequence) return
+    if (el('editor').hidden || el('readout').hidden || !sequence) return
     if (tab === 'code') {
       el('readout').textContent = source()
       return
@@ -331,26 +329,56 @@ try {
       2,
     )
   }
+
+  const tabs = ['editPattern', 'hands', 'json', 'code', 'inspect']
   function panel(value) {
     tab = value
-    for (const key of ['json', 'code', 'inspect', 'hands'])
+    for (const key of tabs)
       el(key).setAttribute('aria-pressed', String(key === tab))
     editor.hidden = el('reset').hidden = el('apply').hidden = tab !== 'json'
     el('handPanel').hidden = tab !== 'hands'
-    el('copy').hidden = document.querySelector('.title').hidden =
-      tab === 'hands'
-    el('readout').hidden = tab === 'json' || tab === 'hands'
-    el('editorLabel').textContent = {
-      hands: 'Hand controls',
-      json: moving ? 'Motion cues (ms)' : 'Program JSON',
-      code: 'JavaScript · applied program',
-      inspect: 'Live state · mm and Hz',
-    }[tab]
+    el('patternForm').hidden = tab !== 'editPattern'
+    document.querySelector('.title').hidden =
+      tab === 'hands' || tab === 'editPattern'
+    el('readout').hidden = tab !== 'code' && tab !== 'inspect'
+    el('editorLabel').textContent =
+      {
+        json: moving ? 'Motion cues (ms)' : 'Program JSON',
+        code: 'JavaScript · applied program',
+        inspect: 'Live state · mm and Hz',
+      }[tab] ?? ''
     el('readout').scrollTop = 0
     readout()
   }
-  for (const key of ['json', 'code', 'inspect', 'hands'])
-    el(key).onclick = () => panel(key)
+  for (const key of tabs)
+    el(key).onclick = () => {
+      if (tab === 'editPattern' && key !== tab && dirtyPattern) {
+        updatePattern(sequence.snapshot().playing)
+        if (dirtyPattern) return
+      }
+      panel(key)
+    }
+  function showTools(open) {
+    el('tools').setAttribute('aria-expanded', String(open))
+    el('editor').hidden = !open
+    el('fine').hidden = !open || !sequence?.duration
+    if (open) readout()
+  }
+  el('tools').onclick = () => {
+    const open = el('editor').hidden
+    showTools(open)
+    if (open && matchMedia('(max-width: 920px)').matches) {
+      el('editor').scrollIntoView({ block: 'nearest' })
+      el(tab).focus({ preventScroll: true })
+    }
+  }
+  el('closeTools').onclick = () => {
+    showTools(false)
+    el('tools').focus()
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !el('editor').hidden) el('closeTools').click()
+  })
   el('copy').onclick = async () => {
     try {
       await navigator.clipboard.writeText(
@@ -365,14 +393,35 @@ try {
   for (const v of conditions.columns) el('quality').add(new Option(v, v))
   for (const n of 'C Db D Eb E F Gb G Ab A Bb B'.split(' '))
     el('root').add(new Option(n.replace('b', '♭'), n))
+
+  function paintPlayback(playing) {
+    const button = el('animate')
+    const text = playing ? 'Pause' : 'Play'
+    if (button.title === text) return
+    button.title = text
+    button.setAttribute('aria-label', text)
+    button.querySelector('span').textContent = text
+    button.classList.toggle('playing', playing)
+  }
+  const seconds = (ms) => (ms / 1000).toFixed(2) + ' s'
+  function paintTime(ms) {
+    const progress = el('progress')
+    progress.value = ms
+    progress.style.setProperty(
+      '--played',
+      (progress.max > 0 ? (100 * ms) / progress.max : 0) + '%',
+    )
+    progress.setAttribute('aria-valuetext', seconds(ms))
+    el('time').textContent = seconds(ms)
+    el('millis').textContent = Math.round(ms) + ' ms'
+  }
   function halt() {
-    el('animate').textContent = 'Play'
+    paintPlayback(false)
     instrument.stop()
   }
   function scrub(ms) {
     sequence.seek(ms)
-    el('progress').value = ms
-    el('time').textContent = (ms / 1000).toFixed(2) + ' s'
+    paintTime(ms)
   }
   function compile() {
     const data = JSON.parse(editor.value)
@@ -384,7 +433,25 @@ try {
       ...p,
       camera: { ...baseCamera, ...p?.camera },
     })
-    if (moving) return motion.steps(data, full({}))
+    if (moving) {
+      const steps = motion.steps(data, full({}))
+      // Solo the thumb without rewriting the pattern or the user's JSON.
+      if (!el('bassNotes').hidden && el('bassOnly').checked) {
+        for (const cue of steps) {
+          if (!Array.isArray(cue.actions)) continue
+          cue.actions = cue.actions.filter(
+            (a) => a.player === 'thumb' && a.type === 'pluck',
+          )
+          if (!cue.actions.length) {
+            delete cue.actions
+            delete cue.caption
+          } else cue.caption = 'Thumb · ' + cue.actions[0].string
+        }
+        if (!steps.some((c) => c.actions?.length))
+          throw Error('This pattern has no thumb strokes. Turn off Bass only.')
+      }
+      return steps
+    }
     if (data?.version === 2) {
       const doc = structuredClone(data)
       // Reset steps to portable starting poses so a prior preset cannot bleed through.
@@ -407,7 +474,12 @@ try {
     if (!cues.length || cues[0].at !== 0) throw Error('Begin at 0 ms')
     return cues
   }
+  function playbackError(err) {
+    el('notice').textContent = err.message
+    el('notice').hidden = false
+  }
   function fail(err) {
+    showTools(true)
     result.classList.add('error')
     result.textContent = err.message
   }
@@ -434,8 +506,11 @@ try {
       )
       el('step').hidden = !doc || doc.steps.length < 2
       if (chosen) el('step').value = chosen.id
+      el('notice').hidden = true
       el('progress').max = sequence.duration
       el('transport').hidden = !sequence.duration
+      el('duration').textContent = seconds(sequence.duration)
+      el('fine').hidden = el('editor').hidden || !sequence.duration
       el('loop').disabled = sequence.duration < 50
       el('events').replaceChildren(
         ...(sequence.duration ? cues : []).map((c) => {
@@ -478,18 +553,47 @@ try {
     patternStyles.find(
       (x) => x.toLowerCase() === params.get('style')?.toLowerCase(),
     ) ?? 'Travis'
+  const groups = [
+    [
+      'Picking patterns',
+      patternStyles.map((name) => [
+        'Pattern:' + name,
+        {
+          Travis: 'Travis picking',
+          Fingerstyle: 'Fingerstyle',
+          Strum: 'Strumming',
+          Flatpick: 'Flatpicking',
+          Hybrid: 'Hybrid picking',
+        }[name],
+      ]),
+    ],
+    [
+      'Techniques',
+      motionPrograms
+        .slice(1)
+        .map(([key, name]) => [
+          key,
+          key === 'Fingerstyle' ? 'Four-string arpeggio' : name,
+        ]),
+    ],
+    ['Guitar', labPrograms],
+  ]
+  for (const [label, items] of groups) {
+    const group = document.createElement('optgroup')
+    group.label = label
+    for (const [key, title] of items) group.append(new Option(title, key))
+    el('preset').append(group)
+  }
   const drafts = new Map()
   function displayPattern(reset = false) {
     if (reset) drafts.delete(style)
     const [pattern, bpm, frets] = (!reset && drafts.get(style)) || takes[style]
-    el('bassNotes').hidden = style !== 'Travis'
+    el('variation').hidden = el('bassNotes').hidden = style !== 'Travis'
     el('bassOnly').checked = false
     input.value = pattern
     el('tempo').value = bpm
     el('voicing').value = frets ?? '0 2 2 0 0 0'
     syncFourth()
-    for (const b of el('techniques').children)
-      b.setAttribute('aria-pressed', String(style === b.dataset.style))
   }
   function syncFourth() {
     el('openD').checked = el('voicing').value.trim().split(/\s+/)[2] === '0'
@@ -499,9 +603,15 @@ try {
     const frets = el('voicing').value.trim().split(/\s+/)
     frets[2] = el('openD').checked ? '0' : '2'
     el('voicing').value = frets.join(' ')
-    playPattern()
+    dirtyPattern = true
   }
-  el('bassOnly').onchange = playPattern
+  el('bassOnly').onchange = () => {
+    const { time, playing } = sequence.snapshot()
+    if (!apply(time)) {
+      el('bassOnly').checked = !el('bassOnly').checked
+      panel('json')
+    } else if (playing) sequence.play(time).catch(playbackError)
+  }
   for (const s of [6, 4]) {
     el('bass' + s).onclick = () => {
       const cue = applied.find((c) =>
@@ -571,12 +681,6 @@ try {
           ? 'hybrid'
           : 'pick'
     const notes = planPicking(groups, playingStyle)
-    // Keep all eighth-note slots, including the rests after each bass.
-    if (style === 'Travis' && el('bassOnly').checked)
-      for (const [i, group] of notes.entries())
-        notes[i] = group.filter(
-          (a) => a.player === 'thumb' && a.type === 'pluck',
-        )
     if (!notes.some((a) => a.length))
       throw Error('Give the pattern at least one note.')
     const opening = style === 'Strum' ? 0.77 : 0
@@ -622,29 +726,19 @@ try {
     history.replaceState(null, '', url)
   }
   let dirtyPattern = false
-  function patternButton(playing) {
-    const text = dirtyPattern
-      ? 'Play changes'
-      : playing
-        ? 'Pause'
-        : el('sound').getAttribute('aria-pressed') === 'true'
-          ? 'Play with sound'
-          : 'Play muted'
-    if (el('playPattern').textContent !== text)
-      el('playPattern').textContent = text
-  }
   el('patternForm').oninput = () => {
     dirtyPattern = true
-    patternButton(false)
+    result.classList.remove('error')
+    result.textContent = 'Pattern edited'
   }
-  function playPattern() {
+  function updatePattern(play) {
     const old = editor.value,
       wasEdited = edited
     try {
       const next = makePattern()
       edited = false
       editor.value = pretty(next)
-      if (!apply(0)) {
+      if (!apply(play ? 0 : next[1].at)) {
         editor.value = old
         edited = wasEdited
         return
@@ -655,7 +749,7 @@ try {
       drafts.set(style, [input.value, el('tempo').value, el('voicing').value])
       dirtyPattern = false
       patternURL()
-      sequence.play(0).catch(fail)
+      if (play) sequence.play(0).catch(playbackError)
     } catch (e) {
       editor.value = old
       edited = wasEdited
@@ -664,59 +758,30 @@ try {
   }
   el('patternForm').onsubmit = (e) => {
     e.preventDefault()
-    if (dirtyPattern) playPattern()
-    else el('animate').click()
+    updatePattern(sequence.snapshot().playing)
   }
-  el('techniques').onclick = (e) => {
-    const key = e.target.dataset.style
-    if (!patternStyles.includes(key)) return
-    remember()
-    const voicing = el('voicing').value
-    const beat = el('tempo').value
-    const custom = input.value !== takes[style][0] ? input.value : null
-    const bpm = beat !== String(takes[style][1]) ? beat : null
-    if (key === style) {
-      playPattern()
-      return
-    }
-    const switchStudy = style === 'Travis' || key === 'Travis'
-    style = key
-    displayPattern()
-    if (switchStudy) {
-      motion.camera(style === 'Travis' ? 'thumb' : 'pick')
-      el('side').value = 'pick'
-      el('digit').value = style === 'Travis' ? 'thumb' : 'index'
-      el('digit').onchange()
-    } else {
-      el('voicing').value = voicing
-      if (custom) input.value = custom
-      if (bpm) el('tempo').value = bpm
-    }
-    playPattern()
-  }
-  function preset(i, reset = false) {
+  function preset(i, reset = false, nextStyle = style) {
     remember()
     resetMidi()
     halt()
+    style = nextStyle
     selected = i
     moving = i >= labPrograms.length
-    if (moving) lastMotion = i
-    else lastGuitar = i
     lastHit = undefined
     const [key, title, , topic] = catalog[i]
     const pattern = i === patternIndex
-    el('patternForm').hidden = el('playPattern').hidden = !pattern
+    el('editPattern').hidden = !pattern
+    el('bassNotes').hidden = true
     dirtyPattern = false
     if (pattern) displayPattern(reset)
     const clip = pattern
       ? {
-          name: key,
+          name: style + '-pattern',
           view: 'pick',
           startView: style === 'Travis' ? 'thumb' : 'pick',
           z: 160,
           start: 0,
-          description:
-            'Change the frets or rhythm and play to update the JSON. In Travis, select a bass note to pause at thumb contact. Edit cues directly for chord changes.',
+          description: 'Choose a hand and finger to adjust the pose.',
           cues: makePattern(),
         }
       : moving
@@ -731,23 +796,17 @@ try {
     el('contextHelp').href = 'guide.html#' + (moving ? 'motions' : topic)
     el('source').href = moving ? 'motion.js' : 'lab.js'
     el('guitarControls').hidden = moving
-    el('hands').hidden = el('camera').hidden = !moving
+    el('hands').hidden = el('camera').hidden = el('lens').hidden = !moving
     el('free').hidden = i !== 5
     el('midi').hidden = i !== 8
-    el('guitarMode').setAttribute('aria-pressed', String(!moving))
-    el('motionMode').setAttribute('aria-pressed', String(moving))
-    el('hint').textContent = moving ? '← → 10 ms' : 'Drag to rotate'
     el('rate').value = moving && !pattern ? '.5' : '1'
+    el('speed').textContent = el('rate').selectedOptions[0].text
     el('loop').setAttribute('aria-pressed', String(moving))
     instrument.input(moving || i === 8 ? 'select' : i === 5 ? 'fret' : 'play')
     el('window').value = 0
     el('step').replaceChildren()
-    el('preset').replaceChildren(
-      ...(moving ? motionPrograms : labPrograms).map(
-        ([id, name]) => new Option(name, id),
-      ),
-    )
-    el('preset').value = key
+    el('preset').value = pattern ? 'Pattern:' + style : key
+    el('exampleName').textContent = el('preset').selectedOptions[0].text
     el('root').hidden = el('quality').hidden = el('bass').hidden = i !== 0
     if (moving) motion.choose(clip, reset)
     const original = moving ? clip.cues : examples[i]()
@@ -759,16 +818,16 @@ try {
     edited = false
     editor.value = pretty(original)
     editor.scrollTop = 0
-    panel(moving && !reset ? 'hands' : 'json')
+    panel(!moving || reset ? 'json' : pattern ? 'editPattern' : 'hands')
     if (apply(clip?.start ?? 0) && i === 5) savePose(false)
     if (draft != null) {
       editor.value = draft
       edited = true
-      if (apply(clip?.start ?? 0)) result.textContent = 'Draft restored'
-      else panel('json')
+      const restored = apply(clip?.start ?? 0)
+      if (restored) result.textContent = 'Draft restored'
+      if (pattern || !restored) panel('json')
     }
     if (pattern) {
-      patternButton(false)
       patternURL()
       return
     }
@@ -778,6 +837,10 @@ try {
   }
   el('step').onchange = () => apply()
   el('preview').onclick = () => {
+    if (dirtyPattern && tab === 'editPattern') {
+      updatePattern(sequence.snapshot().playing)
+      if (dirtyPattern) return
+    }
     try {
       const raw = compile()
       const source = moving ? motion.bake(raw) : raw
@@ -816,16 +879,19 @@ try {
     }
     if (event.type === 'time') {
       if (moving) {
-        status.textContent = event.clock.caption || names[selected]
+        const label = event.clock.caption || names[selected]
+        if (status.textContent !== label) status.textContent = label
         motion.render(event.clock, applied)
       }
-      if (selected === patternIndex) patternButton(event.clock.playing)
-      el('animate').textContent = event.clock.playing ? 'Pause' : 'Play'
-      el('progress').value = event.clock.time
-      el('time').textContent = (event.clock.time / 1000).toFixed(2) + ' s'
+      const caption = event.clock.caption || status.textContent
+      if (el('caption').textContent !== caption)
+        el('caption').textContent = caption
+      paintPlayback(event.clock.playing)
+      paintTime(event.clock.time)
     }
     if (
       event.type === 'change' &&
+      !el('editor').hidden &&
       ['inspect', 'code'].includes(tab) &&
       !lastFrame
     ) {
@@ -835,9 +901,16 @@ try {
       })
     }
     if (event.type === 'change') {
-      el('light').value = event.state.camera.light
-      el('labels').value = event.state.labels
-      el('kind').value = event.state.instrument
+      if (!moving) {
+        el('light').value = event.state.camera.light
+        el('labels').value = event.state.labels
+      }
+      const kind = el('kind')
+      if (kind.value !== event.state.instrument)
+        kind.value = event.state.instrument
+      const name = kind.selectedOptions[0].text
+      if (el('guitarName').textContent !== name)
+        el('guitarName').textContent = name
     }
     if (event.type === 'position' && selected === 5) savePose()
     if (event.type === 'select' && event.part) status.textContent = event.part
@@ -854,17 +927,20 @@ try {
         event.midi
     if (event.type === 'muted')
       status.textContent = 'String ' + event.string + ' muted'
-    if (event.type === 'error') status.textContent = event.message
+    if (event.type === 'error') playbackError(event)
   })
-  el('guitarMode').onclick = () => {
-    if (moving) preset(lastGuitar)
+  el('preset').onchange = () => {
+    const [key, nextStyle] = el('preset').value.split(':')
+    const resume = sequence.snapshot().playing
+    preset(
+      catalog.findIndex(([id]) => id === key),
+      false,
+      nextStyle,
+    )
+    if (resume && sequence.duration) sequence.play(0).catch(playbackError)
   }
-  el('motionMode').onclick = () => {
-    if (!moving) preset(lastMotion)
-  }
-  el('preset').onchange = () =>
-    preset(catalog.findIndex(([id]) => id === el('preset').value))
   el('sound').onclick = async () => {
+    el('notice').hidden = true
     const enable = el('sound').getAttribute('aria-pressed') !== 'true'
     const player = sequence
     const { time, playing } = player.snapshot()
@@ -873,12 +949,11 @@ try {
     try {
       if (enable) await instrument.enableAudio()
       else instrument.disableAudio()
-      el('sound').textContent = enable ? 'Sound on' : 'Sound off'
+      el('sound').title = enable ? 'Mute' : 'Unmute'
       el('sound').setAttribute('aria-pressed', String(enable))
-      patternButton(playing)
       if (player === sequence && playing) await player.play(time)
     } catch (e) {
-      fail(e)
+      playbackError(e)
     } finally {
       el('sound').disabled = false
     }
@@ -893,15 +968,23 @@ try {
   }
   el('back').onclick = () => step(-10)
   el('next').onclick = () => step(10)
-  el('rate').onchange = () => sequence.speed(+el('rate').value)
+  el('rate').onchange = () => {
+    el('speed').textContent = el('rate').selectedOptions[0].text
+    sequence.speed(+el('rate').value)
+  }
   el('loop').onclick = () => {
     const loop = !sequence.snapshot().loop
     sequence.loop(loop)
     el('loop').setAttribute('aria-pressed', String(loop))
   }
   el('animate').onclick = async () => {
+    el('notice').hidden = true
     if (sequence.snapshot().playing) {
       sequence.pause()
+      return
+    }
+    if (dirtyPattern && tab === 'editPattern') {
+      updatePattern(true)
       return
     }
     const value = +el('progress').value
@@ -909,7 +992,7 @@ try {
     try {
       await sequence.play(firstStroke || value >= sequence.duration ? 0 : value)
     } catch (e) {
-      result.textContent = e.message
+      playbackError(e)
     }
   }
   el('progress').oninput = (e) => {
@@ -998,7 +1081,7 @@ try {
     } catch {}
     const here = sequence.snapshot()
     if (apply(moving ? here.time : 0) && moving && here.playing)
-      sequence.play(here.time).catch(fail)
+      sequence.play(here.time).catch(playbackError)
   }
   el('reset').onclick = () => preset(selected, true)
   editor.oninput = () => {
@@ -1040,7 +1123,11 @@ try {
     el('neck').onpointercancel =
     el('neck').onlostpointercapture =
       () => (down = null)
-  el('preview').disabled = el('preset').disabled = el('sound').disabled = false
+  el('tools').disabled =
+    el('preview').disabled =
+    el('preset').disabled =
+    el('sound').disabled =
+      false
   const requested = params.get('program')
   if (requested === 'motion') {
     el('kind').value =
