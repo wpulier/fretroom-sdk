@@ -31,6 +31,7 @@ try {
     'agent.js',
     'overview.js',
     'overview.css',
+    'bend-preview.jpg',
     'lab.js',
     'lab.css',
     'motion.js',
@@ -65,7 +66,7 @@ try {
     const file = temp + '/' + name
     const html = readFileSync(file, 'utf8')
     const versioned = html.replace(
-      /(href|src)="((?:\.\/)?(?:[\w-]+\.(?:css|js)|icons\/[\w-]+\.svg))"/g,
+      /(href|src)="((?:\.\/)?(?:[\w-]+\.(?:css|js|jpg)|icons\/[\w-]+\.svg))"/g,
       (_, attribute, path) => {
         const id = path.endsWith('.js')
           ? revision

@@ -25,8 +25,9 @@
             An open-source JavaScript library for acoustic and electric guitars
             with animated hands, sampled audio and MIDI input.
             <a
-              href="editor.html?program=motion&amp;clip=Pattern&amp;style=travis"
-              >Play Travis picking in E →</a
+              id="openDemo"
+              href="editor.html?program=motion&amp;clip=Bend&amp;instrument=acoustic"
+              >Open in Playground →</a
             >
           </p>
         </div>
@@ -86,39 +87,51 @@
       <section class="demo" aria-label="Interactive guitar">
         <div class="scene">
           <div id="demoGuitar"></div>
+          <img
+            id="previewFrame"
+            alt=""
+            fetchpriority="high"
+            src="bend-preview.jpg"
+          />
           <div class="stage-tools">
             <div class="instruments" role="group" aria-label="Instrument">
-              <button data-kind="electric" aria-pressed="true">Electric</button
-              ><button data-kind="acoustic" aria-pressed="false">
+              <button data-kind="acoustic" aria-pressed="true" disabled>
                 Acoustic
               </button>
+              <button data-kind="electric" aria-pressed="false" disabled>
+                Electric
+              </button>
             </div>
-            <span id="hint">Drag to rotate</span>
-            <button id="resetView" hidden>Reset view</button>
+            <button id="player" role="switch" aria-checked="true" disabled>
+              Show player<span aria-hidden="true"></span>
+            </button>
           </div>
-          <div id="waiting" role="status">Loading guitar…</div>
+          <button id="resetView" hidden>Reset view</button>
+          <div id="waiting" role="status">Loading player…</div>
         </div>
         <div class="console">
-          <div class="modes" aria-label="Choose demonstration" role="group">
-            <button data-clip="Guitar" aria-pressed="true">Guitar</button>
-            <button data-clip="Bend" aria-pressed="false">Bend</button>
-            <button data-clip="Slide" aria-pressed="false">Slide</button>
-            <button data-clip="Fingerstyle" aria-pressed="false">
+          <div class="modes" aria-label="Technique" role="group">
+            <button data-clip="Bend" aria-pressed="true" disabled>Bend</button>
+            <button data-clip="Slide" aria-pressed="false" disabled>
+              Slide
+            </button>
+            <button data-clip="Fingerstyle" aria-pressed="false" disabled>
               Fingerstyle
             </button>
-            <button data-clip="MIDI" aria-pressed="false">MIDI</button>
+            <button data-clip="MIDI" aria-pressed="false" disabled>MIDI</button>
           </div>
+          <span id="hint" hidden>Drag to rotate</span>
           <div class="controls">
-            <button disabled id="strum">
+            <button disabled id="strum" class="accent" hidden>
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M6 3v18l15-9z" /></svg
               >Strum Cmaj7
             </button>
-            <div class="playline" hidden>
-              <button disabled id="go" aria-label="Play demonstration">
+            <div class="playline">
+              <button disabled id="go" class="accent">
                 <svg aria-hidden="true" viewBox="0 0 24 24">
-                  <path d="M6 3v18l15-9z" />
-                </svg>
+                  <path d="M6 3v18l15-9z" /></svg
+                ><span>Play</span>
               </button>
               <input
                 disabled
@@ -126,11 +139,11 @@
                 step="1"
                 min="0"
                 max="100"
-                value="30"
+                value="0"
                 aria-label="Demo timeline"
                 id="timeline"
               />
-              <output id="seconds">0.0s</output>
+              <output id="seconds" aria-live="off">0.0s</output>
             </div>
             <div id="keys" aria-label="Play MIDI notes" hidden>
               <span id="midiLabel" role="status">MIDI input</span>
@@ -139,8 +152,22 @@
               ><button data-note="67">G4</button
               ><button data-note="69">A4</button>
             </div>
-            <button hidden id="audio" aria-pressed="false" disabled>
-              <span>Sound off</span>
+            <button
+              id="audio"
+              aria-label="Sound"
+              title="Mute"
+              aria-pressed="true"
+              disabled
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M11 4 5 9H2v6h3l6 5z" />
+                <path
+                  class="on"
+                  d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"
+                />
+                <path class="off" d="M16 9l6 6m0-6-6 6" />
+              </svg>
+              <span>Sound on</span>
             </button>
           </div>
         </div>

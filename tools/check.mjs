@@ -116,6 +116,7 @@ const pages = [
   'agent.js',
   'overview.js',
   'overview.css',
+  'bend-preview.jpg',
   'lab.js',
   'lab.css',
   'motion.js',
@@ -185,6 +186,7 @@ assert.ok(home.includes('downloads/' + bundle))
 assert.ok(!home.includes('Copied ✓'))
 for (const file of [
   'overview.css',
+  'bend-preview.jpg',
   './agent.js',
   'icons/claude.svg',
   'icons/cursor.svg',
