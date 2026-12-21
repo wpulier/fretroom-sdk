@@ -1,4 +1,4 @@
-import { sweepAt } from './sdk/guitar.js?v=e70d2d007e89'
+import { planPicking, sweepAt } from './sdk/guitar.js?v=7b40a6ee715f'
 const $ = (id) => document.getElementById(id)
 const presets = {
   fret: [-0.68, -0.38],
@@ -7,6 +7,166 @@ const presets = {
   edge: [0.11, -1.09],
   wide: [-0.59, 0.04],
 }
+// Generate ordinary editable SDK cues. The same clock drives the hands,
+// string display, sound and exported lesson.
+export const takes = {
+  Travis: ['6 3 4 1 6+2 3 4 2', 92, '0 2 2 1 0 0'],
+  Fingerstyle: ['6+1 3 2 3 5+1 3 2 3', 88],
+  Strum: ['D - D U - U D U', 96],
+  Flatpick: ['6 5 4 3 2 1 2 3', 112],
+  Hybrid: ['6+2 3 4+1 3 5+2 3 4+1 3', 90],
+}
+
+export function pickingPattern(
+  style,
+  [rhythm, tempo, voicing = '0 2 2 0 0 0'] = takes[style],
+) {
+  const raw = voicing.trim().split(/\s+/)
+  if (raw.length !== 6 || raw.some((x) => !/^(?:[xX]|\d|1\d|20)$/.test(x)))
+    throw Error('Enter six frets from string 6 to 1. Use x for a muted string.')
+  const frets = raw.map((x) => (/^x$/i.test(x) ? null : Number(x)))
+  const strings = frets.flatMap((f, i) => (f === null ? [] : [6 - i]))
+  const bpm = Number(tempo)
+  if (!Number.isFinite(bpm) || bpm < 35 || bpm > 220)
+    throw Error('Choose a tempo from 35 to 220 BPM.')
+  const tokens = rhythm.trim().toUpperCase().split(/\s+/)
+  if (tokens.length > 64)
+    throw Error(
+      'Use up to 64 eighth notes here or edit the JSON for a longer score.',
+    )
+  const tick = 30000 / bpm
+  const groups = tokens.map((token, i) => {
+    if (token === '-') return []
+    const m = /^([DU])?([1-6](?:\+?[1-6]){0,5})?$/.exec(token)
+    if (!m || !token)
+      throw Error(
+        'Use string numbers, + for a pinch, D or U for a sweep, and - to rest.',
+      )
+    const direction = m[1] ? (m[1] === 'D' ? 'down' : 'up') : undefined
+    const selected = m[2]
+      ? m[2].replaceAll('+', '').split('').map(Number)
+      : strings
+    if (!selected.length || new Set(selected).size !== selected.length)
+      throw Error('Choose distinct sounding strings for each stroke.')
+    const muted = selected.find((s) => !strings.includes(s))
+    if (muted)
+      throw Error(
+        'String ' +
+          muted +
+          ' is muted. Change its fret or remove it from the pattern.',
+      )
+    return {
+      strings: selected,
+      direction,
+      velocity: i % 4 === 0 ? 0.84 : i % 2 === 0 ? 0.72 : 0.62,
+      ...(direction || (style === 'Strum' && selected.length > 1)
+        ? {
+            spread: Math.min(
+              direction === 'up' ? 16 : 21,
+              (tick * 0.55) / selected.length,
+            ),
+          }
+        : {}),
+    }
+  })
+  const playingStyle =
+    style === 'Fingerstyle' || style === 'Travis'
+      ? 'fingerstyle'
+      : style === 'Hybrid'
+        ? 'hybrid'
+        : 'pick'
+  const notes = planPicking(groups, playingStyle)
+  if (!notes.some((a) => a.length))
+    throw Error('Give the pattern at least one note.')
+  const opening = style === 'Strum' ? 0.77 : 0
+  const cues = [
+    {
+      at: 0,
+      set: {
+        frets,
+        rig: { plectrum: { openness: opening } },
+        physics: { sweep: 0.45 },
+      },
+      caption: style,
+    },
+  ]
+  // The loop starts and ends halfway between beats.
+  for (let i = 0; i < notes.length; i++) {
+    const actions = notes[i]
+    if (!actions.length) continue
+    const caption = actions
+      .map((a) =>
+        a.type === 'strum'
+          ? a.direction === 'up'
+            ? 'Upstroke'
+            : 'Downstroke'
+          : (a.player === 'pick'
+              ? a.direction === 'up'
+                ? 'Up'
+                : 'Down'
+              : a.player) +
+            ' · ' +
+            a.string,
+      )
+      .join('  +  ')
+    cues.push({ at: Math.round((i + 0.5) * tick), caption, actions })
+  }
+  cues.push({ at: Math.round(tokens.length * tick) })
+  return cues
+}
+
+export function motionFrame({
+  view,
+  kind,
+  narrow,
+  fretZ,
+  sweep = false,
+  angle = presets[view],
+  zoom = 1,
+}) {
+  const z = kind === 'electric' ? 557 : 517
+  const target =
+    view === 'wide'
+      ? [0, 6, 363]
+      : view === 'thumb'
+        ? [-10, 15, z - 21]
+        : view === 'pick' || view === 'edge'
+          ? [sweep ? 18 : 6, 26, z + 6]
+          : [11, 18, fretZ + 6]
+  return {
+    target,
+    orbit: angle,
+    roll:
+      view === 'thumb'
+        ? Math.PI - 0.26
+        : view === 'pick'
+          ? Math.PI - 0.16
+          : view === 'edge'
+            ? Math.PI - 0.31
+            : 0,
+    range: [4, 9],
+    horizontal: true,
+    light: 0.16,
+    zoom:
+      zoom *
+      (view === 'wide'
+        ? 0.205
+        : view === 'thumb'
+          ? narrow
+            ? 1.07
+            : 0.9
+          : view === 'fret'
+            ? narrow
+              ? 1.04
+              : 0.76
+            : sweep
+              ? 0.46
+              : view === 'edge'
+                ? 0.58
+                : 0.53),
+  }
+}
+
 function save(name, value) {
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }),
@@ -26,48 +186,15 @@ export function motionControls(guitar, refresh, current) {
     sweep = false,
     overrideView = false
   function frame() {
-    const narrow = $('scene').offsetWidth < 520
-    const z = $('kind').value === 'electric' ? 557 : 517
-    const target =
-      view === 'wide'
-        ? [0, 6, 363]
-        : view === 'thumb'
-          ? [-10, 15, z - 21]
-          : view === 'pick' || view === 'edge'
-            ? [sweep ? 18 : 6, 26, z + 6]
-            : [11, 18, clip.z + 6]
-    return {
-      target,
-      orbit: angle,
-      roll:
-        view === 'thumb'
-          ? Math.PI - 0.26
-          : view === 'pick'
-            ? Math.PI - 0.16
-            : view === 'edge'
-              ? Math.PI - 0.31
-              : 0,
-      range: [4, 9],
-      horizontal: true,
-      light: 0.16,
-      zoom:
-        zoom *
-        (view === 'wide'
-          ? 0.205
-          : view === 'thumb'
-            ? narrow
-              ? 1.07
-              : 0.9
-            : view === 'fret'
-              ? narrow
-                ? 1.04
-                : 0.76
-              : sweep
-                ? 0.46
-                : view === 'edge'
-                  ? 0.58
-                  : 0.53),
-    }
+    return motionFrame({
+      view,
+      kind: $('kind').value,
+      narrow: $('scene').offsetWidth < 520,
+      fretZ: clip.z,
+      sweep,
+      angle,
+      zoom,
+    })
   }
 
   function labelStroke(button, wire, available) {

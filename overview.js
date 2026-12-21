@@ -1,4 +1,7 @@
-import { createGuitar, createMidiInput } from './sdk/guitar.js?v=e70d2d007e89'
+import { createGuitar, createMidiInput } from './sdk/guitar.js?v=7b40a6ee715f'
+import { motionFrame, pickingPattern } from './motion.js?v=7b40a6ee715f'
+import { playgroundURL } from './workspace.js?v=7b40a6ee715f'
+
 const $ = (id) => document.getElementById(id)
 const clips = [...document.querySelectorAll('[data-clip]')]
 const instruments = [...document.querySelectorAll('[data-kind]')]
@@ -6,165 +9,202 @@ const stage = $('demoGuitar')
 const keys = [...document.querySelectorAll('[data-note]')]
 const play = $('go'),
   timeline = $('timeline'),
-  sound = $('audio')
+  sound = $('audio'),
+  player = $('player')
 const fail = (e) => {
   $('waiting').hidden = false
   $('waiting').textContent = e.message
 }
-for (const b of [...clips, ...instruments]) b.disabled = true
 try {
   const [g, library] = await Promise.all([
-    createGuitar($('demoGuitar'), {
+    createGuitar(stage, {
       input: 'select',
-      initial: { instrument: 'electric', labels: 'none', hands: 'off' },
+      audio: true,
+      initial: { instrument: 'acoustic', labels: 'none', quality: 'studio' },
     }),
     fetch(new URL('./sdk/lessons/movement.json', import.meta.url)).then((r) =>
       r.json(),
     ),
   ])
   const midi = createMidiInput(g, { channelStrings: { 1: 2 } })
-  let program,
-    enabled = false,
-    timer,
-    kind = 'electric',
-    clip = 'Guitar'
   const { tonic, ...defaults } = g.snapshot()
-  const cameraDefault = [0.22, 0.06]
-  let drag
-  const audioLabel = () => {
-    sound.setAttribute('aria-pressed', String(enabled))
-    sound.querySelector('span').textContent = enabled ? 'Sound on' : 'Sound off'
+  const requested = new URLSearchParams(location.search).get('demo')
+  const flat = g.backend === '2D'
+  let program,
+    enabled = true,
+    timer,
+    kind = defaults.instrument,
+    visible = requested !== 'Guitar',
+    clip = clips.some((b) => b.dataset.clip === requested) ? requested : 'Bend',
+    camera,
+    orbit,
+    drag
+  function setOrbit(value) {
+    orbit = value
+    $('resetView').hidden = orbit === camera.orbit
+    g.set({ camera: { orbit } })
   }
-  function resetOrbit() {
-    g.set({ camera: { orbit: cameraDefault } })
-    $('resetView').hidden = true
-    $('hint').hidden = false
-  }
-  $('resetView').onclick = resetOrbit
+  $('resetView').onclick = () => setOrbit(camera.orbit)
   stage.onpointerdown = (e) => {
-    if (clip !== 'Guitar' || g.backend === '2D') return
+    if (flat) return
     stage.setPointerCapture(e.pointerId)
-    drag = [e.clientX, e.clientY, ...g.snapshot().camera.orbit]
+    drag = [e.clientX, e.clientY, ...orbit]
   }
   stage.onpointermove = (e) => {
     if (!drag) return
     const [x, y, az, el] = drag
-    $('hint').hidden = true
-    $('resetView').hidden = false
-    g.set({
-      camera: {
-        orbit: [
-          az + (y - e.clientY) * 0.01,
-          Math.max(-1.25, Math.min(1.25, el + (x - e.clientX) * 0.006)),
-        ],
-      },
-    })
+    if (Math.hypot(x - e.clientX, y - e.clientY) < 4) return
+    setOrbit([
+      az + (y - e.clientY) * 0.01,
+      Math.max(-1.25, Math.min(1.25, el + (x - e.clientX) * 0.006)),
+    ])
   }
   stage.onlostpointercapture = () => {
     drag = null
   }
-  $('strum').onclick = async () => {
-    try {
-      await g.enableAudio()
-      enabled = true
-      audioLabel()
-      if (clip === 'Guitar') g.strum('down', 45)
-    } catch (e) {
-      fail(e)
+  $('strum').onclick = () => g.strum('down', 45)
+
+  function label(playing, time) {
+    const text = playing ? 'Pause' : 'Play'
+    if (play.querySelector('span').textContent !== text) {
+      play.querySelector('span').textContent = text
+      play
+        .querySelector('path')
+        .setAttribute(
+          'd',
+          playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3v18l15-9z',
+        )
     }
-  }
-  const label = (playing, time) => {
-    play.setAttribute(
-      'aria-label',
-      playing ? 'Pause demonstration' : 'Play demonstration',
-    )
-    play
-      .querySelector('path')
-      .setAttribute(
-        'd',
-        playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3v18l15-9z',
-      )
     timeline.value = time
-    $('seconds').textContent = (time / 1000).toFixed(1) + 's'
+    timeline.style.setProperty('--played', (100 * time) / timeline.max + '%')
+    const elapsed = (time / 1000).toFixed(1) + 's'
+    if ($('seconds').textContent !== elapsed) {
+      $('seconds').textContent = elapsed
+      timeline.setAttribute('aria-valuetext', elapsed)
+    }
   }
   g.subscribe((e) => {
     if (e.type === 'time') label(e.clock.playing, e.clock.time)
     if (e.type === 'error') fail(Error(e.message))
   })
-  function choose(name) {
-    clearTimeout(timer)
-    midi.reset()
-    g.stop()
-    clip = name
-    drag = program = null
-    const full = name === 'Guitar'
-    stage.style.pointerEvents = full ? 'auto' : 'none'
-    $('hint').hidden = !full && g.backend !== '2D'
-    $('resetView').hidden = true
-    $('strum').hidden = !full
-    sound.hidden = full
-    g.set({
-      ...defaults,
-      instrument: kind,
-      quality: g.backend === '2D' ? 'study' : 'studio',
-    })
-    const notes = name === 'MIDI'
-    document.querySelector('.playline').hidden = notes || full
-    $('keys').hidden = !notes
-    for (const b of clips)
-      b.setAttribute('aria-pressed', String(b.dataset.clip === name))
-    for (const b of keys) b.setAttribute('aria-pressed', 'false')
-    if (full) {
-      g.show(g.chart.chord('C', 'maj7', 5))
-      g.set({
-        labels: g.backend === '2D' ? 'interval' : 'none',
-        hands: 'off',
-        camera: {
-          horizontal: true,
-          whole: g.backend !== '2D',
-          zoom: kind === 'acoustic' ? 0.9 : 1,
-          orbit: cameraDefault,
-        },
+  function start(ms) {
+    $('waiting').hidden = true
+    program.play(ms).catch(fail)
+  }
+
+  function framing() {
+    if (!visible)
+      return {
+        horizontal: true,
+        whole: !flat,
+        zoom: kind === 'acoustic' ? 0.9 : 1,
+        orbit: [0.22, 0.06],
+      }
+    if (clip === 'Fingerstyle')
+      return motionFrame({
+        view: 'thumb',
+        kind,
+        narrow: stage.clientWidth < 520,
       })
-      return
-    }
-    const sample = library.find((x) => x.name === (notes ? 'Bend' : name))
-    const picking = sample.view === 'pick'
-    const camera = {
-      target: picking
-        ? [8, 19, kind === 'electric' ? 557 : 517]
-        : [7, 16, sample.z - 3],
-      orbit: picking ? [0.42, -0.64] : [-0.86, 0.26],
+    // Look down the neck so the picking hand and the moving string can
+    // both stay in view. A phone needs a closer crop around the frets.
+    const ratio = stage.clientWidth / Math.max(1, stage.clientHeight)
+    const wide = Math.min(1, Math.max(0, (ratio - 1.2) / 1.05))
+    const z = clip === 'Slide' ? 192 : 213
+    return {
       range: [4, 9],
       horizontal: true,
       light: 0.16,
-      zoom: picking ? 0.68 : 0.94,
+      target: [12, 16, z + 25 * wide],
+      orbit: [-0.38, kind === 'electric' ? -0.89 : -0.82],
+      roll: -0.08,
+      zoom: 0.98 - 0.39 * wide,
     }
-    const cues = structuredClone(sample.cues)
-    cues[0].set = {
-      rig: {},
-      quality: 'studio',
-      ...cues[0].set,
-      camera,
-      hands: 'both',
-      physics: { timeScale: 1 / 80 },
+  }
+  function reframe(keep) {
+    const previous = keep && orbit !== camera?.orbit ? orbit : null
+    camera = framing()
+    orbit = previous ?? camera.orbit
+    $('resetView').hidden = orbit === camera.orbit
+  }
+  function linkExample() {
+    const picking = clip === 'Fingerstyle'
+    const url = !visible
+      ? playgroundURL('chord')
+      : clip === 'MIDI'
+        ? playgroundURL('midi')
+        : playgroundURL(picking ? 'Pattern' : clip, true)
+    if (picking && visible) url.searchParams.set('style', 'travis')
+    url.searchParams.set('instrument', kind)
+    $('openDemo').href = url
+  }
+  // Change the player and guitar independently. Switching instruments keeps
+  // the playhead and the user's camera angle within the current demonstration.
+  function show(keepPosition = false) {
+    const previous = program?.snapshot()
+    clearTimeout(timer)
+    midi.reset()
+    g.stop()
+    drag = program = null
+    const notes = visible && clip === 'MIDI'
+    $('waiting').hidden = true
+    $('strum').hidden = visible
+    $('hint').hidden = visible
+    player.setAttribute('aria-checked', String(visible))
+    document.querySelector('.modes').hidden = !visible
+    document.querySelector('.playline').hidden = notes || !visible
+    $('keys').hidden = !notes
+    for (const b of clips)
+      b.setAttribute('aria-pressed', String(b.dataset.clip === clip))
+    for (const b of instruments)
+      b.setAttribute('aria-pressed', String(b.dataset.kind === kind))
+    for (const b of keys) b.setAttribute('aria-pressed', 'false')
+
+    g.set({ ...defaults, instrument: kind, quality: flat ? 'study' : 'studio' })
+    linkExample()
+    reframe(keepPosition)
+    if (!visible) {
+      g.show(g.chart.chord('C', 'maj7', 5))
+      g.set({
+        labels: flat ? 'interval' : 'none',
+        hands: 'off',
+        camera: { ...camera, orbit },
+      })
+      return
     }
+    const picking = clip === 'Fingerstyle'
     if (notes) {
       g.set({
         frets: [null, null, null, null, null, null],
         rig: {},
-        camera,
+        camera: { ...camera, orbit },
         labels: 'note',
         hands: 'both',
       })
       $('midiLabel').textContent = 'MIDI input'
       return
     }
-    program = g.program(cues)
+
+    const cues = picking
+      ? pickingPattern('Travis')
+      : structuredClone(library.find((x) => x.name === clip).cues)
+    const first = cues[0].set
+    cues[0].set = {
+      ...first,
+      camera,
+      labels: flat ? 'note' : 'none',
+      hands: 'both',
+      physics: { ...first.physics, timeScale: picking ? 1 : 1 / 80 },
+    }
+    program = g.program(cues, () => ({ camera: { ...camera, orbit } }))
+    program.loop(picking)
     timeline.max = program.duration
-    program.seek(sample.start)
-    label(false, sample.start)
+    // Start before the first attack, even if the library's study pose is mid-bend.
+    const time = keepPosition && previous ? previous.time : 0
+    program.seek(time)
+    if (previous?.playing) start(time)
   }
+
   for (const b of keys)
     b.onclick = () => {
       clearTimeout(timer)
@@ -181,59 +221,74 @@ try {
       }, 850)
     }
   for (const b of clips) {
-    b.disabled = false
-    b.onclick = () => choose(b.dataset.clip)
+    b.onclick = () => {
+      if (clip === b.dataset.clip) return
+      clip = b.dataset.clip
+      show()
+    }
   }
   for (const b of instruments) {
-    b.disabled = false
     b.onclick = () => {
+      if (kind === b.dataset.kind) return
       kind = b.dataset.kind
-      for (const el of instruments)
-        el.setAttribute('aria-pressed', String(el === b))
-      choose(clip)
+      show(true)
     }
   }
-  play.onclick = async () => {
-    if (program.snapshot().playing) {
-      program.pause()
-      return
-    }
-    try {
-      await program.play(
-        program.snapshot().time >= program.duration
-          ? 0
-          : program.snapshot().time,
-      )
-    } catch (e) {
-      fail(e)
-    }
+  player.onclick = () => {
+    visible = !visible
+    show()
   }
-  timeline.oninput = () => {
-    program.pause()
-    program.seek(+timeline.value)
+  play.onclick = () => {
+    if (program.snapshot().playing) program.pause()
+    else start()
   }
+  timeline.oninput = () => program.seek(+timeline.value)
   sound.onclick = async () => {
+    sound.disabled = true
+    const current = program
+    const position = current?.snapshot()
+    current?.pause()
     try {
-      const active = program?.snapshot().playing
-      if (active) program.pause()
       if (enabled) g.disableAudio()
       else await g.enableAudio()
       enabled = !enabled
-      audioLabel()
-      if (program && (enabled || active)) await program.play(0)
+      sound.setAttribute('aria-pressed', String(enabled))
+      sound.title = enabled ? 'Mute' : 'Unmute'
+      sound.querySelector('span').textContent = enabled
+        ? 'Sound on'
+        : 'Sound off'
+      if (program === current && position?.playing && !document.hidden)
+        start(position.time)
     } catch (e) {
       fail(e)
+    } finally {
+      sound.disabled = false
     }
   }
-  const requested = new URLSearchParams(location.search).get('demo')
-  choose(clips.some((b) => b.dataset.clip === requested) ? requested : clip)
-  $('waiting').hidden = true
-  if (g.backend === '2D') {
+  show()
+  const resize = new ResizeObserver(() => {
+    reframe(true)
+    g.set({ camera: { ...camera, orbit } })
+  })
+  resize.observe(stage)
+  // Keep the first frame in place until the SDK has painted the live scene.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => $('previewFrame').remove()),
+  )
+  if (flat) {
     $('hint').textContent = '2D fretboard'
-    $('hint').hidden = false
+    player.firstChild.textContent = '2D demo'
   }
-  $('strum').disabled = false
-  play.disabled = timeline.disabled = sound.disabled = false
+  for (const b of [
+    ...clips,
+    ...instruments,
+    player,
+    play,
+    timeline,
+    sound,
+    $('strum'),
+  ])
+    b.disabled = false
   const onVisibility = () => {
     if (document.hidden) {
       program?.pause()
@@ -246,6 +301,7 @@ try {
       document.removeEventListener('visibilitychange', onVisibility)
       clearTimeout(timer)
       midi.reset()
+      resize.disconnect()
       g.destroy()
     }
   })

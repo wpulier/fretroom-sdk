@@ -1,14 +1,13 @@
 import {
   createGuitar,
-  planPicking,
   createLesson,
   createMidiInput,
   fromCell,
   version,
-} from './sdk/guitar.js?v=e70d2d007e89'
-import { motionControls } from './motion.js?v=e70d2d007e89'
-import { labPrograms, motionPrograms, playgroundURL } from './workspace.js?v=e70d2d007e89'
-import { saveLesson, lessonFor } from './example.js?v=e70d2d007e89'
+} from './sdk/guitar.js?v=7b40a6ee715f'
+import { motionControls, pickingPattern, takes } from './motion.js?v=7b40a6ee715f'
+import { labPrograms, motionPrograms, playgroundURL } from './workspace.js?v=7b40a6ee715f'
+import { saveLesson, lessonFor } from './example.js?v=7b40a6ee715f'
 const el = (id) => document.getElementById(id)
 const status = el('status')
 const editor = document.querySelector('textarea')
@@ -537,15 +536,6 @@ try {
       return false
     }
   }
-  // Generate ordinary editable SDK cues. The same clock drives the hands,
-  // string display, sound and exported lesson.
-  const takes = {
-    Travis: ['6 3 4 1 6+2 3 4 2', 92, '0 2 2 1 0 0'],
-    Fingerstyle: ['6+1 3 2 3 5+1 3 2 3', 88],
-    Strum: ['D - D U - U D U', 96],
-    Flatpick: ['6 5 4 3 2 1 2 3', 112],
-    Hybrid: ['6+2 3 4+1 3 5+2 3 4+1 3', 90],
-  }
   const patternStyles = Object.keys(takes)
   const patternIndex = catalog.findIndex(([key]) => key === 'Pattern')
   const input = el('pattern')
@@ -624,106 +614,22 @@ try {
     }
   }
   function makePattern() {
-    const raw = el('voicing').value.trim().split(/\s+/)
-    if (raw.length !== 6 || raw.some((x) => !/^(?:[xX]|\d|1\d|20)$/.test(x)))
-      throw Error(
-        'Enter six frets from string 6 to 1. Use x for a muted string.',
-      )
-    const frets = raw.map((x) => (/^x$/i.test(x) ? null : Number(x)))
-    const strings = frets.flatMap((f, i) => (f === null ? [] : [6 - i]))
-    const bpm = Number(el('tempo').value)
-    if (!Number.isFinite(bpm) || bpm < 35 || bpm > 220)
-      throw Error('Choose a tempo from 35 to 220 BPM.')
-    const tokens = input.value.trim().toUpperCase().split(/\s+/)
-    if (tokens.length > 64)
-      throw Error(
-        'Use up to 64 eighth notes here or edit the JSON for a longer score.',
-      )
-    const tick = 30000 / bpm
-    const groups = tokens.map((token, i) => {
-      if (token === '-') return []
-      const m = /^([DU])?([1-6](?:\+?[1-6]){0,5})?$/.exec(token)
-      if (!m || !token)
-        throw Error(
-          'Use string numbers, + for a pinch, D or U for a sweep, and - to rest.',
-        )
-      const direction = m[1] ? (m[1] === 'D' ? 'down' : 'up') : undefined
-      const selected = m[2]
-        ? m[2].replaceAll('+', '').split('').map(Number)
-        : strings
-      if (!selected.length || new Set(selected).size !== selected.length)
-        throw Error('Choose distinct sounding strings for each stroke.')
-      const muted = selected.find((s) => !strings.includes(s))
-      if (muted)
-        throw Error(
-          'String ' +
-            muted +
-            ' is muted. Change its fret or remove it from the pattern.',
-        )
-      return {
-        strings: selected,
-        direction,
-        velocity: i % 4 === 0 ? 0.84 : i % 2 === 0 ? 0.72 : 0.62,
-        ...(direction || (style === 'Strum' && selected.length > 1)
-          ? {
-              spread: Math.min(
-                direction === 'up' ? 16 : 21,
-                (tick * 0.55) / selected.length,
-              ),
-            }
-          : {}),
-      }
-    })
-    const playingStyle =
-      style === 'Fingerstyle' || style === 'Travis'
-        ? 'fingerstyle'
-        : style === 'Hybrid'
-          ? 'hybrid'
-          : 'pick'
-    const notes = planPicking(groups, playingStyle)
-    if (!notes.some((a) => a.length))
-      throw Error('Give the pattern at least one note.')
-    const opening = style === 'Strum' ? 0.77 : 0
-    const cues = [
-      {
-        at: 0,
-        set: {
-          frets,
-          rig: { plectrum: { openness: opening } },
-          physics: { sweep: 0.45 },
-        },
-        caption: style,
-      },
-    ]
-    // The loop starts and ends halfway between beats.
-    for (let i = 0; i < notes.length; i++) {
-      const actions = notes[i]
-      if (!actions.length) continue
-      const caption = actions
-        .map((a) =>
-          a.type === 'strum'
-            ? a.direction === 'up'
-              ? 'Upstroke'
-              : 'Downstroke'
-            : (a.player === 'pick'
-                ? a.direction === 'up'
-                  ? 'Up'
-                  : 'Down'
-                : a.player) +
-              ' · ' +
-              a.string,
-        )
-        .join('  +  ')
-      cues.push({ at: Math.round((i + 0.5) * tick), caption, actions })
-    }
-    cues.push({ at: Math.round(tokens.length * tick) })
-    return cues
+    return pickingPattern(style, [
+      input.value,
+      el('tempo').value,
+      el('voicing').value,
+    ])
+  }
+  function updateURL(url) {
+    if (params.has('instrument'))
+      url.searchParams.set('instrument', el('kind').value)
+    if (params.has('gl')) url.searchParams.set('gl', '1')
+    history.replaceState(null, '', url)
   }
   function patternURL() {
     const url = playgroundURL('Pattern', true)
     url.searchParams.set('style', style.toLowerCase())
-    if (params.has('gl')) url.searchParams.set('gl', '1')
-    history.replaceState(null, '', url)
+    updateURL(url)
   }
   let dirtyPattern = false
   el('patternForm').oninput = () => {
@@ -831,9 +737,7 @@ try {
       patternURL()
       return
     }
-    const url = playgroundURL(key, moving)
-    if (params.has('gl')) url.searchParams.set('gl', '1')
-    history.replaceState(null, '', url)
+    updateURL(playgroundURL(key, moving))
   }
   el('step').onchange = () => apply()
   el('preview').onclick = () => {
@@ -1080,8 +984,9 @@ try {
       }
     } catch {}
     const here = sequence.snapshot()
-    if (apply(moving ? here.time : 0) && moving && here.playing)
-      sequence.play(here.time).catch(playbackError)
+    if (!apply(moving ? here.time : 0)) return
+    if (params.has('instrument')) updateURL(new URL(location.href))
+    if (moving && here.playing) sequence.play(here.time).catch(playbackError)
   }
   el('reset').onclick = () => preset(selected, true)
   editor.oninput = () => {
@@ -1129,9 +1034,13 @@ try {
     el('sound').disabled =
       false
   const requested = params.get('program')
-  if (requested === 'motion') {
+  const instrumentName = params.get('instrument')
+  if (instrumentName === 'acoustic' || instrumentName === 'electric')
+    el('kind').value = instrumentName
+  else if (requested === 'motion')
     el('kind').value =
       params.get('clip') === 'Pattern' ? 'acoustic' : 'electric'
+  if (requested === 'motion') {
     const clip = params.get('clip')?.toLowerCase() ?? 'bend'
     preset(
       labPrograms.length +
