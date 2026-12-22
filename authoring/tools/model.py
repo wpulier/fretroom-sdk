@@ -397,7 +397,10 @@ def generate():
         box("bridge", (0, L + 7, -3), (149, 36, 9.1), ebony, 3)
     else:
         for i in range(3):
-            box("pickup." + str(i), (0, L - 52 - i * 52, -2), (86, 19, 10), bone, 4)
+            # Match the study model's string clearance. Scale the beveled shell
+            # about its own pivot, keeping the mounting height unchanged.
+            pickup = box("pickup." + str(i), (0, L - 52 - i * 52, -2), (86, 19, 10), bone, 4)
+            pickup.scale.z = 0.48
         o = box("bridge", (0, L + 9, -3.2), (81, 36, 7), steel, 1.4)
         joint(o, [1, 0, 0], -5, 5, "degrees", [f"saddle.{i}" for i in range(1, 7)])
         joint(

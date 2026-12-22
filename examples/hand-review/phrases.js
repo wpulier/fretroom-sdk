@@ -94,8 +94,8 @@ export function generate(text, anchor) {
           origin: [x - 18, y + 43 + height * 0.25, z + 29],
           rotation: [0, 50, 9],
           fingers: {
-            index: { target: [x + 1, y + height - 0.92, z - 5] },
-            thumb: { target: [x - 49, y + 20, z - 1] },
+            index: { target: [x + 1, y + height + 0.6, z - 5] },
+            thumb: { curl: [0, 10, 4], spread: -45 },
             middle: { curl: [-12, 51, 30] },
             ring: { curl: [-9, 46, 32], spread: -2 },
             pinky: { curl: [1, 38, 23], spread: -5 },
@@ -110,7 +110,7 @@ export function generate(text, anchor) {
       })
       if (n === 6) break
       cues.push(
-        { at: at + 135, set: { rig: rig(12) } },
+        { at: at + 146, set: { rig: rig(14) } },
         {
           at: at + 215,
           caption: 'Tap · ' + high,

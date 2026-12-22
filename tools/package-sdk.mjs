@@ -5,9 +5,13 @@ import {
   readFileSync,
   writeFileSync,
   unlinkSync,
+  rmSync,
   readdirSync,
 } from 'node:fs'
 verifyHandAsset()
+// Only public declarations are shipped. The hand rig is internal.
+rmSync('sdk/hands', { recursive: true, force: true })
+cpSync('src/planner.js', 'sdk/planner.js')
 for (const name of [
   'acoustic',
   'electric',
@@ -49,6 +53,8 @@ for (const f of readdirSync('sdk').filter((f) => f.endsWith('.d.ts'))) {
       'guitar',
       'instrument',
       'boards',
+      'authoring',
+      'live',
       'board-types',
       'midi',
       'program',

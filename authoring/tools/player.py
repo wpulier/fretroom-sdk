@@ -11,11 +11,21 @@ root = Path(__file__).resolve().parents[1]
 model = sys.argv[sys.argv.index("--")+1]
 assert model in ("acoustic", "electric")
 data = json.loads((root/"evidence"/f"player-{model}.json").read_text())
-raw = (root.parent/"src"/"hand.bin").read_bytes()
-count = struct.unpack_from("<I", raw)[0]
-ids = np.frombuffer(raw, "u1", 4*count, 260+12*count).reshape(-1,4)
-weights = np.frombuffer(raw, "u1", 4*count, 260+16*count).reshape(-1,4)
-colors = np.frombuffer(raw, "u1", 4*count, 260+20*count).reshape(-1,4) / 255
+def skin_channels(side):
+    picking = side == "pick"
+    name = "picking-hand.bin" if picking else "fretting-hand.bin"
+    raw = (root.parent / "src/hands/assets" / name).read_bytes()
+    n = struct.unpack_from("<I", raw)[0]
+    if picking:
+        records = np.frombuffer(raw, "u1", 28*n, 260).reshape(n,28)
+        colors = np.tile([.76, .56, .46, 1.], (n, 1))
+        nail = np.ndarray(n, dtype="<f4", buffer=raw, offset=284, strides=(28,))
+        colors[nail > .5] = [.85, .69, .63, 1.]
+        return records[:,12:16], records[:,16:20], colors
+    def column(offset):
+        return np.frombuffer(raw, "u1", 4*n, 260+offset*n).reshape(n,4)
+    return column(12), column(16), column(20) / 255
+
 pose = data["pose"]
 
 def v(point):
@@ -97,8 +107,10 @@ for part in data["parts"]:
     mat.diffuse_color = (*part["rgb"],1)
     mesh.materials.append(mat)
     if name.endswith(".skin"):
-        assert len(mesh.vertices)==count
         side = name.split(".")[0]
+        ids, weights, colors = skin_channels(side)
+        count = len(ids)
+        assert len(mesh.vertices) == count
         names = ["palm","arm"] + [f"{d}.{j}" for d in digits for j in (1,2,3)]
         groups = [ob.vertex_groups.new(name=side+"."+n) for n in names]
         attr = mesh.color_attributes.new(name="Skin",type="BYTE_COLOR",domain="POINT")

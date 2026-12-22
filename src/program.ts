@@ -26,7 +26,8 @@ import {
 } from './music.ts'
 export type Address = { string: number; fret: number }
 export type Layer = { layer?: string; color?: string; ghost?: boolean }
-export type Marker = Address & Layer & { text: string; follow?: boolean }
+export type Marker = Address &
+  Layer & { text: string; follow?: boolean; hideOnNote?: boolean }
 export type Callout = Layer & { part: string; text: string; offset?: Point }
 export type Finger = 1 | 2 | 3 | 4 | 'T'
 export type Action = {
@@ -362,6 +363,8 @@ function applyPatch(
     if (m.ghost !== undefined) valid(typeof m.ghost === 'boolean', 'ghost')
   }
   for (const m of next.markers) {
+    if (m.hideOnNote !== undefined)
+      valid(typeof m.hideOnNote === 'boolean', 'hideOnNote')
     if (m.follow !== undefined) valid(typeof m.follow === 'boolean', 'follow')
     checkAddress(m, spec)
     label(m.text)

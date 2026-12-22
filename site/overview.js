@@ -20,7 +20,8 @@ try {
     createGuitar(stage, {
       input: 'select',
       audio: true,
-      initial: { instrument: 'acoustic', labels: 'none', quality: 'studio' },
+      loading: 'auto',
+      initial: { instrument: 'acoustic', labels: 'none', quality: 'study' },
     }),
     fetch(new URL('./sdk/lessons/movement.json', import.meta.url)).then((r) =>
       r.json(),
@@ -41,16 +42,48 @@ try {
     drag
   function setOrbit(value) {
     orbit = value
-    $('resetView').hidden = orbit === camera.orbit
+    $('resetView').hidden = orbit === camera.orbit && zoomFactor === 1
     g.set({ camera: { orbit } })
   }
-  $('resetView').onclick = () => setOrbit(camera.orbit)
+  let zoomFactor = 1
+  function setZoom(factor) {
+    zoomFactor = Math.min(4, Math.max(0.5, factor))
+    g.set({ camera: { zoom: camera.zoom * zoomFactor } })
+    $('resetView').hidden = orbit === camera.orbit && zoomFactor === 1
+  }
+  $('resetView').onclick = () => {
+    setOrbit(camera.orbit)
+    setZoom(1)
+  }
+  stage.addEventListener(
+    'wheel',
+    (e) => {
+      if (flat || !camera || e.ctrlKey) return
+      e.preventDefault()
+      setZoom(zoomFactor * Math.exp(-e.deltaY * 0.0015))
+    },
+    { passive: false },
+  )
+  const touches = new Map()
+  const distance = () => {
+    const [a, b] = [...touches.values()]
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+  }
   stage.onpointerdown = (e) => {
     if (flat) return
     stage.setPointerCapture(e.pointerId)
+    touches.set(e.pointerId, e)
     drag = [e.clientX, e.clientY, ...orbit]
   }
   stage.onpointermove = (e) => {
+    if (!touches.has(e.pointerId)) return
+    const span = touches.size === 2 ? distance() : 0
+    touches.set(e.pointerId, e)
+    if (span) {
+      setZoom((zoomFactor * distance()) / span)
+      drag = null
+      return
+    }
     if (!drag) return
     const [x, y, az, el] = drag
     if (Math.hypot(x - e.clientX, y - e.clientY) < 4) return
@@ -59,7 +92,8 @@ try {
       Math.max(-1.25, Math.min(1.25, el + (x - e.clientX) * 0.006)),
     ])
   }
-  stage.onlostpointercapture = () => {
+  stage.onlostpointercapture = (e) => {
+    touches.delete(e.pointerId)
     drag = null
   }
   $('strum').onclick = () => g.strum('down', 45)
@@ -122,10 +156,11 @@ try {
     }
   }
   function reframe(keep) {
+    if (!keep) zoomFactor = 1
     const previous = keep && orbit !== camera?.orbit ? orbit : null
     camera = framing()
     orbit = previous ?? camera.orbit
-    $('resetView').hidden = orbit === camera.orbit
+    $('resetView').hidden = orbit === camera.orbit && zoomFactor === 1
   }
   function linkExample() {
     const picking = clip === 'Fingerstyle'
@@ -160,7 +195,7 @@ try {
       b.setAttribute('aria-pressed', String(b.dataset.kind === kind))
     for (const b of keys) b.setAttribute('aria-pressed', 'false')
 
-    g.set({ ...defaults, instrument: kind, quality: flat ? 'study' : 'studio' })
+    g.set({ ...defaults, instrument: kind, quality: 'study' })
     linkExample()
     reframe(keepPosition)
     if (!visible) {
@@ -168,7 +203,7 @@ try {
       g.set({
         labels: flat ? 'interval' : 'none',
         hands: 'off',
-        camera: { ...camera, orbit },
+        camera: { ...camera, orbit, zoom: camera.zoom * zoomFactor },
       })
       return
     }
@@ -177,7 +212,7 @@ try {
       g.set({
         frets: [null, null, null, null, null, null],
         rig: {},
-        camera: { ...camera, orbit },
+        camera: { ...camera, orbit, zoom: camera.zoom * zoomFactor },
         labels: 'note',
         hands: 'both',
       })
@@ -196,7 +231,9 @@ try {
       hands: 'both',
       physics: { ...first.physics, timeScale: picking ? 1 : 1 / 80 },
     }
-    program = g.program(cues, () => ({ camera: { ...camera, orbit } }))
+    program = g.program(cues, () => ({
+      camera: { ...camera, orbit, zoom: camera.zoom * zoomFactor },
+    }))
     program.loop(picking)
     timeline.max = program.duration
     // Start before the first attack, even if the library's study pose is mid-bend.
@@ -227,11 +264,24 @@ try {
       show()
     }
   }
+  let switching = 0
   for (const b of instruments) {
-    b.onclick = () => {
-      if (kind === b.dataset.kind) return
-      kind = b.dataset.kind
-      show(true)
+    b.onclick = async () => {
+      const next = b.dataset.kind,
+        token = ++switching
+      stage.removeAttribute('aria-busy')
+      if (kind === next) return
+      stage.setAttribute('aria-busy', 'true')
+      try {
+        await g.prepareInstrument(next)
+        if (token !== switching) return
+        kind = next
+        show(true)
+      } catch (e) {
+        if (token === switching) fail(e)
+      } finally {
+        if (token === switching) stage.removeAttribute('aria-busy')
+      }
     }
   }
   player.onclick = () => {
@@ -268,7 +318,7 @@ try {
   show()
   const resize = new ResizeObserver(() => {
     reframe(true)
-    g.set({ camera: { ...camera, orbit } })
+    g.set({ camera: { ...camera, orbit, zoom: camera.zoom * zoomFactor } })
   })
   resize.observe(stage)
   // Keep the first frame in place until the SDK has painted the live scene.

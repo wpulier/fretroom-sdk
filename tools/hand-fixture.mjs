@@ -12,7 +12,7 @@ export const specs = {
 }
 const C = { frets: [null, 3, 2, 0, 1, 0], fingers: { 5: 3, 4: 2, 2: 1 } }
 const Am = { frets: [null, 0, 2, 2, 1, 0], fingers: { 3: 3, 4: 2, 2: 1 } }
-export function phrase(spec, cues) {
+export function phrase(spec, cues, loop = false) {
   const base = patchState(
     initial(),
     {
@@ -63,7 +63,7 @@ export function phrase(spec, cues) {
       bend: state.bends[n.s] ?? 0,
       hz: 440 * 2 ** ((n.midi + n.cents / 100 - 69) / 12),
     }))
-    const o = { spec, ...state, motions, ...seq.gestures(time) }
+    const o = { spec, ...state, motions, ...seq.gestures(time, loop) }
     const rows = stringsAt(o)
     return { o, rows }
   }

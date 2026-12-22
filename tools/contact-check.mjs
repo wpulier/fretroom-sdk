@@ -6,6 +6,7 @@ import * as T from 'three/webgpu'
 const { initial, patchState } = await import('../src/program.ts')
 import { stringsAt } from '../src/performance.ts'
 const { perform } = await import('../src/hands.ts')
+const { anatomy } = await import('../src/hands/picking-bind.ts')
 const hands = new Hands()
 function clearance(mesh, point, radius, finger) {
   mesh.geometry.boundingSphere = null
@@ -18,11 +19,16 @@ function clearance(mesh, point, radius, finger) {
   if (!hit) return null
   const target =
     4 + 3 * ['thumb', 'index', 'middle', 'ring', 'pinky'].indexOf(finger)
-  if (![hit.face.a, hit.face.b, hit.face.c].some((i) => dominant(i) === target))
+  if (
+    ![hit.face.a, hit.face.b, hit.face.c].some(
+      (i) =>
+        (mesh === hands.right ? anatomy().id[i * 4] : dominant(i)) === target,
+    )
+  )
     return null
   return hit.point.y - y - radius
 }
-const binary = fs.readFileSync('src/hand.bin')
+const binary = fs.readFileSync('src/hands/assets/fretting-hand.bin')
 const count = binary.readUInt32LE(0)
 const dominant = (i) => binary[260 + 12 * count + i * 4]
 // Compare the deformed finger pads to the finite grip area in blade space.
@@ -57,10 +63,14 @@ function inspect(hands, pose, spec) {
   const depth = [Infinity, Infinity],
     vertices = [0, 0]
   let freeClearance = Infinity
-  for (let i = 0; i < count; i++) {
-    const b = dominant(i)
+  const wireTop = Math.max(...pose.strings.map((r) => r.pickRest[1] + r.radius))
+  // The picking hand uses an independent mesh and bone table.
+  const right = anatomy()
+  assert.equal(pos.count, right.n)
+  for (let i = 0; i < pos.count; i++) {
+    const b = right.id[4 * i]
     if (b === 10 || b === 13 || b === 16)
-      freeClearance = Math.min(freeClearance, pos.getY(i) - pose.plectrum[1])
+      freeClearance = Math.min(freeClearance, pos.getY(i) - wireTop)
     if (b !== 4 && b !== 7) continue
     pt.fromBufferAttribute(pos, i).applyMatrix4(mat)
     if (pt.y < 7 || pt.y > 21 || Math.abs(pt.x) > Math.min(6, 0.63 * pt.y))
@@ -253,8 +263,15 @@ for (const spec of Object.values(specs)) {
       details(),
     )
     assert.ok(
-      check.normal[0] > 0.91 &&
-        check.direction[1] < -0.95 &&
+      // In the opposed grip the blade leans toward the index. The
+      // bevel-to-wire check above verifies the actual release surface.
+      check.normal[0] > 0.65 &&
+        check.normal[2] > 0.12 &&
+        check.direction[1] < -0.7 &&
+        check.direction[2] < 0 &&
+        Math.abs(
+          new T.Vector3(...check.normal).dot(new T.Vector3(...check.direction)),
+        ) < 1e-5 &&
         check.freeClearance > 2,
       details(),
     )
@@ -263,14 +280,14 @@ for (const spec of Object.values(specs)) {
       // uniform minimum forced the free little finger into a tight fist.
       Object.entries(check.turns).every(([digit, [pip, dip]]) => {
         const [low, high, minEnd, maxEnd] = {
-          index: [85, 105, 50, 68],
-          middle: [69, 89, 45, 60],
-          ring: [57, 80, 35, 53],
-          pinky: [35, 65, 17, 40],
+          index: [59, 60, 31, 33],
+          middle: [53, 73, 30, 50],
+          ring: [53, 80, 26, 53],
+          pinky: [30, 62, 15, 44],
         }[digit]
         return pip >= low && pip <= high && dip >= minEnd && dip <= maxEnd
       }) &&
-        check.turns.middle[0] > check.turns.ring[0] + 5 &&
+        check.turns.middle[0] > check.turns.pinky[0] + 5 &&
         check.turns.ring[0] > check.turns.pinky[0] + 10,
       details(),
     )

@@ -128,6 +128,36 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     )
+    for (const [example, count] of [
+      ['scale', 6],
+      ['tab', 4],
+    ]) {
+      await page.selectOption('#example', example)
+      await page.waitForFunction(
+        () => !document.getElementById('strum').disabled,
+      )
+      await page.evaluate(() => {
+        window.plucks = 0
+      })
+      await page.click('#strum')
+      await page.selectOption('#labels', 'none')
+      await page.waitForFunction(
+        () => document.getElementById('strum').textContent === 'Play',
+      )
+      assert.equal(await page.evaluate(() => window.plucks), count)
+    }
+    await page.locator('#tab').fill('e|---')
+    await page.waitForFunction(() =>
+      document.querySelector('#status').value.includes('six strings'),
+    )
+    assert(await page.locator('#strum').isDisabled())
+    await page.selectOption('#example', 'progression')
+    await page.click('#strum')
+    await page.click('#change')
+    await page.waitForFunction(() =>
+      document.querySelector('#name').textContent.includes('Dm on beat'),
+    )
+    assert.equal(await page.locator('#strum').innerText(), 'Pause')
     assert.deepEqual(failures, [])
     console.log(mode, 'passed with all resources served locally')
     await page.close()

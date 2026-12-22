@@ -1,4 +1,11 @@
-import { pluckContacts } from './hands.ts'
+export {
+  resolveMusic,
+  parseTextTab,
+  type MusicInput,
+  type Arrangement,
+  type MusicResult,
+} from './authoring.ts'
+import { cachedPluckContacts } from './hands.ts'
 import * as T from 'three/webgpu'
 import { Studio } from './studio.ts'
 import {
@@ -34,6 +41,8 @@ export type InstrumentOptions = {
   model: Kind
   assets?: string
   initial?: Patch
+  /** Opt in to GPU presentation. Call afterRender after each host render. */
+  gpuHands?: boolean
 }
 export type PerformanceAudio = {
   /** Schedule an immutable score window. Audio time in seconds, score in ms. */
@@ -47,6 +56,7 @@ export type Instrument = {
     context: AudioContext | OfflineAudioContext,
     destination?: AudioNode,
   ): Promise<PerformanceAudio>
+  afterRender(renderer: T.WebGPURenderer): void
   readonly root: T.Group
   readonly duration: number
   readonly time: number
@@ -68,6 +78,7 @@ export async function createInstrument({
   model,
   assets,
   initial: patch = {},
+  gpuHands = false,
 }: InstrumentOptions): Promise<Instrument> {
   if (model !== 'acoustic' && model !== 'electric')
     throw RangeError('Unknown guitar')
@@ -80,6 +91,7 @@ export async function createInstrument({
   const spec: Spec = await res.json()
   const specs = { acoustic: spec, electric: spec }
   const studio = new Studio(url)
+  studio.compute = gpuHands
   const { root } = studio
   root.name = model
   const contacts = spec.paths.map(({ string }) => {
@@ -165,7 +177,7 @@ export async function createInstrument({
     }))
     const ok =
       st.rig.pick?.fingers?.[player]?.pressure !== 0 &&
-      pluckContacts({ ...st, spec, motions, ...sequence.gestures(at) }, [
+      cachedPluckContacts({ ...st, spec, motions, ...sequence.gestures(at) }, [
         { s, player },
       ])[0]
     contactsAt.set(key, ok)
@@ -227,6 +239,10 @@ export async function createInstrument({
   }
   return {
     root,
+    afterRender(renderer) {
+      guard()
+      studio.afterRender(renderer)
+    },
     get duration() {
       return sequence?.duration ?? 0
     },
@@ -244,7 +260,7 @@ export async function createInstrument({
     program(cues) {
       guard()
       for (const cue of cues) assertModel(cue.set ?? {})
-      sequence = score(base, cues, specs, pluckContacts)
+      sequence = score(base, cues, specs, cachedPluckContacts)
       contactsAt.clear()
       for (const track of tracks) track.destroy()
       updateAt(0)

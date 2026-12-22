@@ -5,7 +5,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>First chord · Fretroom</title>
+    <title>Guitar lessons · Fretroom</title>
     <link rel="icon" href="./sdk/mark.svg">
     <style>
       @font-face { font-family: DM; src: url('./sdk/dm-sans.woff2'); font-weight:100 1000; font-display:swap }
@@ -20,6 +20,11 @@
       #guitar { border-radius:20px; height:clamp(270px,43vh,490px); background:#f4eddf; overflow:hidden }
       fieldset { padding:0; border:0; margin:18px 0; min-width:0 }
       button, select { border:1px solid #c8d7d0; background:white; color:inherit; font:650 15px DM,system-ui,sans-serif; padding:0 16px; min-height:46px; border-radius:10px; cursor:pointer }
+      [hidden] { display:none !important }
+      #timing { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+      input,textarea { border:1px solid #c8d7d0; background:white; color:inherit; padding:10px; border-radius:10px }
+      input { font:inherit; width:5em }
+      textarea { display:block; margin:8px 0 16px; resize:vertical; width:100%; white-space:pre; font:15px/1.35 monospace }
       #strum { background:#00675c; color:white; border-color:transparent }
       button:disabled { opacity:.58 }
       button:hover:enabled,select:hover { border-color:#00675c }
@@ -39,10 +44,39 @@
       <div id="guitar"></div>
       <fieldset disabled aria-label="Playback" id="controls">
         <button id="strum">Strum chord</button>
+        <select id="example" aria-label="Lesson">
+          <option value="chart">Chord chart</option>
+          <option value="scale">A minor pentatonic</option>
+          <option value="progression">Chord progression</option>
+          <option value="tab">Paste TAB</option>
+        </select>
         <select id="chord" aria-label="Chord"><option value="maj7">Cmaj7</option><option value="7">C7</option><option value="m7">Cm7</option><option value="m7♭5">Cm7♭5</option><option value="dim7">Cdim7</option></select>
+        <span id="timing" hidden>
+          <label><input id="tempo" value="80" min="1" max="600" type="number"> BPM</label>
+          <select id="rhythm" aria-label="Note length">
+            <option value="quarter">Quarter notes</option>
+            <option value="eighth" selected>Eighth notes</option>
+            <option value="sixteenth">Sixteenth notes</option>
+          </select>
+        </span>
+        <button id="change" hidden>Change to Dm</button>
+        <select id="labels" aria-label="Labels">
+          <option value="interval">Intervals</option>
+          <option value="note">Note names</option>
+          <option value="none">No labels</option>
+        </select>
         <button id="view" aria-pressed="false">Full guitar</button>
         <button id="hands" aria-pressed="true">Hide hands</button>
       </fieldset>
+      <div id="paste" hidden>
+        <label for="tab">Paste six lines of TAB, high E first</label>
+        <textarea id="tab" rows="6" wrap="off" spellcheck="false">e|---------5--|
+B|---5--8-----|
+G|-7----------|
+D|------------|
+A|------------|
+E|------------|</textarea>
+      </div>
       <footer>
         <output id="status" aria-live="polite">Loading the guitar… Open this folder with a local HTTP server.</output>
         <a href="./sdk/credits/index.html">Asset credits</a>

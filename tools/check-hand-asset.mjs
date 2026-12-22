@@ -1,55 +1,74 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-// The Blender source and shipped bind use different influence weights.
-// A sculpt is indexed by rest vertex. Verify both identities, including
-// joint coordinates and triangle order, separately from the weights.
-const sourceDigest =
-  '3777280f1c6759fd4304d56a67720ffe83d2069a6703d847c2835408db7171fa'
-const topologyDigest =
-  '18cad96b89a7e60d1a78d3b1daec958d0b130d2ade60e136a70949c0ccb9c570'
-export function checkCorrectives(data, bind) {
-  const n = bind.readUInt32LE(),
-    triangles = bind.readUInt32LE(4) / 3
+
+export const sides = ['picking', 'fretting']
+export const assets = new URL('../src/hands/assets/', import.meta.url)
+export const manifest = new URL('sources.json', assets)
+const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+export function inspectBind(side, bytes) {
+  const picking = side === 'picking'
+  const vertices = bytes.readUInt32LE(),
+    corners = bytes.readUInt32LE(4)
+  const faces = 260 + vertices * (picking ? 28 : 24)
   if (
-    data.version !== 1 ||
-    data.units !== 'um' ||
-    data.vertices !== n ||
-    data.triangles !== triangles ||
-    data.sha256 !== sourceDigest ||
-    createHash('sha256')
-      .update(bind.subarray(0, 260 + 12 * n))
-      .update(bind.subarray(260 + 24 * n))
-      .digest('hex') !== topologyDigest
-  ) {
-    throw Error(
-      'Correctives do not match hand.bin. Check vertex order and re-export the matching Blender shapes.',
-    )
-  }
-  for (const side of ['pick', 'fret'])
-    for (const name of ['Oppose', 'Flex']) {
-      const list = data.sides?.[side]?.[name]
-      if (!Array.isArray(list) || list.length % 4)
-        throw Error('Incomplete ' + side + ' ' + name + ' shape')
-      let previous = -1
-      for (let i = 0; i < list.length; i += 4) {
-        if (
-          !Number.isInteger(list[i]) ||
-          list[i] <= previous ||
-          list[i] >= n ||
-          list
-            .slice(i + 1, i + 4)
-            .some((x) => !Number.isInteger(x) || Math.abs(x) > 6000)
-        )
-          throw Error('Invalid vertex in ' + side + ' ' + name)
-        previous = list[i]
-      }
-    }
-}
-export function verifyHandAsset() {
-  checkCorrectives(
-    JSON.parse(
-      readFileSync(new URL('../src/opposition.json', import.meta.url)),
-    ),
-    readFileSync(new URL('../src/hand.bin', import.meta.url)),
+    !sides.includes(side) ||
+    !vertices ||
+    vertices > 65535 ||
+    !corners ||
+    corners % 3 ||
+    bytes.length !== faces + 2 * corners
   )
+    throw Error('Invalid hand mesh header')
+  const finite = (offset) => {
+    if (!Number.isFinite(bytes.readFloatLE(offset)))
+      throw Error(side + ' has invalid coordinates')
+  }
+  for (let i = 8; i < 260; i += 4) finite(i)
+  for (let i = 0; i < vertices; i++) {
+    const xyz = 260 + i * (picking ? 28 : 12)
+    for (let j = 0; j < 12; j += 4) finite(xyz + j)
+    const ids = picking ? xyz + 12 : 260 + 12 * vertices + 4 * i
+    const weights = ids + (picking ? 4 : 4 * vertices)
+    let total = 0
+    for (let j = 0; j < 4; j++) {
+      if (bytes[ids + j] >= 17) throw Error('Invalid hand joint index')
+      total += bytes[weights + j]
+    }
+    if (Math.abs(total - 255) > (picking ? 0 : 2))
+      throw Error('Invalid skin weights at vertex ' + i)
+    if (picking) {
+      finite(xyz + 20)
+      finite(xyz + 24)
+    }
+  }
+  for (let i = faces; i < bytes.length; i += 2)
+    if (bytes.readUInt16LE(i) >= vertices) throw Error('Invalid triangle index')
+  const source = new URL(
+    '../authoring/art/' + side + '-hand.blend',
+    import.meta.url,
+  )
+  return {
+    vertices,
+    triangles: corners / 3,
+    blend: sha(readFileSync(source)),
+    binary: sha(bytes),
+  }
+}
+
+export function verifyHandAsset() {
+  const recorded = JSON.parse(readFileSync(manifest))
+  for (const side of sides) {
+    const actual = inspectBind(
+      side,
+      readFileSync(new URL(side + '-hand.bin', assets)),
+    )
+    if (Object.keys(actual).some((k) => actual[k] !== recorded[side]?.[k]))
+      throw Error(
+        'Stale ' +
+          side +
+          ' hand. Save its Blender master, then run npm run hands:export -- ' +
+          side,
+      )
+  }
 }

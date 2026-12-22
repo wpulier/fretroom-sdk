@@ -3,7 +3,7 @@ import { Hands, phrase, specs } from '../../tools/hand-fixture.mjs'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { Vector3 } from 'three/webgpu'
 const hands = new Hands()
-const names = ['chest', 'head', 'collar']
+const names = ['chest', 'collar']
 const out = new URL('../evidence/', import.meta.url)
 mkdirSync(out, { recursive: true })
 for (const spec of Object.values(specs)) {
@@ -14,6 +14,8 @@ for (const spec of Object.values(specs)) {
   let unlabelled = 0
   hands.traverseVisible((m) => {
     if (!m.isMesh) return
+    // These files are upper-body studies. Leave the seat and legs out.
+    if (m.parent !== hands && m.parent.name !== 'posture') return
     const id =
       m === hands.left
         ? 'fret.skin'
@@ -21,7 +23,9 @@ for (const spec of Object.values(specs)) {
           ? 'pick.skin'
           : m === hands.pick
             ? 'blade'
-            : m.name || names[unlabelled++]
+            : m.name === 'player.head'
+              ? 'head'
+              : m.name || names[unlabelled++]
     if (!id) throw Error('Unknown body component')
     const g = m.geometry,
       p = g.attributes.position

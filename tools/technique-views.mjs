@@ -54,21 +54,45 @@ try {
         [2, 1310, 'Supported bend'],
         [4, 1890, 'Scale crossing'],
       ]
-      return [picking, fretting].map((shots, index) => {
-        const angles = index
+      const thumb = [
+        [7, 1374, 'Low E · 6 ms before release'],
+        [7, 1380, 'Low E · release'],
+        [7, 1410, 'Low E · 30 ms after release'],
+        [7, 530, 'D string · release'],
+      ]
+      return [picking, fretting, thumb].map((shots) => {
+        const fret = shots === fretting
+        const close = shots === thumb
+        const angles = close
           ? [
-              [0.03, 1, 0],
-              [-0.52, 0.65, 0.57],
-              [0.34, 0.43, -0.83],
+              [0.24, 0.63, -0.82],
+              [-0.36, 0.13, -0.91],
+              [-0.91, 0.48, -0.35],
             ]
-          : [
-              [0, 1, 0],
-              [0.54, 0.32, -0.87],
-              [0.4, 0.32, 0.86],
-            ]
+          : fret
+            ? [
+                [0.03, 1, 0],
+                [-0.52, 0.65, 0.57],
+                [0.34, 0.43, -0.83],
+              ]
+            : [
+                [0, 1, 0],
+                [0.54, 0.32, -0.87],
+                [0.4, 0.32, 0.86],
+              ]
         ctx.fillStyle = '#141617'
         ctx.fillRect(0, 0, sheet.width, sheet.height)
-        text(index ? 'Fretting hand' : 'Picking hand', left, 54, 34, 'white')
+        text(
+          close
+            ? 'Thumb and bass strings'
+            : fret
+              ? 'Fretting hand'
+              : 'Picking hand',
+          left,
+          54,
+          34,
+          'white',
+        )
         text(
           model === 'electric' ? 'Electric' : 'Acoustic',
           sheet.width - left,
@@ -77,29 +101,35 @@ try {
           '#c3c7c5',
           'right',
         )
-        const labels = index
-          ? ['Front', 'Bass side', 'Treble side']
-          : ['Overhead', 'From the neck', 'From the bridge']
+        const labels = close
+          ? ['Oblique', 'From the neck', 'Bass side']
+          : fret
+            ? ['Front', 'Bass side', 'Treble side']
+            : ['Overhead', 'From the neck', 'From the bridge']
         labels.forEach((label, i) =>
           text(label, left + i * (width + gap), 109, 19, '#afbeb9'),
         )
         shots.forEach(([id, at, title], row) => {
           study.setup(id)
           const pose = study.seek(at)
-          const z = index
+          const z = fret
             ? (pose.strings.find((s) => s.finger)?.pad[2] ??
               guitar.anchor(3, study.take.fret).z)
             : pick
           const center = camera.position
             .clone()
-            .set(index ? 5 : -5, index ? 12 : 23, z)
+            .set(
+              close ? -17 : fret ? 5 : -5,
+              close ? 16 : fret ? 12 : 23,
+              close ? z - 41 : z,
+            )
           const y = 126 + row * (height + 52)
           angles.forEach(([x, b, c], i) => {
             camera.up.set(-1, 0, 0)
             camera.position
               .set(x, b, c)
               .normalize()
-              .multiplyScalar(index ? 367 : 402)
+              .multiplyScalar(close ? 188 : fret ? 367 : 402)
               .add(center)
             camera.lookAt(center)
             study.seek(at)
@@ -138,7 +168,7 @@ try {
     assert.deepEqual(errors, [])
     sheets.forEach((data, i) =>
       writeFileSync(
-        dir + '/' + model + '-' + (i ? 'fret' : 'pick') + '.jpg',
+        dir + '/' + model + '-' + ['pick', 'fret', 'thumb'][i] + '.jpg',
         Buffer.from(data, 'base64'),
       ),
     )

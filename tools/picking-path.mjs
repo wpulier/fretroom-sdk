@@ -110,7 +110,7 @@ const reports = []
 for (const spec of Object.values(specs)) {
   for (const sheet of takes) {
     const song = generatedSong(arrange(sheet), spec),
-      sample = phrase(spec, song.cues)
+      sample = phrase(spec, song.cues, [0, song.duration])
     const check = (at) => {
       const { o, rows } = sample(at)
       return perform(o, rows, 'pick').report
@@ -126,7 +126,7 @@ for (const spec of Object.values(specs)) {
         flags.push({ type: 'reversed', at: attack.at, string: attack.s, dx })
     }
     const first = check(0),
-      wrap = check(song.duration)
+      wrap = check(song.duration - 0.001)
     const wrapError = Math.max(
       ...Object.keys(first.pick.fingers).map((d) =>
         new T.Vector3(...first.pick.fingers[d][3]).distanceTo(

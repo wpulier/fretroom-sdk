@@ -1,0 +1,14 @@
+{
+  "picking": {
+    "vertices": 62635,
+    "triangles": 124496,
+    "blend": "81c6ccb1390ebcd86c1f4ea6c8a32b2860ac3b2e380045bc8e730774c475df67",
+    "binary": "bd9f0193adc4057477e6de717c24a4b0a4037030753c5071dc0cbad7ea85ab41"
+  },
+  "fretting": {
+    "vertices": 27849,
+    "triangles": 55616,
+    "blend": "1e87c7b7c4b42acbc952c2284fe4a23e1caa297775783ad7bd67fda6ad716f2d",
+    "binary": "a95cf3885d4b06e51e50196da2f4d9127d3913768f6d29d3c8423297532781f3"
+  }
+}

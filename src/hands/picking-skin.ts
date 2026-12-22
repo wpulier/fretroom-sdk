@@ -1,118 +1,87 @@
 import * as T from 'three/webgpu'
-import { separatePads } from './pad-spacing.ts'
-import hand from './picking-hand.bin?url&inline'
 import {
   digits,
   smooth,
   loadTime,
-  type HandReport,
   type Playing,
+  type HandReport,
   type StringPose,
-} from './performance.ts'
+} from '../performance.ts'
+import { anatomy } from './picking-bind.ts'
+import { computeFor } from './compute.ts'
+import { separatePads } from './pad-spacing.ts'
 
-// authoring/tools/atelier.py writes millimetres in the palm's coordinate frame.
-function unpack() {
-  const bytes = Uint8Array.from(atob(hand.split(',')[1]), (c) =>
-    c.charCodeAt(0),
-  )
-  const b = bytes.buffer,
-    [n, e] = new Uint32Array(b, 0, 2)
-  const rest = digits.map((_, i) =>
-    [0, 1, 2, 3].map((j) =>
-      new T.Vector3().fromArray(new Float32Array(b, 8 + i * 48 + j * 12, 3)),
-    ),
-  )
-  const p = new Float32Array(n * 3),
-    id = new Uint8Array(n * 4),
-    weight = new Uint8Array(n * 4),
-    flush = new Float32Array(n),
-    nail = new Float32Array(n)
-  const f = new Float32Array(b, 260, n * 7)
-  for (let k = 0; k < n; k++) {
-    const q = 260 + 28 * k
-    for (let j = 0; j < 3; j++) p[k * 3 + j] = f[7 * k + j]
-    for (let j = 0; j < 4; j++) {
-      id[k * 4 + j] = bytes[q + 12 + j]
-      weight[k * 4 + j] = bytes[q + 16 + j]
-    }
-    flush[k] = f[7 * k + 5]
-    nail[k] = f[7 * k + 6]
+const wholeHandPasses = 3
+const webPasses = 28
+// Contact probes only sample distal triangles. Trace their fixed dependencies
+// backwards through the smoothing passes once for each set of fingers.
+function contactPlan(mask: number) {
+  const { id, index, n, web, webFade, stencil, influence } = anatomy()
+  const needed = new Uint8Array(n)
+  for (let i = 0; i < index.length; i += 3) {
+    const bone = id[4 * index[i]]
+    if (bone < 4 || (bone - 4) % 3 || !(mask & (1 << ((bone - 4) / 3))))
+      continue
+    needed[index[i]] = needed[index[i + 1]] = needed[index[i + 2]] = 1
   }
-  const index = new Uint16Array(b, 260 + n * 28, e)
-  // Precompute one-ring stencils for the webs and knuckles. Keep the
-  // distal contact patches and independent nail shells out of this pass.
-  const adj: Array<number[]> = Array.from({ length: n }, () => [])
-  for (let r = 0; r < e; r += 3) {
-    for (let k = 0; k < 3; k++)
-      adj[index[r + k]].push(index[r + ((k + 1) % 3)] * 3)
-  }
-  const web: number[] = [],
-    webFade: number[] = [],
-    stencil: number[] = [],
-    influence: number[] = []
-  const ip = rest[0][2]
-  const shaft = ip.clone().sub(rest[0][1]).normalize()
-  for (let i = 0; i < n; i++) {
-    const bone = id[i * 4],
-      x = p[3 * i]
-    if (nail[i] || x < -98 || (bone > 4 && (bone - 4) % 3 === 0)) continue
-    // Taper the web relaxation along the proximal phalanx. A cutoff
-    // at the dominant bone boundary leaves a visible ridge under the IP.
-    const thumb = bone === 3 || bone === 4
-    const along = thumb
-      ? (x - ip.x) * shaft.x +
-        (p[3 * i + 1] - ip.y) * shaft.y +
-        (p[3 * i + 2] - ip.z) * shaft.z
-      : 0
-    if (thumb && along >= 5) continue
-    const amount =
-      bone === 2 || bone === 0
-        ? 0.78
-        : thumb
-          ? 0.53 * smooth((5 - along) / 9)
-          : (bone - 2) % 3 === 0
-            ? 0.59
-            : 0.28
-    if (!adj[i].length) continue
-    // Feather in bind space across both sides of the index web.
-    // Adjacent vertices can belong to different metacarpals.
-    let palmWeight = 0
-    for (let k = i * 4; k < i * 4 + 4; k++) {
-      const link = id[k]
-      if (link <= 3 || link === 5 || link === 8) palmWeight += weight[k] / 255
+  function regionFor(
+    region: Uint32Array,
+    weights: Float32Array,
+    count: number,
+  ) {
+    // Store a superset of the rows for all passes. The boundary values in
+    // the last ring can only affect a target after one more pass than we run.
+    const active = new Uint8Array(n)
+    for (let i = 0; i < count; i++) {
+      active.set(needed)
+      let changed = false
+      for (let a = 0; a < region.length; ) {
+        const k = region[a++] / 3,
+          degree = region[a++],
+          end = a + degree
+        if (active[k])
+          while (a < end) {
+            const neighbor = region[a++] / 3
+            if (!needed[neighbor]) {
+              needed[neighbor] = 1
+              changed = true
+            }
+          }
+        a = end
+      }
+      // The distal pads often have no path into the thumb web.
+      if (!changed) break
     }
-    const fade =
-      smooth((x + 80) / 24) *
-      smooth((37 - x) / 26) *
-      smooth((6 - p[3 * i + 1]) / 23) *
-      (thumb ? smooth((1 - along) / 19) : smooth(palmWeight))
-    if (fade) {
-      web.push(3 * i, adj[i].length, ...adj[i])
-      webFade.push(0.88 * fade)
+    const rows = [],
+      factors = []
+    for (let a = 0, i = 0; a < region.length; i++) {
+      const k = region[a] / 3,
+        end = a + 2 + region[a + 1]
+      if (active[k]) {
+        for (; a < end; a++) rows.push(region[a])
+        factors.push(weights[i])
+      }
+      a = end
     }
-    stencil.push(3 * i, adj[i].length, ...adj[i])
-    influence.push(amount)
+    return [new Uint32Array(rows), new Float32Array(factors)] as const
   }
+  const [thumb, fade] = regionFor(web, webFade, webPasses)
+  const [all, mix] = regionFor(stencil, influence, wholeHandPasses)
+  const vertices = []
+  for (let i = 0; i < n; i++) if (needed[i]) vertices.push(i)
   return {
-    n,
-    rest,
-    p,
-    id,
-    joints: id,
-    weight,
-    flush,
-    nail,
-    index,
-    web: new Uint32Array(web),
-    webFade: new Float32Array(webFade),
-    stencil: new Uint32Array(stencil),
-    influence: new Float32Array(influence),
-    wrist: new T.Vector3().fromArray(new Float32Array(b, 248, 3)),
+    stencil: all,
+    influence: mix,
+    web: thumb,
+    webFade: fade,
+    vertices: new Uint16Array(vertices),
   }
 }
-let master: ReturnType<typeof unpack>
-export function anatomy() {
-  return (master ??= unpack())
+const plans = new Map<number, ReturnType<typeof contactPlan>>()
+function contactMesh(mask: number) {
+  let data = plans.get(mask)
+  if (!data) plans.set(mask, (data = contactPlan(mask)))
+  return data
 }
 
 type Frame = {
@@ -120,7 +89,7 @@ type Frame = {
   bones: T.Matrix4[]
   squeeze?: { point: T.Vector3; normal: T.Vector3; amount: number }
 }
-export function deformAtelier(
+export function deformPicking(
   mesh: T.Mesh,
   pose: Frame,
   o: Playing,
@@ -128,6 +97,7 @@ export function deformAtelier(
   pick?: T.Mesh,
   probe = false,
   hybrid = false,
+  mask = 0,
 ) {
   mesh.scale.z = -1
   const { n, p, id, weight, nail, wrist, flush } = anatomy()
@@ -213,7 +183,32 @@ export function deformAtelier(
           return [{ bone: 4 + digits.indexOf(finger) * 3, row, amount }]
         })
       : []
-  for (let k = 0; k < n; k++) {
+  // Each active pad owns one wire. Constrain the underside of the skin
+  // against adjacent vibrating strings in the same frame. Do not force a
+  // contact on the target or alter a manually posed finger.
+  const targetWire = new Int8Array(17)
+  for (const h of [...(o.strokes ?? []), ...(o.damping ?? [])]) {
+    const finger = h.player ?? o.rig?.plectrum?.player
+    if (
+      !finger ||
+      finger === 'pick' ||
+      h.type === 'hammer' ||
+      h.type === 'pull' ||
+      Math.abs(h.age) > 55
+    )
+      continue
+    const b = 4 + 3 * digits.indexOf(finger)
+    const cfg = o.rig?.pick?.fingers?.[finger]
+    if (cfg?.target || cfg?.joints || cfg?.offset) continue
+    if (!targetWire[b] || Math.abs(h.age) < 8)
+      targetWire[b - 1] = targetWire[b] = h.string
+  }
+  const compute = probe ? undefined : computeFor(mesh)
+  const plan = probe && mask ? contactMesh(mask) : undefined
+  const ids = plan?.vertices
+  const count = ids?.length ?? n
+  for (let i = 0; i < count; i++) {
+    const k = ids ? ids[i] : i
     const r = k * 3,
       q = k * 4,
       bone = id[q]
@@ -334,8 +329,8 @@ export function deformAtelier(
           (Z - center.z) * normal.z)
       if (h < 5 && h > -10) {
         const dist = Math.hypot(X - grip.x, Y - grip.y, Z - grip.z)
-        contact = pressure * smooth((18 - dist) / 6) * smooth((5 - h) / 4.5)
-        const d = s * contact * (0.48 - h + Math.hypot(0.48 - h, 0.43)) * 0.5
+        contact = pressure * smooth((24 - dist) / 6) * smooth((5 - h) / 4)
+        const d = s * contact * (0.537 - h + Math.hypot(0.537 - h, 0.06)) * 0.5
         X += d * normal.x
         Y += d * normal.y
         Z += d * normal.z
@@ -356,16 +351,92 @@ export function deformAtelier(
         X += 0.045 * dx * load
         Y += load * Math.max(0, Math.min(0.65, -dy - 0.075))
       }
+    // The study pickups stand proud of the pickguard. Let the soft
+    // underside meet the cover without disappearing into it.
+    if (
+      o.spec.id === 'electric' &&
+      Z > 468 &&
+      Z < 620 &&
+      Y < 0.65 &&
+      Math.abs(X) < 49
+    ) {
+      const d = Math.min(
+        Math.abs(Z - 491.7),
+        Math.abs(Z - 543.7),
+        Math.abs(Z - 595.7),
+      )
+      Y += (0.65 - Y) * smooth((17 - d) / 6) * smooth((49 - Math.abs(X)) / 5)
+    }
+    if (targetWire[bone] && Y < 12 && Z > boardEnd) {
+      for (let s = 0; s < rows.length; s++) {
+        const row = rows[s]
+        if (Math.abs(row.pickRest[0] - X) > 10) continue
+        const pts = row.points
+        if (Z >= row.saddle[2]) continue
+        let a = 0,
+          b = pts.length - 1
+        while (a + 1 < b) {
+          const mid = (a + b) >> 1
+          if (pts[mid][2] < Z) a = mid
+          else b = mid
+        }
+        const u = (Z - pts[a][2]) / (pts[b][2] - pts[a][2] || 1)
+        const dx = X - (pts[a][0] + (pts[b][0] - pts[a][0]) * u)
+        if (Math.abs(dx) > 5) continue
+        const y = pts[a][1] + (pts[b][1] - pts[a][1]) * u
+        const contact = row.string === targetWire[bone]
+        const intrusion = y + row.radius + (contact ? -0.115 : 0.56) - Y
+        if (intrusion > 0) Y += smooth((5 - Math.abs(dx)) / 3.3) * intrusion
+      }
+    }
     if (
       tapping &&
       bone === 7 &&
       Z > 0 &&
       Z < boardEnd &&
       Math.abs(X) < o.spec.width[1] / 2 &&
-      !nail[k]
-    )
-      Y = Math.max(Y, 0.08)
-    if (!probe) {
+      Y < 3
+    ) {
+      const spec = o.spec
+      const radius = spec.radius ?? (spec.id === 'electric' ? 241 : 400)
+      const fret = Math.max(
+        1,
+        Math.min(spec.frets, Math.round(-12 * Math.log2(1 - Z / spec.scale))),
+      )
+      const crown = spec.frames['1:' + fret].contact
+      const top =
+        crown[1] -
+        spec.paths[5].radius +
+        (crown[0] ** 2 - X ** 2) / (2 * radius)
+      const board =
+        top -
+        (spec.crown ?? 1.1) * smooth((Math.abs(Z - crown[2]) - 1.28) / 1.42)
+      // Settle onto the stopped wire just behind the crown. The pad
+      // compresses against the fingerboard and cannot sink through it.
+      let floor = board + 0.13
+      for (const row of rows) {
+        if (!row.fret || Math.abs(row.pad[2] - Z) > 7) continue
+        const d = Math.abs(X - row.pad[0])
+        if (d < 3)
+          floor = Math.max(
+            floor,
+            row.pad[1] + row.radius - 0.095 - 0.28 * Math.max(0, d - 1.1) ** 2,
+          )
+      }
+      Y = Math.max(Y, floor)
+    }
+    if (compute?.run) {
+      const a = compute.source,
+        i = 8 * k
+      a[i] = X
+      a[i + 1] = Y
+      a[i + 2] = Z
+      a[i + 3] = contact
+      a[i + 4] = x
+      a[i + 5] = y
+      a[i + 6] = z
+      a[i + 7] = Math.floor((bone - 2) / 3)
+    } else if (!probe) {
       // Approximate ambient occlusion by the solid angle of adjacent
       // phalanges. Use the closest segment of each finger only once.
       const digit = Math.floor((bone - 2) / 3)
@@ -426,47 +497,80 @@ export function deformAtelier(
     pose.report.fingers,
     -1,
     nail,
+    ids,
   )
-  const { stencil, influence, web, webFade } = anatomy()
+  if (compute?.run) {
+    compute.run(dst as Float32Array, hinges)
+    return
+  }
+  const { stencil, influence, web, webFade } = plan ?? anatomy()
   const tmp: Float32Array = (mesh.userData.smooth ??= new Float32Array(
     dst.length,
   ))
-  // Work only across the thumb web after relaxing the main mesh.
-  // Skin folds as the thumb opposes, without a hard ridge at the
-  // boundary between saddle and palm weights.
-  const wholeHandPasses = 3
-  const webPasses = 28
-  for (let pass = 0; pass < wholeHandPasses + webPasses; pass++) {
-    const region = pass < wholeHandPasses ? stencil : web
-    if (pass <= wholeHandPasses) tmp.set(dst)
-    else
-      for (let a = 0; a < region.length;) {
-        const k = region[a++]
-        tmp[k] = dst[k]
-        tmp[k + 1] = dst[k + 1]
-        tmp[k + 2] = dst[k + 2]
-        const count = region[a++]
-        a += count
-      }
+  // Both buffers keep the same boundary between passes.
+  smoothRegion(dst as Float32Array, tmp, stencil, influence, wholeHandPasses)
+  smoothRegion(dst as Float32Array, tmp, web, webFade, webPasses)
+  if (probe) return
+  attr.needsUpdate = true
+  colors.needsUpdate = true
+}
+
+function smoothRegion(
+  data: Float32Array,
+  scratch: Float32Array,
+  region: Uint32Array,
+  weights: Float32Array,
+  iterations: number,
+) {
+  if (!region.length) return
+  scratch.set(data)
+  let src = iterations % 2 ? scratch : data
+  let out = iterations % 2 ? data : scratch
+  for (let pass = 0; pass < iterations; pass++) {
     for (let a = 0, j = 0; a < region.length; j++) {
       const k = region[a++],
         count = region[a++]
       let x = 0,
         y = 0,
         z = 0
-      for (let e = 0; e < count; e++) {
-        const at = region[a++]
-        x += tmp[at]
-        y += tmp[at + 1]
-        z += tmp[at + 2]
+      if (count === 6) {
+        const b = region[a++],
+          c = region[a++],
+          d = region[a++],
+          e = region[a++],
+          f = region[a++],
+          g = region[a++]
+        x = src[b] + src[c] + src[d] + src[e] + src[f] + src[g]
+        y =
+          src[b + 1] +
+          src[c + 1] +
+          src[d + 1] +
+          src[e + 1] +
+          src[f + 1] +
+          src[g + 1]
+        z =
+          src[b + 2] +
+          src[c + 2] +
+          src[d + 2] +
+          src[e + 2] +
+          src[f + 2] +
+          src[g + 2]
+      } else {
+        const end = count + a
+        for (; a < end; ) {
+          const at = region[a++]
+          x += src[at]
+          y += src[at + 1]
+          z += src[at + 2]
+        }
       }
-      const w = pass < wholeHandPasses ? influence[j] : webFade[j]
-      dst[k] += w * (x / count - tmp[k])
-      dst[k + 1] += w * (y / count - tmp[k + 1])
-      dst[k + 2] += w * (z / count - tmp[k + 2])
+      const w = weights[j]
+      out[k] = src[k] + w * (x / count - src[k])
+      out[k + 1] = src[k + 1] + w * (y / count - src[k + 1])
+      out[k + 2] = src[k + 2] + w * (z / count - src[k + 2])
     }
+    const swap = src
+    src = out
+    out = swap
   }
-  if (probe) return
-  attr.needsUpdate = true
-  colors.needsUpdate = true
 }

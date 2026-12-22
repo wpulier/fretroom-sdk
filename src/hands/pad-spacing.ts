@@ -1,5 +1,5 @@
-import type { HandReport } from './performance.ts'
-import type { Point, Spec } from './music.ts'
+import type { HandReport } from '../performance.ts'
+import type { Point, Spec } from '../music.ts'
 
 // Nearest point on the three phalanges, in instrument millimetres.
 // The same continuous boundary applies to the two sides of a contact.
@@ -42,16 +42,22 @@ export function separatePads(
   fingers: HandReport['fingers'],
   sign = 1,
   plate?: Float32Array,
+  vertices?: Uint16Array,
 ) {
   const offsets = [0, 0, 6, 15]
   const chains = [fingers.index, fingers.middle, fingers.ring, fingers.pinky]
   const a: Point = [0, 0, 0],
     b: Point = [0, 0, 0]
-  for (let i = 0; i < ids.length; i++) {
+  const count = vertices?.length ?? ids.length
+  for (let k0 = 0; k0 < count; k0++) {
+    const i = vertices ? vertices[k0] : k0
     const d = ids[i] - 2
     if (d < 0 || plate?.[i]) continue
     const k = i * 3
-    const free = Math.min(1, Math.max(0, (rest[k] + offsets[d] - 5) / 13))
+    const free = Math.min(
+      1,
+      Math.max(0, (rest[k] + offsets[d] - (sign === -1 ? 10 : 5)) / 13),
+    )
     if (!free) continue
     let x = pos[k],
       y = pos[k + 1],
@@ -67,12 +73,15 @@ export function separatePads(
         nz = a[2] - b[2]
       const r = Math.sqrt(nx * nx + ny * ny + nz * nz)
       if (r < 1) continue
-      const delta = Math.min(6, 0.8 + (da - db) / (2 * r))
+      const delta = Math.min(
+        6,
+        (sign === -1 ? 1.16 : 0.8) + (da - db) / (2 * r),
+      )
       if (delta <= 0) continue
       // Retain some of the slope on either side of the contact.
       // Projecting every picking-hand vertex onto the bisector can
       // invert adjacent triangles when two tightly curled fingers meet.
-      const t = (delta * free * (sign === -1 ? 0.83 : 1)) / r
+      const t = (delta * free * (sign === -1 ? 0.88 : 1)) / r
       x += nx * t
       y += ny * t
       z += nz * t

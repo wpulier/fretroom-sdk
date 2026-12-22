@@ -2,23 +2,28 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { phrase, Hands, specs } from './hand-fixture.mjs'
 import { inspectHand, guitarParts } from './pick-intersections.mjs'
-import { verifyHandAsset, checkCorrectives } from './check-hand-asset.mjs'
+import {
+  verifyHandAsset,
+  inspectBind,
+  assets,
+  sides,
+  manifest,
+} from './check-hand-asset.mjs'
 const { perform } = await import('../src/hands.ts')
 verifyHandAsset()
-const bind = readFileSync('src/hand.bin'),
-  data = JSON.parse(readFileSync('src/opposition.json'))
-const swapped = Buffer.from(bind)
-// Keep both counts intact so the negative control tests correspondence.
-const corner = 260 + 24 * data.vertices
-swapped.writeUInt16LE(
-  (swapped.readUInt16LE(corner) + 1) % data.vertices,
-  corner,
-)
-assert.throws(() => checkCorrectives(data, swapped), /match hand/)
-assert(data.sides.pick.Oppose.length && data.sides.pick.Flex.length)
-assert.deepEqual(data.sides.fret, { Oppose: [], Flex: [] })
-data.sides.pick.Flex.pop()
-assert.throws(() => checkCorrectives(data, bind), /Incomplete/)
+const sources = JSON.parse(readFileSync(manifest))
+for (const side of sides) {
+  const bind = readFileSync(new URL(side + '-hand.bin', assets))
+  const swapped = Buffer.from(bind)
+  const offset = bind.length - bind.readUInt32LE(4) * 2
+  swapped.writeUInt16LE(
+    (bind.readUInt16LE(offset) + 1) % sources[side].vertices,
+    offset,
+  )
+  assert.notEqual(inspectBind(side, swapped).binary, sources[side].binary)
+  swapped.writeUInt16LE(65535, offset)
+  assert.throws(() => inspectBind(side, swapped), /triangle index/)
+}
 const thumb = (string) => ({ type: 'pluck', string, player: 'thumb' })
 const stroke = (string, player) => ({ ...thumb(string), player })
 for (const spec of Object.values(specs)) {

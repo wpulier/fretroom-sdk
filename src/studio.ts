@@ -4,6 +4,7 @@ import {
   type PerformanceFrame,
   type Motion,
 } from './performance.ts'
+import { prepareCompute, stopCompute } from './hands/compute.ts'
 import { Hands, perform } from './hands.ts'
 import type { Finger } from './program.ts'
 import { studioFinish } from './finish'
@@ -157,6 +158,48 @@ export class Studio {
   private contacts: T.Texture[] = []
   readonly root = new T.Group()
   private hands?: Hands
+  afterRender(renderer: T.WebGPURenderer) {
+    if (this.hands?.visible && this.compute) {
+      prepareCompute(this.hands.right, renderer)
+      prepareCompute(this.hands.left, renderer, true)
+    }
+  }
+  private closed = false
+  private models = new Map<Kind, Promise<void>>()
+  private level = 0
+  private prior = 0
+  private gaps: number[] = []
+  private recovery = 0
+  adaptive = false
+  reusePose = true
+  compute = false
+  // Adapt the surface, never the pose, on sustained pressure. Wait five good windows before raising resolution.
+  observeFrame(now: number) {
+    const gap = now - this.prior
+    this.prior = now
+    if (gap > 250) {
+      this.gaps.length = 0
+      this.recovery = 0
+      return
+    }
+    this.gaps.push(gap)
+    if (this.gaps.length < 90) return
+    const p95 = this.gaps.sort((a, b) => a - b)[85]
+    this.gaps.length = 0
+    if (p95 > 22) {
+      this.level = Math.min(2, this.level + 1)
+      this.recovery = 0
+    } else if (p95 < 18 && this.level && ++this.recovery >= 5) {
+      --this.level
+      this.recovery = 0
+    } else if (p95 >= 18) this.recovery = 0
+  }
+  get reducedDetail() {
+    return this.level > 0
+  }
+  get resolutionScale() {
+    return [1, 0.78, 0.6][this.level]
+  }
   private pending = new Map<Kind, Promise<void>>()
   async loadGallery(kind: Kind) {
     const rig = this.rigs.get(kind)
@@ -279,6 +322,7 @@ export class Studio {
     key.shadow.radius = spec ? 2 : 3
   }
   dispose() {
+    this.closed = true
     this.cache.clear()
     const materials = new Set<T.Material>(),
       textures = new Set<T.Texture>(this.contacts)
@@ -345,6 +389,10 @@ export class Studio {
     }
     this.renderer = gpu
     gpu.onDeviceLost = () => {
+      if (this.hands) {
+        stopCompute(this.hands.right)
+        stopCompute(this.hands.left)
+      }
       this.renderer = undefined
       this.backend = '2D'
       this.cache.clear()
@@ -353,7 +401,16 @@ export class Studio {
     this.backend = (gpu.backend as any).isWebGPUBackend ? 'WebGPU' : 'WebGL 2'
     gpu.toneMapping = T.NeutralToneMapping
     gpu.setClearColor(0x000000, 0)
-    const hdr = await new HDRLoader().loadAsync(this.assets + '/studio.hdr')
+    const [light, models] = await Promise.allSettled([
+      new HDRLoader().loadAsync(this.assets + '/studio.hdr'),
+      this.loadModels(specs),
+    ])
+    if (light.status === 'rejected') throw light.reason
+    const hdr = light.value
+    if (models.status === 'rejected') {
+      hdr.dispose()
+      throw models.reason
+    }
     hdr.mapping = T.EquirectangularReflectionMapping
     this.scene.environment = hdr
     this.scene.environmentIntensity = 0.81
@@ -376,60 +433,82 @@ export class Studio {
     key.castShadow = true
     gpu.shadowMap.enabled = true
     this.scene.add(key, key.target, this.root)
-    await this.loadModels(specs)
   }
   async loadModels(specs: Spec[]) {
     const loaded = await Promise.allSettled(
-      specs.map(async (spec) => {
-        const model = (
-          await new GLTFLoader().loadAsync(
-            this.assets + '/models/' + spec.id + '.glb',
-          )
-        ).scene
-        const components = new Map<string, Component>()
-        const illumination = neckLight(spec, this.root)
-        model.scale.setScalar(1000)
-        model.updateMatrixWorld(true)
-        model.traverse((node) => {
-          if (!(node as T.Mesh).isMesh) return
-          const m = node as T.Mesh,
-            id = String(node.userData.part)
-          if (!spec.parts[id] || components.has(id))
-            throw Error('Unknown or duplicate component ' + id)
-          if (
-            node
-              .getWorldPosition(new T.Vector3())
-              .distanceTo(V(spec.parts[id].pivot)) > 0.005
-          )
-            throw Error('Pivot ' + id)
-          const original = m.material as T.MeshStandardMaterial
-          m.material = illumination.finish(id, original)
-          m.receiveShadow =
-            id === 'board' || id === 'body' || id.startsWith('fret.')
-          m.castShadow =
-            id.startsWith('string.') ||
-            id.startsWith('fret.') ||
-            id === 'nut' ||
-            id === 'board' ||
-            id.startsWith('pickup.')
-          if (id.startsWith('string.')) {
-            m.geometry = stringMesh()
-            m.position.set(0, 0, 0)
-            m.quaternion.identity()
-            m.frustumCulled = false
-            m.material.side = T.DoubleSide
-            ;(m.material as T.MeshStandardMaterial).normalScale.set(0.18, 0.18)
+      specs.map((spec) => {
+        if (this.rigs.has(spec.id)) return Promise.resolve()
+        const pending = this.models.get(spec.id)
+        if (pending) return pending
+        const job = (async () => {
+          const model = (
+            await new GLTFLoader().loadAsync(
+              this.assets + '/models/' + spec.id + '.glb',
+            )
+          ).scene
+          if (this.closed) {
+            model.traverse((node) => {
+              const mesh = node as T.Mesh
+              if (!mesh.isMesh) return
+              mesh.geometry.dispose()
+              for (const m of [mesh.material].flat()) {
+                for (const value of Object.values(m))
+                  if (value instanceof T.Texture) value.dispose()
+                m.dispose()
+              }
+            })
+            throw Error('Guitar destroyed')
           }
-          components.set(id, {
-            object: m,
-            original,
-            pos: m.position.clone(),
-            q: m.quaternion.clone(),
+          const components = new Map<string, Component>()
+          const illumination = neckLight(spec, this.root)
+          model.scale.setScalar(1000)
+          model.updateMatrixWorld(true)
+          model.traverse((node) => {
+            if (!(node as T.Mesh).isMesh) return
+            const m = node as T.Mesh,
+              id = String(node.userData.part)
+            if (!spec.parts[id] || components.has(id))
+              throw Error('Unknown or duplicate component ' + id)
+            if (
+              node
+                .getWorldPosition(new T.Vector3())
+                .distanceTo(V(spec.parts[id].pivot)) > 0.005
+            )
+              throw Error('Pivot ' + id)
+            const original = m.material as T.MeshStandardMaterial
+            m.material = illumination.finish(id, original)
+            m.receiveShadow =
+              id === 'board' || id === 'body' || id.startsWith('fret.')
+            m.castShadow =
+              id.startsWith('string.') ||
+              id.startsWith('fret.') ||
+              id === 'nut' ||
+              id === 'board' ||
+              id.startsWith('pickup.')
+            if (id.startsWith('string.')) {
+              m.geometry = stringMesh()
+              m.position.set(0, 0, 0)
+              m.quaternion.identity()
+              m.frustumCulled = false
+              m.material.side = T.DoubleSide
+              ;(m.material as T.MeshStandardMaterial).normalScale.set(
+                0.18,
+                0.18,
+              )
+            }
+            components.set(id, {
+              object: m,
+              original,
+              pos: m.position.clone(),
+              q: m.quaternion.clone(),
+            })
           })
-        })
-        if (components.size !== Object.keys(spec.parts).length)
-          throw Error('Incomplete ' + spec.id)
-        this.rigs.set(spec.id, { model, components, illumination })
+          if (components.size !== Object.keys(spec.parts).length)
+            throw Error('Incomplete ' + spec.id)
+          this.rigs.set(spec.id, { model, components, illumination })
+        })().finally(() => this.models.delete(spec.id))
+        this.models.set(spec.id, job)
+        return job
       }),
     )
     for (const item of loaded) if (item.status === 'rejected') throw item.reason
@@ -696,15 +775,22 @@ export class Studio {
       },
     }
   }
+  private lastPoseKey?: string
   draw(canvas: HTMLCanvasElement, o: FrameOptions, cache = false) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
     if (!w || !h) return
     const cam = frame(o, w, h)
     const gpu = this.renderer
+    const adapt = gpu && !cache && this.adaptive
+    if (adapt) {
+      this.observeFrame(performance.now())
+      gpu.shadowMap.enabled = this.level < 2
+    }
     const scale = cache
       ? Math.max(2, Math.min(3, devicePixelRatio))
-      : Math.min(2, Math.max(o.gallery ? 1.65 : 1.25, devicePixelRatio))
+      : Math.min(2, Math.max(o.gallery ? 1.65 : 1.25, devicePixelRatio)) *
+        (adapt ? this.resolutionScale : 1)
     const W = Math.round(w * scale),
       H = Math.round(h * scale)
     if (canvas.width !== W || canvas.height !== H) {
@@ -736,7 +822,28 @@ export class Studio {
       return cam
     }
     if (gpu) {
-      this.setPose(o)
+      // The gallery rotates its key light during an orbit. In ordinary views
+      // moving the lens does not change any geometry. Include the live strokes
+      // and the loaded detail revision so a paused view stays correct on seek.
+      const {
+        orbit,
+        zoom,
+        roll,
+        target,
+        light,
+        whole,
+        horizontal,
+        range,
+        ...pose
+      } = drawing
+      const poseKey =
+        o.gallery || !this.reusePose
+          ? undefined
+          : JSON.stringify([spec.id, detailed, pose])
+      if (!poseKey || this.lastPoseKey !== poseKey) {
+        this.setPose(o)
+        this.lastPoseKey = poseKey
+      } else this.setLights(o)
       if (gpu.domElement.width !== W || gpu.domElement.height !== H)
         gpu.setSize(W, H, false)
       if (this.temporal && !cache) {
@@ -768,6 +875,7 @@ export class Studio {
         gpu.render(this.scene, cam)
       }
       ctx.drawImage(gpu.domElement, 0, 0)
+      this.afterRender(gpu)
     } else {
       ctx.save()
       ctx.scale(scale, scale)

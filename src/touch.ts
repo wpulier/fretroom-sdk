@@ -145,7 +145,13 @@ export function attackDistance(
 ) {
   const offset =
     player && player !== 'pick'
-      ? { thumb: 34, index: 6, middle: -8.5, ring: -22.6, pinky: -45 }[player]
+      ? {
+          thumb: 34,
+          index: 6,
+          middle: hybrid ? -21 : -8.5,
+          ring: hybrid ? -36 : -22.6,
+          pinky: -45,
+        }[player]
       : hybrid
         ? 3.5
         : 0

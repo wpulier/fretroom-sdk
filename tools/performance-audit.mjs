@@ -22,7 +22,7 @@ import * as T from 'three/webgpu'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const { perform } = await import('../src/hands.ts')
-const bytes = fs.readFileSync('src/hand.bin')
+const bytes = fs.readFileSync('src/hands/assets/fretting-hand.bin')
 const base = 260 + 12 * bytes.readUInt32LE(0)
 const owner = (i) => names[Math.floor((bytes[base + 4 * i] - 2) / 3)]
 const hands = new Hands()

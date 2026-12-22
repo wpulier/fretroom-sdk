@@ -27,6 +27,7 @@ const expected = [
   'README.md',
   'ASSETS.md',
   'guitar.js',
+  'planner.js',
   'instrument.js',
   'instrument.d.ts',
   'package.json',
@@ -36,6 +37,8 @@ const expected = [
   'lessons/phrase.json',
   'lessons/movement.json',
   ...[
+    'authoring',
+    'live',
     'board-types',
     'boards',
     'chart',

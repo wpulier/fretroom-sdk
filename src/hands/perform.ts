@@ -1,0 +1,292 @@
+import * as T from 'three/webgpu'
+import { armPose, shoulderOrigin } from '../posture.ts'
+import { type Point } from '../music.ts'
+import {
+  digits,
+  smooth,
+  type Playing,
+  type HandReport,
+  type StringPose,
+  type Digit,
+  type Stroke,
+  type PerformanceFrame,
+} from '../performance.ts'
+import { V, vv, pt, type Vec, axes, transform, type Pose } from './math.ts'
+import { bind } from './bind.ts'
+import { type Grip, prepared } from './fretting-grip.ts'
+import { type AttackPose, pickStroke, bladeRotation } from './picking-stroke.ts'
+import { poseHand } from './solve.ts'
+import { anatomy } from './picking-bind.ts'
+
+// A change of grip belongs to the gap between releases. Keep preparation
+// and recovery on their own side of the change. A middle stroke in one
+// passage must not pull a finger out of the pick grip in another.
+export function gripChange(o: Playing, strings: StringPose[]) {
+  const notes = (o.strokes ?? []).filter(
+    (h) => h.type !== 'hammer' && h.type !== 'pull',
+  )
+  const cfg = o.rig?.plectrum
+  const kind = (h: Stroke) =>
+    (cfg?.hybrid ?? h.hybrid)
+      ? 'hybrid'
+      : (h.player ?? cfg?.player ?? 'pick') === 'pick'
+        ? 'pick'
+        : 'free'
+  const pose = o.rig?.pick
+  if (
+    notes.length < 2 ||
+    notes.every((h) => kind(h) === kind(notes[0])) ||
+    pose?.wrist ||
+    pose?.origin ||
+    cfg?.target ||
+    Object.values(pose?.fingers ?? {}).some((f) => f?.joints || f?.target)
+  )
+    return
+  const index = notes.findLastIndex((h) => h.age >= 0)
+  const part = (i: number) => {
+    const mode = kind(notes[i])
+    let start = i,
+      end = i + 1
+    while (start && kind(notes[start - 1]) === mode) start--
+    while (end < notes.length && kind(notes[end]) === mode) end++
+    const strokes = notes.slice(start, end)
+    return { strokes, attack: pickStroke({ ...o, strokes }, strings) }
+  }
+  const a = part(Math.max(0, index))
+  const prev = notes[index],
+    next = notes[index + 1]
+  if (!prev || !next || kind(prev) === kind(next)) return a
+  const span = prev.age - next.age,
+    window = Math.min(310, span * 0.78)
+  const t = smooth(0.5 + (prev.age - 0.5 * span) / window)
+  if (t === 0) return a
+  const b = part(index + 1)
+  if (t === 1) return b
+  return { ...a, change: { b, t } }
+}
+
+// Both picking poses use mirrored bone frames. Interpolate rotations, then walk
+// the bind chain forward from each knuckle so joints stay connected and
+// the phalanges keep their length. Refit the elbow to the moving wrist.
+function regrip(
+  o: Playing,
+  a: Pose,
+  b: Pose,
+  t: number,
+  lift: number,
+  sweep: number,
+): Pose {
+  const { rest } = bind(true)
+  const { wrist } = anatomy()
+  const q0 = new T.Quaternion(),
+    q1 = new T.Quaternion(),
+    s0 = V(),
+    s1 = V(),
+    temp = V()
+  const pivot = (i: number, from: Vec, to: Vec) => {
+    a.bones[i].decompose(temp, q0, s0)
+    b.bones[i].decompose(temp, q1, s1)
+    return transform(
+      from,
+      to,
+      new T.Matrix4().compose(V(), q0.slerp(q1, t), s0.lerp(s1, t)),
+    )
+  }
+  const origin = V(a.report.origin).lerp(V(b.report.origin), t)
+  origin.y += lift
+  const palm = pivot(0, V(), origin),
+    wristAt = wrist.clone().applyMatrix4(palm)
+  const { direction, report: arm } = armPose(
+    true,
+    wristAt,
+    o.rig?.body,
+    o.rig?.pick?.arm,
+    sweep,
+    o,
+  )
+  const side = V().setFromMatrixColumn(palm, 1)
+  const bones = [
+    palm,
+    transform(wrist, wristAt, axes(direction.clone().negate(), side, -1)),
+  ]
+  const fingers = {} as HandReport['fingers']
+  for (const [i, d] of digits.entries()) {
+    const bind = rest[i]
+    // Carry the thumb saddle and the four metacarpal heads in palm space.
+    // Reverting to the bind root here would pop at both ends.
+    const root = V(a.report.fingers[d][0])
+      .applyMatrix4(a.bones[0].clone().invert())
+      .lerp(
+        V(b.report.fingers[d][0]).applyMatrix4(b.bones[0].clone().invert()),
+        t,
+      )
+    const path = [root.applyMatrix4(palm)]
+    for (let j = 0; j < 3; j++) {
+      const matrix = pivot(bones.length, bind[j], path[j])
+      bones.push(matrix)
+      path.push(bind[j + 1].clone().applyMatrix4(matrix))
+    }
+    fingers[d] = path.map(pt) as [Point, Point, Point, Point]
+  }
+  return {
+    bones,
+    report: {
+      ...arm,
+      origin: pt(origin),
+      wrist: pt(wristAt),
+      arm: pt(wristAt.clone().addScaledVector(direction, 120)),
+      fingers,
+    },
+  }
+}
+export function perform(o: Playing, strings: StringPose[], mode?: string) {
+  const report: PerformanceFrame = { strings }
+  const group = gripChange(o, strings)
+  const first = group?.attack ?? pickStroke(o, strings)
+  const change = group && 'change' in group ? group.change : undefined
+  let pick = first
+  let lift = 0
+  if (change) {
+    const {
+      b: { attack: last },
+      t,
+    } = change
+    // Clear the wires during the transfer. The pick is visible only with
+    // a closed grip. Switching from flat to hybrid keeps it in hand.
+    lift = 7 * Math.sin(Math.PI * t) ** 2
+    const point = first.point.clone().lerp(last.point, t)
+    point.y += lift
+    pick = {
+      ...first,
+      point,
+      player: first.player === 'pick' ? last.player : first.player,
+      stroke: T.MathUtils.lerp(first.stroke, last.stroke, t),
+      travel: T.MathUtils.lerp(first.travel, last.travel, t),
+    }
+  }
+  const { grip, roll } =
+    mode === 'both' || mode === 'fret' || o.rig?.body?.follow
+      ? prepared(o, strings)
+      : { grip: new Map<Digit, Grip>(), roll: 0 }
+  const follow = o.rig?.body?.follow ?? 0
+  if (follow) {
+    // Share one shoulder line between both solvers. Derive the postural
+    // adjustment from the score so seeking never depends on frame history.
+    const avg = V(),
+      body = o.rig!.body!
+    let count = 0
+    for (const g of grip.values()) {
+      avg.addScaledVector(g.point, g.amount)
+      count += g.amount
+    }
+    avg.multiplyScalar(1 / Math.max(1, count))
+    const lean = Math.tanh((avg.z - 60) / 56)
+    const stroke = Math.tanh(pick.point.x / 40)
+    const shift = vv(
+      0.7 * stroke - 1.6 * lean,
+      1.6 * stroke - 4 * lean,
+      11 * lean - 1.2 * stroke,
+    )
+    const origin = pt(
+      V(body.origin ?? shoulderOrigin).addScaledVector(shift, follow),
+    )
+    o = { ...o, rig: { ...o.rig, body: { ...body, origin } } }
+  }
+  const fret =
+    mode === 'both' || mode === 'fret'
+      ? poseHand(o, false, grip, pick, roll)
+      : undefined
+  let right: Pose | undefined
+  if (mode === 'both' || mode === 'pick') {
+    right = poseHand(
+      group ? { ...o, strokes: group.strokes } : o,
+      true,
+      new Map(),
+      first,
+      0,
+      o,
+    )
+    if (change) {
+      const { b, t } = change
+      const dest = poseHand(
+        { ...o, strokes: b.strokes },
+        true,
+        new Map(),
+        b.attack,
+        0,
+        o,
+      )
+      const turn = (p: AttackPose) =>
+        p.player === 'pick' ? Math.tanh((p.point.x - 5) / 35) : 0
+      const source = right
+      right = regrip(
+        o,
+        source,
+        dest,
+        t,
+        lift,
+        T.MathUtils.lerp(turn(first), turn(b.attack), t),
+      )
+      if (pick.player !== 'pick') {
+        // The pads stay compressed for the first part of the opening.
+        // Carry the grip plane with the palm while contact pressure fades.
+        const leaving = first.player === 'pick'
+        const held = leaving ? first : b.attack
+        const amount = 1 - smooth((leaving ? t : 1 - t) / 0.32)
+        const follow = right.bones[0]
+          .clone()
+          .multiply((leaving ? source : dest).bones[0].clone().invert())
+        const normal = vv(0, 0, 1)
+          .applyQuaternion(bladeRotation(o, held))
+          .transformDirection(follow)
+        right.squeeze = {
+          amount,
+          point: vv(0, 14, 0)
+            .applyQuaternion(bladeRotation(o, held))
+            .add(held.point)
+            .applyMatrix4(follow),
+          normal,
+        }
+        // Break pad contact before rolling out of opposition. The distal
+        // arcs would otherwise pass through one another between grips.
+        const travel = leaving ? t : 1 - t
+        const open =
+          5.8 * smooth(travel / 0.14) * (1 - smooth((travel - 0.13) / 0.5))
+        for (const [i, name] of (['thumb', 'index'] as const).entries()) {
+          const path = right.report.fingers[name]
+          const root = V(path[0])
+          const ray = V(path[3]).sub(root)
+          const out = ray.clone().addScaledVector(normal, i ? open : -open)
+          const q = new T.Quaternion().setFromUnitVectors(
+            ray.normalize(),
+            out.normalize(),
+          )
+          const rotation = transform(
+            root,
+            root,
+            new T.Matrix4().makeRotationFromQuaternion(q),
+          )
+          for (let j = 0; j < 3; j++) {
+            right.bones[2 + 3 * i + j].premultiply(rotation)
+            path[j + 1] = pt(V(path[j + 1]).applyMatrix4(rotation))
+          }
+        }
+      }
+    }
+  }
+  if (fret) report.fret = fret.report
+  if (right) {
+    report.pick = right.report
+    if (pick.player === 'pick') {
+      report.plectrum = pt(pick.point)
+      const q = bladeRotation(o, pick),
+        direction = vv(0, -1, 0).applyQuaternion(q)
+      report.blade = {
+        normal: pt(vv(0, 0, 1).applyQuaternion(q)),
+        tipDirection: pt(direction),
+        grip: pt(pick.point.clone().addScaledVector(direction, -14)),
+      }
+    }
+  }
+  return { fret, right, pick, report }
+}

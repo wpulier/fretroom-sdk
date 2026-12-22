@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.5.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.5.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.6.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.6.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -19,6 +19,114 @@ const unsubscribe = guitar.subscribe(event => console.log(event))
 ```
 
 A bundler can import the same API from `@fretroom/guitar` with `assets: '/sdk/'` in the configuration. The module includes its 3D dependencies. Assets are local. Audio needs a user gesture. The default renderer automatically falls back to a playable 2D board when both WebGPU and WebGL 2 are unavailable. Check `guitar.backend === '2D'` to show alternative instructions for the missing hand visuals. An explicit `renderer: 'webgl2'` requires WebGL 2. Missing files are still reported.
+
+## From a musical idea to a playable lesson
+
+Use `prepare` for an instrument that can play, or `resolveMusic(input)` to inspect an arrangement without a canvas, audio context or service. The resolver is exported by both public entry points. It chooses positions, grips and picking gestures. Preparation also checks bare-finger contact against the selected guitar. Keep the returned player while changing the view.
+
+```js
+import { createGuitar } from '@fretroom/guitar'
+
+const guitar = await createGuitar(mount, {
+  assets: '/sdk/', audio: true, loading: 'auto',
+  initial: { instrument: 'acoustic', hands: 'both' }
+})
+const result = await guitar.prepare({
+  kind: 'scale', root: 'A', family: 'minor pentatonic',
+  position: 5, octaves: 1, direction: 'up', bpm: 80, subdivision: 'eighth'
+})
+if (!result.ok) {
+  status.textContent = result.issues[0].message
+} else {
+  const { player } = result
+  player.show({ labels: 'interval', map: 'full' })
+  if (guitar.backend === '2D') status.textContent = 'Follow the highlighted notes.'
+  playButton.onclick = () => player.play()
+  pauseButton.onclick = () => player.pause()
+  hideButton.onclick = () => player.view({ labels: 'none', hands: 'off' })
+  showButton.onclick = () => player.view({ labels: 'note', hands: 'both' })
+  console.table(player.arrangement.events)
+  // On unmount, call player.destroy() before guitar.destroy().
+}
+```
+
+By default a two-hand lesson frames the player and highlights the current attack. Use `player.view({ camera: { whole: false }, map: 'full' })` to inspect the scale box. An explicit camera target or range takes priority. The generated map hides each background badge while the active note occupies the same string and fret. Custom markers stay visible unless you set `hideOnNote: true`.
+
+This plays A3, C4, D4, E4, G4 and A4 from 0 to 1,875 ms and ends at 2,250 ms. A full map includes other positions in the box. Only the selected route sounds. Use `map: 'current'` to follow just the active shape. The host supplies the elements in this example and handles disposal on both result paths. See the starter for a complete working app.
+
+### Other inputs
+
+Pass any one of these definitions to `guitar.prepare`. The [authoring types](authoring.d.ts) document the fields.
+
+```js
+const progression = {
+  kind: 'progression', chords: ['Am', 'F', 'C', 'G'],
+  pattern: 'down-on-beats', beatsPerChord: 4, bpm: 120
+}
+const notes = { kind: 'notes', notes: ['C4', 64, 'G4'], style: 'fingerstyle' }
+const tab = {
+  kind: 'tab', bpm: 80, timebase: 'beats',
+  events: [
+    { id: 'pair', at: 0, duration: 1, notes: [
+      { pitch: 'E4', string: 2, fret: 5, finger: 3 },
+      { pitch: 'G4', string: 1, fret: 3 }
+    ] },
+    { at: 1, duration: 0.5, rest: true },
+    { at: 1.5, duration: 1, notes: [{ string: 2, fret: 5, slideTo: 8, player: 'index' }] }
+  ]
+}
+const pasted = {
+  kind: 'textTab', bpm: 80, subdivision: 'eighth',
+  text: [
+    'e|---------5--|', 'B|---5--8-----|', 'G|-7----------|',
+    'D|------------|', 'A|------------|', 'E|------------|'
+  ].join('\n')
+}
+const song = {
+  kind: 'song', sections: [
+    { name: 'Intro', music: pasted, repeat: 2 },
+    { name: 'Verse', music: progression }
+  ]
+}
+```
+
+- `kind: 'events'` and `kind: 'tab'` take grouped attacks in increasing time order. A pitch is a MIDI number or scientific name such as `F#3`. A group with one to four notes uses individual attacks by default. Use an explicit `stroke` for a sweep. `rest` adds no attack. `mute` ends ringing notes. The song clock uses one timeline even across repeated sections.
+- Supply tuning in MIDI order from low E to high E. String 6 is the lowest string and string 1 is the highest. Fret 0 is open at the capo. Input frets and slide destinations count **from the capo**. Low-level `Cue.set.frets` and markers use physical frets for stopped notes. Specify `instrument`, `tuning`, `capo`, `position` and `style` per passage or section.
+- The default is 100 BPM with eighth notes. One beat defaults to a quarter note. Use `beatUnit` or the meter denominator for another beat unit. Use `subdivision` for inferred note lengths, `beatsPerChord` for a progression, `timebase: 'ms'` for milliseconds, or `onsets` for one exact start per group. An individual note may have its own duration. `player.speed(0.5)` halves the rate without altering the source.
+- Text TAB accepts successive six-line systems, high to low, with aligned bars and optional tuning labels. Simultaneous frets stack in one column. Dashes separate tokens. The default rhythm is an estimate. Edit BPM, subdivision or exact onsets and prepare again. Supported examples include `5h7p5`, `5/8`, a descending backslash slide, `7b9`, `5~` and `x`. Bends need an explicit target up to two semitones. Unsupported notation produces an issue with line and column when available.
+- Scales include major, minor, the seven modes, major and minor pentatonic, blues, harmonic minor, melodic minor and chromatic. Supply `intervals` as increasing semitones starting at zero for a custom scale. A `pins` object can specify positions by zero-based step. Direction can be `up`, `down` or `both`.
+- Chords include triads, power, suspended, diminished, augmented, sixth, seventh, ninth, add9, selected altered dominants and slash basses. The search is bounded. For a specific voicing, pass `{ kind: 'chord', chord: 'Am', frets: [null,0,2,2,1,0] }`. Use a shape or grouped notes for spellings outside this vocabulary.
+- The resolver keeps explicit position and finger constraints. On a conflict, inspect `issues` for a code, event ID, original input, location and suggested alternative when available. For example, E4 and G4 cannot both use string 1 in a single group. The resolver can suggest E4 at string 2 fret 5. Set `correct: true` to allow position corrections and inspect `applied`. A failed preparation leaves the active player alone.
+
+### Live changes, audition and saving
+
+```js
+// Call from a gesture to unlock local sound.
+guitar.audition({ chord: 'Am', stroke: 'down' })
+guitar.audition({ note: 'E4', string: 2, fret: 5 })
+
+// Use the player returned for the progression above.
+const change = await player.changeChord('F', { when: 'nextBeat' })
+if (change.ok) console.log(change.id, change.at, change.beat, change.reason)
+else console.warn(change.issues)
+const saved = { version: 1, music: player.exportMusic(), clock: player.snapshot() }
+```
+
+Lesson beats start at 1 and continue through repeats, tempo changes and section boundaries. Both `proposedBeat` and the accepted `beat` use that numbering. For example, four beats at 120 BPM followed by a section at 60 BPM place beat 5 at 2,000 ms. A velocity edit on a hammer-on or pull-off retains its leading note. An incompatible fret change returns an issue.
+
+Serve `planner.js` beside `guitar.js` with the same version and asset root. The browser reuses a module worker for lesson planning. Environments that block workers fall back to local planning on the main thread. `resolveMusic()` remains synchronous.
+
+`show` silently seeks to the start. `view` changes hands, map, camera or labels during playback. `changeChord` seeks the next reachable written attack and updates the remaining repetitions of that chord. A late edit can move to a later attack. `when: 'now'` permits a short audio scheduling lead and a less natural hand transition. Use `player.edit(eventId, { notes: ['E4'] })` to change one event. Re-prepare for timing changes. Overlapping requests supersede older work. Before awaiting the request you can read its immediate `id`, `proposedAt` and `proposedBeat`. Subscribe with `player.onRevision(callback)` to receive accepted scheduling boundaries, rejections and cancellations. Use the returned unsubscribe function on teardown. Observe the guitar's `time` or `pluck` events for playback.
+
+`player.arrangement` returns a copy with original source, normalized events, resolved choices, map, issues and low-level cues. Keep the original source to edit symbols or pasted TAB. `exportMusic()` freezes current choices including live changes as timed notes. To resume, prepare the saved music, restore the clock with `player.restore(saved.clock)` and call `play()` from a gesture. Keep the source and view settings separately for an editable scale map. For guided steps or quizzes, embed `arrangement.cues` in a version 2 lesson and use the existing lesson progress methods.
+
+### Loading and performance
+
+`loading: 'auto'` loads the selected base guitar first, warms opening samples when sound is enabled and schedules more as the clock advances. Both instruments' specifications remain available. Play unlocks the audio context. If a sample stalls, the transport can report `buffering` while it waits to resume. `await guitar.prepareInstrument('electric')` preloads another model. `await guitar.switchInstrument('electric')` switches when ready and returns false if superseded. Preload before synchronous `set` or `program` calls that reference a different model.
+
+For a close view automatic loading can request Studio detail. `guitar.prepareQuality(kind)` explicitly preloads it and allows a retry. `quality: 'studio'` requests it for the current view. Study remains visible while it loads. `adaptive: false` keeps rendering quality fixed. `gpuHands: false` keeps all deformation on the CPU. For compatibility the default loading mode is `'eager'`. Automatic mode enables adaptive rendering and, where supported, WebGPU shading and normals for both hands. WebGPU also smooths the picking mesh. Fretting geometry, pad pressure and the contact decisions that drive playback stay on the CPU. If compute setup fails, the renderer keeps the CPU path.
+
+In a Three.js host, set `gpuHands: true` on creation and call `instrument.afterRender(renderer)` after rendering the scene so the instrument can acquire its GPU buffers. Use CPU mode for raycasts against the picking skin or to read current normals and colors from either mesh in JavaScript. Contact decisions use the CPU in both modes.
 
 ## Use your own Three.js scene
 
@@ -111,6 +219,8 @@ instrument.program([...cues, { at: 2600 }])
 The planner assigns independent thumb, index, middle and ring strokes to groups of up to four notes. A repeated treble note alternates fingers. Larger groups roll across the strings. An explicit direction or spread requests a brush, and an empty group leaves the strings ringing. Use `planPicking(groups, 'pick')` for alternating flatpicking and pick sweeps. Override individual actions for a specific player's fingering. A finger pluck defaults to up, a thumb or pick to down. Authored directions take priority.
 
 ### Hybrid picking
+
+When the SDK resolves a picked attack, the blade or fingertip must meet the wire. An authored miss suppresses the attack and leaves a previously ringing voice intact. Hybrid strokes use the blade for the bass and the free fingers for the other notes. The solver checks the deformed surface at release and checks thumb plucks at planting. It uses the score clock so a late display frame cannot skip the contact decision. Audio uses the sampled instrument.
 
 Use `planPicking(groups, 'hybrid')` to keep the pick between thumb and index. On each beat the pick plays the lowest string in the group and the middle and ring fingers take the higher strings. Four or more notes, an explicit direction or an explicit spread request a pick sweep. To pluck just a treble note while holding the pick, specify its player.
 
@@ -314,4 +424,4 @@ Set `rig.body.visible` for the seated player and `rig.body.follow` to adjust pos
 
 The picking hand is embedded in both SDK entry points. Existing `rig.pick`, `rig.plectrum` and digit controls drive the new mesh. The four reported points still mark the start of each link and the endpoint. For the default grip, leave the thumb and index unassigned and set the other fingers individually. Explicit joint locations or targets can deliberately break the grip. For hybrid picking use middle, ring or pinky alongside the blade. The fretting mesh is unchanged.
 
-The Blender source and export instructions are in the repository under `authoring/`. Personal footage and reference photos are excluded.
+[Edit or replace the Blender hands](https://github.com/wpulier/fretroom-sdk/blob/v3.6.0/authoring/HANDS.md) or [get the two rigs and both player scenes](https://github.com/wpulier/fretroom-sdk/releases/download/v3.6.0/fretroom-hands-3.6.0.zip). Personal footage and reference photos are excluded.

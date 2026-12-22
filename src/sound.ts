@@ -111,6 +111,28 @@ export class Sound {
   sample(k: Kind, s: number, f: number) {
     return this.index[[k, s, Math.min(f, 15)].join(':')]
   }
+  // Network warming is safe before a gesture. Only unlock() creates an AudioContext.
+  private downloads = new Map<string, Promise<ArrayBuffer>>()
+  private download(file: string) {
+    const active = this.downloads.get(file)
+    if (active) return active
+    const job = fetch(this.assets + '/audio/' + file)
+      .then((r) => {
+        if (!r.ok) throw Error(file)
+        return r.arrayBuffer()
+      })
+      .catch((err) => {
+        this.downloads.delete(file)
+        throw err
+      })
+    this.downloads.set(file, job)
+    return job
+  }
+  warm(k: Kind, s: number, f: number) {
+    const file = this.sample(k, s, f).file
+    if (!this.bank.has(file) && !this.pending.has(file))
+      void this.download(file).catch(() => {})
+  }
   async load(k: Kind, s: number, f: number) {
     const { file } = this.sample(k, s, f)
     if (this.bank.has(file)) return
@@ -118,9 +140,9 @@ export class Sound {
       this.pending.set(
         file,
         (async () => {
-          const r = await fetch(this.assets + '/audio/' + file)
-          if (!r.ok) throw Error(file)
-          const b = await this.ctx.decodeAudioData(await r.arrayBuffer())
+          const bytes = await this.download(file)
+          this.downloads.delete(file)
+          const b = await this.ctx.decodeAudioData(bytes)
           this.bank.set(file, b)
         })().finally(() => this.pending.delete(file)),
       )

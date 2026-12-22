@@ -1,4 +1,29 @@
-import { pluckContacts } from './hands.ts'
+import { prepareMusic, type Audition, type PrepareResult } from './live.ts'
+import { resolveMusic, type MusicInput, type MusicResult } from './authoring.ts'
+import type { Score, MutableProgram } from './score.ts'
+export { resolveMusic, parseTextTab } from './authoring.ts'
+export type {
+  Arrangement,
+  MusicInput,
+  MusicResult,
+  MusicIssue,
+  LessonEvent,
+  LessonNote,
+  ResolvedNote,
+  ResolvedEvent,
+  Passage,
+  Timing,
+} from './authoring.ts'
+export type {
+  Audition,
+  PrepareResult,
+  RevisionRequest,
+  Revision,
+  MusicView,
+  LessonPlayer,
+  ChangeOptions,
+} from './live.ts'
+import { cachedPluckContacts } from './hands.ts'
 import { fingerDirection, sweepAt, fingerRelease } from './touch.ts'
 import {
   isPlayer,
@@ -104,7 +129,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.5.0'
+export const version = '3.6.0'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -116,6 +141,11 @@ export type GuitarEvent =
   | { type: 'error'; message: string }
 export type Configuration = {
   assets?: string
+  /** Legacy callers load both instruments. Auto waits only for the selected base. */
+  loading?: 'eager' | 'auto'
+  adaptive?: boolean
+  reusePose?: boolean
+  gpuHands?: boolean
   audio?: boolean
   /** Auto uses 2D when both GPU backends are unavailable. Explicit webgl2 requires a context. */
   renderer?: 'auto' | 'webgl2' | '2d'
@@ -135,6 +165,8 @@ export type PluckOptions = Pick<
   'player' | 'hybrid' | 'velocity' | 'direction'
 >
 export interface Guitar {
+  prepare(input: MusicInput): Promise<PrepareResult>
+  audition(input: Audition): MusicResult
   readonly backend: string
   readonly chart: ReturnType<typeof compileSheet>
   performance(): PerformanceFrame
@@ -168,6 +200,8 @@ export interface Guitar {
   locate(x: number, y: number): Address | null
   projectPart(id: string, offset?: Point): [number, number] | null
   prepareQuality(kind?: Kind): Promise<void>
+  prepareInstrument(kind: Kind): Promise<void>
+  switchInstrument(kind: Kind): Promise<boolean>
   mute(string?: number): void
   enableAudio(): Promise<void>
   disableAudio(): void
@@ -194,6 +228,8 @@ export async function createGuitar(
 ): Promise<Guitar> {
   if (!host || typeof host.append !== 'function')
     throw new TypeError('Expected a mount element')
+  if (!['auto', 'eager'].includes(config.loading ?? 'eager'))
+    throw new TypeError('Invalid loading mode')
   if (!['auto', 'webgl2', '2d'].includes(config.renderer ?? 'auto'))
     throw new TypeError('Invalid renderer')
   const url = new URL(
@@ -224,8 +260,15 @@ export async function createGuitar(
           : '',
     ),
   )
+  const automatic = config.loading === 'auto'
+  engine.adaptive = config.adaptive ?? automatic
+  engine.reusePose = config.reusePose !== false
+  engine.compute = config.gpuHands ?? automatic
   try {
-    await engine.init([a, e], (config.renderer ?? 'auto') === 'auto')
+    await engine.init(
+      automatic ? [specs[state.instrument]] : [a, e],
+      (config.renderer ?? 'auto') === 'auto',
+    )
   } catch (err) {
     engine.dispose()
     throw err
@@ -302,6 +345,22 @@ export async function createGuitar(
   const pending = new Map<Kind, Promise<void>>()
   const ready = new Set<Kind>()
   const failed = new Set<Kind>()
+  let switching = 0
+  async function prepareInstrument(kind: Kind) {
+    guard()
+    if (kind !== 'acoustic' && kind !== 'electric')
+      throw RangeError('Unknown instrument')
+    if (engine.renderer && !engine.rigs.has(kind))
+      await engine.loadModels([specs[kind]])
+    guard()
+  }
+  async function switchInstrument(kind: Kind) {
+    const token = ++switching
+    await prepareInstrument(kind)
+    if (token !== switching) return false
+    if (state.instrument !== kind) set({ instrument: kind })
+    return true
+  }
   function prepareQuality(kind = state.instrument) {
     guard()
     if (!engine.renderer) return Promise.reject(Error('Studio requires 3D'))
@@ -309,8 +368,8 @@ export async function createGuitar(
     failed.delete(kind)
     const old = pending.get(kind)
     if (old) return old
-    const job = engine
-      .loadGallery(kind)
+    const job = prepareInstrument(kind)
+      .then(() => engine.loadGallery(kind))
       .then(() => {
         if (destroyed) return
         ready.add(kind)
@@ -344,7 +403,9 @@ export async function createGuitar(
       horizontal: c.horizontal,
       relative: false,
       whole: c.whole,
-      detailed: state.quality === 'studio',
+      detailed:
+        state.quality === 'studio' ||
+        (automatic && c.zoom >= (c.whole ? 2 : 1.3) && !engine.reducedDetail),
       fingers: state.fingers,
       hands: state.hands,
       physics: state.physics,
@@ -659,6 +720,16 @@ export async function createGuitar(
     if (!state.solo)
       state.markers.forEach((m, i) => {
         if (hidden(m.layer ?? 'markers')) return
+        if (
+          m.hideOnNote &&
+          !hidden('notes') &&
+          state.labels !== 'none' &&
+          !state.parts['string.' + m.string]?.hidden &&
+          o.notes.some(
+            (n) => n.s === m.string && n.actual === (m.fret || state.capo),
+          )
+        )
+          return
         const n = m.follow && o.notes.find((x) => x.s === m.string)
         let point = n ? coords(cam, n.s, n.actual, state.bends[n.s]) : xy(m)
         if (magnify) {
@@ -735,6 +806,7 @@ export async function createGuitar(
     schedule()
   }
   function clearLayers() {
+    owner = undefined
     view = {}
     underlying = undefined
     for (const s of held.keys()) sound?.cover(s, false)
@@ -796,7 +868,10 @@ export async function createGuitar(
     }
     state = next
     if (
-      state.quality === 'studio' &&
+      (state.quality === 'studio' ||
+        (automatic &&
+          state.camera.zoom >= (state.camera.whole ? 2 : 1.3) &&
+          !engine.reducedDetail)) &&
       engine.renderer &&
       !ready.has(state.instrument) &&
       !pending.has(state.instrument) &&
@@ -919,6 +994,11 @@ export async function createGuitar(
   }
   function set(p: Patch) {
     guard()
+    if (p.instrument) {
+      if (engine.renderer && !engine.rigs.has(p.instrument))
+        throw Error('Await prepareInstrument(kind) before changing the model')
+      ++switching
+    }
     const next = patchState(state, p, specs)
     if (
       cancelRun &&
@@ -928,6 +1008,7 @@ export async function createGuitar(
           'camera',
           'hands',
           'labels',
+          'quality',
           'hiddenLayers',
           'markers',
           'guides',
@@ -959,6 +1040,7 @@ export async function createGuitar(
     strings: number[],
     spread: number,
     options: PluckOptions = {},
+    durationMs?: number,
   ) {
     guard()
     const notes = sounding(state, spec().scale)
@@ -986,9 +1068,11 @@ export async function createGuitar(
     posedStrokes = []
     function start() {
       if (destroyed || token !== revision) return
-      const when = sound?.now ?? 0,
-        now = performance.now()
-      mix()
+      const planned: {
+        n: (typeof notes)[number]
+        ms: number
+        stroke: Omit<Stroke, 'age' | 'string'>
+      }[] = []
       hits.forEach((hit, i) => {
         if (ids.get(hit.s) !== invalid.get(hit.s)) return
         const fresh = sounding(state, spec().scale).find((x) => x.s === hit.s)
@@ -1014,21 +1098,48 @@ export async function createGuitar(
               )
             : undefined
         if (release?.energy === 0) return
+        planned.push({
+          n,
+          ms,
+          stroke: {
+            direction,
+            player,
+            velocity,
+            release,
+            type: hits.length === 1 ? 'pluck' : 'strum',
+            sweep: duration
+              ? { offset: ms, duration, count: hits.length }
+              : undefined,
+            hybrid: options.hybrid,
+            speed,
+          },
+        })
+      })
+      const context = opts()
+      const attacks = planned.filter(
+        ({ n, ms, stroke }) =>
+          cachedPluckContacts(
+            {
+              ...context,
+              strokes: planned.map((p) => ({
+                ...p.stroke,
+                string: p.n.s,
+                age: ms - p.ms,
+              })),
+            },
+            [{ s: n.s, player: stroke.player }],
+          )[0],
+      )
+      // Prepare geometry before sampling the audio clock.
+      const when = sound?.now ?? 0,
+        now = performance.now()
+      mix()
+      attacks.forEach(({ n, ms, stroke }) => {
+        const { release, velocity = 1, player, speed } = stroke
         waves.delete(n.s)
         waves.set(n.s, now + ms)
-        dynamics.set(n.s, {
-          direction,
-          player,
-          velocity,
-          release,
-          type: hits.length === 1 ? 'pluck' : 'strum',
-          sweep: duration
-            ? { offset: ms, duration, count: hits.length }
-            : undefined,
-          hybrid: options.hybrid,
-          speed,
-        })
-        sound?.note(
+        dynamics.set(n.s, stroke)
+        const voice = sound?.note(
           k,
           n.s,
           n.f,
@@ -1051,6 +1162,11 @@ export async function createGuitar(
             options.hybrid,
           ),
         )
+        if (voice && durationMs !== undefined) {
+          const off = voice.onset + durationMs / 1000
+          voice.gain.gain.setTargetAtTime(0, off, 0.007)
+          voice.node.stop(off + 0.05)
+        }
         emit({
           type: 'pluck',
           string: n.s,
@@ -1201,7 +1317,217 @@ export async function createGuitar(
     }
   }
   schedule()
-  return {
+  let owner: Program | undefined
+  function bind(
+    seq: Score,
+    direct?: Director,
+    decorate?: (n: GuitarState) => GuitarState,
+  ): MutableProgram {
+    if ((automatic || decorate) && sound)
+      for (const v of seq.voices)
+        if (v.at < 1000) sound.warm(v.kind, v.s, v.recording ?? v.f)
+    const player = transport(seq, {
+      progressive: automatic || !!decorate,
+      get sound() {
+        return sound
+      },
+      guard,
+      owns: () => owner === player,
+      claim(cancel) {
+        const previous = owner === player ? view : {}
+        stop()
+        view = previous
+        cancelRun = cancel
+        owner = player
+      },
+      render(next, clock, live, hits) {
+        waves.clear()
+        const gestures = seq.gestures(clock.time, clock.loop)
+        posedStrokes = gestures.strokes ?? []
+        transition = gestures.transition
+        // A live visual override must not change pre-scheduled musical events.
+        if (direct) {
+          try {
+            const command = direct(
+              structuredClone(clock),
+              structuredClone(next),
+            )
+            if (command) {
+              if (
+                Object.keys(command).some(
+                  (k) =>
+                    !['hands', 'rig', 'physics', 'camera', 'fingers'].includes(
+                      k,
+                    ),
+                )
+              )
+                throw new RangeError(
+                  'Only visual controls can change during playback',
+                )
+              next = patchState(next, command, specs)
+            }
+          } catch (error) {
+            emit({
+              type: 'error',
+              message:
+                error instanceof Error ? error.message : 'Invalid direction',
+            })
+          }
+        }
+        underlying = decorate ? decorate(next) : next
+        drawLayers()
+        for (const v of hits) {
+          const onset = seq.sample(v.at)
+          const n = sounding(onset).find((n) => n.s === v.s)
+          if (n)
+            emit({
+              type: 'pluck',
+              string: n.s,
+              fret: v.recording ?? n.actual,
+              midi:
+                v.recording === undefined
+                  ? n.midi
+                  : onset.tuning[6 - v.s] + v.recording,
+              cents: v.recording === undefined ? n.cents : 0,
+            })
+        }
+        emit({ type: 'time', clock })
+      },
+    })
+    return player
+  }
+  // Reuse the already cached SDK module in a same-origin worker. A
+  // sandboxed embed may disallow workers, so keep the synchronous API viable.
+  let planner: Worker | undefined,
+    serial = 0,
+    inline = false
+  const jobs = new Map<
+    number,
+    { done: (value: MusicResult) => void; fallback: () => void }
+  >()
+  function stopPlanner() {
+    planner?.terminate()
+    planner = undefined
+    inline = true
+    for (const job of jobs.values()) {
+      if (destroyed)
+        job.done({
+          ok: false,
+          issues: [
+            { code: 'CANCELLED', message: 'Guitar destroyed.', applied: false },
+          ],
+        })
+      else job.fallback()
+    }
+    jobs.clear()
+  }
+  function resolve(
+    ...args: Parameters<typeof resolveMusic>
+  ): Promise<MusicResult> {
+    return new Promise((done) => {
+      const fallback = () => done(resolveMusic(...args))
+      if (inline || typeof Worker === 'undefined') return fallback()
+      const id = ++serial
+      jobs.set(id, { done, fallback })
+      try {
+        if (!planner) {
+          planner = new Worker(url + '/planner.js', { type: 'module' })
+          planner.onmessage = ({ data }) => {
+            jobs.get(data.id)?.done(data.result)
+            jobs.delete(data.id)
+          }
+          planner.onerror = stopPlanner
+          planner.onmessageerror = stopPlanner
+        }
+        planner.postMessage({ id, args })
+      } catch {
+        stopPlanner()
+      }
+    })
+  }
+  const guitar: Guitar = {
+    prepare(input) {
+      guard()
+      return prepareMusic(
+        {
+          guitar,
+          resolve,
+          specs,
+          guard,
+          sound: () => sound,
+          owns: (p) => p === owner,
+          transport: (seq, decorate) => bind(seq, undefined, decorate),
+        },
+        input,
+      )
+    },
+    audition(input) {
+      guard()
+      if (
+        input.durationMs !== undefined &&
+        (!Number.isFinite(input.durationMs) || input.durationMs <= 0)
+      )
+        return {
+          ok: false,
+          issues: [
+            {
+              code: 'DURATION',
+              message: 'Use a positive audition duration.',
+              applied: false,
+            },
+          ],
+        }
+      const result = resolveMusic(
+        'chord' in input
+          ? { kind: 'chord', ...input }
+          : { kind: 'note', note: { ...input, pitch: input.note } },
+        {
+          instrument: state.instrument,
+          tuning: state.tuning,
+          capo: state.capo,
+        },
+      )
+      if (!result.ok) return result
+      const arrangement = result.arrangement,
+        first = arrangement.events[0]
+      if (cancelRun && underlying) {
+        const notes = first.notes.slice()
+        if ('stroke' in input && input.stroke === 'up') notes.reverse()
+        const token = revision
+        notes.forEach((n, i) => {
+          const start = () => {
+            if (token !== revision || destroyed) return
+            const release = liveNote(
+              n.string,
+              n.fret ? n.fret + first.capo : first.capo,
+              n.velocity ?? 0.85,
+            )
+            if (release) setTimeout(release, input.durationMs ?? 550)
+          }
+          if (i === 0) start()
+          else setTimeout(start, i * 18)
+        })
+      } else {
+        set(arrangement.cues[0].set!)
+        const notes = first.notes.map((n) => n.string)
+        if ('chord' in input) {
+          if (input.stroke === 'up') notes.reverse()
+          strike(
+            notes,
+            18,
+            { direction: input.stroke ?? 'down' },
+            input.durationMs,
+          )
+        } else
+          strike(
+            notes,
+            0,
+            { player: first.notes[0].player, velocity: input.velocity },
+            input.durationMs,
+          )
+      }
+      return result
+    },
     get backend() {
       return engine.backend
     },
@@ -1276,6 +1602,8 @@ export async function createGuitar(
     locate,
     projectPart: partPoint,
     prepareQuality,
+    prepareInstrument,
+    switchInstrument,
     mute,
     disableAudio() {
       guard()
@@ -1299,79 +1627,23 @@ export async function createGuitar(
       guard()
       const base =
         baseline === undefined ? state : patchState(initial(), baseline, specs)
-      const seq = score(base, cues, specs, pluckContacts)
-      return transport(seq, {
-        get sound() {
-          return sound
-        },
-        guard,
-        claim(cancel) {
-          stop()
-          cancelRun = cancel
-        },
-        render(next, clock, live, hits) {
-          waves.clear()
-          const gestures = seq.gestures(clock.time, clock.loop)
-          posedStrokes = gestures.strokes ?? []
-          transition = gestures.transition
-          // A live visual override must not change pre-scheduled musical events.
-          if (direct) {
-            try {
-              const command = direct(
-                structuredClone(clock),
-                structuredClone(next),
-              )
-              if (command) {
-                if (
-                  Object.keys(command).some(
-                    (k) =>
-                      ![
-                        'hands',
-                        'rig',
-                        'physics',
-                        'camera',
-                        'fingers',
-                      ].includes(k),
-                  )
-                )
-                  throw new RangeError(
-                    'Only visual controls can change during playback',
-                  )
-                next = patchState(next, command, specs)
-              }
-            } catch (error) {
-              emit({
-                type: 'error',
-                message:
-                  error instanceof Error ? error.message : 'Invalid direction',
-              })
-            }
-          }
-          underlying = next
-          drawLayers()
-          for (const v of hits) {
-            const onset = seq.sample(v.at)
-            const n = sounding(onset).find((n) => n.s === v.s)
-            if (n)
-              emit({
-                type: 'pluck',
-                string: n.s,
-                fret: v.recording ?? n.actual,
-                midi:
-                  v.recording === undefined
-                    ? n.midi
-                    : onset.tuning[6 - v.s] + v.recording,
-                cents: v.recording === undefined ? n.cents : 0,
-              })
-          }
-          emit({ type: 'time', clock })
-        },
-      })
+      if (
+        engine.renderer &&
+        [base.instrument, ...cues.map((c) => c.set?.instrument)].some(
+          (k) => k && !engine.rigs.has(k),
+        )
+      )
+        throw Error(
+          'Await prepareInstrument(kind) before programming this instrument',
+        )
+      const seq = score(base, cues, specs, cachedPluckContacts)
+      return bind(seq, direct)
     },
     stop,
     destroy() {
       if (destroyed) return
       destroyed = true
+      stopPlanner()
       stop()
       cancelAnimationFrame(raf)
       resize.disconnect()
@@ -1381,4 +1653,5 @@ export async function createGuitar(
       if (sound?.ctx && 'close' in sound.ctx) void sound.ctx.close()
     },
   }
+  return guitar
 }

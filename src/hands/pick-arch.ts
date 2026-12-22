@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import type { DigitPose } from './performance.ts'
+import type { DigitPose } from '../performance.ts'
 
 // Right hand, millimetres. The palm and opposing digits travel with
 // the blade. Curl is cumulative about each finger’s own flexion plane.
@@ -17,24 +17,24 @@ const palm = [
 ]
 const origin = new T.Vector3(16.761322, 54.435698, 50.340869)
 const heads = [
-  new T.Vector3(-37.461288, 38.826681, 65.822781),
+  new T.Vector3(-38.567498, 39.521538, 67.68986),
   new T.Vector3(2.293685, 62.900686, 34.55222),
   new T.Vector3(16.280474, 56.619274, 50.36878),
   new T.Vector3(24.415482, 45.65506, 66.595229),
   new T.Vector3(29.362484, 33.129268, 78.410545),
 ]
 const thumb = [
-  new T.Vector3(15.382362, -5.483974, -34.313084),
-  new T.Vector3(16.18, -13.89, -15.38),
+  new T.Vector3(18.44729, -11.58751, -31.135635),
+  new T.Vector3(14.21892, -8.48135, -20.42444),
   new T.Vector3(10.28, -3.38, -19.87),
 ]
 // MCP, PIP, DIP, lateral spread and flexion plane in degrees.
 // Order follows the metacarpals from index to little finger.
 const flex = [
   [39.7077, 59.5932, 31.9782, -0.8832, -6.3042],
-  [21.8968, 62.9946, 39.6934, -2.1162, 11.5576],
-  [11.602, 67.6852, 39.5648, 1.2142, 21.0914],
-  [8.4794, 46.3088, 30.9612, -4.3623, 28.4689],
+  [21.8968, 62.9946, 39.6934, 1.85, 10.4],
+  [11.602, 67.6852, 39.5648, 3.4, 20.2],
+  [7.4794, 46.3088, 30.9612, -1.7623, 28.4689],
 ]
 const twist = [19, 17, -10, -10, -7]
 const openFingers = [
@@ -47,15 +47,15 @@ const openFingers = [
 // Each row describes a rest pose and the extra reach for a nearby note.
 const hybridFingers = [
   [
-    [17, 50, 30, -3],
+    [17, 50, 30, 1],
     [-2, -4, -2, 0],
   ],
   [
-    [13, 35, 16, -3],
-    [-2, -5, -3, -1],
+    [13, 35, 16, 7],
+    [-2, -5, -3, 0],
   ],
   [
-    [4, 26, 13, 12],
+    [6, 29, 14, 15],
     [-3, -5, -2, 3],
   ],
 ]
@@ -66,8 +66,20 @@ export function mountBlade(turn: T.Quaternion, lean: number, openness = 0) {
     .multiply(new T.Quaternion().setFromAxisAngle(palm[0], -0.404 * openness))
     .multiply(mount)
 }
-export function holdPick(tip: T.Vector3, rotation: T.Quaternion, openness = 0) {
+export function holdPick(
+  tip: T.Vector3,
+  rotation: T.Quaternion,
+  openness = 0,
+  custom = false,
+) {
   const q = rotation.clone().multiply(mount.clone().invert())
+  // Rotate around the blade normal to keep the heel clear when
+  // an authored edge angle points the wrist into the bridge.
+  const normal = new T.Vector3(0, 0, 1).applyQuaternion(rotation)
+  const heel = new T.Vector3(-58, 25, 133).applyQuaternion(q)
+  const angle = T.MathUtils.clamp((34 - heel.y) / 118, 0, 0.4)
+  if (custom && angle && normal.x > 0)
+    q.premultiply(new T.Quaternion().setFromAxisAngle(normal, -angle))
   const [forward, across, back] = palm.map((v) => v.clone().applyQuaternion(q))
   // The fulcrum sits back from the tip on the midline of the pick.
   const fulcrum = new T.Vector3(1.42, -2.05, 0)
@@ -77,7 +89,6 @@ export function holdPick(tip: T.Vector3, rotation: T.Quaternion, openness = 0) {
   const base = heads.map((v) => v.clone().applyQuaternion(q).add(fulcrum))
   // Bring the pads into opposition along the two faces of the pick.
   // The contact pass flattens only the patch that bears on the blade.
-  const normal = new T.Vector3(0, 0, 1).applyQuaternion(rotation)
   function oppose(path: T.Vector3[], amount: number) {
     const from = path[0],
       direction = path[3].clone().sub(from)
@@ -132,7 +143,12 @@ export function holdPick(tip: T.Vector3, rotation: T.Quaternion, openness = 0) {
         }
         return T.MathUtils.lerp(value, relaxed[j], openness)
       }
-      const angle = (spread ?? mix(fan, 3) + (motion?.spread ?? 0)) * degree
+      const avoid =
+        i > 1 && curl
+          ? T.MathUtils.clamp((curl[1] - 64) / 16, 0, 1) * (i === 2 ? 5 : 3)
+          : 0
+      const angle =
+        ((spread ?? mix(fan, 3) + (motion?.spread ?? 0)) + avoid) * degree
       const axis = forward
         .clone()
         .multiplyScalar(Math.cos(angle))

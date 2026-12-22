@@ -44,6 +44,11 @@ function contact(a, b, neighbor = false) {
     intersectsTriangles(p, q, i, j) {
       // Adjacent skin triangles at a finger seam already share an edge.
       if (neighbor) {
+        // The fitted nail, cuticle and underlying skin share a nail bed.
+        // Only permit that joint on the same digit. Keep testing folds of
+        // each surface and contact with every other digit or object.
+        if (a === b && a.component[u[3 * i]] !== b.component[v[3 * j]])
+          return false
         for (let s = 3 * i; s < 3 * i + 3; s++)
           if (
             u[s] === v[3 * j] ||
@@ -107,6 +112,17 @@ export function inspectHand(hand, side = 'right') {
       new T.BufferGeometry().setAttribute('position', pos).setIndex(ids),
     ),
   )
+  const component = Int32Array.from({ length: pos.count }, (_, i) => i)
+  const root = (i) => {
+    while (component[i] !== i) i = component[i] = component[component[i]]
+    return i
+  }
+  for (let i = 0; i < f.length; i += 3) {
+    const r = root(f[i])
+    component[root(f[i + 1])] = component[root(f[i + 2])] = r
+  }
+  for (let i = 0; i < component.length; i++) component[i] = root(i)
+  for (const piece of pieces) piece.component = component
   const blade = side === 'right' && tree('blade', hand.pick.geometry.clone())
   function update() {
     hand.updateMatrixWorld()

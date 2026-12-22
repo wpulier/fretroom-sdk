@@ -12,6 +12,8 @@ Open [the starter](http://127.0.0.1:8000/). A local web server is necessary beca
 
 Choose a guitar or chord and press **Strum chord**. On a browser with 3D support, try **Full guitar** and **Hide hands**. The 2D fallback preserves notes and sound.
 
+The lesson menu also plays A minor pentatonic, a four-chord progression or a pasted six-line TAB. Change note labels or show the hands while playback continues. Press **Change to Dm** during the progression to replace the next reachable chord. After pasting TAB, choose BPM and a subdivision to adjust the inferred rhythm. A malformed line keeps Play disabled until you fix it.
+
 ## Change it
 
 Edit `app.js` to change the chord, instrument or hand pose. Edit `index.html` to change the page. Keep the `sdk/` directory together. The [SDK guide](sdk/README.md) and [type declarations](sdk/guitar.d.ts) document the API.

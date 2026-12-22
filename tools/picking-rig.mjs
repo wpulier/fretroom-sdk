@@ -5,6 +5,7 @@ import { guitarParts, inspectHand } from './pick-intersections.mjs'
 import { pickGap, pickIssue } from '../examples/performance-lab/measure.js'
 const { initial, patchState } = await import('../src/program.ts')
 const { score } = await import('../src/score.ts')
+const { anatomy } = await import('../src/hands/picking-bind.ts')
 const { pluckContacts } = await import('../src/hands.ts')
 
 const open = { hands: 'both', frets: [0, 0, 0, 0, 0, 0] }
@@ -25,7 +26,7 @@ const cases = [
     'reach',
     [bass, pluck('index', 1)],
     {
-      offset: [-2, 6, 2],
+      // Neutral palm reaches both wires. The lifted version below is a miss.
       fingers: { thumb: { approach: [0.46, -0.56, -0.7], twist: -16 } },
     },
   ],
@@ -131,6 +132,21 @@ for (const [instrument, spec] of Object.entries(specs)) {
       { at: 310, actions },
       { at: 1000 },
     ]
+    if (name === 'reach') {
+      const raised = structuredClone(cues)
+      raised[0].set.rig.pick.offset = [-2, 6, 2]
+      for (const hands of ['both', 'off']) {
+        raised[0].set.hands = hands
+        const missed = score(base, raised, specs, pluckContacts)
+        assert.equal(missed.voices.length, 0, instrument + ' lifted palm')
+        const { o, rows } = phrase(spec, raised)(310)
+        hand.update({ ...o, hands: 'pick' }, rows)
+        assert.deepEqual(
+          inspect([], rows).filter((h) => h.pair.includes('/string.')),
+          [],
+        )
+      }
+    }
     const sample = phrase(spec, cues)
     const key = instrument + ' ' + name
     const compiled = score(base, cues, specs, pluckContacts)
@@ -155,11 +171,17 @@ for (const [instrument, spec] of Object.entries(specs)) {
         const [a, b, c] = chain
           .slice(1)
           .map((p, i) => vec(p).distanceTo(vec(chain[i])))
-        assert(Math.abs(a / (a + b + c) - 0.5) < 0.01, key + ' ' + finger)
-        assert(
-          Math.abs(b / c - (finger === 'pinky' ? 1 : 1.3)) < 0.025,
-          key + ' ' + finger,
-        )
+        // Compare each phalanx to the actual bind. The five rays of
+        // the sculpt do not share a uniform middle/distal ratio.
+        const rest =
+          anatomy().rest[
+            ['thumb', 'index', 'middle', 'ring', 'pinky'].indexOf(finger)
+          ]
+        for (const [i, length] of [a, b, c].entries())
+          assert(
+            Math.abs(length - rest[i].distanceTo(rest[i + 1])) < 0.001,
+            key + ' ' + finger,
+          )
       }
       if (frame.plectrum) {
         assert.equal(pickIssue(pickGap(T, hand.pick, rows[2])), null, key)

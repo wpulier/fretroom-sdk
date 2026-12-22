@@ -117,7 +117,20 @@ function shot() {
     hands: [[-14, 14, 353], [-0.2, 1, -0.13], 787, 352, -0.12],
     board: [[7, 12, z], [-0.45, 1, 0.28], 257, 156, 0],
     pad: [[4, 13, z - 6], [-0.64, 0.75, -0.53], 163, 119, 0.04],
-    pick: [[0, 25, pick], [0.66, 0.45, -0.6], 251, 166, -0.035],
+    // A hybrid sweep opens the free fingers well past the treble edge.
+    pick: [
+      [0, 25, pick],
+      [0.66, 0.45, -0.6],
+      251,
+      take.cues.some(
+        (c) =>
+          c.actions?.some((a) => a.player === 'pick') &&
+          c.actions.some((a) => a.player && a.player !== 'pick'),
+      )
+        ? 243
+        : 166,
+      -0.035,
+    ],
     wire: [[0, 18, pick], [0.54, 0.235, -0.87], 183, 108, 0.03],
     bridge: [[0, 19, pick], [0.38, 0.29, 0.87], 186, 125, 0.02],
     top: [[-16, 28, pick], [0, 1, 0], 232, 181, 0],

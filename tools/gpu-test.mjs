@@ -1,0 +1,161 @@
+// Compare the actual GPU output to CPU deformation. Readback is test-only.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: ['--mute-audio', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+})
+try {
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error' || /GPUValidationError/.test(m.text()))
+      errors.push(m.text().slice(0, 250))
+  })
+  const base = process.env.LAB_URL || 'http://127.0.0.1:52746/'
+  await page.route(base + 'gpu-check', (r) =>
+    r.fulfill({
+      contentType: 'text/html',
+      body:
+        '<script type="importmap">' +
+        JSON.stringify({
+          imports: {
+            three: './three/build/three.webgpu.js',
+            'three/webgpu': './three/build/three.webgpu.js',
+            'three/tsl': './three/build/three.tsl.js',
+            'three/addons/': './three/examples/jsm/',
+          },
+        }) +
+        '</script>',
+    }),
+  )
+  await page.goto(base + 'gpu-check')
+  const report = await page.evaluate(async () => {
+    const T = await import('three/webgpu')
+    const { createInstrument } = await import('./sdk/instrument.js')
+    const { studies } = await import('./takes.js')
+    const renderer = new T.WebGPURenderer({ antialias: false })
+    renderer.setSize(320, 200)
+    await renderer.init()
+    const device = renderer.backend.device
+    if (!device) throw Error('This comparison needs WebGPU.')
+    const scene = new T.Scene()
+    const camera = new T.PerspectiveCamera(45, 1.6, 1, 5000)
+    camera.position.set(0, 650, 550)
+    camera.lookAt(0, 0, 350)
+    scene.add(new T.AmbientLight(0xffffff, 1))
+    const outputs = new Map(),
+      copy = GPUCommandEncoder.prototype.copyBufferToBuffer
+    GPUCommandEncoder.prototype.copyBufferToBuffer = function (...args) {
+      const [src, offset, dest, , size] = args
+      const read = outputs.get(dest)
+      if (read) {
+        copy.call(this, src, offset, read.buffer, 0, size)
+        read.written = true
+      }
+      return copy.apply(this, args)
+    }
+    const data = []
+    for (const model of ['acoustic', 'electric']) {
+      const [gpu, cpu] = await Promise.all(
+        [true, false].map((gpuHands) =>
+          createInstrument({
+            model,
+            gpuHands,
+            assets: '/sdk/',
+            initial: { hands: 'both' },
+          }),
+        ),
+      )
+      scene.add(gpu.root)
+      for (const part of ['pick.skin', 'fret.skin']) {
+        const skin = (g) => g.root.getObjectByName(part).geometry.attributes
+        renderer.render(scene, camera)
+        gpu.afterRender(renderer)
+        await device.queue.onSubmittedWorkDone()
+        const attrs = ['position', 'normal', 'color']
+        const readers = attrs.map((name) => {
+          const buffer = device.createBuffer({
+            size: skin(cpu)[name].array.byteLength,
+            usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+          })
+          const read = { buffer, written: false }
+          const dest = renderer.backend.get(skin(gpu)[name]).buffer
+          if (!dest) throw Error('Missing ' + name + ' buffer')
+          outputs.set(dest, read)
+          return read
+        })
+        const max = [0, 0, 0]
+        let samples = 0
+        for (const i of [1, 2, 3, 6]) {
+          const take = studies()[i]
+          for (const g of [cpu, gpu]) g.program(take.cues)
+          for (const ms of part === 'fret.skin'
+            ? [1260, 0, 500, 1800, 3828, 310]
+            : [0, 500, 1260, 1800, 3828, 310]) {
+            readers.forEach((r) => {
+              r.written = false
+            })
+            const expected = cpu.updateAt(ms)
+            const actual = gpu.updateAt(ms)
+            if (JSON.stringify(expected) !== JSON.stringify(actual))
+              throw Error('Different contact or joint reports')
+            // A held chord reuses the previous buffers. For those frames
+            // compare the cached bytes too and require an initial dispatch.
+            for (const [k, r] of readers.entries()) {
+              if (
+                part === 'fret.skin' &&
+                !r.written &&
+                samples > 0 &&
+                !readers.some((a) => a.written)
+              ) {
+                const ref = skin(cpu)[attrs[k]].array
+                for (let j = 0; j < ref.length; j++)
+                  max[k] = Math.max(max[k], Math.abs(r.prev[j] - ref[j]))
+                continue
+              }
+              if (!r.written)
+                throw Error(
+                  'No GPU dispatch for ' +
+                    part +
+                    ' ' +
+                    attrs[k] +
+                    ' sample ' +
+                    samples,
+                )
+              await r.buffer.mapAsync(GPUMapMode.READ)
+              const src = new Float32Array(r.buffer.getMappedRange()),
+                ref = skin(cpu)[attrs[k]].array
+              for (let j = 0; j < ref.length; j++)
+                max[k] = Math.max(max[k], Math.abs(src[j] - ref[j]))
+              if (part === 'fret.skin') r.prev = src.slice()
+              r.buffer.unmap()
+            }
+            samples++
+          }
+        }
+        data.push({ model, part, max, samples })
+        readers.forEach((r) => r.buffer.destroy())
+        outputs.clear()
+      }
+      scene.remove(gpu.root)
+      cpu.destroy()
+      gpu.destroy()
+    }
+    GPUCommandEncoder.prototype.copyBufferToBuffer = copy
+    renderer.dispose()
+    return data
+  })
+  console.log(report)
+  for (const r of report) {
+    assert.equal(r.samples, 24)
+    assert(
+      r.max[0] < 0.001 && r.max[1] < 0.02 && r.max[2] < 0.00001,
+      'GPU and CPU drift',
+    )
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

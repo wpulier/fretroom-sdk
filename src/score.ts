@@ -45,6 +45,8 @@ export type ClockState = {
   speed: number
   loop: false | [number, number]
   playing: boolean
+  /** True only while a progressive player is waiting for audio. */
+  buffering?: boolean
   caption: string
 }
 export interface Program {
@@ -427,24 +429,44 @@ export function score(
   })
   // Rehearse the end of a loop into its beginning. These extra gestures
   // never enter the voice list or trigger a second attack.
-  const wrap = new Map<Attack, Stroke['following']>()
-  for (const v of picked) {
-    if (continuations.has(v)) continue
-    const first = next.get(v.player)
-    if (first)
-      wrap.set(v, {
-        gap: duration + first.at - v.at,
-        string: first.s,
-        pinch: counts.get(first.at)! > 1,
-        brush: first.type === 'strum',
-      })
+  function rehearsal(start: number, end: number) {
+    const notes = picked.filter((v) => v.at >= start && v.at < end)
+    const picks = notes.filter((v) => !v.player || v.player === 'pick')
+    const span = end - start
+    const links = new Map<Attack, Stroke['following']>()
+    const first = new Map<Stroke['player'], Attack>()
+    for (const v of notes) if (!first.has(v.player)) first.set(v.player, v)
+    for (const v of notes) {
+      const following = continuations.get(v)
+      const n = first.get(v.player)!
+      links.set(
+        v,
+        following && v.at + following.gap < end - 1e-6
+          ? following
+          : {
+              gap: span + n.at - v.at,
+              string: n.s,
+              pinch: counts.get(n.at)! > 1,
+              brush: n.type === 'strum',
+            },
+      )
+    }
+    return {
+      start,
+      end,
+      span,
+      notes,
+      picks,
+      links,
+      early: notes.filter(
+        (v) => v.at < start + 400 || v === notes[0] || v === picks[0],
+      ),
+      late: notes.filter(
+        (v) => v.at > end - 400 || v === notes.at(-1) || v === picks.at(-1),
+      ),
+    }
   }
-  const firstNotes = picked.filter(
-    (v) => v.at < 400 || v === picked[0] || v === blades[0],
-  )
-  const lastNotes = picked.filter(
-    (v) => v.at > duration - 400 || v === picked.at(-1) || v === blades.at(-1),
-  )
+  let cycleData: ReturnType<typeof rehearsal> | undefined
   function gestures(
     time: number,
     loop: ClockState['loop'] = false,
@@ -459,16 +481,15 @@ export function score(
       return [{ string, player, age, type: 'mute', velocity: minimumJerk(u) }]
     })
     const strokes: Stroke[] = []
-    const lastBlade = blades.findLast((v) => v.at <= time)
-    const nextBlade = blades.find((v) => v.at > time)
-    const past = picked.findLast((v) => v.at <= time),
-      future = picked.find((v) => v.at > time)
-    const cycle =
-      loop &&
-      loop[0] === 0 &&
-      loop[1] === duration &&
-      duration > 0 &&
-      picked[0]?.kind === picked.at(-1)?.kind
+    if (loop && (cycleData?.start !== loop[0] || cycleData?.end !== loop[1]))
+      cycleData = rehearsal(...loop)
+    const cycle = loop && cycleData
+    const picks = cycle ? cycle.picks : blades
+    const notes = cycle ? cycle.notes : picked
+    const lastBlade = picks.findLast((v) => v.at <= time)
+    const nextBlade = picks.find((v) => v.at > time)
+    const past = notes.findLast((v) => v.at <= time),
+      future = notes.find((v) => v.at > time)
     function stroke(v: Attack, age: number, ghost = false) {
       strokes.push({
         string: v.s,
@@ -479,7 +500,7 @@ export function score(
         speed: v.speed,
         age,
         player: v.player,
-        following: continuations.get(v) ?? (cycle ? wrap.get(v) : undefined),
+        following: cycle ? cycle.links.get(v) : continuations.get(v),
         hybrid: v.hybrid,
         direction: v.direction,
         hold: v.hold,
@@ -491,18 +512,19 @@ export function score(
       })
     }
     if (cycle)
-      for (const v of lastNotes) {
-        const age = time + duration - v.at
+      for (const v of cycle.late) {
+        const age = time + cycle.span - v.at
         if (
-          v.at < duration &&
+          v.at < cycle.end &&
           v.end > v.at &&
           (age < 400 ||
-            (!past && v === picked.at(-1)) ||
-            (!lastBlade && v === blades.at(-1)))
+            (!past && v === notes.at(-1)) ||
+            (!lastBlade && v === picks.at(-1)))
         )
           stroke(v, age, true)
       }
     for (const v of voices) {
+      if (cycle && (v.at < cycle.start || v.at >= cycle.end)) continue
       const age = time - v.at
       if (
         v.end <= v.at ||
@@ -516,14 +538,14 @@ export function score(
       stroke(v, age)
     }
     if (cycle)
-      for (const v of firstNotes) {
-        const age = time - duration - v.at
+      for (const v of cycle.early) {
+        const age = time - cycle.span - v.at
         if (
-          age < 0 &&
+          age <= 0 &&
           v.end > v.at &&
           (age > -400 ||
-            (!future && v === picked[0]) ||
-            (!nextBlade && v === blades[0]))
+            (!future && v === notes[0]) ||
+            (!nextBlade && v === picks[0]))
         )
           stroke(v, age, true)
       }
@@ -566,21 +588,12 @@ export function score(
   if (probe) {
     const groups = new Map<number, Attack[]>()
     for (const v of picked) {
-      if (
-        v.type !== 'pluck' ||
-        !v.player ||
-        v.player === 'pick' ||
-        v.hybrid ||
-        v.missed
-      )
-        continue
+      if (v.missed) continue
       const group = groups.get(v.at) ?? []
       group.push(v)
       groups.set(v.at, group)
     }
     for (const [at, group] of groups) {
-      const state = seq.sample(at)
-      if (state.hands !== 'both' && state.hands !== 'pick') continue
       const check = (t: number, hits: Attack[]) => {
         const st = seq.sample(Math.max(0, t))
         const spec = specs[st.instrument]
@@ -596,7 +609,9 @@ export function score(
         })
       }
       // A first note at t=0 can have its approach before playback begins.
-      const bass = group.filter((v) => v.player === 'thumb')
+      const bass = group.filter(
+        (v) => v.player === 'thumb' && v.type === 'pluck' && !v.hybrid,
+      )
       if (bass.length)
         check(
           at -
@@ -680,6 +695,10 @@ export function score(
     captions.findLast((k) => k.at <= ms)?.caption ?? ''
   return {
     sample: seq.sample,
+    lead(at: number) {
+      const change = changes.find((c) => c.key.at === at)
+      return change ? at - change.start : 0
+    },
     gestures,
     tail,
     releaseAt(s: number, from: number, to: number) {
@@ -694,7 +713,12 @@ export function score(
     caption,
   }
 }
-type Score = ReturnType<typeof score>
+export type Score = ReturnType<typeof score>
+export interface MutableProgram extends Program {
+  replace(next: Score, boundary: number): void
+  cursor(): number
+  readonly generation: number
+}
 // Schedule voices against the audio clock. The animation loop only reads time.
 export function scheduleAudio(
   bank: Sound,
@@ -704,8 +728,11 @@ export function scheduleAudio(
   when: number,
   speed: number,
   loop: ClockState['loop'] = false,
+  windowStart = -Infinity,
+  windowEnd = Infinity,
 ) {
   for (const v of seq.voices) {
+    if (v.at < windowStart || v.at >= windowEnd) continue
     const start = Math.max(from, v.at),
       end = Math.min(v.end, to)
     if (end <= start) continue
@@ -774,6 +801,8 @@ export function transport(
   seq: Score,
   host: {
     sound?: Sound
+    progressive?: boolean
+    owns?(): boolean
     claim(cancel: () => void): void
     guard(): void
     render(
@@ -783,12 +812,15 @@ export function transport(
       hits: Attack[],
     ): void
   },
-): Program {
+): MutableProgram {
   const { duration } = seq
+  let revise: ((next: Score, boundary: number) => void) | undefined
+  let cursor = () => time
   let time = 0,
     speed = 1,
     loop: ClockState['loop'] = false,
     playing = false,
+    buffering = false,
     frame = 0,
     generation = 0
   const ends = new Set<() => void>()
@@ -798,22 +830,32 @@ export function transport(
     speed,
     loop: loop ? [...loop] : false,
     playing,
+    ...(buffering ? { buffering: true } : {}),
     caption: seq.caption(time),
   })
   function cancel() {
     ++generation
+    buffering = false
+    revise = undefined
+    cursor = () => time
     playing = false
     cancelAnimationFrame(frame)
     unfollow?.()
   }
-  function draw(ms: number, prior = ms) {
+  function draw(ms: number, prior = ms, drain = false) {
     time = Math.min(duration, Math.max(0, ms))
     const live = seq.voices.filter((v) => v.at <= time && v.end > time)
     host.render(
       seq.sample(time),
       snapshot(),
       live,
-      seq.voices.filter((v) => playing && v.at > prior && v.at <= time),
+      seq.voices.filter(
+        (v) =>
+          (playing || drain) &&
+          v.at > prior &&
+          v.at <= time &&
+          (!loop || v.at < loop[1]),
+      ),
     )
   }
   function seek(ms: number) {
@@ -834,7 +876,14 @@ export function transport(
         sound.unlock()
         await Promise.all([
           sound.ctx.resume(),
-          ...seq.voices.map((v) => sound.load(v.kind, v.s, v.recording ?? v.f)),
+          ...seq.voices
+            .filter(
+              (v) =>
+                !host.progressive ||
+                (v.at < time + 1000 * speed && v.end > time) ||
+                (loop && v.at < loop[0] + 1000 * speed && v.end > loop[0]),
+            )
+            .map((v) => sound.load(v.kind, v.s, v.recording ?? v.f)),
         ])
       } catch (e) {
         if (generation === token) {
@@ -851,9 +900,113 @@ export function transport(
       last = begin - 0.0001,
       queued = false
     const end = loop ? loop[1] : duration
+    // Schedule attacks once. A note may ring across several windows.
+    let scheduled = -Infinity,
+      nextScheduled = -Infinity,
+      loading = false
+    const windowMs = () =>
+      host.progressive ? Math.max(280 * speed, 100) : Infinity
+    function fill(at: number) {
+      if (!sound || loading || scheduled >= end) return true
+      let until = Math.min(end, at + windowMs())
+      if (until <= scheduled) return true
+      if (host.progressive) {
+        const upcoming = seq.voices.filter(
+          (v) =>
+            v.end > begin &&
+            v.at >= scheduled &&
+            v.at < Math.min(end, at + 2200 * speed),
+        )
+        const missing = upcoming.filter(
+          (v) =>
+            !sound.bank.has(sound.sample(v.kind, v.s, v.recording ?? v.f).file),
+        )
+        for (const v of missing)
+          void sound.load(v.kind, v.s, v.recording ?? v.f).catch(() => {})
+        const imminent = missing.filter((v) => v.at < until)
+        if (imminent.length) {
+          // Preserve the cursor at a sample underrun, then re-anchor to the audio clock.
+          const first = imminent.reduce((a, b) => (a.at < b.at ? a : b))
+          if (first.at - at < 65 * speed) {
+            loading = true
+            const resume = Math.min(at, first.at)
+            sound.stop()
+            buffering = true
+            draw(resume, last)
+            Promise.all(
+              imminent.map((v) => sound.load(v.kind, v.s, v.recording ?? v.f)),
+            )
+              .then(() => {
+                if (token === generation) void play(resume)
+              })
+              .catch(() => {
+                if (token === generation) {
+                  cancel()
+                  sound.failure()
+                }
+              })
+            return false
+          }
+          // Already decoded attacks before the missing sample are still on time.
+          until = first.at
+          if (until <= scheduled) return true
+        }
+      }
+      scheduleAudio(
+        sound,
+        seq,
+        begin,
+        end,
+        origin,
+        speed,
+        loop,
+        scheduled,
+        until,
+      )
+      scheduled = until
+      return true
+    }
+    cursor = () =>
+      playing && !buffering
+        ? Math.min(end, begin + Math.max(0, now() - origin) * speed * 1000)
+        : time
+    revise = (next, boundary) => {
+      if (loading) throw Error('Waiting for samples')
+      const when = origin + (boundary - begin) / (speed * 1000)
+      if (sound) {
+        // Drop obsolete future attacks and shorten only notes whose new
+        // release precedes the scheduled one. Keep auditions independent.
+        for (const voice of [...sound.live]) {
+          if (voice.view !== -2) continue
+          if (voice.onset >= when - 1e-6) {
+            sound.cut(voice)
+            continue
+          }
+          const t = begin + (voice.onset - origin) * speed * 1000
+          const previous = seq.voices.find(
+            (v) => v.s === voice.s && v.at <= t + 1e-3 && v.end > boundary,
+          )
+          if (
+            previous &&
+            !next.voices.some(
+              (v) =>
+                v.s === voice.s && v.at === previous.at && v.end > boundary,
+            )
+          ) {
+            voice.gain.gain.cancelScheduledValues(when)
+            voice.gain.gain.setTargetAtTime(0, when, 0.007)
+            voice.node.stop(when + 0.04)
+          }
+        }
+      }
+      Object.assign(seq, next)
+      scheduled = Math.min(scheduled, boundary)
+      queued = false
+      fill(cursor())
+    }
     if (sound) {
       try {
-        scheduleAudio(sound, seq, begin, end, origin, speed, loop)
+        if (!fill(begin)) return
       } catch (e) {
         playing = false
         sound.stop()
@@ -868,14 +1021,26 @@ export function transport(
         return
       }
       let cursor = begin + Math.max(0, now() - origin) * speed * 1000
+      if (!fill(cursor)) return
       if (loop && sound && !queued && stopAt - now() < 0.18) {
-        scheduleAudio(sound, seq, loop[0], end, stopAt, speed, loop)
+        nextScheduled = Math.min(end, loop[0] + windowMs())
+        scheduleAudio(
+          sound,
+          seq,
+          loop[0],
+          end,
+          stopAt,
+          speed,
+          loop,
+          -Infinity,
+          nextScheduled,
+        )
         queued = true
       }
       if (cursor >= end) {
         if (!loop) {
           playing = false
-          draw(end)
+          draw(end, last, true)
           if (token !== generation) return
           for (const fn of [...ends]) {
             try {
@@ -886,6 +1051,12 @@ export function transport(
           }
           return
         }
+        // Deliver the end of the last interval even if the display was
+        // suspended over a release. Loop ranges are half-open.
+        if (seq.voices.some((v) => v.at > last && v.at < end)) {
+          draw(end, last, true)
+          if (token !== generation) return
+        }
         const len = end - loop[0]
         cursor = loop[0] + ((cursor - end) % len)
         begin = loop[0]
@@ -894,7 +1065,9 @@ export function transport(
           (Math.floor(((now() - stopAt) * speed * 1000) / len) * len) /
             (speed * 1000)
         last = begin - 0.0001
+        scheduled = queued ? nextScheduled : -Infinity
         queued = false
+        if (!fill(cursor)) return
       }
       draw(cursor, last)
       last = cursor
@@ -921,6 +1094,21 @@ export function transport(
   }
   return {
     duration,
+    get generation() {
+      return generation
+    },
+    cursor: () => cursor(),
+    replace(next, boundary) {
+      host.guard()
+      if (next.duration !== duration)
+        throw RangeError('Live edits must keep the passage length.')
+      if (playing && revise) revise(next, boundary)
+      else if (playing && !unfollow) throw Error('Playback is starting')
+      else {
+        Object.assign(seq, next)
+        if (host.owns?.() !== false) draw(time)
+      }
+    },
     seek,
     snapshot,
     play,

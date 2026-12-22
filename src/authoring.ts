@@ -1,0 +1,1266 @@
+import { checkSetup, pitchClass, tonicName, type Shape } from './chart.ts'
+import { tuning as standard, names, type Kind } from './music.ts'
+import { planFingerings } from './fingering.ts'
+import { planPicking } from './touch.ts'
+import type { Action, Cue, Finger, GuitarState, Patch } from './program.ts'
+
+export type LessonNote = {
+  /** Explicit harmonic degree, checked against the sounding pitch. */
+  role?: string
+  pitch?: string | number
+  string?: number
+  /** Count from the capo. Zero is open. */
+  fret?: number
+  finger?: Finger
+  player?: Action['player']
+  technique?: 'pluck' | 'hammer' | 'pull' | 'dead' | 'harmonic'
+  bend?: number
+  slideTo?: number
+  vibrato?: boolean
+  duration?: number
+  velocity?: number
+  location?: { line: number; column: number; length: number }
+}
+export type LessonEvent = {
+  id?: string
+  root?: string
+  at?: number
+  duration?: number
+  notes?: (LessonNote | string | number)[]
+  rest?: boolean
+  mute?: boolean
+  chord?: string
+  frets?: Shape
+  stroke?: 'down' | 'up'
+  spreadMs?: number
+  velocity?: number
+}
+export type Timing = {
+  bpm?: number
+  /** Denominator of one beat. Defaults to the meter denominator or 4. */
+  beatUnit?: 1 | 2 | 4 | 8 | 16
+  subdivision?: 'whole' | 'half' | 'quarter' | 'eighth' | 'sixteenth' | number
+  timebase?: 'beats' | 'ms'
+  /** Explicit onsets in the selected timebase. */
+  onsets?: number[]
+}
+type Options = Timing & {
+  instrument?: Kind
+  tuning?: readonly number[]
+  capo?: number
+  position?: number
+  style?: 'pick' | 'fingerstyle' | 'hybrid'
+  correct?: boolean
+  root?: string
+  meter?: [number, number]
+}
+export type Passage = Options &
+  (
+    | { kind: 'note'; note: LessonNote | string | number }
+    | { kind: 'notes'; notes: (LessonNote | string | number)[] }
+    | { kind: 'events' | 'tab'; events: LessonEvent[] }
+    | { kind: 'chord'; chord: string; frets?: Shape; stroke?: 'down' | 'up' }
+    | {
+        kind: 'progression'
+        chords: string[]
+        beatsPerChord?: number
+        pattern?: 'down-on-beats' | 'alternate' | 'once'
+      }
+    | {
+        kind: 'scale'
+        root: string
+        family?: string
+        intervals?: number[]
+        octaves?: number
+        direction?: 'up' | 'down' | 'both'
+        pins?: Record<number, LessonNote>
+      }
+    | { kind: 'textTab'; text: string }
+  )
+export type MusicInput =
+  | Passage
+  | (Options & {
+      kind: 'song'
+      sections: { name: string; music: Passage; repeat?: number }[]
+    })
+export type MusicIssue = {
+  code: string
+  message: string
+  eventId?: string
+  location?: LessonNote['location']
+  original?: unknown
+  suggestion?: LessonNote
+  applied: boolean
+}
+export type ResolvedNote = LessonNote & {
+  string: number
+  fret: number
+  midi: number
+  role: string
+}
+export type ResolvedEvent = {
+  id: string
+  sourceId: string
+  at: number
+  duration: number
+  beatMs: number
+  /** One-based onset in accumulated song beats. */
+  beat: number
+  generated: boolean
+  input: LessonEvent
+  notes: ResolvedNote[]
+  instrument: Kind
+  tuning: readonly number[]
+  capo: number
+  root: string
+  section?: string
+  position?: number
+  style?: Options['style']
+  correct?: boolean
+}
+export type Arrangement = {
+  version: 1
+  source: MusicInput
+  events: ResolvedEvent[]
+  cues: Cue[]
+  duration: number
+  map: ResolvedNote[]
+  issues: MusicIssue[]
+}
+export type MusicResult =
+  | { ok: true; arrangement: Arrangement; issues: MusicIssue[] }
+  | { ok: false; issues: MusicIssue[] }
+const intervals = [
+  '1',
+  '♭2',
+  '2',
+  '♭3',
+  '3',
+  '4',
+  '♭5',
+  '5',
+  '♭6',
+  '6',
+  '♭7',
+  '7',
+]
+const modes: Record<string, number[]> = {
+  major: [0, 2, 4, 5, 7, 9, 11],
+  minor: [0, 2, 3, 5, 7, 8, 10],
+  'minor pentatonic': [0, 3, 5, 7, 10],
+  'major pentatonic': [0, 2, 4, 7, 9],
+  blues: [0, 3, 5, 6, 7, 10],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+  phrygian: [0, 1, 3, 5, 7, 8, 10],
+  lydian: [0, 2, 4, 6, 7, 9, 11],
+  mixolydian: [0, 2, 4, 5, 7, 9, 10],
+  locrian: [0, 1, 3, 5, 6, 8, 10],
+  'harmonic minor': [0, 2, 3, 5, 7, 8, 11],
+  'melodic minor': [0, 2, 3, 5, 7, 9, 11],
+  chromatic: intervals.map((_, i) => i),
+}
+const qualities: Record<string, number[]> = {
+  '': [0, 4, 7],
+  m: [0, 3, 7],
+  5: [0, 7],
+  7: [0, 4, 7, 10],
+  maj7: [0, 4, 7, 11],
+  m7: [0, 3, 7, 10],
+  m7b5: [0, 3, 6, 10],
+  dim: [0, 3, 6],
+  dim7: [0, 3, 6, 9],
+  aug: [0, 4, 8],
+  sus2: [0, 2, 7],
+  sus4: [0, 5, 7],
+  6: [0, 4, 7, 9],
+  m6: [0, 3, 7, 9],
+  9: [0, 2, 4, 10],
+  m9: [0, 2, 3, 10],
+  maj9: [0, 2, 4, 11],
+  add9: [0, 2, 4, 7],
+  '7#5': [0, 4, 8, 10],
+  '7b5': [0, 4, 6, 10],
+  '7b9': [0, 1, 4, 10],
+  '7#9': [0, 3, 4, 10],
+}
+const common: Record<string, string> = {
+  C: 'x32010',
+  D: 'xx0232',
+  Dm: 'xx0231',
+  E: '022100',
+  Em: '022000',
+  F: '133211',
+  G: '320003',
+  A: 'x02220',
+  Am: 'x02210',
+  Bm: 'x24432',
+  B: 'x24442',
+  Cmaj7: 'x32000',
+  D7: 'xx0212',
+  E7: '020100',
+  A7: 'x02020',
+  G7: '320001',
+  Am7: 'x02010',
+  Em7: '020000',
+  'C/G': '332010',
+  'D/F#': '200232',
+}
+class Problem extends Error {
+  issue: MusicIssue
+  constructor(code: string, message: string, fields: Partial<MusicIssue> = {}) {
+    super(message)
+    this.issue = { code, message, applied: false, ...fields }
+  }
+}
+function requireMusic(
+  valid: unknown,
+  message: string,
+  fields: Partial<MusicIssue> = {},
+): asserts valid {
+  if (!valid) throw new Problem('INVALID_INPUT', message, fields)
+}
+function midi(pitch: string | number) {
+  if (
+    typeof pitch === 'number' &&
+    Number.isInteger(pitch) &&
+    pitch >= 0 &&
+    pitch <= 127
+  )
+    return pitch
+  const match = /^([A-Ga-g])([#b♭♯]?)(-?\d)$/.exec(String(pitch))
+  if (!match)
+    throw new Problem(
+      'PITCH',
+      'Use a pitch with an octave such as E4 or a MIDI number.',
+      { original: pitch },
+    )
+  const pc =
+    pitchClass(match[1]) + (match[2] ? ('b♭'.includes(match[2]) ? -1 : 1) : 0)
+  return 12 * (+match[3] + 1) + pc
+}
+const asNote = (n: LessonNote | string | number): LessonNote =>
+  typeof n === 'object' ? { ...n } : { pitch: n }
+const frac = (s: Timing['subdivision']) =>
+  typeof s === 'number'
+    ? s
+    : { whole: 4, half: 2, quarter: 1, eighth: 0.5, sixteenth: 0.25 }[
+        s ?? 'eighth'
+      ]
+const mod = (n: number) => ((n % 12) + 12) % 12
+const indexOfNote = (s: number, fret: number, o: Options) =>
+  (o.tuning ?? standard)[6 - s] + (o.capo ?? 0) + fret
+const role = (pitch: number, root: string) =>
+  intervals[mod(pitch - pitchClass(root))]
+
+const extensions: Record<string, Record<number, string>> = {
+  dim7: { 9: '♭♭7' },
+  aug: { 8: '♯5' },
+  '7#5': { 8: '♯5' },
+  '7b9': { 1: '♭9' },
+  '7#9': { 3: '♯9' },
+  9: { 2: '9' },
+  m9: { 2: '9' },
+  maj9: { 2: '9' },
+  add9: { 2: '9' },
+}
+function degree(n: LessonNote, pitch: number, e: ResolvedEvent) {
+  const delta = mod(pitch - pitchClass(e.root))
+  if (n.role !== undefined) {
+    const m = /^([♭♯]{0,2})([1-9]|1[0-3])$/.exec(n.role)
+    const alteration = m ? m[1].length * (m[1][0] === '♭' ? -1 : 1) : 0
+    requireMusic(
+      m && mod([0, 2, 4, 5, 7, 9, 11][(+m[2] - 1) % 7] + alteration) === delta,
+      'The degree does not match the note and root.',
+      { eventId: e.id },
+    )
+    return n.role
+  }
+  if (e.input.chord) {
+    // Explicit voicings may have a custom name outside the symbol grammar.
+    try {
+      const { q } = parseChord(e.input.chord)
+      return extensions[q]?.[delta] ?? intervals[delta]
+    } catch (err) {
+      if (!e.input.frets) throw err
+    }
+  }
+  return intervals[delta]
+}
+
+/** Text TAB uses columns for order and simultaneous notes, never for duration. */
+export function parseTextTab(
+  text: string,
+  tuning: readonly number[] = standard,
+): LessonEvent[] {
+  const events: LessonEvent[] = []
+  const lines = text
+    .split(/\r?\n/)
+    .map((raw, i) => ({ raw, line: i + 1 }))
+    .filter((l) => l.raw.trim())
+  if (!lines.length || lines.length % 6)
+    throw new Problem(
+      'TAB_LINES',
+      'Paste complete groups of six strings, high to low.',
+    )
+  for (let block = 0; block < lines.length; block += 6) {
+    const groups = new Map<number, LessonNote[]>()
+    let width: number | undefined, bars: string | undefined
+    for (let row = 0; row < 6; row++) {
+      const { raw, line } = lines[block + row]
+      const m = /^\s*([A-Ga-g][#b♯♭]?)?\s*\|([^\t]*?)\s*$/.exec(raw)
+      const fail = (msg: string, col = 0, length = 1): never => {
+        throw new Problem('TAB_SYNTAX', msg, {
+          location: {
+            line,
+            column: Math.max(0, raw.indexOf('|') + 1) + col + 1,
+            length,
+          },
+          original: raw,
+        })
+      }
+      if (!m)
+        return fail('Use a string label and | followed by frets and dashes.')
+      const s = row + 1
+      if (m[1] && pitchClass(m[1]) !== mod(tuning[6 - s]))
+        fail('String ' + s + ' does not match this tuning.')
+      const body = m[2]
+      const dividers = [...body.matchAll(/\|/g)].map((b) => b.index).join(',')
+      if (width !== undefined && (width !== body.length || bars !== dividers))
+        fail('Align the six lines and bar lines.')
+      width = body.length
+      bars = dividers
+      let last: LessonNote | undefined
+      for (let i = 0; i < body.length;) {
+        const c = body[i]
+        if (/[- |]/.test(c)) {
+          last = undefined
+          i++
+          continue
+        }
+        const t = /^(?:[hHpP])?(?:\d+|[xX])/.exec(body.slice(i))?.[0]
+        if (!t) fail('Unsupported symbol or missing target at ' + c, i)
+        const token = t!,
+          link = /^[hp]/i.test(token) ? token[0].toLowerCase() : ''
+        if (link && !last)
+          fail(
+            'A hammer-on or pull-off needs a preceding fret.',
+            i,
+            token.length,
+          )
+        const at = i + link.length,
+          rawFret = token.slice(link.length),
+          dead = /^x$/i.test(rawFret)
+        const note: LessonNote = {
+          string: s,
+          fret: dead ? 0 : Number(rawFret),
+          location: {
+            line,
+            column: raw.indexOf('|') + 2 + at,
+            length: rawFret.length,
+          },
+        }
+        if (dead) note.technique = 'dead'
+        else if (link) note.technique = link === 'h' ? 'hammer' : 'pull'
+        i += token.length
+        if (/[bB/\\]/.test(body[i] ?? '')) {
+          const move = body[i++],
+            target = /^\d+/.exec(body.slice(i))?.[0]
+          if (!target)
+            fail('Supply a destination fret for this technique.', i - 1)
+          const dest = Number(target)
+          if (move.toLowerCase() === 'b') note.bend = dest - note.fret!
+          else {
+            if (
+              (move === '/' && dest <= note.fret!) ||
+              (move === '\\' && dest >= note.fret!)
+            )
+              fail('Slide direction conflicts with its target.', i)
+            note.slideTo = dest
+          }
+          i += target!.length
+        }
+        if (body[i] === '~') {
+          note.vibrato = true
+          while (body[i] === '~') i++
+        }
+        const group = groups.get(at) ?? []
+        group.push(note)
+        groups.set(at, group)
+        last = note
+      }
+    }
+    for (const [, notes] of [...groups].sort((a, b) => a[0] - b[0]))
+      events.push({ notes })
+  }
+  requireMusic(events.length, 'No notes in TAB.')
+  return events
+}
+
+// Generate compact shapes in a four-fret window. Require every named tone,
+// the requested bass, and a grip accepted by the same solver as playback.
+function parseChord(symbol: string) {
+  const name = symbol.trim().replaceAll('♯', '#').replaceAll('♭', 'b')
+  const match = /^([A-Ga-g][b#]?)([^/]*)(?:\/([A-Ga-g][b#]?))?$/.exec(name)
+  if (!match)
+    throw new Problem(
+      'CHORD',
+      'Unknown chord. Supply a chord symbol or an explicit six-string shape.',
+      { original: symbol },
+    )
+  const root = pitchClass(match[1]),
+    bass = pitchClass(match[3] ?? root)
+  const q = match[2]
+    .replace(/^major$|^maj$|^M$/, '')
+    .replace(/^minor|^min/, 'm')
+    .replace(/^M7$/, 'maj7')
+    .replace(/^sus$/, 'sus4')
+  if (!Object.hasOwn(qualities, q))
+    throw new Problem(
+      'CHORD',
+      'Unknown quality in ' + symbol + '. Supply a six-string shape.',
+      { original: symbol },
+    )
+  return { name, match, root, bass, q }
+}
+function chordShape(symbol: string, o: Options, limit: number) {
+  const { name, match, root, bass, q } = parseChord(symbol)
+  const tones = new Set(qualities[q].map((n) => mod(root + n)))
+  const tuning = o.tuning ?? standard
+  if (
+    !o.position &&
+    !o.capo &&
+    tuning.every((n, i) => n === standard[i]) &&
+    Object.hasOwn(common, name)
+  ) {
+    const shape = Array.from(common[name], (c) => (c === 'x' ? null : +c))
+    try {
+      planFingerings([{ frets: shape, instrument: o.instrument }])
+      return { shape, root: match[1] }
+    } catch {}
+  }
+  const best = new Map<string, { cost: number; shape: (number | null)[] }>()
+  const shape: Array<number | null> = Array(6).fill(null)
+  const pos = o.position ?? 1
+  for (let lo = 1; lo <= limit; lo++) {
+    function visit(i: number, pitches: number[]) {
+      if (i === 6) {
+        if (
+          pitches.length < tones.size ||
+          [...tones].some((pc) => !pitches.includes(pc))
+        )
+          return
+        const used = shape.filter((n): n is number => n !== null && n !== 0)
+        const span = used.length ? Math.max(...used) - Math.min(...used) : 0
+        const gaps = shape
+          .slice(
+            shape.findIndex((n) => n !== null),
+            shape.findLastIndex((n) => n !== null) + 1,
+          )
+          .filter((n) => n === null).length
+        const cost =
+          span +
+          Math.abs(lo - pos) * 1.8 +
+          gaps * 4 +
+          (6 - pitches.length) * 2 +
+          used.length * 0.16
+        const key = shape.join(',')
+        if ((best.get(key)?.cost ?? Infinity) > cost)
+          best.set(key, { cost, shape: shape.slice() })
+        return
+      }
+      shape[i] = null
+      visit(i + 1, pitches)
+      for (let f = 0; f <= Math.min(limit, lo + 3); f++) {
+        if (f < lo && (f !== 0 || lo > 4)) continue
+        const pc = mod(indexOfNote(6 - i, f, o))
+        if (pitches.length ? !tones.has(pc) : pc !== bass) continue
+        shape[i] = f
+        visit(i + 1, [...pitches, pc])
+      }
+      shape[i] = null
+    }
+    visit(0, [])
+  }
+  for (const { shape } of [...best.values()]
+    .sort((a, b) => a.cost - b.cost)
+    .slice(0, 64)) {
+    try {
+      planFingerings([
+        {
+          frets: shape.map((f) => (f ? f + (o.capo ?? 0) : f)),
+          capo: o.capo,
+          instrument: o.instrument,
+        },
+      ])
+      return { shape, root: match[1] }
+    } catch {}
+  }
+  throw new Problem(
+    best.size ? 'SEARCH_LIMIT' : 'NO_VOICING',
+    'No verified grip for ' +
+      symbol +
+      '. Try a different position or supply a shape.',
+  )
+}
+
+function scale(p: Extract<Passage, { kind: 'scale' }>, limit: number) {
+  const alias = (p.family ?? 'major')
+    .toLowerCase()
+    .trim()
+    .replace(/^natural minor$|^aeolian$/, 'minor')
+    .replace(/^ionian$/, 'major')
+  const steps =
+    p.intervals ?? (Object.hasOwn(modes, alias) ? modes[alias] : undefined)
+  requireMusic(
+    steps?.length &&
+      steps[0] === 0 &&
+      steps.every(
+        (v, i) => Number.isInteger(v) && v < 12 && (!i || v > steps[i - 1]),
+      ),
+    'Supply a known scale or increasing semitones from 0 to 11.',
+  )
+  const pos = p.position ?? 1,
+    octaves = p.octaves ?? 1
+  requireMusic(
+    Number.isInteger(octaves) && octaves >= 1 && octaves <= 5,
+    'Choose one to five octaves.',
+  )
+  const points: ResolvedNote[] = []
+  for (let s = 6; s >= 1; s--)
+    for (let f = 0; f <= limit; f++) {
+      const n = indexOfNote(s, f, p)
+      if (steps.includes(mod(n - pitchClass(p.root))))
+        points.push({ fret: f, string: s, midi: n, role: role(n, p.root) })
+    }
+  const map = points.filter((n) => n.fret >= pos && n.fret <= pos + 3)
+  // Prefer the highest octave fully available in the selected box.
+  const offsets = Array.from({ length: octaves }, (_, i) =>
+    steps.map((v) => v + i * 12),
+  )
+    .flat()
+    .concat(octaves * 12)
+  const candidates = [
+    ...new Set(points.filter((n) => n.role === '1').map((n) => n.midi)),
+  ]
+    .flatMap((base) => {
+      const sequence = offsets.map((v) => base + v)
+      if (!sequence.every((n) => points.some((pt) => pt.midi === n))) return []
+      const cost = sequence.reduce(
+        (c, n) =>
+          c +
+          Math.min(
+            ...points
+              .filter((pt) => pt.midi === n)
+              .map((pt) => Math.max(0, pos - pt.fret, pt.fret - pos - 3)),
+          ),
+        0,
+      )
+      return [{ sequence, cost, base }]
+    })
+    .sort((a, b) => a.cost - b.cost || b.base - a.base)
+  requireMusic(candidates.length, 'The scale exceeds the fretboard range.')
+  const up = candidates[0].sequence
+  const pitches =
+    p.direction === 'down'
+      ? up.toReversed()
+      : p.direction === 'both'
+        ? [...up, ...up.slice(0, -1).reverse()]
+        : up
+  for (const [index, pin] of Object.entries(p.pins ?? {})) {
+    requireMusic(
+      Number.isInteger(+index) && +index >= 0 && +index < pitches.length,
+      'Scale pin outside this phrase.',
+      { original: pin },
+    )
+    requireMusic(
+      pin.pitch === undefined || midi(pin.pitch) === pitches[+index],
+      'Pinned pitch conflicts with the requested scale.',
+      { original: pin },
+    )
+  }
+  const events = pitches.map((pitch, i) => ({
+    notes: [{ ...p.pins?.[i], pitch }],
+  }))
+  return { map, events }
+}
+
+function expand(
+  p: Passage,
+  limit: number,
+): { events: LessonEvent[]; map?: ResolvedNote[] } {
+  switch (p.kind) {
+    case 'tab':
+    case 'events':
+      return { events: p.events }
+    case 'note':
+      return { events: [{ notes: [p.note] }] }
+    case 'notes':
+      return { events: p.notes.map((n) => ({ notes: [n] })) }
+    case 'chord':
+      return {
+        events: [
+          {
+            chord: p.chord,
+            frets: p.frets,
+            stroke: p.stroke ?? 'down',
+            duration: p.timebase === 'ms' ? 60000 / (p.bpm ?? 100) : 1,
+          },
+        ],
+      }
+    case 'scale':
+      return scale(p, limit)
+    case 'textTab':
+      return { events: parseTextTab(p.text, p.tuning) }
+    case 'progression': {
+      const count = p.beatsPerChord ?? p.meter?.[0] ?? 4
+      requireMusic(
+        Number.isInteger(count) && count > 0 && count <= 128,
+        'Invalid beats per chord.',
+      )
+      return {
+        events: p.chords.flatMap((chord, j) =>
+          Array.from({ length: p.pattern === 'once' ? 1 : count }, (_, i) => ({
+            id: 'chord-' + (j + 1) + '-' + (i + 1),
+            chord,
+            stroke:
+              p.pattern === 'alternate' && (i + j * count) % 2
+                ? ('up' as const)
+                : ('down' as const),
+            duration:
+              (p.pattern === 'once' ? count : 1) *
+              (p.timebase === 'ms' ? 60000 / (p.bpm ?? 100) : 1),
+          })),
+        ),
+      }
+    }
+    default:
+      throw new Problem('INPUT', 'Unknown passage type.')
+  }
+}
+
+function assign(
+  notes: LessonNote[],
+  ev: ResolvedEvent,
+  previous: ResolvedNote[],
+  limit: number,
+  issues: MusicIssue[],
+) {
+  const options = { tuning: ev.tuning, capo: ev.capo }
+  const fields = { eventId: ev.id }
+  const choices = notes.map((n, i) => {
+    const meta = { ...fields, location: n.location, original: n }
+    requireMusic(
+      n.finger === undefined || [1, 2, 3, 4, 'T'].includes(n.finger),
+      'Choose a fretting finger from 1 to 4 or T.',
+      meta,
+    )
+    requireMusic(
+      n.player === undefined ||
+        ['pick', 'thumb', 'index', 'middle', 'ring', 'pinky'].includes(
+          n.player,
+        ),
+      'Invalid picking finger.',
+      meta,
+    )
+    requireMusic(
+      n.velocity === undefined || (n.velocity >= 0 && n.velocity <= 1),
+      'Velocity must be between 0 and 1.',
+      meta,
+    )
+    requireMusic(
+      n.technique === undefined ||
+        ['pluck', 'dead', 'hammer', 'pull', 'harmonic'].includes(n.technique),
+      'Unknown technique.',
+      meta,
+    )
+    requireMusic(
+      n.string === undefined ||
+        (Number.isInteger(n.string) && n.string >= 1 && n.string <= 6),
+      'String must be 1 through 6.',
+      meta,
+    )
+    requireMusic(
+      n.fret === undefined ||
+        (Number.isInteger(n.fret) && n.fret >= 0 && n.fret <= limit),
+      'Fret outside this instrument.',
+      meta,
+    )
+    requireMusic(
+      n.pitch !== undefined || (n.string !== undefined && n.fret !== undefined),
+      'Give a pitch or a string and fret.',
+      meta,
+    )
+    const pitch =
+      n.pitch !== undefined
+        ? midi(n.pitch)
+        : indexOfNote(n.string!, n.fret!, options)
+    const candidates: ResolvedNote[] = []
+    for (let s = 1; s <= 6; s++) {
+      const fret = pitch - indexOfNote(s, 0, options)
+      if (
+        fret < 0 ||
+        fret > limit ||
+        ((n.bend !== undefined ||
+          n.slideTo !== undefined ||
+          n.finger !== undefined) &&
+          fret === 0)
+      )
+        continue
+      if (
+        n.slideTo !== undefined &&
+        (!Number.isInteger(n.slideTo) ||
+          n.slideTo < 1 ||
+          n.slideTo > limit ||
+          n.slideTo === fret)
+      )
+        continue
+      if (n.bend !== undefined && !(n.bend > 0 && n.bend <= 2)) continue
+      if (n.technique === 'hammer' || n.technique === 'pull') {
+        const prev = previous.find((q) => q.string === s)
+        if (
+          !prev ||
+          (n.technique === 'hammer' ? prev.fret >= fret : prev.fret <= fret)
+        )
+          continue
+      }
+      candidates.push({
+        ...n,
+        string: s,
+        fret,
+        midi: pitch,
+        role: degree(n, pitch, ev),
+      })
+    }
+    const exact = (a: ResolvedNote) =>
+      (!n.string || a.string === n.string) &&
+      (n.fret === undefined || n.fret === a.fret)
+    const anchor = ev.position ?? previous[0]?.fret ?? 1
+    const rank = (a: ResolvedNote) =>
+      Math.abs(a.fret - anchor - 1.25) +
+      (a.fret === 0 && ev.position === undefined ? -3 : 0) +
+      Math.abs((previous[0]?.string ?? a.string) - a.string) * 0.3
+    candidates.sort((a, b) => rank(a) - rank(b))
+    const pinned = candidates.filter(exact)
+    if (!pinned.length && !candidates.length)
+      throw new Problem(
+        'POSITION',
+        'No legal position for this note or technique. Check the direction, fret, capo and bend range.',
+        meta,
+      )
+    return { i, meta, pinned, candidates, rank, exact }
+  })
+  let best: ResolvedNote[] | undefined
+  // A compact pitch assignment may still cross fingers or miss a reachable
+  // barre. Keep other positions available until the rig accepts a grip.
+  const alternatives: { row: ResolvedNote[]; cost: number }[] = []
+  function search(correct: boolean) {
+    let cost = Infinity
+    const row: ResolvedNote[] = []
+    function visit(i: number, sum: number) {
+      if (i === choices.length) {
+        if (row.length > 1) alternatives.push({ row: row.slice(), cost: sum })
+        if (sum < cost) {
+          cost = sum
+          best = row.slice()
+        }
+        return
+      }
+      const x = choices[i]
+      for (const n of correct ? x.candidates : x.pinned) {
+        if (row.some((a) => a.string === n.string)) continue
+        if (n.fret && row.some((a) => a.fret && Math.abs(a.fret - n.fret) > 5))
+          continue
+        row.push(n)
+        visit(i + 1, sum + x.rank(n) + (x.exact(n) ? 0 : 100))
+        row.pop()
+      }
+    }
+    visit(0, 0)
+  }
+  search(false)
+  const conflict = !best
+  if (conflict) search(true)
+  if (!best)
+    throw new Problem(
+      'UNPLAYABLE',
+      'The notes cannot share this grip. Split the group or change the requested pitches.',
+      fields,
+    )
+  if (alternatives.length > 1) {
+    const ordered = alternatives.sort((a, b) => a.cost - b.cost)
+    for (const candidate of ordered.slice(0, 64)) {
+      const frets: Array<number | null> = Array(6).fill(null),
+        fingers: Record<number, Finger> = {}
+      for (const n of candidate.row) {
+        frets[6 - n.string] = n.fret ? n.fret + ev.capo : 0
+        if (n.finger) fingers[n.string] = n.finger
+      }
+      try {
+        planFingerings([
+          { instrument: ev.instrument, capo: ev.capo, frets, fingers },
+        ])
+      } catch {
+        continue
+      }
+      best = candidate.row
+      break
+    }
+  }
+  if (conflict)
+    for (const x of choices) {
+      const n = best[x.i]
+      if (x.exact(n)) continue
+      const { string, fret } = n
+      const issue = new Problem(
+        x.pinned.length ? 'STRING_CONFLICT' : 'POSITION_CONFLICT',
+        'The specified positions conflict. Try string ' +
+          string +
+          ', fret ' +
+          fret +
+          '.',
+        {
+          ...x.meta,
+          suggestion: { ...notes[x.i], string, fret },
+          applied: !!ev.correct,
+        },
+      )
+      if (!ev.correct) throw issue
+      issues.push(issue.issue)
+    }
+  return best
+}
+
+function compile(source: MusicInput, defaults: Options): Arrangement {
+  const events: ResolvedEvent[] = [],
+    issues: MusicIssue[] = [],
+    ids = new Set<string>()
+  const sections =
+    source.kind === 'song' ? source.sections : [{ name: '', music: source }]
+  let map: ResolvedNote[] = [],
+    duration = 0,
+    beat = 1
+  for (const [si, section] of sections.entries()) {
+    const p = { ...defaults, ...source, ...section.music } as Passage
+    const denominator = p.beatUnit ?? p.meter?.[1] ?? 4
+    requireMusic(
+      [1, 2, 4, 8, 16].includes(denominator),
+      'Choose a valid beat unit.',
+    )
+    const bpm = p.bpm ?? 100,
+      beatMs = 60000 / bpm,
+      step =
+        frac(p.subdivision) *
+        (typeof p.subdivision === 'number' ? 1 : denominator / 4)
+    requireMusic(
+      Number.isFinite(beatMs) &&
+        bpm >= 1 &&
+        bpm <= 600 &&
+        Number.isFinite(step) &&
+        step > 0,
+      'Check the tempo and subdivision.',
+    )
+    const instrument = p.instrument ?? 'acoustic',
+      capo = p.capo ?? 0,
+      tuning = p.tuning ?? standard
+    requireMusic(
+      ['acoustic', 'electric'].includes(instrument),
+      'Select an acoustic or electric guitar.',
+    )
+    checkSetup(tuning, capo)
+    const limit = (instrument === 'acoustic' ? 20 : 22) - capo
+    requireMusic(
+      p.position === undefined ||
+        (Number.isInteger(p.position) &&
+          p.position >= 0 &&
+          p.position <= limit),
+      'Position outside the fretboard.',
+    )
+    requireMusic(
+      !p.meter ||
+        (p.meter.length === 2 &&
+          Number.isInteger(p.meter[0]) &&
+          p.meter[0] > 0 &&
+          [1, 2, 4, 8, 16].includes(p.meter[1])),
+      'Use a meter such as [4,4].',
+    )
+    requireMusic(
+      !p.timebase || ['ms', 'beats'].includes(p.timebase),
+      'Use beats or milliseconds.',
+    )
+    requireMusic(
+      !p.style || ['hybrid', 'fingerstyle', 'pick'].includes(p.style),
+      'Invalid playing style.',
+    )
+    const part = expand(p, limit)
+    const shapes = new Map<string, ReturnType<typeof chordShape>>()
+    // A single section can carry a persistent overlay. A later section may
+    // change instrument, tuning or key, so never reuse an unrelated box.
+    if (part.map && sections.length === 1) map = part.map
+    const repeats = section.repeat ?? 1
+    requireMusic(
+      Number.isInteger(repeats) && repeats > 0 && repeats <= 1024,
+      'Invalid repeat count.',
+    )
+    if (p.onsets)
+      requireMusic(
+        p.onsets.length === part.events.length,
+        'Supply one onset per event.',
+      )
+    for (let rep = 0; rep < repeats; rep++) {
+      const offset = duration
+      let end = 0
+      for (const [i, e] of part.events.entries()) {
+        const unit = p.timebase === 'ms' ? 1 : beatMs
+        const given = p.onsets?.[i] ?? e.at
+        const at = offset + (given === undefined ? end : given * unit)
+        const length =
+          e.duration === undefined ? step * beatMs : e.duration * unit
+        const sourceId = e.id ?? 'event-' + (i + 1)
+        const id =
+          source.kind === 'song' ? [si, rep, sourceId].join('/') : sourceId
+        requireMusic(
+          typeof id === 'string' && id && !ids.has(id),
+          'Each event needs a unique ID.',
+          { eventId: id },
+        )
+        ids.add(id)
+        requireMusic(
+          Number.isFinite(at) &&
+            at >= 0 &&
+            Number.isFinite(length) &&
+            length >= 1 &&
+            (!events.length || at > events.at(-1)!.at),
+          'Use increasing onsets and positive durations. Group simultaneous notes.',
+          { eventId: id },
+        )
+        end = at - offset + length
+        duration = Math.max(duration, at + length)
+        let root = e.root ?? p.root ?? 'C',
+          shape = e.frets
+        requireMusic(
+          !(e.notes?.length && (e.chord || shape)),
+          'Choose notes or a chord shape for one attack.',
+          { eventId: id },
+        )
+        requireMusic(
+          !e.stroke || ['down', 'up'].includes(e.stroke),
+          'Invalid stroke direction.',
+          { eventId: id },
+        )
+        requireMusic(
+          e.velocity === undefined || (e.velocity >= 0 && e.velocity <= 1),
+          'Velocity must be between 0 and 1.',
+          { eventId: id },
+        )
+        if (e.chord && shape) {
+          const name = /^[A-Ga-g][#b♯♭]?/.exec(e.chord)
+          if (name) root = name[0]
+        }
+        if (e.chord && !shape) {
+          const chord = shapes.get(e.chord) ?? chordShape(e.chord, p, limit)
+          shapes.set(e.chord, chord)
+          root = chord.root
+          shape = chord.shape
+        }
+        if (shape)
+          requireMusic(
+            shape.length === 6,
+            'Use six frets in low-to-high order.',
+            { eventId: id },
+          )
+        const raw = shape
+          ? shape.flatMap((f, j) =>
+              f === null ? [] : [{ fret: f, string: 6 - j }],
+            )
+          : (e.notes?.map(asNote) ?? [])
+        const silent = e.rest || e.mute
+        requireMusic(
+          silent ? !raw.length : raw.length >= 1 && raw.length <= 6,
+          'Supply at most six notes, or a rest or mute.',
+          { eventId: id },
+        )
+        const ev: ResolvedEvent = {
+          id,
+          sourceId,
+          section: section.name,
+          at,
+          duration: length,
+          beatMs,
+          beat: beat + (at - offset) / beatMs,
+          generated: given === undefined && e.duration === undefined,
+          notes: [],
+          input: structuredClone(e),
+          instrument,
+          tuning,
+          capo,
+          root: tonicName(root),
+          position: p.position,
+          style: p.style,
+          correct: p.correct,
+        }
+        if (!silent) {
+          ev.notes = assign(raw, ev, events.at(-1)?.notes ?? [], limit, issues)
+          for (const n of ev.notes) {
+            if (n.duration !== undefined) {
+              n.duration *= unit
+              requireMusic(
+                Number.isFinite(n.duration) && n.duration > 0,
+                'Invalid note duration.',
+                { eventId: id },
+              )
+              duration = Math.max(duration, at + n.duration)
+            }
+          }
+        }
+        events.push(ev)
+      }
+      beat += (duration - offset) / beatMs
+    }
+  }
+  requireMusic(events.length > 0, 'The passage needs at least one event.')
+  return buildArrangement({ version: 1, source, duration, events, map, issues })
+}
+
+type Pending = Omit<Arrangement, 'cues'>
+export function buildArrangement(data: Pending): Arrangement {
+  const { events, duration } = data
+  const cues: Cue[] = []
+  let prior: ResolvedNote[] = []
+  const strokes = planPicking(
+    events.map((e) => e.notes.map((n) => n.string)),
+    'pick',
+  )
+  const picks = planPicking(
+    events.map((e) => e.notes.map((n) => n.string)),
+    'fingerstyle',
+  )
+  const sounding = events.filter((e) => e.notes.length)
+  const hold = new Map<
+    number,
+    { note: ResolvedNote; until: number; setup: string }
+  >()
+  const shapes = events.flatMap((e) => {
+    if (e.input.mute) hold.clear()
+    if (!e.notes.length) return []
+    const setup = JSON.stringify([e.instrument, e.tuning, e.capo])
+    for (const [s, h] of hold)
+      if (h.until <= e.at + 1e-7 || setup !== h.setup) hold.delete(s)
+    for (const note of e.notes)
+      hold.set(note.string, {
+        note,
+        until: e.at + (note.duration ?? e.duration),
+        setup,
+      })
+    const frets: Array<number | null> = Array(6).fill(null)
+    const fingers: Record<number, Finger> = {}
+    for (const { note: n } of hold.values()) {
+      frets[6 - n.string] = n.fret ? n.fret + e.capo : 0
+      if (n.finger !== undefined) fingers[n.string] = n.finger
+    }
+    return [{ frets, fingers, capo: e.capo, instrument: e.instrument }]
+  })
+  let grips: Record<number, Finger>[]
+  try {
+    grips = planFingerings(shapes)
+  } catch (err) {
+    const message = String((err as Error).message)
+    const index = Number(message.match(/step (\d+)/)?.[1] ?? 0)
+    throw new Problem(
+      'GRIP',
+      message + '. Try another position or relax a finger instruction.',
+      { eventId: sounding[index]?.id },
+    )
+  }
+  let j = 0
+  for (const [i, e] of events.entries()) {
+    const { input, notes, at } = e
+    if (!notes.length) {
+      cues.push({ at, actions: input.mute ? [{ type: 'mute' }] : [] })
+      prior = []
+      continue
+    }
+    const { frets } = shapes[j],
+      fingers = grips[j++]
+    const set: Patch = {
+      instrument: e.instrument,
+      tuning: e.tuning,
+      capo: e.capo,
+      frets,
+      root: e.root,
+      fingers,
+      roles: {},
+      vibrato: {},
+    }
+    const next = events[i + 1]?.at ?? duration
+    const sweep =
+      notes.length > 1 &&
+      (e.style === 'pick' || (e.style === 'hybrid' && notes.length > 3))
+    const stroke =
+      input.stroke ??
+      (input.chord || input.frets || notes.length > 4
+        ? 'down'
+        : sweep
+          ? strokes[i][0].direction
+          : undefined)
+    const actions: Action[] = []
+    const sustain = Math.min(e.duration, next - at)
+    const bends: Record<number, number> = {},
+      slides: Record<number, number> = {}
+    if (stroke) {
+      requireMusic(
+        !notes.some((n) => n.player || n.technique),
+        'A sweep cannot also specify individual attacks.',
+        { eventId: e.id },
+      )
+      const spread =
+        input.spreadMs ?? Math.min(18, sustain / (2 * notes.length))
+      requireMusic(
+        spread >= 0 && spread * (notes.length - 1) < sustain,
+        'Strum extends past the next event.',
+        { eventId: e.id },
+      )
+      const strings = notes
+        .map((n) => n.string)
+        .sort((a, b) => (stroke === 'up' ? a - b : b - a))
+      actions.push({
+        type: 'strum',
+        strings,
+        direction: stroke,
+        spread,
+        player:
+          e.style === 'fingerstyle'
+            ? stroke === 'down'
+              ? 'thumb'
+              : 'index'
+            : 'pick',
+        velocity: input.velocity,
+      })
+    }
+    const assigned =
+      e.style === 'hybrid'
+        ? planPicking([notes.map((n) => n.string)], 'hybrid')[0]
+        : picks[i]
+    const occupied = new Set<string>()
+    const reserved = new Set(notes.map((n) => n.player).filter(Boolean))
+    for (const n of notes) {
+      const s = n.string
+      n.finger = fingers[s]
+      set.roles![s] = n.role
+      if (n.vibrato) set.vibrato![s] = { depth: 0.18, hz: 5 }
+      if (n.bend) bends[s] = n.bend
+      if (n.slideTo) slides[s] = n.slideTo + e.capo
+      if (stroke) continue
+      const legato = n.technique === 'hammer' || n.technique === 'pull'
+      const auto = assigned.find((a) => 'string' in a && a.string === s)
+      let player = legato
+        ? undefined
+        : (n.player ??
+          (notes.length === 1 &&
+          e.style !== 'fingerstyle' &&
+          e.style !== 'hybrid'
+            ? 'pick'
+            : auto?.player))
+      if (
+        player &&
+        !n.player &&
+        (reserved.has(player) || occupied.has(player))
+      ) {
+        const available: NonNullable<Action['player']>[] =
+          e.style === 'hybrid'
+            ? ['pick', 'middle', 'ring']
+            : ['thumb', 'index', 'middle', 'ring']
+        player =
+          available.find((p) => !reserved.has(p) && !occupied.has(p)) ?? player
+      }
+      requireMusic(
+        !player || !occupied.has(player),
+        'One picking finger cannot pluck two strings simultaneously.',
+        { eventId: e.id, location: n.location },
+      )
+      if (player) occupied.add(player)
+      if (legato)
+        requireMusic(
+          prior.some(
+            (x) =>
+              x.string === s &&
+              (n.technique === 'hammer' ? x.fret < n.fret : x.fret > n.fret),
+          ),
+          'Legato requires a preceding note on the same string.',
+          { eventId: e.id },
+        )
+      n.player = player
+      actions.push({
+        type: n.technique ?? 'pluck',
+        player,
+        string: s,
+        direction: player === 'pick' ? strokes[i][0]?.direction : undefined,
+        hybrid: e.style === 'hybrid',
+        duration: n.duration ?? e.duration,
+        velocity: n.velocity ?? input.velocity,
+      })
+    }
+    const cue: Cue = { at, set, actions }
+    if (e.section) cue.caption = e.section
+    cues.push(cue)
+    if (Object.keys(slides).length || Object.keys(bends).length) {
+      cues.push({
+        at: at + sustain * 0.8,
+        set: { slides, bends },
+        ease: 'smooth',
+      })
+    }
+    if (stroke && at + e.duration < next)
+      cues.push({
+        at: at + e.duration,
+        actions: notes.map((n) => ({ type: 'mute', string: n.string })),
+      })
+    prior = notes
+  }
+  if (cues[0].at > 0) cues.unshift({ at: 0 })
+  if (cues.at(-1)!.at < duration) cues.push({ at: duration })
+  return { ...data, cues }
+}
+
+export function musicFailure(error: unknown): MusicResult {
+  return {
+    ok: false,
+    issues: [
+      error instanceof Problem
+        ? error.issue
+        : {
+            code: 'INVALID_INPUT',
+            message: error instanceof Error ? error.message : String(error),
+            applied: false,
+          },
+    ],
+  }
+}
+
+/** Pure authoring entry. No renderer, audio context or network is needed. */
+export function resolveMusic(
+  input: MusicInput,
+  defaults: Options = {},
+): MusicResult {
+  try {
+    const arrangement = compile(
+      structuredClone(input),
+      structuredClone(defaults),
+    )
+    return { ok: true, arrangement, issues: arrangement.issues }
+  } catch (e) {
+    return musicFailure(e)
+  }
+}
+
+export function mapMarkers(a: Arrangement, labels: GuitarState['labels']) {
+  return labels === 'none'
+    ? []
+    : a.map.map((n) => ({
+        string: n.string,
+        fret: n.fret ? n.fret + (a.events[0].capo ?? 0) : 0,
+        text: labels === 'note' ? names[mod(n.midi)] : n.role,
+        ghost: true,
+        hideOnNote: true,
+        layer: 'scale',
+      }))
+}

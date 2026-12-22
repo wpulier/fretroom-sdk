@@ -732,6 +732,19 @@ def electric(
         rod(f"arm.{j}", arm[j], arm[j + 1], 2.33, chrome, 24)
     cyl("arm.socket", (33, 666, -0.36), 4.8, 3.69, steel, 1)
     rod("arm.grip", (86, 578, 22), (100, 542, 21), 4.49, ivory, 28)
+
+    # Park the arm past the bridge, outside the picking hand's sweep.
+    # Blender -Y points toward the bridge, so a negative Z rotation moves
+    # the grip in the positive length direction of the SDK.
+    from mathutils import Quaternion
+    pivot = v(33, 666, 0)
+    turn = Quaternion((0, 0, 1), -1.86)
+    for name in ("arm.1", "arm.2", "arm.3", "arm.grip"):
+        piece = B.data.objects[name]
+        piece.location = pivot + turn @ (piece.location - pivot)
+        piece.rotation_euler = (turn @ piece.rotation_euler.to_quaternion()).to_euler()
+        parts[name]["pivot"] = [round(q * 1000, 6) for q in
+                                (piece.location.x, piece.location.z, -piece.location.y)]
     path = [
         (88 + 33 * x - 8 * y, 709 + 26 * x + 12 * y) for x, y in circle(0, 0, 1, 70)
     ]
