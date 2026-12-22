@@ -1,3 +1,4 @@
+export { resolveMusic, parseTextTab, type MusicInput, type Arrangement, type MusicResult, } from './authoring.js';
 import * as T from 'three/webgpu';
 import { type Patch, type Cue, type GuitarState } from './program.js';
 import { type PerformanceFrame, type Digit, type DigitPose } from './performance.js';
@@ -8,6 +9,8 @@ export type InstrumentOptions = {
     model: Kind;
     assets?: string;
     initial?: Patch;
+    /** Opt in to GPU presentation. Call afterRender after each host render. */
+    gpuHands?: boolean;
 };
 export type PerformanceAudio = {
     /** Schedule an immutable score window. Audio time in seconds, score in ms. */
@@ -17,6 +20,7 @@ export type PerformanceAudio = {
 };
 export type Instrument = {
     prepareAudio(context: AudioContext | OfflineAudioContext, destination?: AudioNode): Promise<PerformanceAudio>;
+    afterRender(renderer: T.WebGPURenderer): void;
     readonly root: T.Group;
     readonly duration: number;
     readonly time: number;
@@ -33,4 +37,4 @@ export type Instrument = {
     destroy(): void;
 };
 /** Units are local millimetres. The host owns the scene, camera and time. */
-export declare function createInstrument({ model, assets, initial: patch, }: InstrumentOptions): Promise<Instrument>;
+export declare function createInstrument({ model, assets, initial: patch, gpuHands, }: InstrumentOptions): Promise<Instrument>;

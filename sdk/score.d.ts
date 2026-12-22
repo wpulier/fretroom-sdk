@@ -26,6 +26,8 @@ export type ClockState = {
     speed: number;
     loop: false | [number, number];
     playing: boolean;
+    /** True only while a progressive player is waiting for audio. */
+    buffering?: boolean;
     caption: string;
 };
 export interface Program {
@@ -44,6 +46,7 @@ export interface Program {
 }
 export declare function score(base: GuitarState, cues: readonly Cue[], specs: Record<Kind, Spec>, probe?: (o: Playing, voices: Attack[]) => boolean[]): {
     sample: (ms: number) => GuitarState;
+    lead(at: number): number;
     gestures: (time: number, loop?: ClockState['loop']) => Pick<Playing, 'strokes' | 'transition' | 'damping'>;
     tail: number;
     releaseAt(s: number, from: number, to: number): number | undefined;
@@ -51,12 +54,18 @@ export declare function score(base: GuitarState, cues: readonly Cue[], specs: Re
     voices: Attack[];
     caption: (ms: number) => string;
 };
-type Score = ReturnType<typeof score>;
-export declare function scheduleAudio(bank: Sound, seq: Score, from: number, to: number, when: number, speed: number, loop?: ClockState['loop']): void;
+export type Score = ReturnType<typeof score>;
+export interface MutableProgram extends Program {
+    replace(next: Score, boundary: number): void;
+    cursor(): number;
+    readonly generation: number;
+}
+export declare function scheduleAudio(bank: Sound, seq: Score, from: number, to: number, when: number, speed: number, loop?: ClockState['loop'], windowStart?: number, windowEnd?: number): void;
 export declare function transport(seq: Score, host: {
     sound?: Sound;
+    progressive?: boolean;
+    owns?(): boolean;
     claim(cancel: () => void): void;
     guard(): void;
     render(state: GuitarState, clock: ClockState, playing: Attack[], hits: Attack[]): void;
-}): Program;
-export {};
+}): MutableProgram;

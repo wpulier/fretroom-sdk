@@ -43,6 +43,9 @@ export declare class Sound {
     get now(): number;
     unlock(): void;
     sample(k: Kind, s: number, f: number): Sample;
+    private downloads;
+    private download;
+    warm(k: Kind, s: number, f: number): void;
     load(k: Kind, s: number, f: number): Promise<void>;
     prepare(k: Kind, notes: Spot[]): Promise<void[]>;
     cut(v: Voice, at?: number): void;

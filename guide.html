@@ -126,12 +126,13 @@
   </head>
   <body>
     <fretroom-nav page="guide"></fretroom-nav>
-    <script type="module" src="./workspace.js?v=7b40a6ee715f"></script>
+    <script type="module" src="./workspace.js?v=94453ac21412"></script>
     <main class="wrap">
       <aside aria-label="Table of contents">
         <b>Documentation</b>
         <a href="#start">Getting started</a>
         <a href="#motions">Hands and strings</a>
+        <a href="#blender">Blender files</a>
         <a href="#shape">Chord shapes</a>
         <a href="#movement">Motion cues</a>
         <a href="#lessons">Lessons and quizzes</a>
@@ -154,10 +155,29 @@
           <a href="editor.html">Playground</a> to edit a live example or start
           with the files below.
         </p>
+        <h3>Turn music into a lesson</h3>
+        <p>Try the starter’s lesson menu for scales, live chord changes and a TAB editor.
+          Pass a musical definition to <code>prepare</code>. Check the result before
+          enabling Play and show the first issue if preparation fails.</p>
+        <pre>const lesson = await guitar.prepare({
+  kind: 'scale', root: 'A', family: 'minor pentatonic',
+  position: 5, bpm: 80, subdivision: 'eighth'
+})
+if (lesson.ok) {
+  const { player } = lesson
+  player.show({ labels: 'interval', map: 'full' })
+  playButton.onclick = () =&gt; player.play()
+  hideButton.onclick = () =&gt; player.view({ labels: 'none' })
+} else {
+  status.textContent = lesson.issues[0].message
+}</pre>
+        <p>Set <code>loading: 'auto'</code> when you create the guitar to start with
+          the selected model. For more examples see the <a href="sdk/README.md">package guide</a>,
+          <a href="sdk/authoring.d.ts">musical definitions</a> and <a href="sdk/live.d.ts">player controls</a>.</p>
         <h3>Run the starter</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-starter-3.5.0.zip" download
+          <a href="downloads/fretroom-starter-3.6.0.zip" download
             >starter ZIP</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -172,7 +192,7 @@
         <h3>Add the SDK to an existing site</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.5.0.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.6.0.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -231,7 +251,7 @@
           pose captures the current frame. Export lesson includes the hand
           adjustments. The
           <a href="sdk/lessons/movement.json">cue library</a> is plain JSON. The
-          <a href="motion.js?v=7b40a6ee715f">player source</a> uses the same API available to
+          <a href="motion.js?v=94453ac21412">player source</a> uses the same API available to
           your app. The rig and its skin are included in the browser module.
         </p>
         <pre>
@@ -395,6 +415,26 @@ g.set({physics:{
           <code>g.backend === '2D'</code>. <code>g.disableAudio()</code> stops
           the transport and closes its audio context.
         </p>
+        <h2 id="blender">Edit the hands in Blender</h2>
+        <p>
+          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.6.0/fretroom-hands-3.6.0.zip">Download the Blender files</a>
+          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.6.0/authoring/HANDS.md">read the editing guide</a>.
+          Open either player scene to inspect the grip on an acoustic or electric guitar.
+          Make changes in the individual hand files.
+        </p>
+        <dl>
+          <dt><a href="https://github.com/wpulier/fretroom-sdk/blob/v3.6.0/authoring/art/picking-hand.blend">Picking hand</a></dt>
+          <dd>Select <code>Picking rig</code> in Pose Mode. In the Action Editor, compare Fingerstyle, Wide pinch and the two flatpick grips.</dd>
+          <dt><a href="https://github.com/wpulier/fretroom-sdk/blob/v3.6.0/authoring/art/fretting-hand.blend">Fretting hand</a></dt>
+          <dd>Use <code>fret.rig</code> to pose the fingers and <code>fret.skin</code> for mesh or weight edits.</dd>
+        </dl>
+        <p>In a checkout of the SDK, save your edits under <code>authoring/art/</code>.
+          Export both rest meshes with Blender 4.5 LTS and open the local Playground.</p>
+        <pre><code>npm ci --ignore-scripts
+npm run hands:export
+npm run dev</code></pre>
+        <p>Choose <a href="editor.html?program=motion&amp;clip=Pattern&amp;style=travis">Travis picking in E</a> to compare the sixth and fourth strings at contact.
+          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.6.0/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
         <h2 id="shape">Program a shape</h2>
         <pre>
 g.set({
@@ -743,12 +783,16 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
           <code>renderer: 'webgl2'</code>.
         </p>
         <p>
-          <a href="lab.js?v=7b40a6ee715f">Playground source</a> ·
+          <a href="lab.js?v=94453ac21412">Playground source</a> ·
           <a href="sdk/guitar.d.ts">Type definitions</a> ·
           <a href="sdk/credits/">Asset credits</a>
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.6.0</dt>
+          <dd>Prepare music from a scale, chords, notes, song sections or pasted TAB.
+            Edit a chord during playback. Automatic loading starts with one guitar.
+            Orbiting a paused pose reuses the hands.</dd>
           <dt>3.5.0</dt>
           <dd>
             The picking hand has its own editable skeleton, mesh and nails. The
@@ -802,6 +846,6 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </dl>
       </article>
     </main>
-    <script defer src="./guide-page.js?v=7b40a6ee715f"></script>
+    <script defer src="./guide-page.js?v=94453ac21412"></script>
   </body>
 </html>

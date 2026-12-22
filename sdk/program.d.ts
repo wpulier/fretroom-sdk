@@ -14,6 +14,7 @@ export type Layer = {
 export type Marker = Address & Layer & {
     text: string;
     follow?: boolean;
+    hideOnNote?: boolean;
 };
 export type Callout = Layer & {
     part: string;

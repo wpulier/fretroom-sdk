@@ -1,3 +1,8 @@
+import { type Audition, type PrepareResult } from './live.js';
+import { type MusicInput, type MusicResult } from './authoring.js';
+export { resolveMusic, parseTextTab } from './authoring.js';
+export type { Arrangement, MusicInput, MusicResult, MusicIssue, LessonEvent, LessonNote, ResolvedNote, ResolvedEvent, Passage, Timing, } from './authoring.js';
+export type { Audition, PrepareResult, RevisionRequest, Revision, MusicView, LessonPlayer, ChangeOptions, } from './live.js';
 import { type PerformanceFrame } from './performance.js';
 export type { Physics, StringSettings, Digit, DigitPose, HandPose, BodyControls, RigControls, StringPose, HandReport, PerformanceFrame, } from './performance.js';
 export { createLesson, type Lesson, type Progress, type Question, type Step, } from './lesson.js';
@@ -17,7 +22,7 @@ export { planFingerings, type FingeringStep } from './fingering.js';
 export { tuningOffset } from './program.js';
 export { name, names, distance, pitch, rootAt, checkLesson, cueState, crossed, } from './music.js';
 export { createMidiInput, type MidiOptions } from './midi.js';
-export declare const version = "3.5.0";
+export declare const version = "3.6.0";
 export type GuitarEvent = {
     type: 'time';
     clock: ClockState;
@@ -53,6 +58,11 @@ export type GuitarEvent = {
 };
 export type Configuration = {
     assets?: string;
+    /** Legacy callers load both instruments. Auto waits only for the selected base. */
+    loading?: 'eager' | 'auto';
+    adaptive?: boolean;
+    reusePose?: boolean;
+    gpuHands?: boolean;
     audio?: boolean;
     /** Auto uses 2D when both GPU backends are unavailable. Explicit webgl2 requires a context. */
     renderer?: 'auto' | 'webgl2' | '2d';
@@ -63,6 +73,8 @@ export type Direction = Pick<Patch, 'hands' | 'rig' | 'physics' | 'camera' | 'fi
 export type Director = (clock: ClockState, state: GuitarState) => Direction | void;
 export type PluckOptions = Pick<Action, 'player' | 'hybrid' | 'velocity' | 'direction'>;
 export interface Guitar {
+    prepare(input: MusicInput): Promise<PrepareResult>;
+    audition(input: Audition): MusicResult;
     readonly backend: string;
     readonly chart: ReturnType<typeof compileSheet>;
     performance(): PerformanceFrame;
@@ -88,6 +100,8 @@ export interface Guitar {
     locate(x: number, y: number): Address | null;
     projectPart(id: string, offset?: Point): [number, number] | null;
     prepareQuality(kind?: Kind): Promise<void>;
+    prepareInstrument(kind: Kind): Promise<void>;
+    switchInstrument(kind: Kind): Promise<boolean>;
     mute(string?: number): void;
     enableAudio(): Promise<void>;
     disableAudio(): void;
