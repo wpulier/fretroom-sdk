@@ -1,4 +1,26 @@
-# Fretroom Guitar 3.7.0 performance report
+# Fretroom Guitar 3.7.1 performance report
+
+## What changed in 3.7.1
+
+Version 3.7.1 changes how the bare picking thumb moves in fingerstyle. It swings and lifts from its big joint, where it used to fold and rise from its root by the wrist. [The write-up](authoring/hands-history.md#done-in-371) has the reasons and the measurements. The public API and the joints of a hand with a pick are the same as in 3.7.0.
+
+| Bare thumb, one stroke | 3.7.0 | 3.7.1 |
+| --- | ---: | ---: |
+| Largest angle between the two bones at the big joint | 42 degrees | 19 degrees |
+| Travel of the big joint, as a share of the tip's | 0.64 to 0.90 | 0.15 to 0.17 |
+
+Drawing is as fast as in 3.7.0. Both versions played the 77 scenarios in turns on one desktop Mac with other work on it, with WebGPU at 60 pictures a second at most.
+
+| Pictures per second, median and slowest | 3.7.0 | 3.7.1 |
+| --- | ---: | ---: |
+| First round, busy | 48.3 and 38.3 | 48.6 and 35.7 |
+| Second round | 60 and 48.6 | 60 and 51.6 |
+
+### Checks of 3.7.1
+
+The checks of the hands, the packages and the pages ran again on both guitars. Every check that fails also fails in 3.7.0, with the same report, and is listed under [Checks that fail in 3.7.0](#checks-that-fail-in-370). No limit was loosened. `test:thumb` is stricter: it now also fails when the thumb lifts from its root, folds at the big joint or keeps its end joint stiff.
+
+The known limits of 3.7.0 below still hold.
 
 ## What changed in 3.7.0
 

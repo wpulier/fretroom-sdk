@@ -2,7 +2,7 @@
 
 Read this before you change how the hands look or move. It covers the rebuild for 3.7.0, December 22 to 24, 2026. [HANDS.md](HANDS.md) explains how to edit a hand and the [runtime map](../src/hands/README.md) shows where the code is.
 
-**Where it stands:** 3.7.0 shipped with hands accepted at about 7.5 out of 10. The goal for the next version is 9.
+**Where it stands:** 3.7.0 shipped with hands accepted at about 7.5 out of 10. 3.7.1 repairs the [bare picking thumb](#done-in-371). The goal is still 9.
 
 The reviewers in this document were AI agents who saw only pictures. No guitarist or animator has scored the hands yet. The helpers were AI agents too.
 
@@ -81,7 +81,7 @@ Finger placement and string contact already score 8 or more. The two things hold
 
 Items 3 and 5 have unfinished attempts on the local branches `hands-arm2` and `hands-fret`. A third branch, `fret-ends`, bends pressed fingertips more. None of them is finished, and the last two still fail checks. The branches, the measuring tools, the scripts for GitHub's machines and the full decision log are not in the public repository. Ask the project owner for them.
 
-### Done since 3.7.0
+### Done in 3.7.1
 
 **The bare picking thumb swings from its big joint instead of folding.** In 3.7.0 it met every string on one line, straight across. String 6 passes 6 mm nearer to the root of the thumb than the others, so the thumb folded there and its root rose out of the hand. The checks didn't see it. The project owner did.
 
