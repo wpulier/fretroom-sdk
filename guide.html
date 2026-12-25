@@ -126,7 +126,7 @@
   </head>
   <body>
     <fretroom-nav page="guide"></fretroom-nav>
-    <script type="module" src="./workspace.js?v=659fb2d7aecd"></script>
+    <script type="module" src="./workspace.js?v=33855422facd"></script>
     <main class="wrap">
       <aside aria-label="Table of contents">
         <b>Documentation</b>
@@ -177,7 +177,7 @@ if (lesson.ok) {
         <h3>Run the starter</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-starter-3.7.0.zip" download
+          <a href="downloads/fretroom-starter-3.7.1.zip" download
             >starter ZIP</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -192,7 +192,7 @@ if (lesson.ok) {
         <h3>Add the SDK to an existing site</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.7.0.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.7.1.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -251,7 +251,7 @@ if (lesson.ok) {
           pose captures the current frame. Export lesson includes the hand
           adjustments. The
           <a href="sdk/lessons/movement.json">cue library</a> is plain JSON. The
-          <a href="motion.js?v=659fb2d7aecd">player source</a> uses the same API available to
+          <a href="motion.js?v=33855422facd">player source</a> uses the same API available to
           your app. The rig and its skin are included in the browser module.
         </p>
         <pre>
@@ -431,15 +431,15 @@ g.set({physics:{
         </p>
         <h2 id="blender">Edit the hands in Blender</h2>
         <p>
-          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.7.0/fretroom-hands-3.7.0.zip">Download the Blender files</a>
-          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.7.0/authoring/HANDS.md">read the editing guide</a>.
+          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.7.1/fretroom-hands-3.7.1.zip">Download the Blender files</a>
+          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.7.1/authoring/HANDS.md">read the editing guide</a>.
           One hand serves both sides, so an edit reaches both. Open either player
           scene to see the grip on an acoustic or electric guitar. Make your
           changes in the hand file.
         </p>
         <dl>
           <dt>Rig</dt>
-          <dd>The bones, in <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.7.0/authoring/art/hand.blend">hand.blend</a>.
+          <dd>The bones, in <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.7.1/authoring/art/hand.blend">hand.blend</a>.
             Rotate one in Pose Mode to see how far a joint goes. The limits are bone constraints.</dd>
           <dt>Cage</dt>
           <dd>The form of the hand, its skin weights, and the shape keys that move the flesh as a joint bends.</dd>
@@ -453,7 +453,7 @@ npm run hands:export
 npm run test:skin
 npm run dev</code></pre>
         <p>Choose <a href="editor.html?program=motion&amp;clip=Pattern&amp;style=travis">Travis picking in E</a> to compare the sixth and fourth strings at contact.
-          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.7.0/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
+          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.7.1/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
         <h2 id="shape">Program a shape</h2>
         <pre>
 g.set({
@@ -811,12 +811,17 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
           <code>renderer: 'webgl2'</code>.
         </p>
         <p>
-          <a href="lab.js?v=659fb2d7aecd">Playground source</a> ·
+          <a href="lab.js?v=33855422facd">Playground source</a> ·
           <a href="sdk/guitar.d.ts">Type definitions</a> ·
           <a href="sdk/credits/">Asset credits</a>
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.7.1</dt>
+          <dd>In fingerstyle the bare thumb swings and lifts from its big joint, and
+            the back of the hand by the wrist keeps still. Its end joint gives a
+            little under the string, and it stops at the index instead of sinking
+            in. The joints of a hand with a pick move as in 3.7.0.</dd>
           <dt>3.7.0</dt>
           <dd>One new hand serves both sides. It is made in Blender, and its joints stay in
             their sockets and bend only the way real ones do. The fretting palm plans ahead and the fingers stand close behind
@@ -885,6 +890,6 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </dl>
       </article>
     </main>
-    <script defer src="./guide-page.js?v=659fb2d7aecd"></script>
+    <script defer src="./guide-page.js?v=33855422facd"></script>
   </body>
 </html>

@@ -122,7 +122,7 @@ if (nav) {
   nav.innerHTML = `<header class="wrap">
     <a class="home" href="./">Fretroom</a>
     <nav aria-label="SDK">${links.map(([id, title, url]) => `<a href="${url}" ${id === nav.getAttribute('page') ? 'aria-current="page"' : ''}>${title}</a>`).join('')}</nav>
-    <a class="version" href="guide.html#changelog" aria-label="Changelog for v3.7.0">v3.7.0</a>
+    <a class="version" href="guide.html#changelog" aria-label="Changelog for v3.7.1">v3.7.1</a>
     <a class="github" href="https://github.com/wpulier/fretroom-sdk">GitHub <span aria-hidden="true">↗</span></a>
   </header>`
 }

@@ -2,7 +2,7 @@ import { type Contact } from './touch.js';
 import type { Kind, Point, Spec } from './music.js';
 import type { Finger } from './program.js';
 export declare const digits: readonly ['thumb', 'index', 'middle', 'ring', 'pinky'];
-export declare function pluckPlace(kind: Kind, player: Digit | 'pick' | undefined, center: number | undefined, hybrid: boolean | undefined, crowded?: boolean): number;
+export declare function pluckPlace(kind: Kind, player: Digit | 'pick' | undefined, center: number | undefined, hybrid: boolean | undefined, crowded?: boolean, string?: number): number;
 export type Digit = (typeof digits)[number];
 export type DigitPose = {
     target?: Point;

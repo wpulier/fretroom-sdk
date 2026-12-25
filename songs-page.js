@@ -1,9 +1,9 @@
-import { createGuitar, planFingerings, planPicking } from './sdk/guitar.js?v=659fb2d7aecd'
-import { handPath, songs, styles } from './songs.js?v=659fb2d7aecd'
-import { arpeggios, chords, line, progressions, scales } from './practice.js?v=659fb2d7aecd'
-import { roots } from './scores.js?v=659fb2d7aecd'
-import { carry, grips, refinger, written } from './fingering.js?v=659fb2d7aecd'
-import { roomToSpare } from './workspace.js?v=659fb2d7aecd'
+import { createGuitar, planFingerings, planPicking } from './sdk/guitar.js?v=33855422facd'
+import { handPath, songs, styles } from './songs.js?v=33855422facd'
+import { arpeggios, chords, line, progressions, scales } from './practice.js?v=33855422facd'
+import { roots } from './scores.js?v=33855422facd'
+import { carry, grips, refinger, written } from './fingering.js?v=33855422facd'
+import { roomToSpare } from './workspace.js?v=33855422facd'
 
 const $ = (id) => document.getElementById(id)
 const sdk = { planFingerings, planPicking }
