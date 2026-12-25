@@ -1,8 +1,9 @@
-import { createGuitar, planFingerings, planPicking } from './sdk/guitar.js?v=d8b21f7d5173'
-import { handPath, songs, styles } from './songs.js?v=d8b21f7d5173'
-import { arpeggios, chords, line, progressions, scales } from './practice.js?v=d8b21f7d5173'
-import { roots } from './scores.js?v=d8b21f7d5173'
-import { roomToSpare } from './workspace.js?v=d8b21f7d5173'
+import { createGuitar, planFingerings, planPicking } from './sdk/guitar.js?v=f4a1ba2e3d54'
+import { handPath, songs, styles } from './songs.js?v=f4a1ba2e3d54'
+import { arpeggios, chords, line, progressions, scales } from './practice.js?v=f4a1ba2e3d54'
+import { roots } from './scores.js?v=f4a1ba2e3d54'
+import { carry, grips, refinger, written } from './fingering.js?v=f4a1ba2e3d54'
+import { roomToSpare } from './workspace.js?v=f4a1ba2e3d54'
 
 const $ = (id) => document.getElementById(id)
 const sdk = { planFingerings, planPicking }
@@ -35,7 +36,11 @@ let program,
   current,
   path,
   notes = [],
-  audible = true
+  audible = true,
+  // The fingers somebody chose, by cue, and their own cues without them.
+  chosen = {},
+  unfingered
+const changed = () => Object.keys(chosen).length > 0
 
 // From the nut to the bridge, in millimetres.
 const scale = { acoustic: 645, electric: 648 }
@@ -154,6 +159,7 @@ function start(at) {
     clearTimeout(slow)
     if (player === program) $('waiting').hidden = true
   }
+  closeFinger()
   player.play(at).then(settle, (e) => {
     settle()
     fail(e)
@@ -174,7 +180,7 @@ function length(cues) {
     round = end - (current.cues.at(-1).at - current.duration)
   return cues.some((c) => c.at === round) ? round : end
 }
-async function load({ keep = false, cues } = {}) {
+async function load({ keep = false, cues, fingers } = {}) {
   const request = ++latest
   playOn ||= !!program?.snapshot().playing
   program?.pause()
@@ -185,9 +191,23 @@ async function load({ keep = false, cues } = {}) {
     $('waiting').hidden = false
   }, 300)
   try {
-    const made = cues
+    let made = cues
       ? { ...current, cues, duration: length(cues), own: true }
       : build()
+    // The same notes on another guitar, faster or plucked another way keep the
+    // fingers somebody chose. Another piece starts with its own.
+    let mine = fingers ?? {}
+    if (!fingers && changed()) {
+      const kept =
+        cues === current.cues
+          ? { cues, chosen }
+          : !cues && carry({ cues: current.cues, chosen }, made.cues)
+      if (kept) {
+        made = { ...made, cues: kept.cues, own: true }
+        mine = kept.chosen
+      }
+    }
+    const follows = fingers && saysWhatPlays()
     const kind = state.kind
     if (guitar.snapshot().instrument !== kind)
       await guitar.prepareInstrument(kind)
@@ -204,15 +224,19 @@ async function load({ keep = false, cues } = {}) {
       rig: { body: { visible: true, follow: 1 }, ...list[0].set.rig },
     }
     const way = handPath(made.cues, made.duration, scale[kind])
-    const lines = written(made.cues, made.duration)
     list[0].set.camera = camera(0, way)
     const next = await guitar.prepareProgram(list, ({ time }) => ({
       camera: camera(time, way),
     }))
     if (request !== latest) return false
+    if (!cues) unfingered = undefined
+    else if (!changed()) unfingered = current.own && current.cues
+    chosen = mine
     current = made
     path = way
-    notes = lines
+    shapes = grips(made.cues, kind, planFingerings)
+    notes = written(made.cues, made.duration, shapes)
+    mark()
     const place = keep ? (program?.snapshot().time ?? 0) : 0
     program = next
     program.loop([0, current.duration])
@@ -224,8 +248,8 @@ async function load({ keep = false, cues } = {}) {
       .filter(Boolean)
       .join('. ')
     // What somebody is still writing is not taken from them.
-    if (cues) given = pretty(cues)
-    else if (!keep || $('cues').value === given)
+    if (cues && !follows) given = pretty(cues)
+    else if (follows || !keep || $('cues').value === given)
       $('cues').value = given = pretty(current.cues)
     $('note').textContent = ''
     const on = playOn
@@ -251,81 +275,304 @@ async function load({ keep = false, cues } = {}) {
     if (request === latest) $('play').disabled = !program
   }
 }
+function saysWhatPlays() {
+  try {
+    const text = JSON.stringify(JSON.parse($('cues').value))
+    return text === JSON.stringify(current.cues)
+  } catch {
+    return false
+  }
+}
 const pretty = (cues) =>
   '[\n' + cues.map((c) => '  ' + JSON.stringify(c)).join(',\n') + '\n]'
 
 /* --------------------------------------------------------------- the TAB */
 
-function written(cues, duration) {
-  let frets = []
-  const out = []
-  for (const { at, set, actions = [] } of cues) {
-    frets = set?.frets ?? frets
-    if (at >= duration) break
-    for (const a of actions) {
-      const strings =
-        a.type === 'strum'
-          ? (a.strings ?? [6, 5, 4, 3, 2, 1]).filter(
-              (s) => frets[6 - s] != null,
-            )
-          : a.string
-            ? [a.string]
-            : []
-      if (a.type === 'strum') out.push({ at, sweep: a.direction, strings })
-      for (const s of strings) out.push({ at, s, fret: frets[6 - s] })
-    }
-  }
-  return out
-}
 const canvas = $('tab'),
-  pen = canvas.getContext('2d')
+  pen = canvas.getContext('2d'),
+  line1 = 19, // The first string, the first finger number and the steps between.
+  finger1 = 123,
+  steps = { string: 16, finger: 18 }
+let drawn = 0,
+  rows = 1
+const lineOf = (s) => line1 + (s - 1) * steps.string
+const rowOf = (row) => finger1 + row * steps.finger
+// Where the beat stands that is heard now, and the pixels to a millisecond.
+const now = () => Math.min(240, canvas.clientWidth * 0.28),
+  pace = 0.17
 function draw(time) {
+  drawn = time
   const ratio = devicePixelRatio || 1,
     w = canvas.clientWidth,
-    h = 118
+    h = rowOf(rows) + 1,
+    beat = now()
   if (canvas.width !== Math.round(w * ratio))
     canvas.width = Math.round(w * ratio)
   if (canvas.height !== Math.round(h * ratio))
     canvas.height = Math.round(h * ratio)
   pen.setTransform(ratio, 0, 0, ratio, 0, 0)
   pen.clearRect(0, 0, w, h)
-  const y = (s) => 19 + (s - 1) * 16
   pen.fillStyle = '#d4d6da'
-  for (let s = 1; s <= 6; s++) pen.fillRect(0, y(s) - 0.5, w, 1)
-  const now = Math.min(240, w * 0.28),
-    pace = 0.17
+  for (let s = 1; s <= 6; s++) pen.fillRect(0, lineOf(s) - 0.5, w, 1)
   pen.fillStyle = '#17181a'
-  pen.fillRect(now - 0.75, 8, 1.5, h - 16)
+  pen.fillRect(beat - 0.75, 8, 1.5, 102)
   pen.font = '600 13px ui-monospace, Menlo, monospace'
   pen.textAlign = 'center'
   pen.textBaseline = 'middle'
   const span = current?.duration ?? 1
   for (const lap of [-1, 0, 1])
     for (const n of notes) {
-      const x = now + (n.at + lap * span - time) * pace
+      const x = beat + (n.at + lap * span - time) * pace
       if (x < -20 || x > w + 20) continue
-      const heard = x <= now + 1
-      const fresh = heard && now - x < 34
+      const heard = x <= beat + 1
+      const fresh = heard && beat - x < 34
       if (n.sweep) {
-        const rows = n.strings.map(y)
+        const lines = n.strings.map(lineOf)
         pen.fillStyle = '#b9bcc2'
         pen.fillRect(
           x + 11,
-          Math.min(...rows),
+          Math.min(...lines),
           1,
-          Math.max(...rows) - Math.min(...rows),
+          Math.max(...lines) - Math.min(...lines),
         )
         continue
       }
+      const ink = fresh ? '#fff' : heard ? '#a5a8ae' : '#17181a'
       const text = String(n.fret)
-      pen.fillStyle = fresh ? '#17181a' : '#fff'
-      const half = 5 + 4 * text.length
-      pen.beginPath()
-      pen.roundRect(x - half, y(n.s) - 8, 2 * half, 16, 5)
-      pen.fill()
-      pen.fillStyle = fresh ? '#fff' : heard ? '#a5a8ae' : '#17181a'
-      pen.fillText(text, x, y(n.s) + 0.5)
+      chip(text, x, lineOf(n.s), fresh ? '#17181a' : '#fff', ink)
     }
+  pen.font = '600 12px DM, system-ui, sans-serif'
+  for (const lap of [-1, 0, 1])
+    for (const n of marks) {
+      const x = beat + (n.at + lap * span - time) * pace
+      if (x < -20 || x > w + 20) continue
+      const mine = n === picked && !lap
+      const ink = mine ? '#fff' : x <= beat + 1 ? '#8b8e95' : '#17181a'
+      chip(String(n.finger), x, rowOf(n.row), mine ? '#3066c2' : '#eceef1', ink)
+    }
+}
+function chip(text, x, y, paper, ink) {
+  const half = 5 + 4 * text.length
+  pen.fillStyle = paper
+  pen.beginPath()
+  pen.roundRect(x - half, y - 8, 2 * half, 16, 5)
+  pen.fill()
+  pen.fillStyle = ink
+  pen.fillText(text, x, y + 0.5)
+}
+
+/* ----------------------------------------------------------- the fingers */
+
+// A number stands under every fretted note. A barre is one finger and one number.
+let shapes = [],
+  marks = [],
+  picked
+function mark() {
+  marks = []
+  let beat = []
+  const stack = () => {
+    beat.sort((a, b) => Math.min(...a.strings) - Math.min(...b.strings))
+    beat.forEach((n, row) => marks.push(Object.assign(n, { row })))
+    beat = []
+  }
+  for (const { at, s, fret, finger, grip } of notes) {
+    if (!finger) continue
+    if (beat[0] && beat[0].at !== at) stack()
+    const barre = beat.find((n) => n.finger === finger && n.fret === fret)
+    if (barre) barre.strings.push(s)
+    else beat.push({ at, fret, finger, grip, strings: [s] })
+  }
+  stack()
+  rows = Math.max(1, ...marks.map((n) => n.row + 1))
+  canvas.parentElement.style.setProperty('--rows', rows)
+  $('fingers').hidden = !marks.length
+  if (!picked) return
+  const { at, strings } = picked
+  const same = marks.find((n) => n.at === at && n.strings.includes(strings[0]))
+  if (same) show(same)
+  else closeFinger()
+}
+// The number or the note under a pointer.
+function under({ offsetX: x, offsetY: y }) {
+  const span = current?.duration ?? 1
+  let best,
+    least = 20
+  for (const lap of [-1, 0, 1])
+    for (const n of marks) {
+      const aside = Math.abs(now() + (n.at + lap * span - drawn) * pace - x)
+      const off = Math.min(
+        Math.abs(rowOf(n.row) - y),
+        ...n.strings.map((s) => Math.abs(lineOf(s) - y)),
+      )
+      if (off > 10 || aside + off >= least) continue
+      least = aside + off
+      best = n
+    }
+  return best
+}
+let aim
+canvas.onpointerdown = (e) => (aim = under(e))
+canvas.onclick = () => aim && pick(aim)
+canvas.onpointermove = (e) =>
+  (canvas.style.cursor = under(e) ? 'pointer' : 'default')
+
+const digits = [...$('digits').children],
+  strings = new Intl.ListFormat('en')
+function pick(note) {
+  program.pause()
+  program.seek(note.at)
+  show(note)
+  focusFinger()
+}
+function focusFinger() {
+  const held = digits.find((b) => +b.dataset.finger === picked?.finger)
+  ;(held ?? digits[0]).focus({ preventScroll: true })
+}
+function show(note) {
+  picked = note
+  wishes.clear()
+  const { frets } = shapes.find((g) => g.index === note.grip)
+  const times = shapes.filter(
+    (g) => g.at < current.duration && String(g.frets) === String(frets),
+  ).length
+  $('which').textContent =
+    (note.strings.length > 1 ? 'Strings ' : 'String ') +
+    strings.format([...note.strings].sort().map(String)) +
+    ', fret ' +
+    note.fret
+  press($('digits'), (b) => +b.dataset.finger === note.finger)
+  for (const b of digits) b.disabled = false
+  $('repeats').hidden = times < 2
+  $('repeats').lastElementChild.textContent =
+    times === 2 ? 'Both times' : `All ${times} times`
+  $('original').hidden = !changed()
+  $('finger').hidden = false
+  advise('')
+  $('fingers').setAttribute('aria-expanded', 'true')
+  draw(program.snapshot().time)
+  tryAll(note)
+}
+function closeFinger() {
+  if (!picked) return
+  picked = undefined
+  $('finger').hidden = true
+  $('fingers').setAttribute('aria-expanded', 'false')
+  draw(drawn)
+}
+function advise(text) {
+  $('advice').textContent = text
+  $('advice').hidden = !text
+}
+// Which fingers a hand can use here. Most are known at once, and an unusual chord
+// is tried away from the page, so that the page never stands still.
+let helper,
+  serial = 0
+const tries = new Map(),
+  wishes = new Map()
+function ask(cues, wish) {
+  return new Promise((done) => {
+    const here = () => done(refinger(cues, { ...wish, plan: planFingerings }))
+    if (helper === null) return here()
+    try {
+      helper ??= hire()
+      tries.set(++serial, { done, here })
+      helper.postMessage({ id: serial, cues, wish })
+    } catch {
+      dismiss()
+    }
+  })
+}
+function hire() {
+  const url = new URL('./fingering-worker.js', import.meta.url)
+  url.search = new URL(import.meta.url).search
+  const worker = new Worker(url, { type: 'module' })
+  worker.onmessage = ({ data: { id, result } }) => {
+    tries.get(id)?.done(result)
+    tries.delete(id)
+  }
+  worker.onerror = worker.onmessageerror = dismiss
+  return worker
+}
+function dismiss() {
+  helper?.terminate()
+  helper = null
+  const left = [...tries.values()]
+  tries.clear()
+  for (const { here } of left) here()
+}
+function wish(finger) {
+  if (!wishes.has(finger))
+    wishes.set(
+      finger,
+      ask(current.cues, {
+        index: picked.grip,
+        strings: picked.strings,
+        finger,
+        everywhere: $('everywhere').checked,
+        duration: current.duration,
+        instrument: state.kind,
+        chosen,
+      }),
+    )
+  return wishes.get(finger)
+}
+const impossible = 'The hand can’t hold this with a dimmed finger.'
+async function tryAll(note) {
+  for (const b of digits) {
+    const finger = +b.dataset.finger
+    if (finger === note.finger) continue
+    const possible = await wish(finger)
+    if (picked !== note) return
+    // A button that goes dim or away must not take the keyboard with it.
+    if (!possible && b === document.activeElement) focusFinger()
+    b.disabled = !possible
+    if (!possible) advise(impossible)
+  }
+}
+let turn = 0
+async function give(finger) {
+  const note = picked,
+    mine = ++turn
+  if (!note || finger === note.finger) return
+  const slow = setTimeout(() => advise('Trying it…'), 200)
+  const made = await wish(finger)
+  clearTimeout(slow)
+  if (mine !== turn || picked?.at !== note.at) return
+  advise(made ? '' : impossible)
+  if (made) await load({ keep: true, cues: made.cues, fingers: made.chosen })
+}
+for (const b of digits) b.onclick = () => work(give(+b.dataset.finger))
+$('everywhere').onchange = () => wishes.clear()
+const beside = (by) => {
+  const next = marks[marks.indexOf(picked) + by]
+  if (next) pick(next)
+}
+$('earlier').onclick = () => beside(-1)
+$('later').onclick = () => beside(1)
+$('original').onclick = () => {
+  focusFinger()
+  work(load({ keep: true, cues: unfingered || undefined, fingers: {} }))
+}
+$('done').onclick = () => {
+  closeFinger()
+  $('fingers').focus({ preventScroll: true })
+}
+$('fingers').onclick = () => {
+  if (picked) return closeFinger()
+  const { time } = program.snapshot()
+  pick(marks.findLast((n) => n.at <= time + 1) ?? marks[0])
+}
+$('finger').onkeydown = (e) => {
+  const act = {
+    Escape: () => $('done').click(),
+    ArrowLeft: () => beside(-1),
+    ArrowRight: () => beside(1),
+  }
+  const digit = digits.find((b) => b.dataset.finger === e.key)
+  if (!digit && !act[e.key]) return
+  e.preventDefault()
+  if (digit) digit.click()
+  else act[e.key]()
 }
 
 /* -------------------------------------------------------------- controls */
@@ -601,6 +848,7 @@ globalThis.player = {
   play: (ms) => start(ms),
   pause: () => program.pause(),
   time: () => program.snapshot().time,
+  strings: () => guitar.performance().strings,
   state,
   songs,
   duration: () => current.duration,
