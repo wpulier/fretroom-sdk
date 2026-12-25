@@ -5,6 +5,7 @@ import { type PerformanceFrame, type Digit, type DigitPose } from './performance
 import type { Kind } from './music.js';
 export { excitation, planPicking, type PickingGroup, voiceTone, sweepAt, type Contact, type Excitation, } from './touch.js';
 export { planFingerings, type FingeringStep } from './fingering.js';
+export { softShadow } from './soft-shadow.js';
 export type InstrumentOptions = {
     model: Kind;
     assets?: string;
@@ -26,7 +27,11 @@ export type Instrument = {
     readonly time: number;
     set(patch: Patch): void;
     program(cues: readonly Cue[]): void;
-    updateAt(timeMs: number): PerformanceFrame;
+    /** Pose one moment. `shutter` is how many milliseconds the picture lasts: a
+        ringing string blurs over that time. Leave it out for a sharp still. */
+    updateAt(timeMs: number, options?: {
+        shutter?: number;
+    }): PerformanceFrame;
     snapshot(): GuitarState;
     prepareQuality(): Promise<void>;
     part(id: string): T.Object3D | undefined;

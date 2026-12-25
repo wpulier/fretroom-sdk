@@ -146,10 +146,14 @@ export type MusicResult = {
     ok: false;
     issues: MusicIssue[];
 };
+/** Every chord that can be asked for by name, and the plain ones over another bass. */
+export declare function chordNames(): string[];
 /** Text TAB uses columns for order and simultaneous notes, never for duration. */
 export declare function parseTextTab(text: string, tuning?: readonly number[]): LessonEvent[];
 type Pending = Omit<Arrangement, 'cues'>;
-export declare function buildArrangement(data: Pending): Arrangement;
+export declare const buildArrangement: (data: Pending) => Arrangement;
+/** The same in steps, one for every grip that has to be tried on the hand. */
+export declare function arranging(data: Pending): Generator<void, Arrangement>;
 export declare function musicFailure(error: unknown): MusicResult;
 /** Pure authoring entry. No renderer, audio context or network is needed. */
 export declare function resolveMusic(input: MusicInput, defaults?: Options): MusicResult;

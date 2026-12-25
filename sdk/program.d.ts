@@ -129,7 +129,7 @@ export declare function sounding(st: GuitarState, scale?: number): {
 export declare function touchAt(st: GuitarState, s: number, velocity: number, technique: string, direction?: Action['direction'], player?: Action['player'], speed?: number, hybrid?: boolean): Excitation;
 /** Sample immutable cumulative steps. All cues are validated before use.
  * Between cues, only continuous controls interpolate. Frets/labels step. */
-export declare function timeline(base: GuitarState, cues: readonly Cue[], specs: Record<Kind, Spec>): {
+export declare const timeline: (...args: Parameters<typeof timing>) => {
     duration: number;
     sample: (ms: number) => GuitarState;
     keys: {
@@ -140,3 +140,15 @@ export declare function timeline(base: GuitarState, cues: readonly Cue[], specs:
         caption: string | undefined;
     }[];
 };
+/** The same in steps, one for every grip that has to be tried on the hand. */
+export declare function timing(base: GuitarState, cues: readonly Cue[], specs: Record<Kind, Spec>): Generator<void, {
+    duration: number;
+    sample: (ms: number) => GuitarState;
+    keys: {
+        at: number;
+        ease: "in" | "linear" | "out" | "smooth";
+        state: GuitarState;
+        actions: Action[];
+        caption: string | undefined;
+    }[];
+}, any>;

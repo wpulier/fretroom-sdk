@@ -11,6 +11,8 @@ export type Attack = {
     velocity: number;
     missed?: boolean;
     release?: Stroke['release'];
+    room?: number;
+    crowded?: boolean;
     sweep?: Stroke['sweep'];
     type: string;
     recording?: number;
@@ -44,21 +46,37 @@ export interface Program {
     restore(state: ClockState): void;
     follow(media: HTMLMediaElement, offsetMs?: number): () => void;
 }
-export declare function score(base: GuitarState, cues: readonly Cue[], specs: Record<Kind, Spec>, probe?: (o: Playing, voices: Attack[]) => boolean[]): {
+type Probe = (o: Playing, voices: Attack[]) => boolean[];
+/** Works out a take in one go. */
+export declare const score: (...args: Parameters<typeof scoring>) => {
     sample: (ms: number) => GuitarState;
     lead(at: number): number;
-    gestures: (time: number, loop?: ClockState['loop']) => Pick<Playing, 'strokes' | 'transition' | 'damping'>;
+    gestures: (time: number, loop?: ClockState['loop']) => Pick<Playing, 'strokes' | 'transition' | 'damping' | 'palm' | 'legato' | 'places'>;
     tail: number;
     releaseAt(s: number, from: number, to: number): number | undefined;
     duration: number;
     voices: Attack[];
     caption: (ms: number) => string;
 };
+/** The same in steps. A song has hundreds of hands to pose, each a few milliseconds. */
+export declare function scoring(base: GuitarState, cues: readonly Cue[], specs: Record<Kind, Spec>, probe?: Probe): Generator<void, {
+    sample: (ms: number) => GuitarState;
+    lead(at: number): number;
+    gestures: (time: number, loop?: ClockState['loop']) => Pick<Playing, 'strokes' | 'transition' | 'damping' | 'palm' | 'legato' | 'places'>;
+    tail: number;
+    releaseAt(s: number, from: number, to: number): number | undefined;
+    duration: number;
+    voices: Attack[];
+    caption: (ms: number) => string;
+}, any>;
 export type Score = ReturnType<typeof score>;
 export interface MutableProgram extends Program {
     replace(next: Score, boundary: number): void;
     cursor(): number;
+    /** Counts the changes of transport that call off an edit. */
     readonly generation: number;
+    /** The clock stands until a late sound is there. */
+    readonly held: boolean;
 }
 export declare function scheduleAudio(bank: Sound, seq: Score, from: number, to: number, when: number, speed: number, loop?: ClockState['loop'], windowStart?: number, windowEnd?: number): void;
 export declare function transport(seq: Score, host: {
@@ -67,5 +85,8 @@ export declare function transport(seq: Score, host: {
     owns?(): boolean;
     claim(cancel: () => void): void;
     guard(): void;
+    /** Settles when the picture is whole. Playing waits for it. */
+    ready?(): Promise<void> | undefined;
     render(state: GuitarState, clock: ClockState, playing: Attack[], hits: Attack[]): void;
 }): MutableProgram;
+export {};

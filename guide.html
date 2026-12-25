@@ -126,7 +126,7 @@
   </head>
   <body>
     <fretroom-nav page="guide"></fretroom-nav>
-    <script type="module" src="./workspace.js?v=94453ac21412"></script>
+    <script type="module" src="./workspace.js?v=d8b21f7d5173"></script>
     <main class="wrap">
       <aside aria-label="Table of contents">
         <b>Documentation</b>
@@ -177,7 +177,7 @@ if (lesson.ok) {
         <h3>Run the starter</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-starter-3.6.0.zip" download
+          <a href="downloads/fretroom-starter-3.7.0.zip" download
             >starter ZIP</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -192,7 +192,7 @@ if (lesson.ok) {
         <h3>Add the SDK to an existing site</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.6.0.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.7.0.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -251,7 +251,7 @@ if (lesson.ok) {
           pose captures the current frame. Export lesson includes the hand
           adjustments. The
           <a href="sdk/lessons/movement.json">cue library</a> is plain JSON. The
-          <a href="motion.js?v=94453ac21412">player source</a> uses the same API available to
+          <a href="motion.js?v=d8b21f7d5173">player source</a> uses the same API available to
           your app. The rig and its skin are included in the browser module.
         </p>
         <pre>
@@ -332,13 +332,17 @@ await take.play(0)</pre>
           <dt>Explicit animation</dt>
           <dd>
             <code>curl:[base,middle,distal]</code> specifies successive relative
-            flexion angles from the palm, overriding fingertip targeting.
+            flexion angles from the palm, overriding fingertip targeting. The
+            resting palm is not level. With a held pick the knuckle opens about
+            21° less than you ask, and with bare fingers it closes about 20°
+            more. The other two joints take the exact angle.
             <code>joints:[base,middle,distal,tip]</code> supplies all four world
             points and takes precedence over the solve and curl. Use measured
             joint spacing from <code>g.performance()</code> as your starting
-            point. For the thumb the chain starts at its base. Extreme targets
-            and manual poses can stretch or intersect the instrument. The solver
-            does not enforce anatomical limits.
+            point. For the thumb the chain starts at its base. Automatic
+            poses stay inside the joint limits of a real hand. A pose you write
+            is drawn as asked, so an extreme one can stretch or pass through the
+            guitar.
           </dd>
           <dt>Picking and plucking</dt>
           <dd>
@@ -354,6 +358,16 @@ await take.play(0)</pre>
             <code>target</code>, <code>offset</code> and
             <code>rotation</code> on the plectrum. The pick tip follows the
             string at release. Hammer-ons and pull-offs skip the picking stroke.
+            A digit has to be behind the string to sound it. If your own pose
+            misses, the note stays silent.
+          </dd>
+          <dt>High barres</dt>
+          <dd>
+            The body takes the room a barre needs. A six-string barre stops at
+            fret 11 on the acoustic and 16 on the electric. Fingers that reach
+            past the barre bring that down by half a fret each. Automatic
+            fingering looks for another way to play the chord. You can still ask
+            for a higher barre, and the hand will look forced.
           </dd>
         </dl>
         <h3>Animate a digit independently</h3>
@@ -417,24 +431,29 @@ g.set({physics:{
         </p>
         <h2 id="blender">Edit the hands in Blender</h2>
         <p>
-          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.6.0/fretroom-hands-3.6.0.zip">Download the Blender files</a>
-          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.6.0/authoring/HANDS.md">read the editing guide</a>.
-          Open either player scene to inspect the grip on an acoustic or electric guitar.
-          Make changes in the individual hand files.
+          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.7.0/fretroom-hands-3.7.0.zip">Download the Blender files</a>
+          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.7.0/authoring/HANDS.md">read the editing guide</a>.
+          One hand serves both sides, so an edit reaches both. Open either player
+          scene to see the grip on an acoustic or electric guitar. Make your
+          changes in the hand file.
         </p>
         <dl>
-          <dt><a href="https://github.com/wpulier/fretroom-sdk/blob/v3.6.0/authoring/art/picking-hand.blend">Picking hand</a></dt>
-          <dd>Select <code>Picking rig</code> in Pose Mode. In the Action Editor, compare Fingerstyle, Wide pinch and the two flatpick grips.</dd>
-          <dt><a href="https://github.com/wpulier/fretroom-sdk/blob/v3.6.0/authoring/art/fretting-hand.blend">Fretting hand</a></dt>
-          <dd>Use <code>fret.rig</code> to pose the fingers and <code>fret.skin</code> for mesh or weight edits.</dd>
+          <dt>Rig</dt>
+          <dd>The bones, in <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.7.0/authoring/art/hand.blend">hand.blend</a>.
+            Rotate one in Pose Mode to see how far a joint goes. The limits are bone constraints.</dd>
+          <dt>Cage</dt>
+          <dd>The form of the hand, its skin weights, and the shape keys that move the flesh as a joint bends.</dd>
+          <dt>Skin</dt>
+          <dd>The fine surface, for creases and nails.</dd>
         </dl>
         <p>In a checkout of the SDK, save your edits under <code>authoring/art/</code>.
-          Export both rest meshes with Blender 4.5 LTS and open the local Playground.</p>
+          Export the hand with Blender 4.5 LTS, check it and open the local Playground.</p>
         <pre><code>npm ci --ignore-scripts
 npm run hands:export
+npm run test:skin
 npm run dev</code></pre>
         <p>Choose <a href="editor.html?program=motion&amp;clip=Pattern&amp;style=travis">Travis picking in E</a> to compare the sixth and fourth strings at contact.
-          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.6.0/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
+          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.7.0/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
         <h2 id="shape">Program a shape</h2>
         <pre>
 g.set({
@@ -521,14 +540,15 @@ document.body.append(play)
             is the spacing in milliseconds. Use separate pluck cues to repeat
             one string. Add a final cue to define the end of a phrase. For
             vibrato use <code>vibrato: { 2: { depth: 0.3, hz: 5 } }</code>.
-            Depth is in semitones.
+            Depth is in semitones and hz in swings a second. It grows from the
+            resting note at that cue and dies away at <code>vibrato: {}</code>.
           </dd>
           <dt>Playback</dt>
           <dd>
             Use <code>play(ms?)</code>, <code>pause()</code>,
             <code>seek(ms)</code>, <code>speed(0.75)</code> and
             <code>loop([500,2500])</code>. True repeats the entire program and
-            false disables looping. Playback speed ranges from 0.25 to 3. A seek
+            false disables looping. Playback speed ranges from 0.1 to 3. A seek
             or restore leaves playback paused. Listen for
             <code>time</code> events to display the current caption and cursor.
             Web Audio schedules attacks and pitch curves after sample decoding.
@@ -758,6 +778,14 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
             gesture to start it. Samples above fret 15 are transposed. Stop
             cancels active motion and playback.
           </dd>
+          <dt>await g.shown()</dt>
+          <dd>
+            Settles once the canvas shows what you last asked for, complete.
+            Use it before you uncover the guitar, turn on the hands or change the
+            model in view. Let people press Play without it: on a slow computer
+            the last details may only arrive once the music pauses. In a
+            background tab it waits until the tab is seen.
+          </dd>
           <dt>g.destroy()</dt>
           <dd>
             Call when unmounting. Each instance owns its canvas, renderer,
@@ -783,12 +811,22 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
           <code>renderer: 'webgl2'</code>.
         </p>
         <p>
-          <a href="lab.js?v=94453ac21412">Playground source</a> ·
+          <a href="lab.js?v=d8b21f7d5173">Playground source</a> ·
           <a href="sdk/guitar.d.ts">Type definitions</a> ·
           <a href="sdk/credits/">Asset credits</a>
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.7.0</dt>
+          <dd>One new hand serves both sides. It is made in Blender, and its joints stay in
+            their sockets and bend only the way real ones do. The fretting palm plans ahead and the fingers stand close behind
+            the fret. The wrist leads the pick, and the free fingers hang loose or
+            pluck beside it. A plucked string is pulled aside and lets go, and a ringing
+            string shows as a soft band. The new <a href="songs.html">Songs</a> page
+            plays nine pieces and makes exercises in any key. Automatic fingering
+            now refuses barres that the body leaves no room for.
+            A chord changed while a lesson plays comes with the next beat.
+            <code>softShadow</code> gives even shadow edges in your own Three.js scene.</dd>
           <dt>3.6.0</dt>
           <dd>Prepare music from a scale, chords, notes, song sections or pasted TAB.
             Edit a chord during playback. Automatic loading starts with one guitar.
@@ -846,6 +884,6 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </dl>
       </article>
     </main>
-    <script defer src="./guide-page.js?v=94453ac21412"></script>
+    <script defer src="./guide-page.js?v=d8b21f7d5173"></script>
   </body>
 </html>

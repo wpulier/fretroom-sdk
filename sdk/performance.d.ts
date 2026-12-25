@@ -1,7 +1,8 @@
 import { type Contact } from './touch.js';
-import type { Point, Spec } from './music.js';
+import type { Kind, Point, Spec } from './music.js';
 import type { Finger } from './program.js';
 export declare const digits: readonly ['thumb', 'index', 'middle', 'ring', 'pinky'];
+export declare function pluckPlace(kind: Kind, player: Digit | 'pick' | undefined, center: number | undefined, hybrid: boolean | undefined, crowded?: boolean): number;
 export type Digit = (typeof digits)[number];
 export type DigitPose = {
     target?: Point;
@@ -107,6 +108,11 @@ export type Stroke = {
         fret: number;
         finger: Finger;
     };
+    /** Share of the usual draw, where the next string is drawn toward this one at the
+        same time. It never changes the sound. */
+    room?: number;
+    /** Another finger lands on the string beside this one at the same time. */
+    crowded?: boolean;
 };
 export type Motion = {
     s: number;
@@ -121,6 +127,9 @@ export type Playing = {
     strokes?: Stroke[];
     /** Silent planting of the fingers. Never excites a wire or schedules audio. */
     damping?: Stroke[];
+    /** How long one picture lasts, in milliseconds of the score. A ringing string
+        sweeps through its whole swing in that time. 0 or absent freezes it. */
+    shutter?: number;
     capo?: number;
     rig?: RigControls;
     physics?: Physics;
@@ -132,6 +141,32 @@ export type Playing = {
         previous: boolean;
         duration?: number;
     };
+    /** The grips the palm is moving between, planned ahead by the score.
+        Weights add up to one. Without a plan, the notes decide. */
+    palm?: Hold[];
+    /** Fingers on their way to a hammer-on or away from a pull-off. */
+    legato?: {
+        string: number;
+        fret: number;
+        finger: Finger;
+        amount: number;
+    }[];
+    /** How far behind the wire a finger stands, in millimetres, by
+        'string:fret:finger'. The score keeps it the same for as long as the finger
+        keeps its note. Without it, only the present grip decides. */
+    places?: Record<string, number>;
+};
+export type Hold = {
+    motions: Motion[];
+    fingers: Record<number, Finger>;
+    /** Strings left to ring open, which the fingers arch over. */
+    open?: number[];
+    weight: number;
+    /** 0 with the hand under the neck, 1 with it over the body. */
+    over?: number;
+    /** The grips in the same position, in order, and which of them this one is. */
+    among?: Pick<Hold, 'motions' | 'fingers' | 'open'>[];
+    turn?: number;
 };
 export declare const isPlayer: (p: unknown) => boolean;
 export declare function validateControl(key: 'physics' | 'rig', value: unknown): void;
@@ -141,6 +176,7 @@ export declare function mix(a: Point, b: Point, t: number): Point;
 export declare const smooth: (x: number) => number;
 export declare function crown(spec: Spec, s: number, f: number): Point;
 export declare function offsetForBend(spec: Spec, s: number, f: number, bend: number, physics?: Physics, capo?: number): number;
+type Swing = [from: number, to: number];
 export type StringPose = {
     string: number;
     fret: number;
@@ -161,6 +197,8 @@ export type StringPose = {
     pickRatio: number;
     radius: number;
     points: Point[];
+    /** Sideways travel of every point during one picture, from where it is now. */
+    swing?: Swing[];
 };
 export type HandReport = {
     shoulder: Point;
@@ -186,4 +224,12 @@ export type PerformanceFrame = {
 };
 export declare function loadTime(st: Stroke): number;
 export declare function releaseOffset(st: Stroke, row: StringPose, physics?: Physics, depth?: number, preparing?: boolean): number;
+/** Where fingers that share a fret stand behind its wire, in millimetres, from
+ * their places across the neck. Fingertips are wider than the gap between two
+ * strings, so they line up along it: the first finger furthest back, the last one
+ * near the wire. They share the way between them, so the first need not go deep
+ * into the fret. A hand turned toward the body gains room for fingers that run
+ * from the bass to the treble. Where the fret is too short, they all move closer. */
+export declare function standing(across: number[], space: number): number[];
 export declare function stringsAt(o: Playing, saddles?: Point[]): StringPose[];
+export {};

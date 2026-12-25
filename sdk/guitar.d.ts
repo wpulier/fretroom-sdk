@@ -22,7 +22,7 @@ export { planFingerings, type FingeringStep } from './fingering.js';
 export { tuningOffset } from './program.js';
 export { name, names, distance, pitch, rootAt, checkLesson, cueState, crossed, } from './music.js';
 export { createMidiInput, type MidiOptions } from './midi.js';
-export declare const version = "3.6.0";
+export declare const version = "3.7.0";
 export type GuitarEvent = {
     type: 'time';
     clock: ClockState;
@@ -93,6 +93,11 @@ export interface Guitar {
     strum(direction?: 'down' | 'up', spreadMs?: number): void;
     stop(): void;
     program(cues: readonly Cue[], direct?: Director, baseline?: GuitarState): Program;
+    /**
+     * The same as `program`, worked out in small steps. A song of a minute takes a
+     * second or two, and the page stays free to respond meanwhile.
+     */
+    prepareProgram(cues: readonly Cue[], direct?: Director, baseline?: GuitarState): Promise<Program>;
     /** 'fret' toggles a held dot. 'select' emits position or marker for app-directed input. */
     input(mode: NonNullable<Configuration['input']>): void;
     /** Pass true to sound a note even on repeated taps. Pass null to clear the string. */
@@ -101,6 +106,8 @@ export interface Guitar {
     projectPart(id: string, offset?: Point): [number, number] | null;
     prepareQuality(kind?: Kind): Promise<void>;
     prepareInstrument(kind: Kind): Promise<void>;
+    /** Settles once the canvas shows all of what was last asked for. */
+    shown(): Promise<void>;
     switchInstrument(kind: Kind): Promise<boolean>;
     mute(string?: number): void;
     enableAudio(): Promise<void>;
