@@ -60,6 +60,10 @@ type Stage = {
   end: number
   arrive: (time: number) => number
   short?: (time: number) => number
+  // How far the wrist goes past its place at the end of a shift, in mm along the neck.
+  past?: (time: number) => number
+  // The way along the neck, in mm, on which the fingers that wait trail behind the hand.
+  trail: number
   motions: Motion[]
   open: number[]
   fingers: GuitarState['fingers']
@@ -358,12 +362,18 @@ export function planPalm(
     const there = was.length
       ? placed(spec, was, prior!.fingers)
       : (last?.z ?? z)
+    const barred = (list: Motion[], by: GuitarState['fingers']) =>
+      new Set(list.map((m) => by[m.s])).size < list.length
+    // To or from a barre the hand turns as well, and that waits for the fingers.
+    const turns =
+      last && barred(motions, fingers) !== barred(last.motions, last.fingers)
+    const between = last && !cut && !single && !last.single
     const inPosition =
       last && !cut && single && last.single && Math.abs(z - there) < 36
     let start = move?.start ?? at - wait,
       end = move?.land ?? at
     let arrive = move?.amount
-    let short: Stage['short']
+    let short: Stage['short'], past: Stage['past']
     if (arrive && last) {
       // A long shift is led by the hand. A waiting finger that got there first
       // would lean over its neighbour. Fingers that go from one grip to the
@@ -378,10 +388,33 @@ export function planPalm(
         const way = Math.abs(z - there)
         const far = smooth((way - 20) / 60)
         const travel = shift(way, start, end)
-        const near = arrive
-        arrive = (t) => near(t) + far * (travel(t) - near(t))
+        // Where the fingers can reach across, the palm does not wait for them. It is on its
+        // way while the last notes still ring, and comes to rest after the new ones are down.
+        const landed = stages.findLast(({ motions, fingers }, n) => {
+          const before = stages[n - 1]
+          return (
+            !before ||
+            !notesOf({ motions, fingers }).every((v) =>
+              notesOf(before).includes(v),
+            )
+          )
+        })!
         const [from, to] = [start, end]
+        const sets = Math.max(from - 340, Math.min(from, landed.from + 60)),
+          rests = to + 30
         const part = (t: number) => minimumJerk(Math.min(1, Math.max(0, t)))
+        // Only from one chord to the next. A line of single notes keeps its own pace.
+        const near = single || last.single ? 0 : 1 - smooth((way - 20) / 15)
+        const quick = arrive
+        const most = turns ? 0 : 0.12
+        const leaves = turns ? from : Math.max(from - 35, sets)
+        arrive = (t) => {
+          const ahead = most * smooth((t - sets) / (to + 110 - sets))
+          const slow =
+            ahead + (1 - ahead) * part((t - leaves) / (rests - leaves))
+          const fast = quick(t) + far * (travel(t) - quick(t))
+          return fast + near * (slow - fast)
+        }
         short = (t) =>
           1.8 *
           far *
@@ -423,6 +456,14 @@ export function planPalm(
       start = Math.max(start, last.start + 1)
       end = Math.max(end, last.end + 1, start + 1)
     }
+    // The forearm is heavy. After a shift it goes a little past its place and comes back.
+    if (between) {
+      const swing =
+        0.8 * smooth((Math.abs(z - there) - 5) / 25) * Math.sign(z - there)
+      const to = end
+      past = (t) =>
+        swing * smooth((t - to + 60) / 90) * (1 - smooth((t - to - 30) / 130))
+    }
     const over = reachesOver(spec, motions, fingers, state.capo)
     stages.push({
       from: at,
@@ -440,6 +481,8 @@ export function planPalm(
         arm: state.rig.fret?.arm,
         gravity: state.physics.gravity,
       },
+      past,
+      trail: between && !turns ? z - there : 0,
       motions,
       open: sounding(state, spec.scale).flatMap((n) =>
         n.actual > state.capo ? [] : [n.s],
@@ -695,7 +738,10 @@ export function planPalm(
   ): Pick<Playing, 'palm' | 'legato' | 'places'> {
     const palm: (Rested & { soon: number })[] = []
     let sum = 0,
-      later = 0
+      later = 0,
+      past = 0,
+      // How fast the hand goes along the neck, in mm per ms.
+      speed = 0
     const rests = resting(time)
     stages.forEach((stage, i) => {
       const next = stages[i + 1]
@@ -709,7 +755,11 @@ export function planPalm(
       // The grip after this one can be worked out before it is needed.
       const soon =
         weight === 0 && stage.start > time && stage.start < time + 900
+      if (stage.trail)
+        speed +=
+          (stage.trail * (stage.arrive(time) - stage.arrive(time - 40))) / 40
       if (!weight && !lead && !soon) return
+      past += weight * (stage.past?.(time) ?? 0)
       sum += weight
       later += lead
       const { since, still, first = since } = settled(stage, time)
@@ -734,9 +784,14 @@ export function planPalm(
         ...(stage.sliding ? {} : { among: stage.among, turn: stage.turn }),
       })
     })
+    // The fingers that wait trail behind in a shift, and swing back to their places as the
+    // hand stops. The wrist goes a little further, and comes back.
+    const trails = 2 * Math.tanh(speed / 0.2)
     for (const hold of palm) {
       hold.weight /= sum
       hold.soon /= later
+      for (const k of [1, 3, 5, 7]) hold.sways![k] += trails
+      hold.sways![9] -= past / (0.75 * sum)
     }
     const legato = taps.flatMap(({ from, to, landing, ...note }) => {
       const held = landing && time >= to && time < to + 34

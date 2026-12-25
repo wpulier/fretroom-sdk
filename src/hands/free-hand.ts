@@ -48,12 +48,14 @@ type Passive = ReturnType<typeof restingDigit>
 
 // Heading across the strings, tilt out of the top and roll toward the thumb,
 // in degrees. The big knuckles are a little higher than the wrist, so the fingers
-// reach forward and down to their strings instead of hooking back under the hand.
-const stance = { heading: 31.3, tilt: 5.7, roll: -10.3 }
+// reach forward and down to their strings instead of hooking back under the hand. It is
+// turned so far that the wrist is nearly straight and the thumb carries on the line of the
+// forearm, less than 40 degrees off the strings while it waits by them.
+const stance = { heading: 34.6, tilt: 6.8, roll: -11.7 }
 // The knuckles wait behind the strings, on the bass side, from where the thumb
 // reaches strings 6 to 4 and the fingers hang over 3 to 1 without the palm having to
 // follow.
-const offset = vv(-11.2, 76.8, 6)
+const offset = vv(-10.9, 79.6, 7.4)
 export function freeFrame(turn: T.Quaternion, roll: number) {
   // Drawn toward a string the knuckles go down and across, about the wrist.
   const h = stance.heading * degree - 0.4 * roll
@@ -247,7 +249,7 @@ export function freeCenter(
         const target = g.clone().add(rest[0][0])
         const { along } = reachThumb(target, { ip: 0, twist: 0 }).base
         dir
-          .multiplyScalar(excess(r, 104.6, 109.7, 0.3))
+          .multiplyScalar(excess(r, 104.6, 110.4, 0.3))
           .add(g.cross(comeBack(along)))
       } else {
         // The knuckle spreads about a tilted axis, so ask the joint itself. A
@@ -404,8 +406,8 @@ const curl = 0.2
 const idle = [
   [0, 0, 0, 0],
   [38, 64.1, 7.1, 0.5],
-  [35.2, 71.6, 7.9, -3.3],
-  [32.5, 63.5, 7, -8.5],
+  [34, 62.4, 7.9, -3.3],
+  [35.9, 63.7, 7, -8.5],
   [40.8, 61, 38.4, -13.7],
 ]
 // The same fingers in a thumb brush. They stay in the air above the strings.
@@ -420,10 +422,10 @@ const open = [
 // outside, above and along it, in millimetres.
 const hang: [number, number, number][] = [
   [0, 0, 0],
-  [6.4, 8.6, 4.3],
-  [6.5, 8, -0.6],
-  [5.3, 7.4, -6.2],
-  [10.9, 16.1, -4.7],
+  [6.2, 8.8, 3.5],
+  [7.7, 9.1, -1.4],
+  [6.1, 8.7, -6.8],
+  [9.4, 16.1, -6],
 ]
 // 0 while a digit is on a wire, 1 once it is clear of every string.
 // A finger that has just played curls on into the palm, and clears the strings
@@ -724,7 +726,7 @@ type Free = FreeDigit & ReturnType<typeof freeJoints>
 // through its own string yet, as when the thumb plays right beside it. The middle
 // joint folds less for it.
 const short = 12
-const through = 8
+const through = 7.8
 function stopShort({ i, o, strings, palm, joints }: Free, thumb: Vec) {
   // Only on the way back from its string. A finger that waits stays over its place.
   const played = (o.strokes ?? []).filter(
@@ -897,7 +899,8 @@ export function freeHand(list: FreeDigit[]) {
     }
   }
   // The follow-through of the thumb ends against the side of a finger. From
-  // there it can only rise and wait for the finger to pass.
+  // there it can only rise and wait for the finger to pass. It gives way as soon as it
+  // is off its own string, which is before the finger has made room.
   if (thumb?.move && thumb.aloft) {
     const fingers = hand
       .filter((d) => d.i && d.i < 4)
@@ -906,11 +909,11 @@ export function freeHand(list: FreeDigit[]) {
       const by = V()
       for (const [j, chain] of fingers) {
         const { gap, out } = clearance(0, path(thumb), j, chain)
-        const lack = 0.3 - gap
+        const lack = 0.6 - gap
         by.addScaledVector(out, 0.5 * (lack + Math.hypot(lack, 0.5)))
       }
       by.y = Math.max(0, by.y)
-      thumb.joints = thumb.move(by.multiplyScalar(thumb.aloft))
+      thumb.joints = thumb.move(by.multiplyScalar(thumb.loose))
     }
   }
   return new Map(

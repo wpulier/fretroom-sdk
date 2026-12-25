@@ -12,6 +12,9 @@
 //    same string.
 //  - While nothing is fretted the fingers hang at different heights and go on moving, and
 //    a hand with far to go sets off in good time.
+//  - A move to the next chord takes its time. The hand is on its way while the last notes
+//    still ring, and comes to rest after the new ones are down.
+//  - The fingers that wait trail behind the hand in a shift, also after a slide.
 //  - Nothing in the hand starts or ends at once, whatever moment a change or a helping
 //    finger begins or lets go.
 import assert from 'node:assert/strict'
@@ -31,6 +34,8 @@ const limits = {
   still: 1.3,
   idle: 2,
   restless: 3,
+  // It sets off for the next chord this long before the fingers do, in ms.
+  leaves: 360,
   // Nor may everything in a held hand that does not press be slower than this for a
   // quarter of a second. In the film a wrist hardly ever is.
   frozen: 0.5,
@@ -73,6 +78,12 @@ const limits = {
   // one finger to the next is at most so many times an even share.
   wide: 25,
   shares: 1.45,
+  // The middle eight tenths of a move of 8 to 20 mm, in ms, where the chord before it was
+  // held for half a second and more. The mean of a song. Followed through ten
+  // minutes of film from a fixed camera, half of the moves of 4 to 10 mm take 171 to 392
+  // ms, and of those of 10 to 20 mm 275 to 513. This hand is still quicker than that. The
+  // limit only keeps it from going back to where it was, at 97 to 103.
+  takes: 110,
   // From the pad of a helping finger to the string, in mm.
   helps: 3,
   // How far a fingertip goes in an instant, in mm.
@@ -125,6 +136,7 @@ for (const spec of models)
       strays: [],
       hangs: [],
       early: [],
+      takes: [],
     }
     // When each finger of a chord comes to rest.
     const spreads = []
@@ -230,10 +242,17 @@ for (const spec of models)
               what: `${gaps.map(Math.round).join(' ')}, ${names[from]} to ${names[to]}`,
             })
         }
-        const fast = Math.max(
-          knuckle,
-          ...names.filter((n) => now.down[n]).map((n) => mm(n, 3)),
+        const goes = [1, 2, 3, 4, 5, 6].some(
+          (k) =>
+            sample(Math.min(t + (k * limits.leaves) / 6, end)).o.transition,
         )
+        // One that lies over several strings does not press with its tip.
+        const tips = names.filter(
+          (n) =>
+            now.rows.filter((r) => r.finger === n && r.contact === 'pressed')
+              .length === 1,
+        )
+        const fast = Math.max(goes ? 0 : knuckle, ...tips.map((n) => mm(n, 3)))
         if (fast > limits.restless)
           faults.restless.push({
             t,
@@ -407,6 +426,37 @@ for (const spec of models)
       if (hold && !hold.list.length) holds.push(hold)
       hold?.list.push(now)
     }
+    // From one grip to the next.
+    const times = []
+    for (const [i, { list }] of holds.entries()) {
+      const next = holds[i + 1]?.list
+      if (!next || list.length < 13 || next.length < 8) continue
+      const [a, b] = [list.at(-1).t, next[0].t]
+      if (b - a > 450) continue
+      const mean = (m, k) =>
+        names.reduce((sum, n) => sum + m.fingers[n][0][k] / 4, 0)
+      const track = []
+      for (let t = a - 400; t <= b + 280; t += 10) track.push(at(t))
+      const place = track.map((m) => [mean(m, 0), mean(m, 2)])
+      const way = far(place[0], place.at(-1))
+      if (way > 8 && way < 20) {
+        const steps = place.map((v, k) => (k ? far(v, place[k - 1]) : 0))
+        const all = steps.reduce((x, y) => x + y)
+        let sum = 0
+        const gone = steps.map((v) => (sum += v) / all)
+        times.push(
+          10 *
+            (gone.findIndex((v) => v > 0.9) - gone.findIndex((v) => v > 0.1)),
+        )
+      }
+    }
+    const usual = times.reduce((a, b) => a + b, 0) / times.length
+    if (times.length > 2 && usual < limits.takes)
+      faults.takes.push({
+        t: 0,
+        value: limits.takes - usual,
+        what: `${usual.toFixed(0)} ms in ${times.length} moves`,
+      })
     const eased = [],
       gaps = []
     let long = 0,
@@ -503,8 +553,37 @@ for (const spec of models)
     }
     if (process.env.SHOW)
       lines.push(
-        `  landing ${spreads.join(' ') || '-'} ms | palm ${speeds.length ? middle(speeds).toFixed(2) : '-'}, waiting tips ${waits.length ? middle(waits).toFixed(2) : '-'} mm a second | relax ${eased.length ? middle(eased).toFixed(1) : '-'} mm, ${gaps.length ? middle(gaps) : '-'} ms apart | strays ${strays.length ? middle(strays).toFixed(1) : '-'} mm | ${found} moves in ${long.toFixed(0)} s`,
+        `  takes ${times.join(' ') || '-'} ms\n  landing ${spreads.join(' ') || '-'} ms | palm ${speeds.length ? middle(speeds).toFixed(2) : '-'}, waiting tips ${waits.length ? middle(waits).toFixed(2) : '-'} mm a second | relax ${eased.length ? middle(eased).toFixed(1) : '-'} mm, ${gaps.length ? middle(gaps) : '-'} ms apart | strays ${strays.length ? middle(strays).toFixed(1) : '-'} mm | ${found} moves in ${long.toFixed(0)} s`,
       )
     console.log(spec.id, id, lines.length ? '\n' + lines.join('\n') : 'alive')
   }
+// The fingers that wait trail behind the hand, whichever way it goes, also when a slide has
+// taken it to another place than the grip it started from.
+for (const spec of models) {
+  const grip = (f) => ({
+    frets: [null, f, f + 2, f + 2, null, null],
+    fingers: { 5: 1, 4: 3, 3: 4 },
+    slides: {},
+  })
+  const waits = (fret) =>
+    phrase(spec, [
+      { at: 0, set: grip(3) },
+      { at: 400, set: { slides: { 5: 3, 4: 5, 3: 5 } } },
+      { at: 800, set: { slides: { 5: 8, 4: 10, 3: 10 } }, ease: 'smooth' },
+      { at: 1500, set: grip(fret) },
+      { at: 2600 },
+    ])
+  const [down, up] = [5, 11].map(waits)
+  // How far the free fingers lean along the neck, in the grip that counts most.
+  const lean = (sample, t) => {
+    const { sways } = sample(t).o.palm.reduce((a, b) =>
+      b.weight > a.weight ? b : a,
+    )
+    return (sways[1] + sways[3] + sways[5] + sways[7]) / 4
+  }
+  let apart = 0
+  for (let t = 1300; t <= 1600; t += 10)
+    apart = Math.min(apart, lean(down, t) - lean(up, t))
+  assert.ok(apart < -2, `${spec.id} waiting fingers lead after a slide`)
+}
 assert.equal(bad, 0, bad + ' habits missing')

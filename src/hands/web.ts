@@ -10,8 +10,8 @@ import { backShape, webShape } from './web-shape.ts'
 //
 // The back of the thumb has one more, around its middle joint. Behind that joint the
 // stored shapes leave a dip, and the bone stands over it as a knob, also when the thumb
-// is straight and a real one runs from the wrist in one line. This takes away a little
-// more than half of it, so the joint still reads as a knuckle. Bent, the bone may show.
+// is straight and a real one runs from the wrist in one line. This takes away most of it
+// and leaves enough for the joint to read as a knuckle. Bent, the bone may show.
 const read = (shape: string) => {
   const bytes = Uint8Array.from(atob(shape), (c) => c.charCodeAt(0))
   const n = bytes.length / 8

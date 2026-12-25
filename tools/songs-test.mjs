@@ -257,11 +257,32 @@ for (const kind of kinds)
     assert.ok(seen < pick, player + ' plucks behind the pick')
     assert.notEqual(seen, heard)
     assert.ok(pluckPlace(kind, player, undefined, true, true) <= seen)
-    assert.equal(
-      pluckPlace(kind, player, undefined, false),
-      attackDistance(kind, player),
-    )
   }
+// A bare fingertip is seen a few millimetres from where it sounds, no more, and the
+// digits keep their order along the string.
+for (const kind of kinds) {
+  const places = ['thumb', 'index', 'middle', 'ring', 'pinky'].map((player) => {
+    const seen = pluckPlace(kind, player, undefined, false),
+      off = seen - attackDistance(kind, player)
+    assert.ok(
+      Math.abs(off) < 4,
+      `${kind} ${player} plucks ${off.toFixed(1)} mm from where it sounds`,
+    )
+    return seen
+  })
+  const low =
+    pluckPlace(kind, 'thumb', undefined, false, false, 6) -
+    attackDistance(kind, 'thumb')
+  assert.ok(
+    low > 0 && low < 5,
+    `${kind} thumb on string 6 plucks ${low} mm off`,
+  )
+  assert.deepEqual(
+    places,
+    places.toSorted((a, b) => b - a),
+    kind + ' digits keep their order along the string',
+  )
+}
 console.log(
   'PASS songs:',
   songs.length,

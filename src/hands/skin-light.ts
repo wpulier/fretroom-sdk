@@ -171,16 +171,16 @@ export function guitarSide(flip: 1 | -1) {
 
 type DirectArgs = Parameters<T.PhysicalLightingModel['direct']>
 // How far each colour travels under the skin before it comes out again, as a
-// share of a finger's radius: 3.7, 1.4 and 0.7 of its 8 mm. Red goes furthest, so the
+// share of a finger's radius: 2.9, 1.4 and 0.8 of its 8 mm. Red goes furthest, so the
 // edge of a shadow and the turn of a finger glow warm instead of ending in a hard grey
 // line.
-const spread = [0.45, 0.17, 0.09]
+const spread = [0.36, 0.17, 0.095]
 // What is left of the lamp in its own shadow, after a way through the skin. In a
 // hollow the colour of the skin is dark already, and the lit skin around sends
 // more light in.
 const under = mix(
-  vec3(0.44, 0.35, 0.31),
-  vec3(0.2, 0.14, 0.115),
+  vec3(0.36, 0.3, 0.265),
+  vec3(0.21, 0.165, 0.135),
   attribute('color', 'vec3').b.mul(9.5).sub(0.65).clamp(),
 )
 // Skin bends light less than the plastics and varnish around it.
@@ -192,7 +192,7 @@ export const openness = attribute('color', 'vec3').b.div(0.165).clamp()
 
 // Skin in the shade stands in a pale room beside other skin, and both send warm
 // light into it. Deep in a closed hand all of it comes from lit skin close by.
-const fill = mix(vec3(1.9, 1.75, 1.6), vec3(1.07, 1, 0.935), openness)
+const fill = mix(vec3(2.05, 1.76, 1.55), vec3(0.97, 0.87, 0.785), openness)
 
 // Fine down and dry skin catch light that only grazes them, so the turn of a real
 // finger ends in a pale rim and never in a dark line.
@@ -247,8 +247,8 @@ class SkinLighting extends T.PhysicalLightingModel {
     const light = (data.lightColor as T.Node<'vec3'>)
       .mul(mix(least, float(1), gate))
       .mul(near)
-      .mul(1.16)
-    const gloss = smoothstep(0.3, 0.75, open)
+      .mul(1.18)
+    const gloss = smoothstep(0.45, 0.95, open)
     const hard = vec3(0).toVar()
     super.direct(
       {
@@ -324,6 +324,6 @@ export function lightAsSkin(
   // Light that enters beside a shadow comes out inside it, red first.
   mat.receivedShadowNode = Fn(([shadow]: [T.Node<'float'>]) => {
     const s = float(shadow).clamp()
-    return mix(under, vec3(1), vec3(s.pow(0.72), s.pow(0.92), s))
+    return mix(under, vec3(1), vec3(s.pow(0.8), s.pow(0.94), s))
   }) as unknown as typeof mat.receivedShadowNode
 }

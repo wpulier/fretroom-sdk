@@ -271,7 +271,7 @@ export function handShade(high: number, low: number, wide = 160) {
       ).mul(2)
       // The hand hides the windows and lamps of a room before it hides the floor.
       const amount = float(1)
-        .sub(exp(hidden.mul(hidden.mul(5).add(1.15)).negate()))
+        .sub(exp(hidden.mul(hidden.mul(5).add(2)).negate()))
         .mul(clamp(face.y.mul(0.6).add(0.4), 0, 1))
         .mul(strength)
         .mul(weight)

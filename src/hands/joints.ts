@@ -261,7 +261,7 @@ function swingBend(tip: Vec) {
     axis.dot(side.crossVectors(from, ray)),
     from.dot(ray),
   )
-  return limitSoft(0.035 + 1.8 * swung, -0.169, 0.14, 0.087)
+  return limitSoft(1.8 * swung + 0.02, -0.169, 0.14, 0.087)
 }
 // The same joint gives a few degrees sideways, and that is where the tip gets its height:
 // down onto the string and up off it again, while the root keeps its place. Half way

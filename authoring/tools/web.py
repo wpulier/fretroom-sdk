@@ -24,7 +24,7 @@ PULL, WIDE = 0.012, 8.0
 KEEP, HOLD = 0.002, 4.0
 # The back of the thumb around its middle joint. Smoothed all the way it is a wedge without
 # a knuckle, and left alone the bone is a knob with a dip on either side.
-BACK, AROUND, BONE, SMOOTH = np.array([-53.0, -42.0, -26.5]), 30.0, 0.001, 0.6
+BACK, AROUND, BONE, SMOOTH = np.array([-53.0, -42.0, -26.5]), 30.0, 0.001, 0.8
 
 node = ["node", "--no-warnings", "--experimental-strip-types", "authoring/tools/web.mjs"]
 with tempfile.TemporaryDirectory() as folder:

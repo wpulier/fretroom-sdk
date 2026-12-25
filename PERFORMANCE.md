@@ -1,4 +1,27 @@
-# Fretroom Guitar 3.7.1 performance report
+# Fretroom Guitar 3.7.2 performance report
+
+## What changed in 3.7.2
+
+Version 3.7.2 changes how the hands look and move, not how you use the SDK. [The write-up](authoring/hands-history.md#done-in-372) has the reasons. The public API and the motion of a hand with a pick are the same as in 3.7.1.
+
+| Measurement | 3.7.1 | 3.7.2 |
+| --- | ---: | ---: |
+| Bare thumb against the strings, from the front, over one passage | 29 to 46 degrees | 27 to 44 degrees |
+| Sideways bend of the wrist behind a bare hand | 28 to 30 degrees | 17 to 19 degrees |
+| Middle eight tenths of a move between two chords | 90 to 120 ms | 100 to 140 ms |
+
+Drawing is as fast as in 3.7.1. Both versions played the 77 scenarios in turns on one desktop Mac, one round each, with WebGPU at 60 pictures a second at most. Both drew 60 in the middle and 58.3 in the slowest, with 8.4 ms of work a picture.
+
+### Checks of 3.7.2
+
+The checks of the hands, the packages and the pages ran again on both guitars. Every check that fails also fails in 3.7.1, and is listed under [Checks that fail in 3.7.0](#checks-that-fail-in-370). `tools/quiet-hand.mjs` now finds 8 restless pieces, where it found 11. The numbers that bound reach, contact and posture are the same.
+
+Two checks allow more than before, because the hand now does something else on purpose:
+
+- `tools/songs-test.mjs` wanted a bare fingertip to be seen exactly where it sounds. Now it may be 4 mm away, or 5 for the thumb on string 6. The sound is the same.
+- `test:holding` wanted the palm to be quiet until a chord ends. Now the palm may set off for the next chord up to 360 ms before. The tip of a finger that lies over several strings is no longer measured there, because it doesn't press with its tip.
+
+Three are stricter. `test:thumb` also plays one string again and again, watches the gap between thumb and index in every fingerstyle song, and stops a wrist that bends more than 21 degrees. `test:holding` also times the moves between chords and wants the waiting fingers to trail behind the hand after a slide. Automatic fingering refuses crossed fingers in chords.
 
 ## What changed in 3.7.1
 

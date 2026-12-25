@@ -28,6 +28,10 @@ const glide = v(64, 44, 40)
 // To pluck near the neck the picking shoulder draws back. The forearm keeps its
 // slant across the strings, and the wrist stays straight.
 const drawn = v(-28, -34, 0)
+// A bare hand lies flatter to the strings than one with a pick. The arm comes in from
+// further up for it, with the elbow at the same height, or the wrist would bend 24
+// degrees toward the little finger. So it bends 18, not far from a hand with a pick.
+const higher = v(-26, 0, -18)
 
 // The IK target constrains the wrist but leaves one rotational DOF around
 // the shoulder-to-wrist axis. Use its remaining freedom for the weight of
@@ -112,6 +116,8 @@ export function armPose(
   // How much of what it plays are strums. The shoulder comes forward for them, so
   // that the wrist bends as far one way as the other.
   strummed = 0,
+  // How far the hand is open, without a pick.
+  bare = 0,
 ) {
   const origin = new T.Vector3(...(body.origin ?? shoulderOrigin))
   const axis = v(-0.3608, 0.2392, 0.9014).normalize()
@@ -127,6 +133,7 @@ export function armPose(
         drawn,
         0.75 - 0.1 * strummed - T.MathUtils.smoothstep(wrist.z, 575, 650),
       )
+      .addScaledVector(higher, bare)
       .sub(other)
       .setLength(width)
       .add(other)

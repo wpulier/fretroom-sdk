@@ -4,9 +4,9 @@ import { master } from './master.ts'
 import { smooth } from '../performance.ts'
 
 // A bent joint shows the bone. The head of each finger bone ends in two knobs with
-// a shallow dip between them, and the finger is narrower on both sides of it. The
-// big knuckles stand up when the finger bends down, the middle one highest, and the
-// skin between them sinks.
+// one broad crown between them, and the finger is narrower on both sides of it. The
+// big knuckles stand up when the finger bends down, the middle one highest, in one
+// broad row.
 type Moves = {
   at: Uint16Array
   by: Float32Array
@@ -16,11 +16,14 @@ type Moves = {
 const bump = (x: number, wide: number) => Math.exp(-((x / wide) ** 2))
 // How far each big knuckle stands out, in millimetres, and how wide it is.
 const heads = [
-  [0.5, 7],
-  [1.3, 6.5],
-  [0.5, 5.5],
-  [0.9, 4.8],
+  [0, 8.5],
+  [0.5, 8],
+  [0, 7.5],
+  [0.2, 7],
 ]
+// The dips of the bent row are half filled by the skin and the cords that run across
+// from one knuckle to the next. How far they come up, in millimetres.
+const saddle = 2.6
 // A bent finger is as full as a straight one. What the bend presses out of the inside
 // of the middle joint rounds the flesh on both sides of the crease, so that two soft
 // pads meet in one line. This is how far they stand out, in millimetres, how much more
@@ -37,6 +40,9 @@ const grooves = [
   [0.6, 3.6],
   [0.5, 3.4],
 ]
+// How much wider the middle joint of a finger is than the bone behind it. Bent, the
+// flesh inside the joint fills about half of the difference again.
+const headOver = 1.22
 let made: { middle: Moves; inside: Moves; end: Moves; big: Moves }[] | undefined
 /** For each finger the skin that changes at its middle joint and its big knuckle. */
 export function knuckleSkin() {
@@ -74,13 +80,38 @@ export function knuckleSkin() {
       aside.negate()
     }
     const [deep, broad] = grooves[f]
+    // How wide the finger is there on the straight hand, from the skin on its own bones.
+    const across = (from: number, to: number) => {
+      let low = 0,
+        high = 0
+      for (let v = 0; v < n; v++) {
+        const x = at
+          .fromArray(p, 3 * v)
+          .sub(r[1])
+          .dot(axis)
+        if (x < from || x > to) continue
+        let own = 0
+        for (let j = 4 * v; j < 4 * v + 4; j++)
+          if (id[j] >= 3 * f + 5 && id[j] < 3 * f + 8) own += weight[j] / 65535
+        if (own < 0.9) continue
+        low = Math.min(low, at.dot(side))
+        high = Math.max(high, at.dot(side))
+      }
+      return high - low
+    }
+    // How much each side of the first bone gives, so that the head stands out as far
+    // on every finger.
+    const slim = Math.min(
+      1.6,
+      Math.max(0, (across(-20, -14) - (across(-2, 2) + 1) / headOver) / 2),
+    )
     for (let v = 0; v < n; v++) {
       const x = at
         .fromArray(p, 3 * v)
         .sub(r[1])
         .dot(axis)
       let own = 0
-      if (x > -24 && x < long - 1)
+      if (x > -34 && x < long - 1)
         for (let j = 4 * v; j < 4 * v + 4; j++)
           if (id[j] >= 3 * f + 5 && id[j] < 3 * f + 8) own += weight[j] / 65535
       if (own > 0.6) {
@@ -90,16 +121,23 @@ export function knuckleSkin() {
           out = Math.hypot(wide, high)
         const back = smooth((2.1 - Math.abs(turn)) / 0.9)
         const knobs =
-          bump(x + 1.5, 5) * (bump(turn - 0.72, 0.42) + bump(turn + 0.72, 0.42))
-        const dip = bump(x + 1, 5) * bump(turn, 0.4)
+          bump(x + 1.5, 5) * (bump(turn - 0.76, 0.4) + bump(turn + 0.76, 0.4))
+        const crown = bump(x + 1, 5) * bump(turn, 0.36)
+        // Seen from the back the joint is the widest place of the finger, by an eighth.
+        const wings = bump(x + 0.5, 5.5) * bump(Math.abs(turn) - 1.45, 0.42)
         // Its sides fall away toward the next joint and back along the first bone.
         const flank = bump(Math.abs(turn) - 1.35, 0.7)
-        const waist =
-          0.4 * smooth((x - 3) / 8) * smooth((long - 4 - x) / 8) +
-          0.5 * smooth((-6 - x) / 7) * smooth((x + 24) / 8)
+        const waist = 0.4 * smooth((x - 3) / 8) * smooth((long - 4 - x) / 8)
+        // The first bone is slim behind its head. There the finger is widest lower down.
+        const neck =
+          slim *
+          smooth((-4 - x) / 9) *
+          smooth((x + 34) / 14) *
+          bump(Math.abs(turn) - 1.6, 0.75) *
+          smooth((2.8 - Math.abs(turn)) / 0.8)
         const far =
-          (0.75 * knobs - 0.3 * dip - waist * flank) *
-          back *
+          ((0.85 * knobs + 0.25 * crown + 0.4 * wings - waist * flank) * back -
+            neck) *
           smooth((own - 0.6) / 0.3)
         if (Math.abs(far) > 0.01) {
           by.copy(side)
@@ -186,10 +224,10 @@ export function knuckleSkin() {
       const [tall, size] = heads[f]
       const free = smooth(back / 5)
       const far =
-        (tall * bump(dx + 1, size) * bump(dy, size) -
-          0.5 *
-            bump(dx - 3, 6) *
-            (bump(dy - 10.5, 3.5) + bump(dy + 10.5, 3.5))) *
+        (tall * bump(dx + 1, size) * bump(dy, size) +
+          (saddle / 2) *
+            bump(dx, 8) *
+            (bump(dy - 10.5, 4.5) + bump(dy + 10.5, 4.5))) *
         free
       if (Math.abs(far) < 0.01) continue
       big.at.push(v)

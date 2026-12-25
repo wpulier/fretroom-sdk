@@ -209,6 +209,11 @@ function tried(kind: Kind) {
     }
   return all
 }
+// In a chord no finger reaches past a higher one to a fret further up. Slim fingers may
+// fit there, but nobody holds a guitar that way.
+const crossed = ({ pads }: Grip) =>
+  pads.length > 3 &&
+  pads.some((a) => pads.some((b) => a.d && a.d < b.d && a.fret > b.fret))
 /** Tries a grip on the hand: what is wrong with it, or nothing. */
 export function tryGrip(step: FingeringStep, grip: Grip, spec: Spec) {
   const capo = step.capo ?? 0
@@ -219,7 +224,8 @@ export function tryGrip(step: FingeringStep, grip: Grip, spec: Spec) {
   // goes wrong with the hand that is squeezed in there.
   return barreTooHigh(spec, motions, grip.fingers)
     ? 'body'
-    : gripIssue({ spec, motions, capo, fingers: grip.fingers })
+    : gripIssue({ spec, motions, capo, fingers: grip.fingers }) ||
+        (crossed(grip) ? 'intersection' : '')
 }
 export const keyOf = (step: FingeringStep, { pads }: Grip) =>
   (step.capo ?? 0) +

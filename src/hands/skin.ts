@@ -468,6 +468,16 @@ export function skin(right = false) {
   // from the wrist to the fingers, a few millimetres wide, and break up the light.
   const loose = onBack.mul(smoothstep(8, -16, palmX))
   const fan = palmX.mul(0.005).add(1).clamp(0.6, 1.1)
+  const middle = info.x
+    .lessThan(info.z.abs())
+    .and(info.x.greaterThan(info.z.abs().negate()))
+  const joint = middle.select(info.x, info.z)
+  // Lines and grain gather where skin folds and unfolds all day. Between the joints
+  // and on the back of the hand it is smoother.
+  const worn = exp(joint.mul(0.11).pow2().negate())
+    .mul(smoothstep(0.24, 0.9, info.w))
+    .mul(0.45)
+    .add(0.55)
   const net = project(0.5)
   const lines = net.g.mul(dorsal.mul(0.8).add(0.2))
   // Small spots of a few millimetres, more or less of the colour of blood.
@@ -506,10 +516,6 @@ export function skin(right = false) {
     flesh = slow.w
   // The capillaries and folds move with the bind-space surface. Break
   // up the nail margin and separate the highlights from the dry skin.
-  const middle = info.x
-    .lessThan(info.z.abs())
-    .and(info.x.greaterThan(info.z.abs().negate()))
-  const joint = middle.select(info.x, info.z)
   // No two joints fold alike.
   const phase = attribute('digitId', 'float')
     .mul(4.1)
@@ -530,7 +536,7 @@ export function skin(right = false) {
   // A bent joint stretches the skin on its back smooth and folds it on the inside.
   const bend = middle.select(bent.x, bent.y)
   // Even so a good part of the lines stays, most of all on the short last joint.
-  const slack = float(1).sub(middle.select(bent.x.mul(0.35), bent.y.mul(0.3))),
+  const slack = float(1).sub(middle.select(bent.x.mul(0.15), bent.y.mul(0.3))),
     closed = bend.mul(0.75).add(0.25)
   const fold = exp(joint.mul(0.183).pow2().negate()).mul(
     smoothstep(0.91, 1, info.w).add(
@@ -642,7 +648,7 @@ export function skin(right = false) {
     .mul(bone)
   const epidermis = float(1)
     .add(speck.mul(0.05))
-    .sub(cells.mul(0.08))
+    .sub(cells.mul(worn).mul(0.07))
     .add(fine.mul(0.097))
     .add(grain.mul(0.091))
     // Skin full of blood is darker as well as redder, and pale skin lighter.
@@ -650,7 +656,7 @@ export function skin(right = false) {
     // A wide lamp and a pale room leave little of the shade of so low a relief.
     .add(swells.mul(0.16))
     .sub(mottle.mul(0.12))
-    .add(strings.mul(0.3))
+    .add(strings.mul(0.15))
     .sub(lines.mul(0.035))
   // Blood is what varies under the skin. More of it takes green and blue out of
   // the light and leaves red alone, so patches turn pink or pale, never grey.
@@ -680,7 +686,7 @@ export function skin(right = false) {
   const spared = float(1)
     .sub(knuckle.mul(middle.select(0.7, 0.25)))
     .mul(float(1).sub(middle.select(bent.x.mul(0.6), 0)))
-  const skinTone = vec3(1.2, 1.4, 1.42)
+  const skinTone = vec3(1.18, 1.415, 1.485)
     .sub(vec3(0.12, 0.055, -0.01).mul(vein))
     .sub(vec3(0.3, 0.32, 0.26).mul(hair))
     .sub(vec3(0, 0.15, 0.125).mul(heads).mul(ruddy))
@@ -695,7 +701,7 @@ export function skin(right = false) {
         .mul(spared),
     )
     // The bottom of a fold is dark and has the colour of blood.
-    .sub(vec3(0.24, 0.46, 0.45).mul(crease))
+    .sub(vec3(0.17, 0.3, 0.29).mul(crease))
     // Brown, with the red the skin around it has, not a cut.
     .sub(vec3(0.54, 0.6, 0.56).mul(inside))
     .add(vec3(0.03, 0.2, 0.19).mul(pale))
@@ -749,12 +755,12 @@ export function skin(right = false) {
   // bone, with a curved highlight and a soft, translucent root.
   // No two nails have quite the same colour.
   const keratin = () =>
-    vec3(1.17, 1.13, 1.14)
+    vec3(1.18, 1.11, 1.15)
       .add(vec3(0.02, 0.09, 0.07).mul(ofEach(2.4)))
       .add(vec3(0.02, 0.05, 0.045).mul(bands()))
       .add(vec3(0.05, 0.2, 0.19).mul(fleck()))
       .add(vec3(0, -0.16, -0.1).mul(flesh))
-      .add(vec3(0.04, 0.23, 0.22).mul(crescent()))
+      .add(vec3(0.035, 0.19, 0.18).mul(crescent()))
       .add(vec3(0.2, 0.78, 0.74).mul(edgeWhite()))
       .add(vec3(0.02, 0.17, 0.12).mul(flushed))
       .add(vec3(0.07, 0.17, 0.16).mul(pale))
@@ -777,18 +783,18 @@ export function skin(right = false) {
   // Use the slope of the height field on the deformed mesh so creases
   // scatter light across a joint, and the nail plate catches a softer strip.
   const height = speck
-    .mul(0.012)
+    .mul(0.01)
     .add(fine.mul(0.036))
     .add(grain.mul(0.036))
-    .sub(cells.mul(0.04))
+    .sub(cells.mul(worn).mul(0.044))
     .add(vein.mul(0.42))
-    .add(cord.mul(1.6))
+    .add(cord.mul(1.15))
     .add(swells.mul(loose.mul(0.35).add(0.2)))
     .add(strings.mul(2.2))
-    .sub(lines.mul(0.022))
+    .sub(lines.mul(worn).mul(0.02))
     .mul(dry)
     .add(ridges.mul(0.006))
-    .sub(crease.mul(0.26))
+    .sub(crease.mul(0.28))
     .add(ends.mul(0.42))
   const dx = positionView.dFdx(),
     dy = positionView.dFdy()
@@ -857,8 +863,8 @@ export function skin(right = false) {
         .mul(float(1).sub(limit(output.r, 0, 1))),
     )
   // A thin film of grease shines on the skin between the pores, not in them.
-  mat.roughnessNode = float(0.52)
-    .sub(nail.mul(0.16))
+  mat.roughnessNode = float(0.55)
+    .sub(nail.mul(0.21))
     .add(grain.mul(0.21).add(cells.mul(0.08)).mul(dry))
     .add(crease.mul(0.3))
     .add(inside.mul(0.3))
@@ -869,16 +875,16 @@ export function skin(right = false) {
     .sub(normalViewGeometry.dot(positionViewDirection).clamp())
     .pow(3)
   const close = smoothstep(
-    0.97,
-    0.55,
+    0.8,
+    0.4,
     attribute('color', 'vec3').b.div(0.19),
   ).mul(coverage.z)
   const seam = vec3(1).sub(
-    vec3(0.72, 0.84, 0.86).mul(aside.mul(close).mul(2.8).min(1)),
+    vec3(0.72, 0.84, 0.86).mul(aside.mul(close).mul(2.3).min(1)),
   )
   const lit = body.mul(shadeAtContact).mul(guitar.under).mul(seam).toVar()
   // Neutral tone mapping takes the weakest colour out of anything dark, which
-  // turns skin orange in the shade and nails violet. Keep two thirds of it.
+  // turns skin orange in the shade and nails violet. Put back most of it.
   const weakest = lit.r.min(lit.g).min(lit.b).max(0)
   mat.outputNode = vec4(
     lit.add(weakest.mul(0.11).sqrt().sub(weakest).max(0)),

@@ -81,6 +81,7 @@ function regrip(
   lift: number,
   sweep: number,
   strummed: number,
+  bare: number,
 ): Pose {
   const { rest } = anatomy()
   const { wrist } = anatomy()
@@ -129,6 +130,7 @@ function regrip(
     sweep,
     o,
     strummed,
+    bare,
   )
   const side = V().setFromMatrixColumn(palm, 1)
   bones.push(
@@ -247,6 +249,11 @@ export function perform(o: Playing, strings: StringPose[], mode?: string) {
         lift,
         T.MathUtils.lerp(armSwing(first), armSwing(b.attack), t),
         T.MathUtils.lerp(first.brush ?? 0, b.attack.brush ?? 0, t),
+        T.MathUtils.lerp(
+          +(first.player !== 'pick'),
+          +(b.attack.player !== 'pick'),
+          t,
+        ),
       )
       if (pick.player !== 'pick') {
         // The pads stay compressed for the first part of the opening.

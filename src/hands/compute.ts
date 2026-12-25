@@ -74,15 +74,16 @@ fn save3(i:u32,v:vec3f){dst[i]=v.x; dst[i+1u]=v.y; dst[i+2u]=v.z;}
   save3(e.v,acc);
 }
 `
-// Light in a fold bounces from skin to skin and passes through the edges of the
-// fingers, so shaded skin reddens instead of going grey. Cubic fits for skin's share
-// of each colour. On photos of players, skin that is left a quarter of the light is
-// 1.4 to 1.5 times as red as lit skin.
-export const bounces = [
-  [1.137, -2.811, 2.674],
-  [0.433, -1.156, 1.724],
-  [0.321, -0.893, 1.572],
-]
+// Light in a fold bounces from skin to skin, so shaded skin reddens instead of going
+// grey. How much depends on how much of each colour skin sends back: its lit colour in
+// shade.ts times its tone in skin.ts, and a little more red, which also comes through.
+// The cubics are the usual fit of many bounces to that share (Jimenez and others, 2016).
+const sentBack = [0.72, 0.39, 0.3]
+export const bounces = sentBack.map((share) => [
+  2.0404 * share - 0.3324,
+  -4.7951 * share + 0.6417,
+  2.7552 * share + 0.6903,
+])
 const cubic = (k: number) => bounces.map((c) => c[k]).join()
 /** Blood under the skin. Small differences look like stains, so they shrink. */
 export const warmth = (flush: number) =>

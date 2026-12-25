@@ -7,8 +7,9 @@ export const digits = ['thumb', 'index', 'middle', 'ring', 'pinky'] as const
 // a fingertip apart. The sound keeps its own distance.
 const besidePick = { middle: [-11, -11], ring: [-4, -24], pinky: [-28, -37] }
 // The tips of a bare hand stand closer to one line across the strings than the
-// places the sound gives them, with the thumb ahead of the index.
-const inLine = { thumb: 0, index: 0, middle: 0, ring: 0, pinky: 0 }
+// places the sound gives them, with the thumb ahead of the index. This is how far each
+// is moved for it, in millimetres toward the neck.
+const inLine = { thumb: -1.7, index: -3.2, middle: 0.4, ring: -3.3, pinky: 2.5 }
 // The lowest string runs closest past the root of the thumb. A thumb that swings out
 // to it without folding meets it this much nearer to the neck, in millimetres.
 const outer = 6.5
@@ -25,9 +26,12 @@ export function pluckPlace(
   const lane = hybrid && besidePick[player as 'ring']
   return lane
     ? Math.max(8, attackDistance(kind, 'pick', center) + lane[+crowded])
-    : attackDistance(kind, player, center, hybrid) +
-        (inLine[player as Digit] ?? 0) +
-        (player === 'thumb' && string === 6 ? outer : 0)
+    : Math.max(
+        8,
+        attackDistance(kind, player, center, hybrid) +
+          (inLine[player as Digit] ?? 0) +
+          (player === 'thumb' && string === 6 ? outer : 0),
+      )
 }
 export type Digit = (typeof digits)[number]
 export type DigitPose = {

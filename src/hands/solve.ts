@@ -214,6 +214,7 @@ export function posePicking(
     hand.origin || hand.wrist ? 0 : armSwing(pick),
     loadSource,
     pick.brush,
+    isPick ? 0 : 1,
   )
   const arm = transform(wrist, wristAt, axes(armDir.clone().negate(), B, sg))
   const bones = [palm, arm]

@@ -11,6 +11,8 @@ import {
   verifyHandAsset,
 } from './check-hand-asset.mjs'
 const { perform } = await import('../src/hands.ts')
+const { clearance } = await import('../src/hands/joints.ts')
+const { songs } = await import('../examples/songs/songs.js')
 verifyHandAsset()
 {
   const good = readFileSync(handFile)
@@ -250,7 +252,65 @@ for (const spec of models) {
     )
     const said = `${spec.id} thumb: bends ${bend.toFixed(1)} degrees at most, middle joint goes ${share.toFixed(2)} as far as the tip, ${most.toFixed(2)} in one stroke`
     assert(bend < 22 && share < 0.2 && most < 0.21, said)
+    // The same string again and again, where the palm stays: the lowest one asks most.
+    for (const string of [6, 5, 4]) {
+      const play = phrase(
+        spec,
+        [1, 2, 3, 4]
+          .map((i) => ({
+            at: 500 * i,
+            ...(i > 1 ? {} : { set }),
+            actions: [thumb(string)],
+          }))
+          .concat({ at: 3000 }),
+      )
+      const [joint, tip] = [[], []]
+      for (let t = 1500; t <= 2000; t += 10) {
+        const { o, rows } = play(t)
+        const { right, report } = perform({ ...o, hands: 'pick' }, rows, 'pick')
+        const palm = right.bones[0].clone().invert()
+        const at = (k) =>
+          new Vector3(...report.pick.fingers.thumb[k]).applyMatrix4(palm)
+        joint.push(at(1))
+        tip.push(at(3))
+      }
+      const part = widest(joint) / widest(tip)
+      assert(
+        part < 0.19,
+        `${spec.id} thumb: over string ${string} the middle joint goes ${part.toFixed(2)} as far as the tip`,
+      )
+    }
     return said
+  }
+  // The thumb comes up beside the waiting index after its note and stops against it. The
+  // forearm comes in nearly straight behind the hand.
+  for (const song of songs.filter((song) => song.style === 'fingerstyle')) {
+    const play = phrase(spec, song.cues)
+    const notes = song.cues.filter(({ actions = [] }) =>
+      actions.some((a) => a.player === 'thumb'),
+    )
+    for (const { at } of notes)
+      for (let t = Math.ceil(at / 10) * 10 + 20; t < at + 120; t += 10) {
+        const { o, rows } = play(t)
+        const { right, report } = perform({ ...o, hands: 'pick' }, rows, 'pick')
+        const { fingers, elbow, wrist } = report.pick
+        const arm = new Vector3(...elbow)
+          .sub(new Vector3(...wrist))
+          .transformDirection(right.bones[0].clone().invert())
+        const bent = (Math.asin(arm.y) * 180) / Math.PI
+        assert(
+          bent < 21,
+          `${spec.id} ${song.id} the wrist bends ${bent.toFixed(0)} degrees toward the little finger at ${t}`,
+        )
+        const [a, b] = [fingers.thumb, fingers.index].map((f) =>
+          f.map((p) => new Vector3(...p)),
+        )
+        const { gap } = clearance(0, a, 1, b, false)
+        assert(
+          gap > 0,
+          `${spec.id} ${song.id} the thumb goes ${-gap} mm into the index at ${t}`,
+        )
+      }
   }
   console.log(checkSwing())
   assert.throws(() => checkSwing(true), /middle joint/)

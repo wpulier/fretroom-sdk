@@ -2,7 +2,7 @@
 
 Read this before you change how the hands look or move. It covers the rebuild for 3.7.0, December 22 to 24, 2026. [HANDS.md](HANDS.md) explains how to edit a hand and the [runtime map](../src/hands/README.md) shows where the code is.
 
-**Where it stands:** 3.7.0 shipped with hands accepted at about 7.5 out of 10. 3.7.1 repairs the [bare picking thumb](#done-in-371). The goal is still 9.
+**Where it stands:** 3.7.0 shipped with hands accepted at about 7.5 out of 10. 3.7.1 repairs the [bare picking thumb](#done-in-371). 3.7.2 works on the [thumb, the forearm, the skin and the chord changes](#done-in-372). The goal is still 9.
 
 The reviewers in this document were AI agents who saw only pictures. No guitarist or animator has scored the hands yet. The helpers were AI agents too.
 
@@ -119,6 +119,32 @@ A reviewer with images only and unmarked versions scored the final motion agains
 That is a clear step, and not the 9 we want. What is left is small: the end joint yields little under the string, the thumb waits very still between notes, and the tip looks cut square where the nail turns away. No guitarist has looked yet.
 
 **Look with the wrist in the picture, and from above.** Close views cut off the root of the thumb, and the first repair looked finished in them. It wasn't.
+
+### Done in 3.7.2
+
+**The bare thumb lies flatter.** It waits 27 to 44 degrees off the strings, where it was 29 to 46, and the knuckle at its root is 2.5 to 3.3 mm nearer to the strings and stands out less. We searched for a flatter thumb that keeps every limit, and there is none: next the wrist hangs too far, or thumb and index touch. Two faults came up on the way, and each now has a check:
+
+- A stiffer big joint moved the root more on string 6. [thumb-motion.mjs](../tools/thumb-motion.mjs) now plays one string again and again.
+- Thumb and index overlapped by 0.5 mm in one song. The same check now watches the gap in all fingerstyle songs.
+
+**The forearm comes in straighter.** Behind a bare hand it lay 28 to 30 degrees out of line with the hand, toward the little finger. With a pick that is 12 to 15. The flatter thumb had already taken it to 24. Then the elbow went about 3 cm further up and toward the neck, at the same height, and the wrist now bends 17 to 19 degrees. The arm is fitted after the hand, so that last step moved no joint of the hand. [thumb-motion.mjs](../tools/thumb-motion.mjs) stops at 21.
+
+**Skin and light.** On photos, shaded skin is about 1.3 times as red as lit skin. The picking hand had 1.47 and the fretting hand 1.42, with an orange cast in the light. Now they have 1.44 and 1.37, and the lit skin is pinker. The grain is finer, and the net of small cells is strong only at the joints, because over the whole back of the hand it looked like leather. The big knuckles stand in one broad row.
+
+It took four blind comparisons with 3.7.1. The first two lost, with grey shade, waxy skin and nails too pink. The third found the cause: the share of blue that skin sends back was set to 0.22, and its own colour gives 0.3. That turned hollows olive. The last one, by a reviewer with pictures only:
+
+| Still, close up | 3.7.1 | 3.7.2 |
+| --- | --- | --- |
+| Picking hand | 4.5 | 5 |
+| Fretting hand | 5.5 | 6 |
+
+That is a small step. What still gives the hands away: bent finger joints are smooth domes with no bone under stretched skin, nails have no side fold or thickness, and the web of the thumb is a little grey.
+
+**Between two chords** a few frets apart at most, the palm sets off while the last chord still rings, and comes to rest after the new one is down. To or from a barre the hand turns as well. There the early start lifted the index off its string and the trail broke the speed limit in one fast song, so both are off. Longer shifts were already led by the hand. In a shift the wrist goes under a millimetre past its place. The middle eight tenths of a move take 100 to 140 ms, where they took 90 to 120. Half of a real player's take 171 to 392, so it is still too quick. A longer one lifts the index off its string on the way out of an F, and that has to be solved first.
+
+A last reviewer compared film frames of both versions. The picking hand got 7 out of 10 and that of 3.7.1 got 6.5, because of the straighter arm. The fretting hands got 6.5 each.
+
+**Slim fingers fit where nobody puts them.** The bent joints are now wider than the bone behind them, so fingers pass each other more easily. One chord, x33121, was suddenly held with crossed fingers. In 3.7.1 the hand had tried 1249 crossed chord grips and none had fitted, so nobody had written the rule down. Now [fingering.ts](../src/fingering.ts) refuses them. After a change to the skin of the fingers run `npm run grips` and read what changed.
 
 ## How to work on it
 
