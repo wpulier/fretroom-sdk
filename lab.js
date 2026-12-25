@@ -4,10 +4,10 @@ import {
   createMidiInput,
   fromCell,
   version,
-} from './sdk/guitar.js?v=33855422facd'
-import { motionControls, pickingPattern, takes } from './motion.js?v=33855422facd'
-import { labPrograms, motionPrograms, playgroundURL } from './workspace.js?v=33855422facd'
-import { saveLesson, lessonFor } from './example.js?v=33855422facd'
+} from './sdk/guitar.js?v=6b6a3153f269'
+import { motionControls, pickingPattern, takes } from './motion.js?v=6b6a3153f269'
+import { labPrograms, motionPrograms, playgroundURL } from './workspace.js?v=6b6a3153f269'
+import { saveLesson, lessonFor } from './example.js?v=6b6a3153f269'
 const el = (id) => document.getElementById(id)
 const status = el('status')
 const editor = document.querySelector('textarea')
