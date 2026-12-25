@@ -52,7 +52,7 @@ In PowerShell, set the executable with `$env:BLENDER = 'C:\Program Files\Blender
 | `npm run test:playing` | Both hands through whole pieces. Nothing passes through anything, nothing jumps, every written note sounds |
 | `npm run test:pluck` | A digit gets behind the string, pulls it aside and lets go |
 | `npm run test:pick-motion` | The wrist leads the pick and the free fingers hang half open |
-| `npm run test:contact`, `test:picking-rig`, `test:thumb` | Contact and grip on fixed phrases |
+| `npm run test:contact`, `test:picking-rig`, `test:thumb` | Contact and grip on fixed phrases. A bare thumb swings and lifts from its middle joint, without folding or rising at the root |
 
    `test:posture` and `test:playing` are long. Split them over several terminals with `SHARD=1/4` to `SHARD=4/4`.
 

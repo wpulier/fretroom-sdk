@@ -11,6 +11,8 @@ Start with [the Blender workflow](../../authoring/HANDS.md) for shape, topology 
 | Thumb crossing, side contact, finger travel | [fingerstyle.ts](fingerstyle.ts) computes reach and free strokes |
 | Strum, flatpick, hybrid, resting motion | [picking-stroke.ts](picking-stroke.ts) owns travel and recovery. The arm follows the average place of nearby notes and the wrist makes most of the rest. [pick-arch.ts](pick-arch.ts) places the grip |
 | Where along the string a finger plucks | `pluckPlace` in [performance.ts](../performance.ts). Beside a pick, a finger is seen to pluck clear of it. The sound keeps its own distance from the saddle (`attackDistance`) |
+| The bare thumb folds, or its root rises from the hand | `swingThumb` in [joints.ts](joints.ts). How far the thumb has swung decides the bend of its middle joint (`swingBend`), and the contact slides along the string until the reach fits. The height of the tip comes from that joint too, a few degrees sideways (`swingLift`). `thumbShape` in [free-hand.ts](free-hand.ts) hands it the way of the string, and lets the end joint give under it |
+| A dip or a knob on the back of the straight thumb | `backShape` in [web.ts](web.ts), solved by [web.py](../../authoring/tools/web.py) |
 | How far a string is pulled, and how it leaves the finger | [performance.ts](../performance.ts). `Stroke.room` shortens the pull when thumb and finger pinch neighbouring strings. `Stroke.crowded` sets two fingertips apart that land together. Neither changes the sound |
 | A ringing string looks frozen or too busy | [string-blur.ts](../string-blur.ts) draws the soft band. `Playing.shutter` is how long one picture lasts and `StringPose.swing` is how far each point travels in it |
 | Which string each finger presses, and changes between chords | [fretting-grip.ts](fretting-grip.ts) and [grip-fit.ts](../grip-fit.ts) |
@@ -27,9 +29,10 @@ Start with [the Blender workflow](../../authoring/HANDS.md) for shape, topology 
 
 - **Joints are mechanisms.** The thumb and fingers never leave their sockets and a hinge only hinges. The limits come from Blender. When a target is out of reach the palm moves, not the joint. A pose written by an app (`joints`, `curl`, `twist`, `target`) is drawn as asked, even past a limit.
 - **A pluck starts behind the string.** The skin reaches past the middle of the wire, the pad gives, and the last part of the stroke is quick. If no skin is on the wire, the note is missed and stays silent.
+- **A bare thumb swings, it doesn't fold.** It stays almost straight and swings and lifts from its middle joint, while the flesh at its root by the wrist hardly moves. That joint opens a little on the way out to string 6 and closes a little toward the treble. String 6 is nearer to the root, so the thumb meets it a little nearer to the neck instead of folding.
 - **A fretting finger stands just behind the fret wire.** Between 5 mm on narrow frets and 8.5 mm on wide ones. Fingers that share a fret line up behind it.
 - **Free fingers stay loose.** With a pick they hang half open and float above the strings, the body and the electric's pickup switch.
 
-`npm run test:posture`, `test:playing`, `test:pluck`, `test:pick-motion` and `test:anatomy` check these rules. [HANDS.md](../../authoring/HANDS.md#make-a-first-edit) lists what each one proves.
+`npm run test:posture`, `test:playing`, `test:pluck`, `test:pick-motion`, `test:thumb` and `test:anatomy` check these rules. [HANDS.md](../../authoring/HANDS.md#make-a-first-edit) lists what each one proves.
 
 Contact probes and visible meshes share the same pose and deformation functions. Keep that invariant when optimizing. The solver works in instrument millimetres. Camera changes belong in the renderer. Lesson content belongs in consumer apps.

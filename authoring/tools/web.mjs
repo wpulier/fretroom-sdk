@@ -17,16 +17,21 @@ const write = (name, values) =>
   )
 write('rest', cage.p.subarray(0, 3 * n))
 write('index', cage.index)
-webSkin().by.fill(0)
-// A bare hand and one with a pick.
+for (const { by } of webSkin()) by.fill(0)
+// A bare hand with the thumb on string 6 and on string 4, and one with a pick.
+const thumb = (at, string, set) => ({
+  at,
+  ...(set && { set }),
+  actions: [{ type: 'pluck', string, player: 'thumb', direction: 'down' }],
+})
+const bare = [thumb(500, 6, { frets: [0, 0, 0, 0, 0, 0] }), thumb(1500, 4)]
+const cues = (name) => songs.find((song) => song.id === name)?.cues ?? bare
 for (const [name, at] of [
-  ['greensleeves', 19500],
+  ['bass', 500],
+  ['treble', 1500],
   ['motor', 9600],
 ]) {
-  const { o, rows } = phrase(
-    specs.acoustic,
-    songs.find((song) => song.id === name).cues,
-  )(at)
+  const { o, rows } = phrase(specs.acoustic, cues(name))(at)
   const hands = new Hands()
   hands.update({ ...o, hands: 'both' }, rows)
   write(name, hands.right.geometry.attributes.position.array.subarray(0, 3 * n))

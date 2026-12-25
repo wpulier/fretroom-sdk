@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { Vector3 } from 'three/webgpu'
 import { phrase, Hands, models } from './hand-fixture.mjs'
+import { measure } from './anatomy-measure.mjs'
 import { inspectHand, guitarParts } from './pick-intersections.mjs'
 import {
   handFile,
@@ -193,6 +195,65 @@ for (const spec of models) {
       previous = points
     }
   }
+  // The bare thumb swings and lifts from its middle joint, and stays straight. The flesh
+  // at its root by the wrist hardly moves. On film the middle joint goes about a sixth as
+  // far as the tip. Here it does so in space, and up to a quarter in a flat view from the
+  // front. Lifted from the root it is a third or more, so every stroke counts on its own.
+  // The end joint hangs a little bent. The string pushes it back past straight, and it
+  // springs back. A thumb that is always bent back looks stiff.
+  function checkSwing(inject = false) {
+    const walk = [6, 5, 4, 3, 4, 5, 6, 4, 6, 3, 6, 5]
+    const play = phrase(
+      spec,
+      walk
+        .map((s, i) => ({
+          at: 500 * (i + 1),
+          ...(i ? {} : { set }),
+          actions: [thumb(s)],
+        }))
+        .concat({ at: 7000 }),
+    )
+    const bends = [],
+      ends = [],
+      joint = [],
+      tip = []
+    for (let t = 0; t < 6900; t += 20) {
+      const { o, rows } = play(t)
+      const { right, report } = perform({ ...o, hands: 'pick' }, rows, 'pick')
+      const palm = right.bones[0].clone().invert()
+      const [a, b, c, d] = report.pick.fingers.thumb.map((p) =>
+        new Vector3(...p).applyMatrix4(palm),
+      )
+      if (inject && t === 520) b.y += 12
+      bends.push((b.clone().sub(a).angleTo(c.clone().sub(b)) * 180) / Math.PI)
+      ends.push(measure(right).thumb.thumbIp)
+      joint.push(b)
+      tip.push(d)
+    }
+    const widest = (list) =>
+      Math.max(...list.flatMap((p) => list.map((q) => p.distanceTo(q))))
+    const bend = Math.max(...bends)
+    const share = widest(joint) / widest(tip)
+    const single = walk.map((_, i) => {
+      const [from, to] = [-160, 200].map((t) => (500 * (i + 1) + t) / 20)
+      return widest(joint.slice(from, to)) / widest(tip.slice(from, to))
+    })
+    const most = Math.max(...single)
+    const [pushed, free] = [0, 100].map((after) =>
+      walk.map((_, i) => ends[(500 * (i + 1) + after) / 20]),
+    )
+    const back = Math.max(...pushed)
+    const [least, bent] = [Math.min(...free), Math.max(...free)]
+    assert(
+      back < -2 && Math.min(...ends) > -10 && least > 1 && bent < 12,
+      `${spec.id} thumb: the end joint is at ${back} degrees under the string and ${least} to ${bent} after it`,
+    )
+    const said = `${spec.id} thumb: bends ${bend.toFixed(1)} degrees at most, middle joint goes ${share.toFixed(2)} as far as the tip, ${most.toFixed(2)} in one stroke`
+    assert(bend < 22 && share < 0.2 && most < 0.21, said)
+    return said
+  }
+  console.log(checkSwing())
+  assert.throws(() => checkSwing(true), /middle joint/)
   checkFlight()
   assert.throws(() => checkFlight(true), /discontinuity/)
   hands.dispose()

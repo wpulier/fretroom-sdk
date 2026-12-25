@@ -605,7 +605,8 @@ function inRows(): Rows {
   for (const { vertex } of shapes) for (const v of vertex) moves[v] = 1
   for (const { v } of (heel ??= crease())) moves[v] = 1
   for (const { v } of taut?.flat() ?? []) moves[v] = 1
-  for (const v of [...wristSkin().at, ...webSkin().at]) moves[v] = 1
+  for (const { at } of [wristSkin(), ...webSkin()])
+    for (const v of at) moves[v] = 1
   for (const groups of knuckleSkin())
     for (const { at } of Object.values(groups)) for (const v of at) moves[v] = 1
   // Skin on the same bones lies together in each patch.

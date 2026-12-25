@@ -78,6 +78,14 @@ for (let k = 0; k < 300; k++) {
   near(angles.cmcTwist, deg(twist), 0.1, 'saddle roll')
   for (const key of ['thumbMcpSide', 'thumbMcpTwist', 'ipSide', 'ipTwist'])
     near(angles[key], 0, 0.01, key)
+  // The middle joint of a bare thumb also gives sideways. Nothing else changes for it.
+  const lift = rad(random(-8, 8))
+  const lifted = read(0, reachThumb(target, { ip, twist, lift }))
+  near(lifted.chain.points[3].distanceTo(target), 0, 0.01, 'lifted thumb')
+  near(lifted.angles.socket, 0, 1e-6, 'lifted socket')
+  near(Math.abs(lifted.angles.thumbMcpSide), Math.abs(deg(lift)), 0.1, 'lift')
+  near(lifted.angles.thumbIp, deg(ip), 0.3, 'end joint of a lifted thumb')
+  near(lifted.angles.ipSide, 0, 0.01, 'end joint stays a hinge')
 }
 // Too far away: stop short on the line of reach, straight but not snapped.
 const beyond = new T.Vector3(140, -23, -20)

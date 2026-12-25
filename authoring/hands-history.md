@@ -81,6 +81,45 @@ Finger placement and string contact already score 8 or more. The two things hold
 
 Items 3 and 5 have unfinished attempts on the local branches `hands-arm2` and `hands-fret`. A third branch, `fret-ends`, bends pressed fingertips more. None of them is finished, and the last two still fail checks. The branches, the measuring tools, the scripts for GitHub's machines and the full decision log are not in the public repository. Ask the project owner for them.
 
+### Done since 3.7.0
+
+**The bare picking thumb swings from its big joint instead of folding.** In 3.7.0 it met every string on one line, straight across. String 6 passes 6 mm nearer to the root of the thumb than the others, so the thumb folded there and its root rose out of the hand. The checks didn't see it. The project owner did.
+
+Teachers and film agree on the real movement: the thumb swings almost straight from its big joint, and the back of the hand keeps still, down to the flesh by the wrist. [Frary](https://www.youtube.com/watch?v=-2fx3BvgGDs&t=182s) and [Vardanyan](https://www.youtube.com/watch?v=1xZ2dsNiPgA&t=305s) show it from the side.
+
+It took two rules:
+
+1. **Across the strings,** how far the thumb has swung decides the bend of the big joint, and the contact slides along the string until the reach fits.
+2. **Up and down,** the big joint gives a few degrees sideways. The first repair missed this. It still lifted the thumb from the root for every stroke, and looked right from the front only.
+
+| | 3.7.0 | Now | Film |
+| --- | --- | --- | --- |
+| Largest angle between the two bones at the big joint | 42 degrees | 19 degrees | |
+| Travel of the big joint in one stroke, as a share of the tip's | 0.64 to 0.90 | 0.15 to 0.17 | |
+| The same, seen from the side | 0.43 to 0.61 | 0.16 to 0.18 | 0.13 to 0.24 |
+| The same, seen from the front | 0.87 to 1.23 | 0.13 to 0.25 | 0.15 |
+
+The film numbers come from two strokes of one player from the side and one stroke of another from the front, partly read by eye. From the front, string 6 is still busier than film. Compare film and model in the same view: we once held a flat picture against distances in space and chased a fault that wasn't there.
+
+Three more things changed with it:
+
+- **The end joint gives.** It hangs 3 degrees bent and the string pushes it 3 degrees back past straight. The pad stays on the string, so whatever gives there also turns the big joint. At 11 degrees instead of 6, the big joint goes a third further.
+- **The back of the thumb is calmer.** Stretched out to string 6 it had a dip and a knob at the big joint. A second patch in [web.ts](../src/hands/web.ts) takes away 60% of that while the joint is nearly straight. At 100% three reviewers in a row missed the knuckle. A fourth compared 0, 60 and 100% without knowing which was which, and chose 60.
+- **The thumb stops at the index.** After a stroke on string 3 it used to sink up to 0.6 mm into the fingertip.
+
+With a pick every joint moves exactly as it did in 3.7.0. Only the edge of the skin between thumb and index shifted by a hair.
+
+A reviewer with images only and unmarked versions scored the final motion against 3.7.0, and would send nothing back:
+
+| Bare picking thumb | 3.7.0 | Now |
+| --- | --- | --- |
+| Moving | 3.5 | 7.5 |
+| Still | 4.5 | 7 |
+
+That is a clear step, and not the 9 we want. What is left is small: the end joint yields little under the string, the thumb waits very still between notes, and the tip looks cut square where the nail turns away. No guitarist has looked yet.
+
+**Look with the wrist in the picture, and from above.** Close views cut off the root of the thumb, and the first repair looked finished in them. It wasn't.
+
 ## How to work on it
 
 - **Look first, then test.** Compare large pictures from the front, the player's view and close to each hand with real players. Green tests don't mean it looks right.

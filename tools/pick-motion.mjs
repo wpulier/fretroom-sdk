@@ -276,9 +276,9 @@ for (const spec of models) {
   }
 
   // Seen from the front, the forearm, the base of the thumb and the thumb make one
-  // long shallow line, without a notch at the wrist. The low E string opens the
-  // thumb a little. The wrist is carried about as high as the knuckles, and the
-  // waiting fingers reach down to the strings too.
+  // long shallow line, without a notch at the wrist. On the low E string the
+  // thumb opens a little past straight. The wrist is carried about as high as the
+  // knuckles, and the waiting fingers reach down to the strings too.
   const stance = {}
   for (const string of [6, 5, 4]) {
     const cues = line([[pluck(3, 'index')], [pluck(string, 'thumb')]], 700)

@@ -38,6 +38,7 @@ import {
   plucking,
   tipHinge,
   type Joints,
+  type Shape,
   type Knuckle,
   type Saddle,
 } from './joints.ts'
@@ -188,8 +189,8 @@ export function freeCenter(
       sweep && !i
         ? motions[i].surface.clone()
         : h && !sweep
-          ? drawnPoint(o, row, player, h, 1, true)
-          : plantPoint(o, row, player)
+          ? drawnPoint(o, row, player, h, 1, true, true)
+          : plantPoint(o, row, player, false, false, true)
     at.add(pads[i])
     if (h?.type === 'pluck') at.add(behindWire(i, hook(h)))
     // All strings of one sweep share a single contact. It drifts toward the
@@ -277,22 +278,18 @@ export function freeCenter(
   return center
 }
 
-// The thumb swings from its saddle. Between two plants its reach drifts from
-// one length to the next, however the tip rises and falls in between. Straight
-// lines in the air would snap the middle joint flat on every release. While a
-// wire is loaded there is nothing to choose: the pad stays on it. The thumb
-// eases in and out of that over a few milliseconds.
+// The thumb swings, and `swingThumb` settles how much its middle joint bends. Between
+// two plants the length here only keeps the tip near its place along the strings: it
+// drifts from one to the next, however the tip rises and falls in between. While a
+// wire is loaded there is nothing to choose, the pad stays on it. The thumb eases in
+// and out of that over a few milliseconds.
 //
-// Almost straight, six millimetres are thirty degrees at the knuckle. So a thumb with
-// nothing to do waits a little bent, and it keeps the length of its last note for a
-// while.
+// With nothing to do it keeps the length of its last note for a while.
 const relaxed = { length: 109, share: 2, within: 380 }
-// String 6 is nearer to the saddle than the others. The end joint bends for it, so
-// that the middle joint does not have to stand up alone. Under a long reach the end
-// joint bends back a little.
-const rolled = (length: number) =>
-  T.MathUtils.lerp(13.3, -10, T.MathUtils.clamp((length - 103) / 6, 0, 1)) *
-  degree
+// The end joint hangs a little bent. As the string loads it pushes the tip back past
+// straight, and the tip springs back when it lets go. The pad stays on the string, so
+// what gives here also turns the middle joint. More than this, and that one looks busy.
+const [loose, pushed] = [3 * degree, -3 * degree]
 function thumbShape(
   o: Playing,
   strings: StringPose[],
@@ -303,18 +300,17 @@ function thumbShape(
   const base = anatomy().rest[0][0]
   let sum = relaxed.share,
     length = sum * relaxed.length,
-    ip = sum * rolled(relaxed.length),
-    contact = 0
+    contact = 0,
+    loaded = 0
+  const along = vv(0, 0, sum)
+  const lies = (row: StringPose, share: number) =>
+    along.addScaledVector(unit(V(row.saddle).sub(V(row.wire))), share)
   const saddle = base.clone().applyMatrix4(palm)
-  // `seat` is where it meets the string, which decides how the end joint bends. That
-  // stays while the string moves with the pad.
-  const visit = (wire: Vec, far: number, angle = 0, seat = wire) => {
+  const visit = (row: StringPose, wire: Vec, far: number, angle = 0) => {
     const at = wire.clone()
     const near = smooth(1 - far) / Math.max(far, 1e-5)
     if (!near) return
-    const tip = seat.clone().add(pads[0]).add(behindWire(0, angle))
-    const bend = rolled(tip.distanceTo(saddle))
-    const shape = { ip: bend, twist, facing: upright(angle) }
+    const shape = { ip: loose, twist, facing: upright(angle) }
     let joints = touch(0, palm, at, shape)
     // Almost straight, a tenth of a millimetre is a few degrees. Close to the
     // wire, count with the skin that will be on it.
@@ -332,15 +328,20 @@ function thumbShape(
     // fold for where that wire is now. The soft stop comes later, and only once.
     const reach = tipOver(0, palm, at, joints, shape).distanceTo(saddle)
     const later = limitSoft(reach, 101.5, 111.5, 2)
+    lies(row, near)
     sum += near
-    ip += near * bend
     length += near * T.MathUtils.lerp(reach, later, smooth(far / 0.25))
   }
   for (const h of o.damping ?? [])
     if (h.player === 'thumb') {
       const amount = h.velocity ?? 1
-      visit(plantPoint(o, strings[6 - h.string], 'thumb'), 1 - amount)
+      visit(
+        strings[6 - h.string],
+        plantPoint(o, strings[6 - h.string], 'thumb'),
+        1 - amount,
+      )
       contact = Math.max(contact, smooth((amount - 0.5) / 0.5))
+      loaded = Math.max(loaded, 0.5 * contact)
     }
   for (const h of o.strokes ?? []) {
     if ((h.player ?? o.rig?.plectrum?.player) !== 'thumb') continue
@@ -350,34 +351,49 @@ function thumbShape(
     // Almost straight, a tenth of a millimetre is a few degrees. So count from
     // the side of the wire that the pad is on.
     const side = outward(turn).sub(up).multiplyScalar(row.radius)
-    const seat = plantPoint(o, row, 'thumb').add(side)
+    const seat = plantPoint(
+      o,
+      row,
+      'thumb',
+      false,
+      false,
+      h.type === 'strum',
+    ).add(side)
     if (h.type === 'strum') {
       contact = Math.max(contact, smooth(1 - (Math.abs(h.age) - 20) / 60))
-      visit(plantPoint(o, row, 'thumb'), (20 + Math.abs(h.age)) / 230)
+      loaded = Math.max(loaded, contact)
+      visit(
+        row,
+        plantPoint(o, row, 'thumb', false, false, true),
+        (20 + Math.abs(h.age)) / 230,
+      )
     } else if (h.age > 0) {
       // It leaves from the saddle, as long as it was on the wire, and takes a
       // moment to hold itself again.
       contact = Math.max(contact, 1 - smooth(h.age / 24))
+      loaded = Math.max(loaded, 1 - smooth(h.age / 60))
       // What the other hand does to the string by then is nothing to the thumb.
       const [at, was] = [false, true].map((gone) =>
         drawnPoint(o, row, 'thumb', h, 1, gone),
       )
       visit(
+        row,
         at.lerp(was, smooth(h.age / 18)).add(side),
         h.age / relaxed.within,
         turn,
-        seat,
       )
     } else {
       const ahead = Math.max(0, -h.age - loadTime(h))
       contact = Math.max(contact, 1 - smooth(ahead / 12))
-      visit(ahead ? seat : lane, ahead / relaxed.within, turn, seat)
+      loaded = Math.max(loaded, smooth(1 + h.age / loadTime(h)))
+      visit(row, ahead ? seat : lane, ahead / relaxed.within, turn)
     }
   }
   return {
-    ip: ip / sum,
+    ip: T.MathUtils.lerp(loose, pushed, loaded),
     twist,
     chord: { length: length / sum, hold: 1 - contact },
+    swing: { along: along.normalize(), gone: 0 },
   }
 }
 
@@ -579,7 +595,7 @@ function freeJoints({
   const twist =
     (cfg.twist ?? (i ? 0 : 17.2)) * degree +
     (i ? 0 : 2 * pulled(o) * released(o, 'thumb'))
-  const shape = i
+  const shape: Shape = i
     ? { ratio: curl, pulp: plucking, facing }
     : { ...thumbShape(o, strings, palm, surface, twist), facing }
   // An authored target is the end of the bone. Everything else is skin.
@@ -635,8 +651,11 @@ function freeJoints({
   }
   if (fit > 0)
     for (let pass = 0; pass < 8; pass++) {
-      const y = padHeight(i, placed(joints).bones[2], surface, out)
-      const gap = surface.dot(out) - y - 0.025 - press
+      const wire = surface.clone()
+      if ('swing' in shape && shape.swing)
+        wire.addScaledVector(shape.swing.along, shape.swing.gone)
+      const y = padHeight(i, placed(joints).bones[2], wire, out)
+      const gap = wire.dot(out) - y - 0.025 - press
       if (!Number.isFinite(y) || Math.abs(gap) < 0.004) break
       at.addScaledVector(out, Math.min(1.5, Math.max(-1.5, gap)) * fit)
       joints = seat()
@@ -887,7 +906,7 @@ export function freeHand(list: FreeDigit[]) {
       const by = V()
       for (const [j, chain] of fingers) {
         const { gap, out } = clearance(0, path(thumb), j, chain)
-        const lack = -0.6 - gap
+        const lack = 0.3 - gap
         by.addScaledVector(out, 0.5 * (lack + Math.hypot(lack, 0.5)))
       }
       by.y = Math.max(0, by.y)

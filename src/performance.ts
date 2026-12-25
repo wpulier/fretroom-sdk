@@ -9,19 +9,25 @@ const besidePick = { middle: [-11, -11], ring: [-4, -24], pinky: [-28, -37] }
 // The tips of a bare hand stand closer to one line across the strings than the
 // places the sound gives them, with the thumb ahead of the index.
 const inLine = { thumb: 0, index: 0, middle: 0, ring: 0, pinky: 0 }
-// How far from the saddle a digit meets a string.
+// The lowest string runs closest past the root of the thumb. A thumb that swings out
+// to it without folding meets it this much nearer to the neck, in millimetres.
+const outer = 6.5
+// How far from the saddle a digit meets a string. Without the string, the place is
+// on one line across all of them, as for a brush.
 export function pluckPlace(
   kind: Kind,
   player: Digit | 'pick' | undefined,
   center: number | undefined,
   hybrid: boolean | undefined,
   crowded = false,
+  string?: number,
 ) {
   const lane = hybrid && besidePick[player as 'ring']
   return lane
     ? Math.max(8, attackDistance(kind, 'pick', center) + lane[+crowded])
     : attackDistance(kind, player, center, hybrid) +
-        (inLine[player as Digit] ?? 0)
+        (inLine[player as Digit] ?? 0) +
+        (player === 'thumb' && string === 6 ? outer : 0)
 }
 export type Digit = (typeof digits)[number]
 export type DigitPose = {
@@ -702,6 +708,7 @@ export function stringsAt(o: Playing, saddles?: Point[]): StringPose[] {
           rig?.plectrum?.distance,
           rig?.plectrum?.hybrid ?? hit?.hybrid,
           hit?.crowded,
+          hit?.type === 'strum' ? undefined : s,
         ) /
           (saddle[2] - start[2]),
     )
@@ -736,6 +743,7 @@ export function stringsAt(o: Playing, saddles?: Point[]): StringPose[] {
                 rig?.plectrum?.distance,
                 st.hybrid,
                 st.crowded,
+                st.type === 'strum' ? undefined : s,
               ) /
                 (saddle[2] - start[2]),
           ),

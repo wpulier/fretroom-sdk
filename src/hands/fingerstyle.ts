@@ -145,6 +145,8 @@ export function plantPoint(
   name: Digit,
   hybrid = false,
   crowded = false,
+  // On one line across the strings, for a brush and for the palm.
+  level = false,
 ) {
   const lane = pluckPlace(
     o.spec.id,
@@ -152,6 +154,7 @@ export function plantPoint(
     o.rig?.plectrum?.distance,
     hybrid,
     crowded,
+    level ? undefined : row.string,
   )
   const k = (row.saddle[2] - lane - row.wire[2]) / (row.saddle[2] - row.wire[2])
   const p = V(row.wire).lerp(V(row.saddle), T.MathUtils.clamp(k, 0.04, 0.96))
@@ -267,8 +270,9 @@ export function drawnPoint(
   amount = 1,
   // Leave out what the fretting hand does to the string at this moment.
   open = false,
+  level = h.type === 'strum',
 ) {
-  const p = plantPoint(o, row, name)
+  const p = plantPoint(o, row, name, false, false, level)
   const drift =
     amount * releaseOffset(h, row, o.physics, o.rig?.plectrum?.depth, open)
   p.x += drift
@@ -389,7 +393,7 @@ export function freeStroke(
     const row = strings[6 - h.string]
     if (fan && h.age <= 0 && !o.damping?.includes(h))
       return drawnPoint(o, row, name, h, smooth(1 + h.age / loadTime(h)))
-    const p = plantPoint(o, row, name, hybrid, h.crowded)
+    const p = plantPoint(o, row, name, hybrid, h.crowded, h.type === 'strum')
     p.y -= row.radius
     if (Math.abs(row.pick[2] - p.z) < 0.5) {
       if (h.age <= 0)

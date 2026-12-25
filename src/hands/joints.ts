@@ -10,14 +10,20 @@ import { unit, up, type Vec } from './math.ts'
 // and radians away from the rest pose. Carry the result by the palm matrix.
 export type Saddle = { along: Vec; twist: number }
 export type Knuckle = { flex: number; side: number }
-export type Joints<B = Saddle | Knuckle> = { base: B; bend: [number, number] }
+// `lift` is for the thumb alone, whose middle joint also gives a few degrees sideways.
+export type Joints<B = Saddle | Knuckle> = {
+  base: B
+  bend: [number, number]
+  lift?: number
+}
 
 function measure(i: number) {
   const rest = anatomy().rest[i]
   const hinge = rig.hinge[i].map((h) => new T.Vector3(...h))
   const link = [0, 1, 2].map((j) => rest[j + 1].clone().sub(rest[j]))
   const along = link[0].clone().normalize()
-  return { rest, hinge, link, along, pad: hinge[0].clone().cross(along) }
+  const lift = hinge[1].clone().cross(link[1]).normalize()
+  return { rest, hinge, link, along, lift, pad: hinge[0].clone().cross(along) }
 }
 const frames: ReturnType<typeof measure>[] = []
 export const frame = (i: number) => (frames[i] ??= measure(i))
@@ -34,13 +40,14 @@ function baseTurn(i: number, base: Saddle | Knuckle, out?: T.Quaternion) {
   // The flexion axis belongs to the palm. Spread happens inside it.
   return about(hinge[0], base.flex, out).multiply(about(pad, base.side, second))
 }
-export function pose(i: number, { base, bend }: Joints) {
-  const { rest, hinge, link } = frame(i)
+export function pose(i: number, { base, bend, lift = 0 }: Joints) {
+  const { rest, hinge, link, lift: beside } = frame(i)
   const turn = baseTurn(i, base)
   const points = [rest[0].clone()]
   const bones: T.Matrix4[] = []
   for (let j = 0; j < 3; j++) {
     if (j) turn.multiply(about(hinge[j], bend[j - 1]))
+    if (j === 1 && lift) turn.multiply(about(beside, lift))
     const m = new T.Matrix4().makeRotationFromQuaternion(turn)
     m.setPosition(points[j].clone().sub(rest[j].clone().applyQuaternion(turn)))
     bones.push(m)
@@ -172,19 +179,20 @@ export const sideways = (i: number, fold: number) => ({
 // The two outer links of a thumb whose last joint is bent by `ip`.
 const outer = new T.Vector3()
 const [turned, aimed] = [new T.Quaternion(), new T.Quaternion()]
-const outerLinks = (ip: number) => {
-  const { hinge, link } = frame(0)
-  return outer
+const outerLinks = (ip: number, lift = 0) => {
+  const { hinge, link, lift: beside } = frame(0)
+  outer
     .copy(link[2])
     .applyQuaternion(about(hinge[2], ip, turned))
     .add(link[1])
+  return lift ? outer.applyQuaternion(about(beside, lift, turned)) : outer
 }
 const square = new T.Vector3()
 /** How far its middle joint folds, so that it ends this `far` from the saddle. */
-export function thumbFold(far: number, ip: number) {
+export function thumbFold(far: number, ip: number, lift = 0) {
   const { hinge, link } = frame(0)
   const [h, first] = [hinge[1], link[0]]
-  outerLinks(ip)
+  outerLinks(ip, lift)
   const still = first.dot(h) * outer.dot(h)
   const even = first.dot(outer) - still
   const odd = first.dot(square.copy(h).cross(outer))
@@ -198,15 +206,16 @@ export function thumbFold(far: number, ip: number) {
 // The thumb has a spare freedom at each end. The caller shapes the end joint
 // and the roll of the saddle. The middle joint takes up the distance and the
 // saddle aims, so nothing has to slide in the palm.
+type Thumb = { ip: number; twist: number; lift?: number }
 const [goal, from, at] = [0, 1, 2].map(() => new T.Vector3())
 export function reachThumb(
   target: Vec,
-  { ip, twist }: { ip: number; twist: number },
+  { ip, twist, lift }: Thumb,
+  mcp = thumbFold(target.distanceTo(frame(0).rest[0]), ip, lift),
 ): Joints<Saddle> {
   const { rest, hinge, link, along } = frame(0)
-  const mcp = thumbFold(target.distanceTo(rest[0]), ip)
   from
-    .copy(outerLinks(ip))
+    .copy(outerLinks(ip, lift))
     .applyQuaternion(about(hinge[1], mcp, turned))
     .add(link[0])
     .normalize()
@@ -221,7 +230,71 @@ export function reachThumb(
     at.copy(from).applyQuaternion(baseTurn(0, base, turned))
     base.along.applyQuaternion(aimed.setFromUnitVectors(at, aim)).normalize()
   }
-  return { base, bend: [mcp, ip] }
+  return { base, bend: [mcp, ip], ...(lift && { lift }) }
+}
+// A bare thumb swings, and the flesh at its root by the wrist hardly moves. On film the
+// middle joint goes about a sixth as far as the tip, across the strings and up from them.
+// So the thumb turns in that joint, and where the tip is decides how: a little back on the
+// way out to the bass, a little forward toward the treble. The reach follows, and the
+// contact slides along the string for it. The other way round it folds up near the wrist:
+// almost straight, a millimetre less is ten degrees more.
+//
+// Where the tip is on string 5, in the palm, and the roll of the saddle there.
+const middle = { tip: new T.Vector3(10.7, -46, -64), twist: 0.3 }
+let swinging: { axis: Vec; from: Vec; high: number } | undefined
+function swingPlane() {
+  if (swinging) return swinging
+  const { rest, hinge } = frame(0)
+  const { base } = reachThumb(middle.tip, { ip: 0, twist: middle.twist })
+  const axis = hinge[1].clone().applyQuaternion(baseTurn(0, base))
+  const reach = middle.tip.clone().sub(rest[0])
+  const high = Math.asin(reach.dot(axis) / reach.length())
+  return (swinging = { axis, from: reach.projectOnPlane(axis), high })
+}
+const [ray, side] = [new T.Vector3(), new T.Vector3()]
+// The bend of the middle joint with the tip there. It never goes back past what film of
+// players shows and the hand allows.
+function swingBend(tip: Vec) {
+  const { axis, from } = swingPlane()
+  ray.subVectors(tip, frame(0).rest[0]).projectOnPlane(axis)
+  const swung = Math.atan2(
+    axis.dot(side.crossVectors(from, ray)),
+    from.dot(ray),
+  )
+  return limitSoft(0.035 + 1.8 * swung, -0.169, 0.14, 0.087)
+}
+// The same joint gives a few degrees sideways, and that is where the tip gets its height:
+// down onto the string and up off it again, while the root keeps its place. Half way
+// between a plant and the end of a stroke the joint is square.
+const halfway = 0.075
+function swingLift(tip: Vec) {
+  const { axis, high } = swingPlane()
+  const rise = ray.subVectors(tip, frame(0).rest[0]).normalize().dot(axis)
+  return limitSoft(halfway + high - Math.asin(rise), -0.14, 0.14, 0.08)
+}
+// Slide the tip along the string, a direction in the palm, until its reach is that of a
+// thumb which bends as much as it should there.
+function swingThumb(tip: Vec, along: Vec, { ip, twist }: Thumb) {
+  const { rest, hinge, link } = frame(0)
+  let mcp = 0,
+    lift = 0,
+    gone = 0
+  for (let n = 0; n < 4; n++) {
+    mcp = swingBend(tip)
+    lift = swingLift(tip)
+    const reach = outerLinks(ip, lift)
+      .applyQuaternion(about(hinge[1], mcp, turned))
+      .add(link[0])
+      .length()
+    ray.subVectors(tip, rest[0])
+    const far = ray.length()
+    const slope = ray.dot(along) / far
+    const more =
+      (reach - far) / (Math.sign(slope || 1) * Math.max(0.35, Math.abs(slope)))
+    tip.addScaledVector(along, more)
+    gone += more
+  }
+  return { joints: reachThumb(tip, { ip, twist, lift }, mcp), gone }
 }
 // Skin that can meet a string: the outer half of the end segment, less the
 // nail. Offsets are from the end of the bone, so only rotation matters.
@@ -355,6 +428,9 @@ export type Shape =
     | { ip: number; twist: number }
   ) & {
     chord?: { length: number; hold: number }
+    // The way of the string under a thumb, and how far along it the swing has taken
+    // the tip. That is found here.
+    swing?: { along: Vec; gone: number }
     // Turns the face of the guitar at the contact upward. The strings already
     // are. The back of the neck is not.
     facing?: T.Quaternion
@@ -388,6 +464,8 @@ export function touch(
   const inverse = palm.clone().invert()
   const { chord, facing } = shape
   const above = up.clone().transformDirection(inverse)
+  const swing = 'ip' in shape ? shape.swing : undefined
+  const way = swing?.along.clone().transformDirection(inverse)
   const reach = (tip: Vec): Joints => {
     const local = tip.clone().applyMatrix4(inverse)
     if (chord) {
@@ -395,6 +473,15 @@ export function touch(
       local.sub(base)
       const long = local.length()
       local.setLength(long + (chord.length - long) * chord.hold).add(base)
+    }
+    if (swing && 'ip' in shape) {
+      const swung = swingThumb(
+        local.addScaledVector(way!, swing.gone),
+        way!,
+        shape,
+      )
+      swing.gone += swung.gone
+      return swung.joints
     }
     if (!('ratio' in shape)) return reachThumb(local, shape)
     const flat = shape.flat ?? 0
