@@ -6,6 +6,9 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import sharp from 'sharp'
 import { Matrix4, Vector3 } from 'three'
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+// These stand free over the face, so they are no part of what lies against it.
+// The lamp throws their shadows.
+const free = /^(selector|lever|arm\.(\d|grip))$/
 const width = 1248,
   height = 3312,
   scale = 3
@@ -15,7 +18,12 @@ for (const kind of ['acoustic', 'electric']) {
     const doc = await io.read('public/models/' + file + '.glb')
     for (const node of doc.getRoot().listNodes()) {
       const part = node.getExtras().part
-      if (!node.getMesh() || (file === kind && part !== 'board')) continue
+      if (
+        !node.getMesh() ||
+        free.test(part) ||
+        (file === kind && part !== 'board')
+      )
+        continue
       const matrix = new Matrix4().fromArray(node.getWorldMatrix())
       for (const primitive of node.getMesh().listPrimitives()) {
         const pos = primitive.getAttribute('POSITION'),

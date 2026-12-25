@@ -1,8 +1,8 @@
 # Editable Fretroom assets
 
-**[Start here to edit or replace a hand](HANDS.md)** · [Picking master](art/picking-hand.blend) · [Fretting master](art/fretting-hand.blend) · [Runtime map](../src/hands/README.md)
+**[Start here to edit or replace a hand](HANDS.md)** · [Hand master](art/hand.blend) · [Runtime map](../src/hands/README.md)
 
-The browser loads compact exports only. The hand masters are independent of the guitar generator. Run `npm run hands:export` at the SDK root for hands. The guitar build below rewrites the instrument files.
+The browser loads compact exports only. The hand master is independent of the guitar generator. Run `npm run hands:export` at the SDK root for hands. The guitar build below rewrites the instrument files.
 
 ## Rebuild the guitars
 
@@ -27,7 +27,7 @@ The `trial` option produces a separate shorter acoustic with altered span and bl
 
 [Acoustic](art/player-acoustic.blend) and [electric](art/player-electric.blend) use the SDK's posed geometry at 1.044 s of the C → Am → C study. The two files are editable posing references. The SDK still calculates motion from the host clock, the selected guitar and the hand controls.
 
-Enable viewport overlays, select **Player**, and enter Pose Mode. Follow the chest through each clavicle, upper arm, forearm, palm and individual fingers. The pick has its own bone under the picking palm. Wrist and fingertip targets are optional. Raise the corresponding IK constraint influence and move its target to try a different reach. The files start in the measured pose with IK influence at zero. The rest pose here already contains skin compression, so use [the separate hand masters](HANDS.md) for base topology and weight edits. Editing a study does not change the runtime.
+Enable viewport overlays, select **Player**, and enter Pose Mode. Follow the chest through each clavicle, upper arm, forearm, palm and individual fingers. The pick has its own bone under the picking palm. Wrist and fingertip targets are optional. Raise the corresponding IK constraint influence and move its target to try a different reach. The files start in the measured pose with IK influence at zero. The rest pose here already contains skin compression, so use [the hand master](HANDS.md) for base topology and weight edits. Editing a study does not change the runtime.
 
 To rebuild these two studies after updating the SDK assets, install dependencies at the repository root and run `BLENDER=/Applications/Blender.app/Contents/MacOS/Blender ./authoring/player.sh` there. This overwrites the two generated studies, so save manual edits under other names. It uses the SDK hand binaries, the same score fixture as the contact regression, and the two guitar masters. The build verifies that rotating either shoulder moves the corresponding hand and that returning to rest restores it.
 
@@ -39,7 +39,7 @@ Copy the regenerated GLBs, JSON and contact maps from `public/models/` to the re
 
 ### Sources and rights
 
-See [ASSETS.md](../ASSETS.md), [the included MakeHuman notice](art/hand/hand-cc0.txt), the material attribution in [skin.mhmat](art/hand/skin.mhmat) and [the full credits](../public/credits/index.html). The fretting hand started with HM08 geometry, rigging and skin color. The picking rig uses Dan Ulrich’s CC0 base hand. The studio environment is the same one used by the SDK. Guitar geometry, material generation, derived meshes and original hand edits use the project's asset terms. Private motion references are excluded.
+See [ASSETS.md](../ASSETS.md), [the included MakeHuman notice](art/hand/hand-cc0.txt), the material attribution in [skin.mhmat](art/hand/skin.mhmat) and [the full credits](../public/credits/index.html). Both hands share one mesh adapted from Dan Ulrich’s CC0 male body in Blender Studio’s Human Base Meshes 1.4.1. The player’s head started with MakeHuman HM08 geometry and skin color. The studio environment is the same one used by the SDK. Guitar geometry, material generation, derived meshes and original hand edits use the project's asset terms. Private motion references are excluded.
 
 [parts.json](parts.json) indexes the supported part IDs, studio replacements and hardware controls by SDK version. Regenerate it after a model rebuild with `node tools/inventory.mjs`. Exact pivots and attachment positions are in each exported model JSON.
 

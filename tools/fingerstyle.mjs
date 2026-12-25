@@ -2,7 +2,7 @@
 // of a simultaneous pinch. A target joint alone can be several mm off the pad.
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { Hands, specs, phrase } from './hand-fixture.mjs'
+import { Hands, specs, phrase, models } from './hand-fixture.mjs'
 import { guitarParts, inspectHand } from './pick-intersections.mjs'
 import { planPicking, excitation } from '../src/touch.ts'
 const { perform } = await import('../src/hands.ts')
@@ -58,7 +58,7 @@ cues.push({ at: cues.length * 700 })
 const h = new Hands(),
   inspect = inspectHand(h)
 const vec = (p) => new Vector3(...p)
-for (const spec of Object.values(specs)) {
+for (const spec of models) {
   const parts = await guitarParts(spec.id)
   const sample = phrase(spec, cues)
   let total = 0

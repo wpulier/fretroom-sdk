@@ -1,5 +1,5 @@
 import {
-  buildArrangement,
+  arranging,
   resolveMusic,
   musicFailure,
   mapMarkers,
@@ -11,11 +11,12 @@ import {
   type ResolvedEvent,
 } from './authoring.ts'
 import {
-  score,
+  scoring,
   type Program,
   type MutableProgram,
   type Score,
 } from './score.ts'
+import { inTurns } from './turns.ts'
 import type { Guitar } from './guitar.ts'
 import type { Patch, GuitarState } from './program.ts'
 import type { Sound } from './sound.ts'
@@ -86,8 +87,7 @@ function diagnose(e: unknown) {
 function invalid(message: string, code = 'EDIT'): MusicIssue[] {
   return [{ code, message, applied: false }]
 }
-function verify(a: Arrangement, base: GuitarState, host: Host) {
-  const plan = score(base, a.cues, host.specs, cachedPluckContacts)
+function verify(a: Arrangement, plan: Score) {
   // A dead stroke still produces an attack. Mutes and rests do not.
   const heard = new Set(plan.voices.map((v) => v.s + '@' + v.at))
   for (let i = 0; i < a.events.length; i++) {
@@ -146,7 +146,13 @@ export async function prepareMusic(
       ),
     )
     host.guard()
-    const first = verify(current, base, host)
+    const first = verify(
+      current,
+      await inTurns(
+        scoring(base, current.cues, host.specs, cachedPluckContacts),
+        host.guard,
+      ),
+    )
     if (!first.plan) return { ok: false, issues: first.issues }
     const plan = first.plan
     const view: MusicView = { map: current.map.length ? 'full' : 'current' }
@@ -451,9 +457,23 @@ export async function prepareMusic(
               old.input.chord = patch.chord
             }
           }
-          const candidate = reviseArrangement(current, events, next.issues)
-          const checked = verify(candidate, base, host)
+          // Between the steps the lesson plays on. Whatever becomes too late
+          // meanwhile moves on to the next attack.
+          const candidate = await inTurns(
+            revising(current, events, next.issues),
+            guard,
+          )
+          const checked = verify(
+            candidate,
+            await inTurns(
+              scoring(base, candidate.cues, host.specs, cachedPluckContacts),
+              guard,
+            ),
+          )
           if (!checked.plan) return reject(checked.issues)
+          // A sound that is late holds the clock, and the edit waits with it.
+          while (raw.held && !obsolete())
+            await new Promise((done) => setTimeout(done, 20))
           if (obsolete())
             return reject(
               invalid('Superseded by a newer request.', 'CANCELLED'),
@@ -665,14 +685,13 @@ function exportMusic(a: Arrangement): MusicInput {
 
 // Save edits as ordinary timed events. Preserve per-section tuning and stable
 // occurrence IDs in the resolved arrangement. The author still owns the input.
-function reviseArrangement(
+const revising = (
   current: Arrangement,
   events: ResolvedEvent[],
   issues: MusicIssue[],
-) {
-  return buildArrangement({
+) =>
+  arranging({
     ...current,
     events,
     issues: [...current.issues, ...issues],
   })
-}

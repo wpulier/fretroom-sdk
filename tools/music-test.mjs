@@ -11,14 +11,12 @@ function compile(input) {
   assert(r.ok, JSON.stringify(r.issues))
   return r.arrangement
 }
-for (const name of ['fretting-hand', 'picking-hand']) {
-  const bytes = readFileSync('src/hands/assets/' + name + '.bin')
-  assert(
-    Buffer.from(decodeHand('data:;base64,' + bytes.toString('base64'))).equals(
-      bytes,
-    ),
-  )
-}
+const bytes = readFileSync('src/hands/assets/hand.bin')
+assert(
+  Buffer.from(decodeHand('data:;base64,' + bytes.toString('base64'))).equals(
+    bytes,
+  ),
+)
 const scale = {
   kind: 'scale',
   family: 'minor pentatonic',

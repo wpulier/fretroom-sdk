@@ -2,6 +2,7 @@
 import { Hands, phrase, specs } from '../../tools/hand-fixture.mjs'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { Vector3 } from 'three/webgpu'
+const { anatomy } = await import('../../src/hands/bind.ts')
 const hands = new Hands()
 const names = ['chest', 'collar']
 const out = new URL('../evidence/', import.meta.url)
@@ -29,19 +30,44 @@ for (const spec of Object.values(specs)) {
     if (!id) throw Error('Unknown body component')
     const g = m.geometry,
       p = g.attributes.position
-    const vertices = Array.from({ length: p.count }, (_, i) =>
-      new Vector3()
-        .fromBufferAttribute(p, i)
-        .applyMatrix4(m.matrixWorld)
-        .toArray(),
-    )
+    // The page lays a sleeve along its bent arm as it draws it.
+    const { place } = m.userData
+    const vertices = Array.from({ length: p.count }, (_, i) => {
+      const at = new Vector3().fromBufferAttribute(p, i)
+      return (place ? place(at) : at).applyMatrix4(m.matrixWorld).toArray()
+    })
     const faces = []
     const ids = g.index?.array
     for (let i = 0; i < (ids?.length ?? p.count); i += 3) {
       const f = ids ? Array.from(ids.slice(i, i + 3)) : [i, i + 1, i + 2]
       faces.push(m.matrixWorld.determinant() < 0 ? f.reverse() : f)
     }
-    parts.push({ id, vertices, faces, rgb: m.material.color.toArray() })
+    const rgb = m.material.color.toArray()
+    if (place) {
+      // Either half follows its own bone.
+      for (const [half, side] of [
+        ['upper', -1],
+        ['lower', 1],
+      ])
+        parts.push({
+          id: id + '.' + half,
+          vertices,
+          faces: faces.filter(([f]) => p.getY(f) * side > 0),
+          rgb,
+        })
+      return
+    }
+    const part = { id, vertices, faces, rgb }
+    if (id.endsWith('.skin')) {
+      const { id: bones, weight, nail } = anatomy()
+      const four = (a, i) => Array.from(a.slice(4 * i, 4 * i + 4))
+      part.skin = vertices.map((_, i) => [
+        four(bones, i),
+        four(weight, i),
+        nail[i],
+      ])
+    }
+    parts.push(part)
   })
   writeFileSync(
     new URL('player-' + spec.id + '.json', out),

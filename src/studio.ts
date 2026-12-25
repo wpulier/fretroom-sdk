@@ -1,17 +1,34 @@
 import {
+  smooth,
   stringsAt,
   type Playing,
   type PerformanceFrame,
   type Motion,
 } from './performance.ts'
-import { prepareCompute, stopCompute } from './hands/compute.ts'
-import { Hands, perform } from './hands.ts'
+import { askCompute, prepareCompute, stopCompute } from './hands/compute.ts'
+import { groundwork, Hands, paints, perform, settle } from './hands.ts'
 import type { Finger } from './program.ts'
 import { studioFinish } from './finish'
 import { neckLight } from './neckLight'
+import { softboxShadow } from './soft-shadow.ts'
+import { stringBlur } from './string-blur.ts'
+import { layString, stringMesh } from './string-mesh.ts'
+import { drawLead, leads } from './wire.ts'
 import { pass, mrt, output, velocity } from 'three/tsl'
 import { traa } from 'three/addons/tsl/display/TRAANode.js'
 import * as T from 'three/webgpu'
+import { Pace } from './pace.ts'
+import { again } from './again.ts'
+import {
+  amount,
+  leisure,
+  nextPicture,
+  pause,
+  pipelinesAhead,
+  type Ahead,
+  type Work,
+} from './ahead.ts'
+import { turn } from './turns.ts'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import {
@@ -32,8 +49,8 @@ type Component = {
   q: T.Quaternion
 }
 type Rig = {
+  spec: Spec
   detail?: {
-    hand: ReturnType<typeof studioFinish>['hand']
     out: Set<string>
     group: T.Group
     parts: Spec['parts']
@@ -42,23 +59,47 @@ type Rig = {
   illumination: ReturnType<typeof neckLight>
   model: T.Group
   components: Map<string, Component>
+  /** Parts that throw no shadow anybody sees while hands play. */
+  low: T.Mesh[]
+  blurs: Map<number, ReturnType<typeof stringBlur>>
 }
 type Cam = T.OrthographicCamera | T.PerspectiveCamera
+function shown(top: T.Object3D, anyway = false) {
+  const meshes: T.Mesh[] = []
+  const was = top.visible
+  if (anyway) top.visible = true
+  top.traverseVisible((o) => {
+    if ((o as T.Mesh).isMesh) meshes.push(o as T.Mesh)
+  })
+  top.visible = was
+  return meshes
+}
+/** The soft bands of the strings that are not ringing. */
+const unheard = ({ blurs, components }: Rig) =>
+  [...blurs]
+    .filter(
+      ([s, { mesh }]) =>
+        !mesh.visible && components.get('string.' + s)!.object.visible,
+    )
+    .map(([, { mesh }]) => mesh)
 const PI = Math.PI
-const ring = Array.from({ length: 21 }, (_, k) => [
-  Math.cos((k * PI) / 10),
-  Math.sin((k * PI) / 10),
-])
-function stringMesh() {
-  const g = new T.PlaneGeometry(1, 1, 20, 80)
-  const uv = g.getAttribute('uv')
-  const normals = g.getAttribute('normal')
-  for (let i = 0; i < uv.count; i++) {
-    uv.setY(i, uv.getY(i) * 160)
-    const [dx, dy] = ring[i % 21]
-    normals.setXYZ(i, dx, dy, 0)
+// The neck draws the shadows of its own frets and strings by itself while hands
+// play. The other parts lie flush with a surface, inside the body or behind it,
+// or they are the slots of screws and the ridges of knobs.
+const lying =
+  /^(fret|rosette|interior|brace|back\.(seam|panel|slot)|panel|joint|(volume|tone\.\d+)\.(dial|stamp|flute|gold|indicator))|\.cut\d*$/
+// The binding was modelled flush with the ribs, where both would show through
+// each other. It stands out from the wood by a coat of lacquer.
+function proud(g: T.BufferGeometry) {
+  const { position: p, normal } = g.attributes
+  const at = new T.Vector3(),
+    out = new T.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    at.fromBufferAttribute(p, i)
+    at.addScaledVector(out.fromBufferAttribute(normal, i), 0.00018)
+    p.setXYZ(i, ...at.toArray())
   }
-  return g
+  p.needsUpdate = true
 }
 export function project(cam: Cam, p: Point, w: number, h: number) {
   const v = V(p).project(cam)
@@ -104,20 +145,18 @@ export function frame(o: FrameOptions, w: number, h: number): Cam {
   let cam: Cam
   if (o.orbit) {
     const [az, el] = o.orbit
-    cam = new T.PerspectiveCamera(
-      o.gallery ? 23 : 36,
-      w / h,
-      o.gallery ? 21 : 0.4,
-      9000,
-    )
+    const angle = o.gallery ? 23 : 36
+    const away = size / 2 / Math.tan((PI * angle) / 360)
+    // From far away a near plane this close leaves too little depth to tell a
+    // pickguard from the body under it.
+    const near = o.gallery ? 21 : Math.max(0.4, away / 100)
+    cam = new T.PerspectiveCamera(angle, w / h, near, 9000)
     const dir = new T.Vector3(
       Math.sin(az) * Math.cos(el),
       Math.cos(az) * Math.cos(el),
       Math.sin(el),
     )
-    cam.position
-      .copy(target)
-      .addScaledVector(dir, size / 2 / Math.tan((PI * cam.fov) / 360))
+    cam.position.copy(target).addScaledVector(dir, away)
     up.applyAxisAngle(new T.Vector3(1, 0, 0), el).applyAxisAngle(
       new T.Vector3(0, 0, 1),
       -az,
@@ -155,66 +194,72 @@ export class Studio {
     this.temporal = args.has('traa')
   }
   private light = new T.DirectionalLight(0xfff8ed, 1.32)
-  private contacts: T.Texture[] = []
   readonly root = new T.Group()
+  private softbox = softboxShadow(this.light, this.root)
+  private contacts: T.Texture[] = []
   private hands?: Hands
   afterRender(renderer: T.WebGPURenderer) {
-    if (this.hands?.visible && this.compute) {
-      prepareCompute(this.hands.right, renderer)
-      prepareCompute(this.hands.left, renderer, true)
-    }
+    if (this.hands?.visible) this.lend(renderer)
+  }
+  /** Lets the graphics chip paint the skin from now on. */
+  private lend(renderer = this.renderer) {
+    if (!this.compute || !renderer || !this.hands) return
+    prepareCompute(this.hands.right, renderer)
+    prepareCompute(this.hands.left, renderer)
   }
   private closed = false
   private models = new Map<Kind, Promise<void>>()
-  private level = 0
-  private prior = 0
-  private gaps: number[] = []
-  private recovery = 0
+  private pace = new Pace()
+  // How long our own work on the last picture took.
+  private spent = 0
+  private shadows = true
+  // Whether anything has moved since the shadow map was drawn, and where the
+  // lamp stood then.
+  private moved = true
+  private lamp = ''
   adaptive = false
   reusePose = true
   compute = false
-  // Adapt the surface, never the pose, on sustained pressure. Wait five good windows before raising resolution.
-  observeFrame(now: number) {
-    const gap = now - this.prior
-    this.prior = now
-    if (gap > 250) {
-      this.gaps.length = 0
-      this.recovery = 0
-      return
-    }
-    this.gaps.push(gap)
-    if (this.gaps.length < 90) return
-    const p95 = this.gaps.sort((a, b) => a - b)[85]
-    this.gaps.length = 0
-    if (p95 > 22) {
-      this.level = Math.min(2, this.level + 1)
-      this.recovery = 0
-    } else if (p95 < 18 && this.level && ++this.recovery >= 5) {
-      --this.level
-      this.recovery = 0
-    } else if (p95 >= 18) this.recovery = 0
-  }
+  /** Make pipelines in the background and keep the last picture meanwhile. */
+  background = false
+  /** The background work is done and the next picture can be drawn. */
+  awake = () => {}
+  private ahead?: Ahead
+  private busy = false
+  private rest?: ReturnType<typeof setTimeout>
+  // Whether the shadow map is lent to what is being made at rest.
+  private tidying = false
+  private handsMade = false
+  // The guitar is shown first, while the hands are still being made.
+  private bare = false
+  private seen = new Set<string>()
   get reducedDetail() {
-    return this.level > 0
-  }
-  get resolutionScale() {
-    return [1, 0.78, 0.6][this.level]
+    return this.pace.level > 0
   }
   private pending = new Map<Kind, Promise<void>>()
+  /** Files of the finer guitar, asked for along with those of the plain one. */
+  private early = new Map<Kind, ReturnType<Studio['fetchGallery']>>()
+  private fetchGallery(kind: Kind) {
+    const url = this.assets + '/models/' + kind + '-studio'
+    return Promise.all([
+      again(() => new GLTFLoader().loadAsync(url + '.glb')),
+      again(() => fetch(url + '.json').then((r) => r.json())),
+      again(() =>
+        new T.TextureLoader().loadAsync(
+          this.assets + '/models/' + kind + '-contact.png',
+        ),
+      ),
+    ])
+  }
   async loadGallery(kind: Kind) {
     const rig = this.rigs.get(kind)
     if (!rig) throw Error('3D rendering unavailable')
     if (rig.detail) return
     if (this.pending.has(kind)) return this.pending.get(kind)
     const job = (async () => {
-      const url = this.assets + '/models/' + kind + '-studio'
-      const [asset, manifest, visibility] = await Promise.all([
-        new GLTFLoader().loadAsync(url + '.glb'),
-        fetch(url + '.json').then((r) => r.json()),
-        new T.TextureLoader().loadAsync(
-          this.assets + '/models/' + kind + '-contact.png',
-        ),
-      ])
+      const files = this.early.get(kind) ?? this.fetchGallery(kind)
+      this.early.delete(kind)
+      const [asset, manifest, visibility] = await files
       const group = asset.scene
       if (!this.rigs.has(kind)) {
         visibility.dispose()
@@ -234,7 +279,15 @@ export class Studio {
       const seen = new Set<string>()
       visibility.flipY = false
       this.contacts.push(visibility)
-      const finish = studioFinish(kind, visibility, this.root)
+      const { picking, calm, room } = rig.illumination
+      const finish = studioFinish(
+        kind,
+        visibility,
+        this.root,
+        picking,
+        calm,
+        room,
+      )
       group.traverse((node) => {
         if (!(node as T.Mesh).isMesh) return
         const id = node.userData.part
@@ -242,10 +295,12 @@ export class Studio {
           throw Error('Unregistered part ' + id)
         seen.add(id)
         const mesh = node as T.Mesh
+        if (id.startsWith('edge.')) proud(mesh.geometry)
         mesh.material = finish.material(
           id,
           mesh.material as T.MeshStandardMaterial,
         )
+        if (leads.test(id)) drawLead(mesh)
         components.set(id, {
           object: mesh,
           original: mesh.material as T.MeshStandardMaterial,
@@ -254,13 +309,13 @@ export class Studio {
         })
         node.castShadow = true
         node.receiveShadow = true
+        if (lying.test(id)) rig.low.push(mesh)
       })
       if (seen.size !== Object.keys(manifest.parts).length)
         throw Error('Incomplete studio export')
       group.visible = false
       rig.detail = {
         out: new Set(manifest.replace),
-        hand: finish.hand,
         group,
         parts: manifest.parts,
         components,
@@ -277,8 +332,8 @@ export class Studio {
   private setLights(o: FrameOptions) {
     const key = this.light
     const performing = o.hands && o.hands !== 'off' && !o.gallery
-    this.scene.environmentIntensity = performing ? 0.64 : 0.81
-    key.intensity = performing ? 2.02 : 1.32
+    this.scene.environmentIntensity = performing ? 0.36 : 0.81
+    key.intensity = performing ? 4.2 : 1.32
     const spec = o.gallery
     const focus = spec
       ? cameraTarget(o)
@@ -302,27 +357,50 @@ export class Studio {
         .setLength(1350)
         .add(focus)
     } else {
-      key.position.set(-280 + 357 * s, 410, -135 + 582 * s)
-      if (s) key.position.setLength(515)
+      // A guitar is played upright, so a lamp above and before the player stands
+      // to the bass side. Over the shoulder of the picking arm it throws the
+      // shadows of the fingers toward the nut, onto wood that both views show.
+      if (performing) key.position.set(-447 + 357 * s, 410, 117 + 582 * s)
+      else key.position.set(-280 + 357 * s, 410, -135 + 582 * s)
+      if (s || performing) key.position.setLength(515)
       key.position.add(focus)
     }
-    this.active!.illumination.direction(key.position.clone().sub(focus))
+    for (const part of this.active!.low) part.castShadow = !performing
+    this.active!.illumination.direction(
+      key.position.clone().sub(focus),
+      !!performing,
+      this.shadows,
+    )
     key.shadow.intensity = spec ? 0.78 : 0.92
     key.target.position.copy(focus)
+    // The light looks down past the picking arm, which lies on its right.
     Object.assign(key.shadow.camera, {
-      left: -(span || 145),
-      right: span || 145,
+      left: -(span || 215),
+      right: span || 330,
       top: span || 245,
       bottom: -(span || 245),
       far: spec ? 2350 : 890,
     })
     key.shadow.camera.updateProjectionMatrix()
-    key.shadow.normalBias = spec ? Math.max(0.145, span * 0.0014) : 0.065
+    const lamp = [...key.position, ...focus, span, this.shadows].join()
+    if (lamp !== this.lamp) this.moved = true
+    this.lamp = lamp
+    key.shadow.normalBias = spec ? Math.max(0.145, span * 0.0014) : 0.3
     key.shadow.bias = spec ? -0.000082 : -0.000018
-    key.shadow.radius = spec ? 2 : 3
+    key.shadow.radius = spec ? 2 : 4
+    // Turning the shadow map off would build every material again. Without
+    // strength and without its own pass a shadow costs next to nothing.
+    key.shadow.autoUpdate = this.shadows
+    if (!this.shadows) key.shadow.intensity = 0
+    this.softbox.follow(
+      key.position.clone().sub(focus),
+      key.shadow.camera,
+      !!performing,
+    )
   }
   dispose() {
     this.closed = true
+    clearTimeout(this.rest)
     this.cache.clear()
     const materials = new Set<T.Material>(),
       textures = new Set<T.Texture>(this.contacts)
@@ -352,8 +430,12 @@ export class Studio {
     for (const tex of textures) tex.dispose()
     this.scene.environment?.dispose()
     this.light.shadow.dispose()
+    this.softbox.dispose()
     this.clearTemporal()
-    this.renderer?.dispose()
+    const gpu = this.renderer,
+      job = this.ahead?.idle()
+    if (job) void job.then(() => gpu?.dispose())
+    else gpu?.dispose()
     this.renderer = undefined
     this.active = undefined
   }
@@ -370,7 +452,42 @@ export class Studio {
     this.history?.dispose()
     this.history = undefined
   }
-  async init(specs: Spec[], allow2D = false) {
+  /**
+   * Makes the hands, has the driver work on their programs as soon as the room
+   * they stand in is `lit`, and puts them into the first hold.
+   */
+  private async warmUp(o: FrameOptions, lit: Promise<unknown>) {
+    const ahead = this.ahead
+    const ask = () => {
+      const cam = frame(o, 4, 3)
+      const alive = () => !this.closed && this.ahead === ahead
+      // Without them the first picture asks again, and says what is wrong.
+      ahead
+        ?.make(ahead.lacking(this.crew(o), cam), cam, alive)
+        .ready.catch(() => {})
+    }
+    const skins = this.each(o).map(
+      (hands) => () =>
+        void this.play({ ...o, hands }, this.performanceStrings(o)),
+    )
+    const go = async (steps: Iterable<() => void>) => {
+      for (const step of steps) {
+        await leisure()
+        if (this.closed || this.busy || this.handsMade) return false
+        step()
+      }
+      return true
+    }
+    try {
+      if (!(await go(this.seating(o)))) return
+      await lit
+      if ((await go([ask, ...paints])) && (await go(this.holds(o))))
+        await go(skins)
+    } catch {
+      // The first hand runs into the same trouble and reports it.
+    }
+  }
+  async init(specs: Spec[], allow2D = false, opening?: FrameOptions) {
     if (this.args.has('flat')) return
     let gpu: T.WebGPURenderer
     try {
@@ -401,38 +518,296 @@ export class Studio {
     this.backend = (gpu.backend as any).isWebGPUBackend ? 'WebGPU' : 'WebGL 2'
     gpu.toneMapping = T.NeutralToneMapping
     gpu.setClearColor(0x000000, 0)
-    const [light, models] = await Promise.allSettled([
-      new HDRLoader().loadAsync(this.assets + '/studio.hdr'),
-      this.loadModels(specs),
-    ])
-    if (light.status === 'rejected') throw light.reason
-    const hdr = light.value
-    if (models.status === 'rejected') {
-      hdr.dispose()
-      throw models.reason
-    }
-    hdr.mapping = T.EquirectangularReflectionMapping
-    this.scene.environment = hdr
-    this.scene.environmentIntensity = 0.81
-    this.scene.environmentRotation.y = PI / 2
     const key = this.light
     key.position.set(-280, 410, 70)
     key.target.position.set(0, 0, 205)
-    key.shadow.mapSize.set(1536, 2048)
+    key.shadow.mapSize.set(2048, 2048)
     Object.assign(key.shadow.camera, {
-      left: -145,
-      right: 145,
+      left: -215,
+      right: 330,
       top: 245,
       bottom: -245,
       near: 50,
       far: 890,
     })
-    key.shadow.normalBias = 0.065
+    key.shadow.normalBias = 0.3
     key.shadow.bias = -0.000018
-    key.shadow.radius = 3
+    key.shadow.radius = 4
+    ;(key.shadow as { filterNode?: unknown }).filterNode = this.softbox.filter
     key.castShadow = true
     gpu.shadowMap.enabled = true
     this.scene.add(key, key.target, this.root)
+    const lit = new HDRLoader()
+      .loadAsync(this.assets + '/studio.hdr')
+      .then((hdr) => {
+        if (this.closed) return hdr.dispose()
+        hdr.mapping = T.EquirectangularReflectionMapping
+        this.scene.environment = hdr
+        this.scene.environmentIntensity = 0.81
+        this.scene.environmentRotation.y = PI / 2
+      })
+    if (this.background && !this.temporal)
+      this.ahead = pipelinesAhead(gpu, this.scene)
+    // Loading a guitar is mostly waiting, which is time enough for this.
+    if (opening && this.background) {
+      if (opening.hands && opening.hands !== 'off') {
+        askCompute(gpu)
+        void this.warmUp(opening, lit)
+      }
+      if (opening.detailed) {
+        const { id } = opening.spec
+        const files = this.fetchGallery(id)
+        this.early.set(id, files)
+        // Whoever needs them hears of it.
+        files.catch(() => {})
+      }
+    }
+    const loaded = await Promise.allSettled([lit, this.loadModels(specs)])
+    for (const part of loaded) if (part.status === 'rejected') throw part.reason
+  }
+  // The guitar shows before the hands have found their hold. They come in over
+  // a few pictures then, instead of from one to the next.
+  private alone?: HTMLCanvasElement
+  private lens = ''
+  private entered?: number
+  /** Whether the hands are still coming in. */
+  get entering() {
+    return !!this.alone && performance.now() - this.entered! < 1000
+  }
+  /** How much of the hands this picture shows, up to one. */
+  private entrance(canvas: HTMLCanvasElement, cam: Cam) {
+    if (this.entered !== undefined && !this.alone) return 1
+    const lens = cam.matrixWorld.elements.join()
+    if (this.bare) {
+      this.lens = lens
+      return 1
+    }
+    const now = performance.now()
+    if (this.lens === lens && this.entered === undefined) {
+      this.alone = document.createElement('canvas')
+      this.alone.width = canvas.width
+      this.alone.height = canvas.height
+      this.alone.getContext('2d')!.drawImage(canvas, 0, 0)
+    }
+    this.entered ??= now
+    const share = (now - this.entered + 16) / 140
+    if (share < 1 && this.lens === lens) return smooth(share)
+    this.alone = undefined
+    return 1
+  }
+  // What decides which pipelines a picture needs, as far as the caller knows.
+  private look(o: FrameOptions) {
+    return JSON.stringify([
+      o.spec.id,
+      !!(o.gallery || o.detailed) && !!this.rigs.get(o.spec.id)?.detail,
+      !!o.gallery,
+      o.hands ?? 'off',
+      !!o.capo,
+      !!o.rig?.body?.visible,
+      o.solo,
+      !!o.orbit,
+      o.edits,
+    ])
+  }
+  // The driver takes a while over the finer parts of a guitar. The picture goes on
+  // without any of them until all are there, in and out of view.
+  private finer?: string
+  private plain = (o: FrameOptions) => ({ ...o, detailed: false })
+  /** Whether a picture like this one has been drawn with nothing left out. */
+  shows(o: FrameOptions) {
+    return !this.ahead || this.seen.has(this.look(o))
+  }
+  // Every mesh the picture shows, and those that come and go while it plays:
+  // the soft bands of ringing strings, and the pick.
+  private *cast(): Generator<T.Mesh> {
+    yield* shown(this.root)
+    yield* unheard(this.active!)
+    if (this.hands?.visible && !this.hands.pick.visible) yield this.hands.pick
+  }
+  // What comes into the picture with a guitar that is not there yet.
+  private *understudy(rig: Rig, o: FrameOptions): Generator<T.Mesh> {
+    yield* shown(rig.model)
+    yield* unheard(rig)
+    const player = this.hands?.visible && this.hands.player(o)
+    if (player) yield* shown(player, true)
+  }
+  private *crew(o: FrameOptions): Generator<T.Mesh> {
+    const { left, right, pick, capo } = this.hands!
+    const out = new Set<T.Object3D>(this.hands!.away)
+    if (o.hands === 'pick') out.add(left)
+    if (o.hands === 'fret') out.add(right).add(pick)
+    if (!o.capo) out.add(capo)
+    const meshes: T.Mesh[] = []
+    for (const part of this.hands!.children)
+      if (!out.has(part))
+        part.traverse((x) => {
+          if ((x as T.Mesh).isMesh) meshes.push(x as T.Mesh)
+        })
+    yield* meshes
+  }
+  private *seating(o: FrameOptions) {
+    yield* groundwork
+    yield () => {
+      if (this.hands) return
+      this.hands = new Hands()
+      this.hands.visible = false
+      this.root.add(this.hands)
+    }
+    yield () => {
+      this.posed = undefined
+      this.hands!.dress(o)
+    }
+  }
+  // Each hand by itself.
+  private each = ({ hands }: FrameOptions) =>
+    hands === 'both' ? (['fret', 'pick'] as const) : [hands]
+  /** How the hands are held, which is found out once and remembered. */
+  private *holds(o: FrameOptions) {
+    for (const hold of (o.hands !== 'pick' && o.palm) || [])
+      for (let done = false; !done;)
+        yield () => {
+          done = settle(o, hold)
+        }
+    for (const hands of this.each(o))
+      yield () => void this.performance({ ...o, hands })
+  }
+  private *rehearsal(o: FrameOptions) {
+    yield* this.seating(o)
+    yield* this.holds(o)
+    // The picking hand is quick, and comes with the picture itself.
+    yield () => {
+      this.bare = false
+      this.setPose({ ...o, hands: this.each(o)[0] })
+    }
+  }
+  /** The players worked out so far, and whether one is being worked out now. */
+  private known = new Set<string>()
+  private practising = false
+  private player = (o: FrameOptions) =>
+    [o.spec.id, o.hands, !!o.rig?.body?.visible].join()
+  // A lesson can seat a player whose hold, clothes and skin are all new, and another
+  // song has holds of its own. Worked out in one picture they would hold up the
+  // page, so each gets its own turn.
+  private async practise(o: FrameOptions, steps: Iterable<() => void>) {
+    this.practising = true
+    try {
+      for (const step of steps) {
+        if (this.closed) return
+        step()
+        await turn()
+      }
+    } catch {
+      // The picture itself runs into the same trouble and reports it.
+    } finally {
+      this.known.add(this.player(o))
+      this.lastPoseKey = undefined
+      this.practising = false
+      this.awake()
+    }
+  }
+  // Once the page has come to rest, what lies outside the picture is made. The
+  // guitars nobody sees follow, so that one of them can take over at once.
+  private later(o: FrameOptions, cam: Cam) {
+    clearTimeout(this.rest)
+    const rest = setTimeout(async () => {
+      const ahead = this.ahead
+      // Until the next picture.
+      const quiet = () =>
+        !this.closed && this.ahead === ahead && !this.busy && this.rest === rest
+      if (!ahead || !quiet() || this.practising) return
+      const make = async (meshes: () => Iterable<T.Mesh>) => {
+        for (;;) {
+          const { picture, shadow } = ahead.lacking(meshes(), cam)
+          // The driver holds back the next picture until it is through.
+          const next: Work = {
+            picture: new Set([...picture].slice(0, 3)),
+            shadow: new Set(picture.size ? [] : [...shadow].slice(0, 3)),
+          }
+          if (!amount(next)) return
+          await ahead.make(next, cam, quiet).ready
+          this.moved = true
+          await leisure()
+          if (!quiet()) return
+        }
+      }
+      this.tidying = true
+      try {
+        await make(() => this.cast())
+        for (const rig of this.rigs.values()) {
+          if (rig === this.active || !quiet()) continue
+          const next = { ...o, spec: rig.spec, edits: {} }
+          this.arrange(rig, next)
+          await make(() => this.understudy(rig, next))
+        }
+      } catch (error) {
+        console.warn(error)
+      } finally {
+        this.tidying = false
+      }
+    }, 300)
+    this.rest = rest
+  }
+  private async open(o: FrameOptions, cam: Cam, work: Work) {
+    const ahead = this.ahead!
+    const alive = () => !this.closed && this.ahead === ahead && !!this.renderer
+    this.busy = true
+    try {
+      const first = ahead.make(work, cam, alive)
+      let ready = false
+      const shown = first.ready.then(() => {
+        ready = true
+        if (alive()) this.awake()
+      })
+      if (this.bare) {
+        await first.built
+        // On a later visit the driver knows the programs and answers at once. A
+        // plain task lets the answer in, and the guitar shows before the hands.
+        const show = async () => {
+          await pause()
+          if (!ready) return
+          ready = false
+          await nextPicture()
+        }
+        // A few milliseconds each, where one pose would take them all.
+        const go = async (steps: Iterable<() => void>) => {
+          for (const step of steps) {
+            if (!alive()) return
+            step()
+            await show()
+          }
+        }
+        await go(this.seating(o))
+        if (!alive()) return
+        // The driver can work on the skin while the hands find their hold.
+        const skin = ahead.make(ahead.lacking(this.crew(o), cam), cam, alive)
+        await skin.built
+        // The buffers of the skin are there now, so the graphics chip can already
+        // paint the first one.
+        this.lend()
+        await go(paints)
+        await go(this.rehearsal(o))
+        if (!alive()) return
+        this.bare = false
+        this.pose(o)
+        await Promise.all([shown, skin.ready])
+        if (!alive()) return
+        const hands = ahead.lacking(this.cast(), cam)
+        await ahead.make(ahead.inView(hands, cam, this.light), cam, alive).ready
+        this.handsMade = true
+        this.known.add(this.player(o))
+      }
+      await shown
+    } catch (error) {
+      // Leave it to the plain way, which reports what is wrong.
+      console.warn(error)
+      this.ahead = undefined
+    } finally {
+      this.busy = false
+      this.finer = undefined
+      this.moved = true
+      this.pace.forget()
+      this.awake()
+    }
   }
   async loadModels(specs: Spec[]) {
     const loaded = await Promise.allSettled(
@@ -442,8 +817,10 @@ export class Studio {
         if (pending) return pending
         const job = (async () => {
           const model = (
-            await new GLTFLoader().loadAsync(
-              this.assets + '/models/' + spec.id + '.glb',
+            await again(() =>
+              new GLTFLoader().loadAsync(
+                this.assets + '/models/' + spec.id + '.glb',
+              ),
             )
           ).scene
           if (this.closed) {
@@ -460,6 +837,7 @@ export class Studio {
             throw Error('Guitar destroyed')
           }
           const components = new Map<string, Component>()
+          const low: T.Mesh[] = []
           const illumination = neckLight(spec, this.root)
           model.scale.setScalar(1000)
           model.updateMatrixWorld(true)
@@ -477,20 +855,24 @@ export class Studio {
               throw Error('Pivot ' + id)
             const original = m.material as T.MeshStandardMaterial
             m.material = illumination.finish(id, original)
-            m.receiveShadow =
-              id === 'board' || id === 'body' || id.startsWith('fret.')
+            if (leads.test(id)) drawLead(m)
+            m.receiveShadow = /^(board|body|neck|fret\.|string\.|nut)/.test(id)
             m.castShadow =
               id.startsWith('string.') ||
               id.startsWith('fret.') ||
               id === 'nut' ||
               id === 'board' ||
               id.startsWith('pickup.')
+            if (m.castShadow && lying.test(id)) low.push(m)
             if (id.startsWith('string.')) {
               m.geometry = stringMesh()
               m.position.set(0, 0, 0)
               m.quaternion.identity()
               m.frustumCulled = false
-              m.material.side = T.DoubleSide
+              m.material.shadowSide = T.DoubleSide
+              // The tube is wound inside out, so this is its near half.
+              m.material.side = T.BackSide
+              m.renderOrder = 0.5
               ;(m.material as T.MeshStandardMaterial).normalScale.set(
                 0.18,
                 0.18,
@@ -505,7 +887,21 @@ export class Studio {
           })
           if (components.size !== Object.keys(spec.parts).length)
             throw Error('Incomplete ' + spec.id)
-          this.rigs.set(spec.id, { model, components, illumination })
+          const blurs = new Map<number, ReturnType<typeof stringBlur>>()
+          for (const { string } of spec.paths) {
+            const wire = components.get('string.' + string)!.object
+            const blur = stringBlur(wire)
+            wire.parent!.add(blur.mesh)
+            blurs.set(string, blur)
+          }
+          this.rigs.set(spec.id, {
+            spec,
+            model,
+            components,
+            low,
+            blurs,
+            illumination,
+          })
         })().finally(() => this.models.delete(spec.id))
         this.models.set(spec.id, job)
         return job
@@ -542,8 +938,23 @@ export class Studio {
   performance(o: FrameOptions) {
     return perform(o, this.performanceStrings(o), o.hands).report
   }
-  setPose(o: FrameOptions): PerformanceFrame {
-    const { spec, notes, edits = {}, relative, solo } = o
+  // The hands as they were last posed, and for which moment. A picture of the
+  // guitar alone in between leaves them as they are.
+  private posed?: { key?: string; frame: ReturnType<Hands['update']> }
+  private play(
+    o: FrameOptions,
+    strings: Parameters<Hands['update']>[1],
+    key?: string,
+  ) {
+    if (!key || this.posed?.key !== key) {
+      this.posed = { key, frame: this.hands!.update(o, strings) }
+      // The hands may be away from where the picture last had them.
+      this.lastPoseKey = undefined
+    }
+    return this.posed!.frame
+  }
+  setPose(o: FrameOptions, key?: string): PerformanceFrame {
+    const { spec, solo } = o
     const rig = this.rigs.get(spec.id)!
     if (rig !== this.active) {
       if (this.active) this.root.remove(this.active.model)
@@ -551,16 +962,47 @@ export class Studio {
       this.root.add(rig.model)
     }
     this.setLights(o)
-    const detail = rig.detail,
-      studio = Boolean(detail && (o.gallery || o.detailed))
-    if (detail) detail.group.visible = studio
-    if (!this.hands && (o.capo || (o.hands && o.hands !== 'off'))) {
+    if (
+      !this.hands &&
+      !this.bare &&
+      (o.capo || (o.hands && o.hands !== 'off'))
+    ) {
       this.hands = new Hands()
       this.root.add(this.hands)
     }
     if (this.hands) {
-      this.hands.visible = !solo && !o.gallery
+      this.hands.visible = !solo && !o.gallery && !this.bare
     }
+    this.arrange(rig, o)
+    const strings = this.performanceStrings(o)
+    const pose = this.hands?.visible ? this.play(o, strings, key) : undefined
+    rig.illumination.hands(pose, o.rig?.opacity)
+    for (const row of strings) {
+      const s = row.string,
+        p = spec.paths[6 - s]
+      const m = rig.components.get('string.' + s)!.object
+      rig.illumination.pose(
+        6 - s,
+        V(row.pad),
+        V(row.wire),
+        V(row.saddle),
+        m.visible,
+      )
+      if (!m.visible) continue
+      rig.blurs
+        .get(s)
+        ?.update(row, p.radius, o.physics?.strings?.[s]?.polarization)
+      layString(m.geometry, row, p.radius)
+    }
+    rig.model.updateMatrixWorld()
+    return pose ?? { strings }
+  }
+  /** Puts the parts of a guitar where they belong and gives them their looks. */
+  private arrange(rig: Rig, o: FrameOptions) {
+    const { spec, edits = {}, relative, solo } = o
+    const detail = rig.detail,
+      studio = Boolean(detail && (o.gallery || o.detailed))
+    if (detail) detail.group.visible = studio
     const angle = ((edits.bridge?.value || 0) * PI) / 180
     const pivot = V(
       studio && detail?.parts.bridge
@@ -585,8 +1027,9 @@ export class Studio {
       if (style?.lit) mat.emissive.setHex(0x0cbeb0).multiplyScalar(0.58)
       mat.roughness = style?.gloss ?? original.roughness
       const ghost = !!style?.ghost
-      if (mat.transparent !== ghost) {
-        mat.transparent = ghost
+      const clear = ghost || !!mat.userData.fine
+      if (mat.transparent !== clear || mat.depthWrite === ghost) {
+        mat.transparent = clear
         mat.depthWrite = !ghost
         mat.needsUpdate = true
       }
@@ -621,8 +1064,9 @@ export class Studio {
           if (style?.tint) mat.color.set(style.tint)
           if (style?.lit) mat.emissive.setHex(0x0cbeb0).multiplyScalar(0.58)
           mat.roughness = style?.gloss ?? original.roughness
-          if (mat.transparent !== !!style?.ghost) {
-            mat.transparent = !!style?.ghost
+          const clear = !!style?.ghost || !!mat.userData.fine
+          if (mat.transparent !== clear) {
+            mat.transparent = clear
             mat.needsUpdate = true
           }
           mat.depthWrite = !style?.ghost
@@ -651,44 +1095,6 @@ export class Studio {
         }
       }
     }
-    const strings = this.performanceStrings(o)
-    const pose = this.hands?.visible ? this.hands.update(o, strings) : undefined
-    if (studio) detail?.hand(pose?.pick, o.rig?.opacity)
-    rig.illumination.pads(
-      Object.values(
-        (o.rig?.opacity ?? 1) > 0.1 ? (pose?.fret?.fingers ?? {}) : {},
-      ).flatMap((d) => [d[3], d[2]]),
-      Object.values(
-        (o.rig?.opacity ?? 1) > 0.1 ? (pose?.pick?.fingers ?? {}) : {},
-      ).map((d) => d[3]),
-    )
-    for (const row of strings) {
-      const s = row.string,
-        p = spec.paths[6 - s]
-      const m = rig.components.get('string.' + s)!.object
-      rig.illumination.pose(6 - s, V(row.wire), V(row.saddle), m.visible)
-      if (!m.visible) continue
-      const g = m.geometry
-      const positions = g.getAttribute('position')
-      for (let j = 0; j <= 80; j++) {
-        const pt = V(row.points[j])
-        for (let k = 0; k <= 20; k++) {
-          const [dx, dy] = ring[k],
-            i = j * 21 + k
-          positions.setXYZ(
-            i,
-            (pt.x + p.radius * dx) / 1000,
-            (pt.y + p.radius * dy) / 1000,
-            pt.z / 1000,
-          )
-        }
-      }
-      positions.needsUpdate = true
-      g.boundingSphere = null
-      g.boundingBox = null
-    }
-    rig.model.updateMatrixWorld()
-    return pose ?? { strings }
   }
   attachment(id: string, offset: Point): Point | null {
     const rig = this.active
@@ -776,6 +1182,80 @@ export class Studio {
     }
   }
   private lastPoseKey?: string
+  private pose(o: FrameOptions) {
+    // The gallery rotates its key light during an orbit. In ordinary views
+    // moving the lens does not change any geometry. Include the live strokes
+    // and the loaded detail revision so a paused view stays correct on seek.
+    const {
+      spec,
+      orbit,
+      zoom,
+      roll,
+      target,
+      light,
+      whole,
+      horizontal,
+      range,
+      ...pose
+    } = o
+    const detailed =
+      !!this.rigs.get(spec.id)?.detail && !!(o.gallery || o.detailed)
+    const poseKey =
+      o.gallery || !this.reusePose
+        ? undefined
+        : JSON.stringify([this.bare, spec.id, detailed, pose])
+    if (!poseKey || this.lastPoseKey !== poseKey) {
+      this.setPose(o, poseKey?.slice(poseKey.indexOf(',')))
+      this.lastPoseKey = poseKey
+      this.moved = true
+    } else this.setLights(o)
+  }
+  private prepared(o: FrameOptions, cam: Cam) {
+    const hands = (o.capo || (o.hands && o.hands !== 'off')) && !o.solo
+    if (this.practising) return false
+    this.bare = !!hands && !o.gallery && !this.handsMade
+    if (
+      hands &&
+      !o.gallery &&
+      !this.bare &&
+      !this.busy &&
+      !o.shutter &&
+      !this.known.has(this.player(o))
+    ) {
+      void this.practise(o, this.rehearsal(o))
+      return false
+    }
+    // While it plays, the sound does not wait for the hands.
+    if (
+      hands &&
+      o.hands !== 'pick' &&
+      !o.shutter &&
+      o.palm?.some((hold) => !settle(o, hold))
+    ) {
+      void this.practise(o, this.holds(o))
+      return false
+    }
+    this.pose(o)
+    const ahead = this.ahead!
+    clearTimeout(this.rest)
+    this.rest = undefined
+    const all = ahead.lacking(this.cast(), cam)
+    const lacking = amount(all) ? ahead.inView(all, cam, this.light) : all
+    if (!this.busy && (amount(lacking) || this.bare)) {
+      const look = this.look(o)
+      const covered =
+        !this.bare &&
+        !!o.detailed &&
+        !o.gallery &&
+        !this.seen.has(look) &&
+        this.seen.has(this.look(this.plain(o)))
+      if (covered) this.finer = look
+      void this.open(o, cam, covered ? all : lacking)
+    }
+    if (amount(lacking)) return false
+    if (!this.busy) this.later(o, cam)
+    return true
+  }
   draw(canvas: HTMLCanvasElement, o: FrameOptions, cache = false) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
@@ -783,22 +1263,38 @@ export class Studio {
     const cam = frame(o, w, h)
     const gpu = this.renderer
     const adapt = gpu && !cache && this.adaptive
+    const start = performance.now()
     if (adapt) {
-      this.observeFrame(performance.now())
-      gpu.shadowMap.enabled = this.level < 2
+      this.pace.picture(start, this.spent)
+      this.shadows = this.pace.level < 2
     }
     const scale = cache
       ? Math.max(2, Math.min(3, devicePixelRatio))
       : Math.min(2, Math.max(o.gallery ? 1.65 : 1.25, devicePixelRatio)) *
-        (adapt ? this.resolutionScale : 1)
+        (adapt ? this.pace.scale : 1)
     const W = Math.round(w * scale),
       H = Math.round(h * scale)
-    if (canvas.width !== W || canvas.height !== H) {
-      canvas.width = W
-      canvas.height = H
+    const ahead = cache || !gpu ? undefined : this.ahead
+    if (ahead) {
+      const finer = () =>
+        this.finer !== undefined && this.finer === this.look(o)
+      let ready = !finer() && this.prepared(o, cam)
+      if (!ready && finer()) {
+        o = this.plain(o)
+        ready = this.prepared(o, cam)
+      }
+      if (!ready || this.finer) this.pace.forget()
+      if (!ready) return
     }
     const ctx = canvas.getContext('2d')!
-    ctx.clearRect(0, 0, W, H)
+    const clear = () => {
+      if (canvas.width !== W || canvas.height !== H) {
+        canvas.width = W
+        canvas.height = H
+      }
+      ctx.clearRect(0, 0, W, H)
+    }
+    if (!ahead) clear()
     // Specs belong to the collection. Include the loaded detail revision and
     // every caller-controlled option, without serializing the whole model.
     const { spec, ...drawing } = o
@@ -822,28 +1318,8 @@ export class Studio {
       return cam
     }
     if (gpu) {
-      // The gallery rotates its key light during an orbit. In ordinary views
-      // moving the lens does not change any geometry. Include the live strokes
-      // and the loaded detail revision so a paused view stays correct on seek.
-      const {
-        orbit,
-        zoom,
-        roll,
-        target,
-        light,
-        whole,
-        horizontal,
-        range,
-        ...pose
-      } = drawing
-      const poseKey =
-        o.gallery || !this.reusePose
-          ? undefined
-          : JSON.stringify([spec.id, detailed, pose])
-      if (!poseKey || this.lastPoseKey !== poseKey) {
-        this.setPose(o)
-        this.lastPoseKey = poseKey
-      } else this.setLights(o)
+      if (!ahead) this.pose(o)
+      this.hands?.seenFrom(cam.position, cameraTarget(o))
       if (gpu.domElement.width !== W || gpu.domElement.height !== H)
         gpu.setSize(W, H, false)
       if (this.temporal && !cache) {
@@ -872,10 +1348,38 @@ export class Studio {
           ]),
         )
       } else {
+        // While only the lens moves, the shadows stay where they are.
+        const { shadow } = this.light
+        if (ahead)
+          shadow.autoUpdate =
+            this.shadows && (this.moved || this.busy || this.tidying)
         gpu.render(this.scene, cam)
+        shadow.autoUpdate = this.shadows
+      }
+      // Something new came up in this very picture. It is shown once it is whole.
+      const late = ahead?.pending()
+      if (late) {
+        void late.then(() => this.awake())
+        return
+      }
+      const share = ahead ? this.entrance(canvas, cam) : 1
+      if (ahead) {
+        clear()
+        if (!this.bare) this.seen.add(this.look(o))
+        this.moved = false
+      }
+      if (share < 1) {
+        ctx.globalAlpha = 1 - share
+        ctx.drawImage(this.alone!, 0, 0, W, H)
+        ctx.globalAlpha = share
+        ctx.globalCompositeOperation = 'lighter'
+        this.awake()
       }
       ctx.drawImage(gpu.domElement, 0, 0)
+      ctx.globalAlpha = 1
+      ctx.globalCompositeOperation = 'source-over'
       this.afterRender(gpu)
+      this.spent = performance.now() - start
     } else {
       ctx.save()
       ctx.scale(scale, scale)

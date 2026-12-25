@@ -1,9 +1,12 @@
 import electric from '../public/models/electric.json' with { type: 'json' }
 import acoustic from '../public/models/acoustic.json' with { type: 'json' }
+import known from './known-grips.json' with { type: 'json' }
 import type { Kind, Spec } from './music.ts'
-import { gripIssue } from './grip-fit.ts'
+import { gripIssue, gripTools } from './grip-fit.ts'
+import { barreTooHigh } from './over-body.ts'
 import type { Finger } from './program.ts'
 import type { Shape } from './chart.ts'
+import { finish } from './turns.ts'
 
 export type FingeringStep = {
   frets: Shape
@@ -16,7 +19,7 @@ export type FingeringStep = {
 }
 
 type Point = { string: number; fret: number; d: number }
-type Grip = {
+export type Grip = {
   fingers: Record<number, Finger>
   pads: Point[]
   position: number
@@ -26,9 +29,9 @@ type Grip = {
   parent: number
 }
 
-const models = { electric, acoustic } as unknown as Record<Kind, Spec>
+export const models = { electric, acoustic } as unknown as Record<Kind, Spec>
 const mm = (f: number, scale: number) => scale * (1 - 2 ** (-f / 12))
-function candidates(
+export function candidates(
   { frets, fingers = {}, capo = 0 }: FingeringStep,
   spec: Spec,
 ) {
@@ -187,33 +190,81 @@ function change(a: Grip, b: Grip, scale: number) {
   return cost
 }
 
-// A check uses actual posed vertices. Cache only the result, never a
-// caller's mutable finger map or playback state. Keep different necks apart.
-const tested = new WeakMap<Spec, Map<string, string>>()
-function inspect(step: FingeringStep, grip: Grip, spec: Spec) {
+// The grips of every chord by name are tried once, when the SDK is made, and come with it.
+// `tools/known-grips.mjs` writes that list and checks it against the hand.
+export const issues = [
+  '',
+  'joint',
+  'intersection',
+  'body',
+  ...[1, 2, 3, 4, 5, 6].map((s) => 'string ' + s),
+]
+function tried(kind: Kind) {
+  const all = new Map<string, string>()
+  const shapes: Record<string, string> = known[kind]
+  for (const [frets, list] of Object.entries(shapes))
+    for (const word of list.split(' ')) {
+      const [digits, code] = word.split(':')
+      all.set('0/' + frets + '/' + digits, issues[+code])
+    }
+  return all
+}
+/** Tries a grip on the hand: what is wrong with it, or nothing. */
+export function tryGrip(step: FingeringStep, grip: Grip, spec: Spec) {
   const capo = step.capo ?? 0
-  if (!grip.pads.length) return ''
-  let cache = tested.get(spec)
-  if (!cache) tested.set(spec, (cache = new Map()))
-  const key =
-    capo + '/' + step.frets.join(',') + '/' + grip.pads.map((p) => p.d).join('')
-  const prior = cache.get(key)
-  if (prior !== undefined) return prior
   const motions = step.frets.flatMap((f, i) =>
     f === null ? [] : [{ s: 6 - i, fret: f || capo, bend: 0 }],
   )
-  const issue = gripIssue({ spec, motions, capo, fingers: grip.fingers })
-  if (cache.size >= 2048) cache.delete(cache.keys().next().value!)
-  cache.set(key, issue)
+  // Where the body leaves a barre no room, it is the reason for whatever else
+  // goes wrong with the hand that is squeezed in there.
+  return barreTooHigh(spec, motions, grip.fingers)
+    ? 'body'
+    : gripIssue({ spec, motions, capo, fingers: grip.fingers })
+}
+export const keyOf = (step: FingeringStep, { pads }: Grip) =>
+  (step.capo ?? 0) +
+  '/' +
+  step.frets.join(',') +
+  '/' +
+  pads.map((p) => p.d).join('')
+// A check uses actual posed vertices. Cache only the result, never a
+// caller's mutable finger map or playback state. Keep different necks apart.
+const tested = new WeakMap<
+  Spec,
+  { ready: Map<string, string>; made: Map<string, string> }
+>()
+/** The grips that had to be tried so far, as they did not come with the SDK. */
+export const trials = (spec: Spec) => tested.get(spec)?.made ?? new Map()
+function* inspect(
+  step: FingeringStep,
+  grip: Grip,
+  spec: Spec,
+): Generator<void, string> {
+  if (!grip.pads.length) return ''
+  let cache = tested.get(spec)
+  if (!cache)
+    tested.set(spec, (cache = { ready: tried(spec.id), made: new Map() }))
+  const key = keyOf(step, grip)
+  const prior = cache.ready.get(key) ?? cache.made.get(key)
+  if (prior !== undefined) return prior
+  yield* gripTools(spec.id)
+  yield
+  const issue = tryGrip(step, grip, spec)
+  const { made } = cache
+  if (made.size >= 2048) made.delete(made.keys().next().value!)
+  made.set(key, issue)
   return issue
 }
 
 /** Choose a path across a phrase. Six frets go low to high. The returned
  * maps use conventional string numbers. Validate the winning path against
  * the rig and re-plan if any candidate fails. */
-export function planFingerings(
+export const planFingerings = (steps: readonly FingeringStep[]) =>
+  finish(fingering(steps))
+/** The same, with a pause before every grip that is tried on the hand. */
+export function* fingering(
   steps: readonly FingeringStep[],
-): Record<number, Finger>[] {
+): Generator<void, Record<number, Finger>[]> {
   if (!steps.length) return []
   const layers = steps.map((step, i) => {
     const kind = step.instrument ?? 'electric'
@@ -225,7 +276,11 @@ export function planFingerings(
     if (kind !== 'electric' && kind !== 'acoustic')
       throw new RangeError('Unknown guitar at step ' + i)
     const spec = models[kind]
-    return { spec, step, choices: candidates(step, spec), reason: '' }
+    // A chord has a shape that everyone learns, and the hand goes to it. How far
+    // each finger travels only decides between shapes that are about as good.
+    const chord = step.frets.filter((f) => f !== null).length > 3
+    const travel = chord ? 0.15 : 1
+    return { spec, step, travel, choices: candidates(step, spec), reason: '' }
   })
   // Do not deform the mesh for every permutation. A rejected candidate
   // cannot occur on any valid path, so discarding it and solving again
@@ -244,7 +299,9 @@ export function planFingerings(
         if (!last) continue
         let best = Infinity
         for (let k = 0; k < last.length; k++) {
-          const trial = last[k].score + change(last[k], grip, layer.spec.scale)
+          const trial =
+            last[k].score +
+            layer.travel * change(last[k], grip, layer.spec.scale)
           if (trial < best) {
             best = trial
             grip.parent = k
@@ -263,7 +320,7 @@ export function planFingerings(
     for (let i = layers.length - 1; i >= 0; i--) {
       const layer = layers[i],
         g = layer.choices[k]
-      const issue = g.assessed ? '' : inspect(layer.step, g, layer.spec)
+      const issue = g.assessed ? '' : yield* inspect(layer.step, g, layer.spec)
       g.assessed = true
       if (issue === 'body' && !layer.step.requireBodyClearance) {
         // Keep an authored high position representable even if every

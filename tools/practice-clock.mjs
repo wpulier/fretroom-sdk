@@ -135,8 +135,11 @@ try {
   await p.waitForFunction(() => !!window.lab)
   await p.selectOption('#book', '7')
   await p.click('#check')
+  // It checks a whole book, which takes a slow machine longer than the usual wait.
   await p.waitForFunction(
     () => !document.querySelector('#summary').dataset.checking,
+    null,
+    { timeout: 120000 },
   )
   const summary = await p.locator('#summary').innerText()
   console.log(summary)

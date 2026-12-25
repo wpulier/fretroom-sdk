@@ -2,7 +2,7 @@
 // fingertips. Exercise the rendered skin in the same poses as the lab.
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { generatedSong, Hands, phrase, specs } from './hand-fixture.mjs'
+import { generatedSong, Hands, phrase, models } from './hand-fixture.mjs'
 import { inspectHand } from './pick-intersections.mjs'
 import {
   arrange,
@@ -116,7 +116,7 @@ function checkShape(chord, f, label) {
   }
 }
 
-for (const spec of Object.values(specs)) {
+for (const spec of models) {
   for (const chord of 'C Dm D E Em Am A G G7 F A7 D7 E7'.split(' ')) {
     const { set } = voicing(chord, 'open')
     const take = phrase(spec, [

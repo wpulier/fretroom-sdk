@@ -1,14 +1,9 @@
 {
-  "picking": {
-    "vertices": 62635,
-    "triangles": 124496,
-    "blend": "81c6ccb1390ebcd86c1f4ea6c8a32b2860ac3b2e380045bc8e730774c475df67",
-    "binary": "bd9f0193adc4057477e6de717c24a4b0a4037030753c5071dc0cbad7ea85ab41"
-  },
-  "fretting": {
-    "vertices": 27849,
-    "triangles": 55616,
-    "blend": "1e87c7b7c4b42acbc952c2284fe4a23e1caa297775783ad7bd67fda6ad716f2d",
-    "binary": "a95cf3885d4b06e51e50196da2f4d9127d3913768f6d29d3c8423297532781f3"
-  }
+  "cage": 15214,
+  "vertices": 60765,
+  "triangles": 121352,
+  "shapes": 50,
+  "blend": "a43a06062c1bb6fb66137f83cd0dc64e83332c9438b58abcc2e3a22f413c6b9d",
+  "binary": "b2faaf4be407e8e4596fdd7334efe7fbba29dfd9d1e173b344736057f296c2fc",
+  "joints": "1a3ac80ca832a2673fbb3cb51eef5eae802e462d65f16c21f2bfe44194e7e746"
 }

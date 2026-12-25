@@ -1,32 +1,33 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { phrase, Hands, specs } from './hand-fixture.mjs'
+import { phrase, Hands, models } from './hand-fixture.mjs'
 import { inspectHand, guitarParts } from './pick-intersections.mjs'
 import {
+  handFile,
+  inspectHandAsset,
+  layout,
   verifyHandAsset,
-  inspectBind,
-  assets,
-  sides,
-  manifest,
 } from './check-hand-asset.mjs'
 const { perform } = await import('../src/hands.ts')
 verifyHandAsset()
-const sources = JSON.parse(readFileSync(manifest))
-for (const side of sides) {
-  const bind = readFileSync(new URL(side + '-hand.bin', assets))
-  const swapped = Buffer.from(bind)
-  const offset = bind.length - bind.readUInt32LE(4) * 2
-  swapped.writeUInt16LE(
-    (bind.readUInt16LE(offset) + 1) % sources[side].vertices,
-    offset,
+{
+  const good = readFileSync(handFile)
+  const swapped = Buffer.from(good)
+  const at = layout(good)
+  // The same corners the other way round, so the face looks inward.
+  const [a, b] = [2, 6].map((k) => good.readUInt16LE(at.quads + k))
+  swapped.writeUInt16LE(b, at.quads + 2)
+  swapped.writeUInt16LE(a, at.quads + 6)
+  assert.notEqual(
+    inspectHandAsset(swapped).binary,
+    inspectHandAsset(good).binary,
   )
-  assert.notEqual(inspectBind(side, swapped).binary, sources[side].binary)
-  swapped.writeUInt16LE(65535, offset)
-  assert.throws(() => inspectBind(side, swapped), /triangle index/)
+  swapped.writeUInt16LE(65535, at.quads)
+  assert.throws(() => inspectHandAsset(swapped), /quad index/)
 }
 const thumb = (string) => ({ type: 'pluck', string, player: 'thumb' })
 const stroke = (string, player) => ({ ...thumb(string), player })
-for (const spec of Object.values(specs)) {
+for (const spec of models) {
   const hands = new Hands(),
     test = inspectHand(hands),
     hardware = await guitarParts(spec.id)
@@ -124,7 +125,9 @@ for (const spec of Object.values(specs)) {
   draw({ ...held.o.rig, fret: { fingers: { index: { lift: 8 } } } })
   assert.notDeepEqual(position.array, saved)
   draw(held.o.rig)
-  assert.deepEqual(position.array, saved)
+  // Counted: a printed difference of two whole skins would never end.
+  const astray = saved.filter((x, i) => x !== position.array[i]).length
+  assert.equal(astray, 0, 'the skin remembers an earlier pose')
   assert.equal(hands.left.material.opacity, 1)
   const [base, , , tip] = rest.pinky
   const distance = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]))

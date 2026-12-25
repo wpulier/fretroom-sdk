@@ -3,7 +3,7 @@ X is bass to treble, -Y runs to the bridge, Z is height. glTF maps to X Y Z = X 
 """
 
 import bpy as B, math, json, sys, os
-from math import sin, cos, pi, sqrt
+from math import ceil, cos, pi, radians, sin, sqrt
 from mathutils import Vector
 from pathlib import Path
 
@@ -145,7 +145,8 @@ def rod(name, a, b, r, m, N=16):
     o.rotation_euler = (b - a).to_track_quat("Z", "Y").to_euler()
     for f in o.data.polygons:
         f.use_smooth = len(f.vertices) == 4
-    if name.startswith("string.") and m.name in ["Phosphor bronze", "Wound nickel"]:
+    # The winding has one pitch along the whole string, its short ends included.
+    if m.name in ["Phosphor bronze", "Wound nickel"]:
         for loop in o.data.loops:
             co = o.data.vertices[loop.vertex_index].co
             uv = o.data.uv_layers.active.data[loop.index].uv
@@ -181,6 +182,95 @@ def joint(obj, axis, low, hi, unit, deps):
     part.update(axis=axis, limits=[low, hi], unit=unit, neutral=0, dependencies=deps)
     obj["axis"] = axis
     obj["limits"] = [low, hi]
+
+
+def curve(start, *segments, n=14, turn=None):
+    """Points on joined curves: `n` even steps on each, or one for every `turn`
+    degrees that it bends, so that a small corner is as round as a wide one."""
+    out = []
+    p = Vector(start)
+    for segment in segments:
+        a, b, c = [Vector(segment[i : i + 2]) for i in range(0, 6, 2)]
+
+        def at(t):
+            u = 1 - t
+            return tuple(u**3 * p + 3 * u * u * t * a + 3 * u * t * t * b + t**3 * c)
+
+        if turn is None:
+            out += [at(j / n) for j in range(n)]
+        else:
+            fine = [Vector(at(j / 400)) for j in range(401)]
+            steps = [q - o for o, q in zip(fine, fine[1:])]
+            bend, count = [0], 0
+            for o, q in zip(steps, steps[1:]):
+                # A straight run still takes a step now and then.
+                bend.append(bend[-1] + abs(o.angle_signed(q)) + radians(turn) * q.length / 24)
+            count = max(1, ceil(bend[-1] / radians(turn)))
+            for k in range(count):
+                j = next(i for i, sum in enumerate(bend) if sum >= bend[-1] * k / count)
+                out.append(at(j / 400))
+        p = c
+    if (p - Vector(start)).length > 0.001:
+        out.append(tuple(p))
+    return out
+
+
+# Offset horns and the cutaway. The plain and detailed electrics share this edge,
+# so a hand that fits one fits the other.
+def solid_body(n, steps, back):
+    shape = curve(
+        (-28, 420),
+        (-65, 432, -81, 399, -83, 360),
+        (-85, 318, -120, 343, -129, 382),
+        (-148, 440, -110, 467, -110, 525),
+        (-110, 585, -162, 630, -162, 687),
+        (-162, 783, -111, 812, -8, 812),
+        (109, 812, 166, 774, 163, 682),
+        (161, 617, 103, 578, 103, 518),
+        (103, 483, 150, 429, 123, 391),
+        (114, 377, 106, 381, 104, 399),
+        (99, 446, 44, 462, 31, 441),
+        (29, 425, 33, 405, 24, 406),
+        (12, 407, -12, 413, -28, 420),
+        n=n,
+    )
+
+    # Round-over cutter follows the local perimeter normal. Ease its radius at the horns.
+    k = len(shape)
+    points = [Vector(p) for p in shape]
+    normals = []
+    radii = []
+    for i, (x, y) in enumerate(shape):
+        tangent = (points[(i + 1) % k] - points[i - 1]).normalized()
+        normals.append((tangent.y, -tangent.x))
+        r = 2.15 + 8.25 * min(1, max(0, (y - 422) / 63))
+        # The bass side has one radius all round. Beside the neck it grows
+        # evenly out of the small one, or the horn shows a dent.
+        t = min(1, max(0, (-28 - x) / 36))
+        r += (9.6 - r) * t * t * (3 - 2 * t)
+        # A cutter wider than the tip of a horn would fold the edge over itself.
+        before, after = points[i] - points[i - 2], points[(i + 2) % k] - points[i]
+        turn = abs(before.angle_signed(after, 0))
+        radii.append(min(r, 0.85 * (before.length + after.length) / 2 / max(turn, 0.001)))
+    # Never a step from one place to the next.
+    for _ in range(6):
+        radii = [min(r, (radii[i - 1] + 2 * r + radii[(i + 1) % k]) / 4) for i, r in enumerate(radii)]
+
+    def contour(offset, height):
+        return [
+            v(x + r * offset * nx, y + r * offset * ny, height(r))
+            for (x, y), (nx, ny), r in zip(shape, normals, radii)
+        ]
+
+    # One more ring just inside the edge. A face as large as the top takes the
+    # slope of the edge along, and shows it as streaks all over the lacquer.
+    top = [contour(1.03, lambda r: -7)]
+    bottom = [contour(1.03, lambda r: -back)]
+    for i in range(steps):
+        a = i * pi / (2 * steps - 2)
+        top.append(contour(1 - sin(a), lambda r: -7 - r * (1 - cos(a))))
+        bottom.append(contour(1 - sin(a), lambda r: -back + r * (1 - cos(a))))
+    return top, bottom
 
 
 def generate():
@@ -355,8 +445,8 @@ def generate():
     # Keep bodies economical until review. Use the neck heel and bridge for real contact geometry.
     j = fret(s["joint"])
     box("heel", (0, j + 10, -24), (width(j), 55, 37), back, 8)
-    outline = (
-        [
+    if a:
+        outline = [
             (j, 51),
             (j + 26, 100),
             (j + 76, 142),
@@ -368,29 +458,15 @@ def generate():
             (j + 465, 123),
             (j + 485, 56),
         ]
-        if a
-        else [
-            (j - 35, 66),
-            (j + 5, 106),
-            (j + 70, 133),
-            (j + 140, 108),
-            (j + 183, 113),
-            (j + 267, 159),
-            (j + 333, 145),
-            (j + 385, 100),
-            (j + 405, 38),
+        loops = [
+            [v(-r, d, -7), v(r, d, -7), v(r, d, -106), v(-r, d, -106)]
+            for d, r in outline
         ]
-    )
-    loops = [
-        [
-            v(-r, d, -7),
-            v(r, d, -7),
-            v(r, d, -(106 if a else 50)),
-            v(-r, d, -(106 if a else 50)),
-        ]
-        for d, r in outline
-    ]
-    loft("body", loops, body, 8)
+        loft("body", loops, body, 8)
+    else:
+        top, bottom = solid_body(7, 4, 50)
+        o = loft("body", top + list(reversed(bottom)), body)
+        o.modifiers.new("Face normals", "WEIGHTED_NORMAL")
     if a:
         cyl("rosette", (0, L - 128, -6.9), 55, 0.65, bone, 0.1)
         cyl("soundhole", (0, L - 128, -6.15), 51, 0.5, ebony, 0.2)

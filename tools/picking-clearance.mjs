@@ -1,6 +1,13 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
-import { generatedSong, Hands, specs, phrase } from './hand-fixture.mjs'
+import {
+  generatedSong,
+  Hands,
+  specs,
+  phrase,
+  models,
+  shard,
+} from './hand-fixture.mjs'
 import { library, arrange, vary } from '../examples/performance-lab/scores.js'
 import { generate, requests } from '../examples/hand-review/phrases.js'
 import { guitarParts, inspectHand } from './pick-intersections.mjs'
@@ -31,7 +38,7 @@ assert.deepEqual(inspect(), [])
 
 const result = {}
 const faults = {}
-for (const spec of Object.values(specs)) {
+for (const spec of models) {
   const parts = await guitarParts(spec.id)
   const anchor = (s, f) => spec.frames[s + ':' + f].contact
   assert.ok(
@@ -44,7 +51,10 @@ for (const spec of Object.values(specs)) {
     frames: 0,
     contacts: {},
   })
+  let order = 0
   function run(name, cues, times) {
+    if (!shard(Array.from({ length: 64 }, (_, i) => i)).includes(order++ % 64))
+      return
     const sample = phrase(spec, cues)
     for (const ms of new Set(times)) {
       const { o, rows } = sample(ms)

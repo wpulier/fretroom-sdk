@@ -66,6 +66,7 @@ for (const f of readdirSync('sdk').filter((f) => f.endsWith('.d.ts'))) {
       'sound',
       'touch',
       'fingering',
+      'soft-shadow',
     ].includes(f.split('.')[0])
   ) {
     writeFileSync(

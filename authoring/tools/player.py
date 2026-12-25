@@ -2,30 +2,13 @@
 from pathlib import Path
 import bpy
 import json
-import struct
 import sys
 from mathutils import Vector, Matrix
-import numpy as np
 
 root = Path(__file__).resolve().parents[1]
 model = sys.argv[sys.argv.index("--")+1]
 assert model in ("acoustic", "electric")
 data = json.loads((root/"evidence"/f"player-{model}.json").read_text())
-def skin_channels(side):
-    picking = side == "pick"
-    name = "picking-hand.bin" if picking else "fretting-hand.bin"
-    raw = (root.parent / "src/hands/assets" / name).read_bytes()
-    n = struct.unpack_from("<I", raw)[0]
-    if picking:
-        records = np.frombuffer(raw, "u1", 28*n, 260).reshape(n,28)
-        colors = np.tile([.76, .56, .46, 1.], (n, 1))
-        nail = np.ndarray(n, dtype="<f4", buffer=raw, offset=284, strides=(28,))
-        colors[nail > .5] = [.85, .69, .63, 1.]
-        return records[:,12:16], records[:,16:20], colors
-    def column(offset):
-        return np.frombuffer(raw, "u1", 4*n, 260+offset*n).reshape(n,4)
-    return column(12), column(16), column(20) / 255
-
 pose = data["pose"]
 
 def v(point):
@@ -108,9 +91,7 @@ for part in data["parts"]:
     mesh.materials.append(mat)
     if name.endswith(".skin"):
         side = name.split(".")[0]
-        ids, weights, colors = skin_channels(side)
-        count = len(ids)
-        assert len(mesh.vertices) == count
+        assert len(mesh.vertices) == len(part["skin"])
         names = ["palm","arm"] + [f"{d}.{j}" for d in digits for j in (1,2,3)]
         groups = [ob.vertex_groups.new(name=side+"."+n) for n in names]
         attr = mesh.color_attributes.new(name="Skin",type="BYTE_COLOR",domain="POINT")
@@ -121,15 +102,15 @@ for part in data["parts"]:
         color.layer_name = "Skin"
         color.location = (-500,200)
         mat.node_tree.links.new(color.outputs["Color"],bsdf.inputs["Base Color"])
-        for i in range(count):
-            attr.data[i].color_srgb = colors[i]
+        flesh, plate = Vector((.76, .56, .46, 1)), Vector((.85, .69, .63, 1))
+        for i, (_, _, nail) in enumerate(part["skin"]):
+            attr.data[i].color_srgb = flesh.lerp(plate, min(1, nail))
         # The first deform group allocation can invalidate color layer handles.
         # Finish writing the layer before populating any groups.
-        for i in range(count):
-            total = int(weights[i].sum())
-            for j,w in zip(ids[i],weights[i]):
+        for i, (ids, weights, _) in enumerate(part["skin"]):
+            for j, w in zip(ids, weights):
                 if w:
-                    groups[j].add([i],int(w)/total,"REPLACE")
+                    groups[j].add([i], w / sum(weights), "REPLACE")
     else:
         driver = name
         if ".sleeve." in name:

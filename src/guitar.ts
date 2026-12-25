@@ -1,6 +1,8 @@
 import { prepareMusic, type Audition, type PrepareResult } from './live.ts'
 import { resolveMusic, type MusicInput, type MusicResult } from './authoring.ts'
 import type { Score, MutableProgram } from './score.ts'
+import { nextPicture } from './ahead.ts'
+import { inTurns } from './turns.ts'
 export { resolveMusic, parseTextTab } from './authoring.ts'
 export type {
   Arrangement,
@@ -51,7 +53,13 @@ export {
   type Question,
   type Step,
 } from './lesson.ts'
-import { score, transport, type Program, type ClockState } from './score.ts'
+import {
+  score,
+  scoring,
+  transport,
+  type Program,
+  type ClockState,
+} from './score.ts'
 import { labels } from './layout.ts'
 import { Studio, frame, project } from './studio.ts'
 import { Sound } from './sound.ts'
@@ -129,7 +137,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.6.0'
+export const version = '3.7.0'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -193,6 +201,15 @@ export interface Guitar {
     direct?: Director,
     baseline?: GuitarState,
   ): Program
+  /**
+   * The same as `program`, worked out in small steps. A song of a minute takes a
+   * second or two, and the page stays free to respond meanwhile.
+   */
+  prepareProgram(
+    cues: readonly Cue[],
+    direct?: Director,
+    baseline?: GuitarState,
+  ): Promise<Program>
   /** 'fret' toggles a held dot. 'select' emits position or marker for app-directed input. */
   input(mode: NonNullable<Configuration['input']>): void
   /** Pass true to sound a note even on repeated taps. Pass null to clear the string. */
@@ -201,6 +218,8 @@ export interface Guitar {
   projectPart(id: string, offset?: Point): [number, number] | null
   prepareQuality(kind?: Kind): Promise<void>
   prepareInstrument(kind: Kind): Promise<void>
+  /** Settles once the canvas shows all of what was last asked for. */
+  shown(): Promise<void>
   switchInstrument(kind: Kind): Promise<boolean>
   mute(string?: number): void
   enableAudio(): Promise<void>
@@ -264,10 +283,26 @@ export async function createGuitar(
   engine.adaptive = config.adaptive ?? automatic
   engine.reusePose = config.reusePose !== false
   engine.compute = config.gpuHands ?? automatic
+  engine.background = true
+  const spec = () => specs[state.instrument]
+  // How long the picture on screen lasts, in milliseconds.
+  const picture = 1000 / 60
+  const waves = new Map<number, number>()
+  let posedStrokes: Stroke[] = []
+  let travel: Pick<
+    Playing,
+    'transition' | 'palm' | 'legato' | 'places' | 'shutter'
+  > = {}
+  const dynamics = new Map<number, Omit<Stroke, 'age' | 'string'>>()
+  const held = new Map<
+    number,
+    { fret: number; started: number; velocity: number }
+  >()
   try {
     await engine.init(
       automatic ? [specs[state.instrument]] : [a, e],
       (config.renderer ?? 'auto') === 'auto',
+      opts(),
     )
   } catch (err) {
     engine.dispose()
@@ -308,10 +343,6 @@ export async function createGuitar(
   let destroyed = false,
     raf = 0,
     revision = 0
-  const waves = new Map<number, number>()
-  let posedStrokes: Stroke[] = []
-  let transition: Playing['transition']
-  const dynamics = new Map<number, Omit<Stroke, 'age' | 'string'>>()
   function liveStrokes() {
     const now = performance.now()
     return [...waves]
@@ -324,10 +355,6 @@ export async function createGuitar(
   }
   let underlying: GuitarState | undefined,
     view: Patch = {}
-  const held = new Map<
-    number,
-    { fret: number; started: number; velocity: number }
-  >()
   let cancelRun: (() => void) | undefined
   let input = config.input ?? 'play'
   function fret(s: number, f: number | null, pluck = false) {
@@ -346,20 +373,44 @@ export async function createGuitar(
   const ready = new Set<Kind>()
   const failed = new Set<Kind>()
   let switching = 0
-  async function prepareInstrument(kind: Kind) {
+  // The studio model replaces most parts of the plain one. On a fast connection
+  // wait for it, and do not prepare a picture of parts that are about to go.
+  const patience = 1200
+  const since = new Map<Kind, number>()
+  function coming() {
+    const start = since.get(state.instrument)
+    return (
+      start !== undefined &&
+      state.quality === 'studio' &&
+      performance.now() - start < patience
+    )
+  }
+  async function loadInstrument(kind: Kind) {
     guard()
     if (kind !== 'acoustic' && kind !== 'electric')
       throw RangeError('Unknown instrument')
     if (engine.renderer && !engine.rigs.has(kind))
       await engine.loadModels([specs[kind]])
     guard()
+    // Its programs are made once the page has nothing to draw.
+    if (kind !== state.instrument) schedule()
+  }
+  async function prepareInstrument(kind: Kind) {
+    const plain = loadInstrument(kind)
+    // The finer parts would be asked for as soon as it comes into the picture.
+    if (state.quality === 'studio' && engine.renderer && !failed.has(kind))
+      void prepareQuality(kind).catch(() => {})
+    await plain
   }
   async function switchInstrument(kind: Kind) {
     const token = ++switching
     await prepareInstrument(kind)
     if (token !== switching) return false
     if (state.instrument !== kind) set({ instrument: kind })
-    return true
+    // The change itself counts as the newest choice.
+    const mine = switching
+    await whole({ anew: true })
+    return mine === switching
   }
   function prepareQuality(kind = state.instrument) {
     guard()
@@ -368,7 +419,7 @@ export async function createGuitar(
     failed.delete(kind)
     const old = pending.get(kind)
     if (old) return old
-    const job = prepareInstrument(kind)
+    const job = loadInstrument(kind)
       .then(() => engine.loadGallery(kind))
       .then(() => {
         if (destroyed) return
@@ -379,11 +430,16 @@ export async function createGuitar(
         painted = ''
         schedule()
       })
-      .finally(() => pending.delete(kind))
+      .finally(() => {
+        pending.delete(kind)
+        since.delete(kind)
+        schedule()
+      })
     pending.set(kind, job)
+    since.set(kind, performance.now())
+    setTimeout(schedule, patience)
     return job
   }
-  const spec = () => specs[state.instrument]
   const guard = () => {
     if (destroyed) throw Error('Guitar destroyed')
   }
@@ -411,7 +467,8 @@ export async function createGuitar(
       physics: state.physics,
       rig: state.rig,
       tuning: state.tuning,
-      transition,
+      ...travel,
+      ...((held.size || waves.size) && { shutter: picture }),
       capo: state.capo,
       strokes: held.size
         ? [
@@ -464,14 +521,82 @@ export async function createGuitar(
   function schedule() {
     if (!raf && !destroyed) raf = requestAnimationFrame(draw)
   }
+  engine.awake = schedule
+  // Those who wait for a picture, and whether nothing less than the finished one
+  // will do.
+  const watching = new Map<() => void, boolean>()
+  const release = (finished = true) => {
+    for (const [done, strict] of watching) {
+      if (strict && !finished) continue
+      watching.delete(done)
+      done()
+    }
+  }
+  // Nobody waits for a picture that a hidden page is not going to draw.
+  const conceal = () => {
+    if (document.hidden) release()
+    else schedule()
+  }
+  document.addEventListener('visibilitychange', conceal)
+  // A frame further down on somebody else's page gets no pictures either, though
+  // it counts as visible.
+  let pictures = 0,
+    unseen = false,
+    lookout: ReturnType<typeof setTimeout> | undefined
+  function lookOut(before = -1) {
+    lookout = setTimeout(() => {
+      lookout = undefined
+      if (!watching.size) return
+      if (!raf || pictures !== before) return lookOut(pictures)
+      unseen = true
+      release(false)
+    }, 700)
+  }
+  // Settles once the canvas shows the whole scene, with the hands on it. Asked
+  // for a new picture, it waits even if one like it has been drawn before. The
+  // finished one has the finer parts of the guitar on it, which can take long.
+  function whole({ anew = false, finished = false } = {}) {
+    if (
+      !engine.renderer ||
+      document.hidden ||
+      (unseen && !finished) ||
+      !canvas.clientWidth ||
+      !canvas.clientHeight ||
+      (!anew &&
+        !(finished && pending.has(state.instrument)) &&
+        engine.shows(opts()))
+    )
+      return
+    return new Promise<void>((done) => {
+      if (!lookout) lookOut()
+      watching.set(done, finished)
+      schedule()
+    })
+  }
   let painted = ''
   function draw(t: number) {
     raf = 0
+    pictures++
+    unseen = false
     const o = opts()
     for (const [s, start] of waves) if (t - start > 1080) waves.delete(s)
-    const cam = engine.draw(canvas, o)
-    if (!cam) return
-    if (waves.size) schedule()
+    let drawn: ReturnType<typeof engine.draw>
+    try {
+      drawn = coming() ? undefined : engine.draw(canvas, o)
+    } catch (error) {
+      // There will be no picture to wait for.
+      release()
+      throw error
+    }
+    if (!engine.renderer || !canvas.clientWidth || !canvas.clientHeight)
+      release()
+    else if (drawn && watching.size && engine.shows(o))
+      release(!pending.has(state.instrument))
+    if (!canvas.clientWidth || !canvas.clientHeight) return
+    if (drawn && waves.size) schedule()
+    // Labels and markers follow the state at once, as a tap on the neck does, even
+    // while parts of the picture are still being made.
+    const cam = drawn ?? frame(o, canvas.clientWidth, canvas.clientHeight)
     const key = JSON.stringify([state, canvas.width, canvas.height])
     if (key === painted) return
     painted = key
@@ -817,7 +942,7 @@ export async function createGuitar(
     cancelRun?.()
     cancelRun = undefined
     revision++
-    transition = undefined
+    travel = {}
     posedStrokes = []
     waves.clear()
     sound?.stop()
@@ -1031,7 +1156,7 @@ export async function createGuitar(
       cancelRun()
       cancelRun = undefined
       sound?.interrupt()
-      transition = undefined
+      travel = {}
       posedStrokes = []
     }
     commit(next)
@@ -1064,7 +1189,7 @@ export async function createGuitar(
         : strings[0] < strings.at(-1)!
           ? 'up'
           : 'down')
-    transition = undefined
+    travel = {}
     posedStrokes = []
     function start() {
       if (destroyed || token !== revision) return
@@ -1312,6 +1437,7 @@ export async function createGuitar(
     } catch (error) {
       holder.remove()
       resize.disconnect()
+      document.removeEventListener('visibilitychange', conceal)
       engine.dispose()
       throw error
     }
@@ -1332,6 +1458,7 @@ export async function createGuitar(
         return sound
       },
       guard,
+      ready: () => whole(),
       owns: () => owner === player,
       claim(cancel) {
         const previous = owner === player ? view : {}
@@ -1344,7 +1471,11 @@ export async function createGuitar(
         waves.clear()
         const gestures = seq.gestures(clock.time, clock.loop)
         posedStrokes = gestures.strokes ?? []
-        transition = gestures.transition
+        const { transition, palm, legato, places } = gestures
+        // A still picture is sharp.
+        const shutter =
+          clock.playing && !clock.buffering ? clock.speed * picture : 0
+        travel = { transition, palm, legato, places, shutter }
         // A live visual override must not change pre-scheduled musical events.
         if (direct) {
           try {
@@ -1444,6 +1575,24 @@ export async function createGuitar(
         stopPlanner()
       }
     })
+  }
+  function take(
+    cues: readonly Cue[],
+    baseline?: GuitarState,
+  ): Parameters<typeof score> {
+    guard()
+    const base =
+      baseline === undefined ? state : patchState(initial(), baseline, specs)
+    if (
+      engine.renderer &&
+      [base.instrument, ...cues.map((c) => c.set?.instrument)].some(
+        (k) => k && !engine.rigs.has(k),
+      )
+    )
+      throw Error(
+        'Await prepareInstrument(kind) before programming this instrument',
+      )
+    return [base, cues, specs, cachedPluckContacts]
   }
   const guitar: Guitar = {
     prepare(input) {
@@ -1602,6 +1751,18 @@ export async function createGuitar(
     locate,
     projectPart: partPoint,
     prepareQuality,
+    async shown() {
+      guard()
+      // Nothing is drawn in a tab that lies in the background.
+      do {
+        if (document.hidden)
+          await new Promise((done) =>
+            document.addEventListener('visibilitychange', done, { once: true }),
+          )
+        await whole({ anew: true, finished: true })
+        while (engine.entering && !destroyed) await nextPicture()
+      } while (document.hidden && !destroyed)
+    },
     prepareInstrument,
     switchInstrument,
     mute,
@@ -1624,20 +1785,13 @@ export async function createGuitar(
       }
     },
     program(cues, direct, baseline) {
-      guard()
-      const base =
-        baseline === undefined ? state : patchState(initial(), baseline, specs)
-      if (
-        engine.renderer &&
-        [base.instrument, ...cues.map((c) => c.set?.instrument)].some(
-          (k) => k && !engine.rigs.has(k),
-        )
+      return bind(score(...take(cues, baseline)), direct)
+    },
+    async prepareProgram(cues, direct, baseline) {
+      return bind(
+        await inTurns(scoring(...take(cues, baseline)), guard),
+        direct,
       )
-        throw Error(
-          'Await prepareInstrument(kind) before programming this instrument',
-        )
-      const seq = score(base, cues, specs, cachedPluckContacts)
-      return bind(seq, direct)
     },
     stop,
     destroy() {
@@ -1645,6 +1799,8 @@ export async function createGuitar(
       destroyed = true
       stopPlanner()
       stop()
+      release()
+      document.removeEventListener('visibilitychange', conceal)
       cancelAnimationFrame(raf)
       resize.disconnect()
       holder.remove()
@@ -1653,5 +1809,8 @@ export async function createGuitar(
       if (sound?.ctx && 'close' in sound.ctx) void sound.ctx.close()
     },
   }
+  // The shaders compile while the page goes on, and what was asked for can be
+  // drawn at once from here on.
+  await whole({ anew: true })
   return guitar
 }

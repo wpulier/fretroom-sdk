@@ -1,6 +1,6 @@
 import { createGuitar, createMidiInput } from './sdk/guitar.js'
 import { motionFrame, pickingPattern } from './motion.js'
-import { playgroundURL } from './workspace.js'
+import { playgroundURL, roomToSpare } from './workspace.js'
 
 const $ = (id) => document.getElementById(id)
 const clips = [...document.querySelectorAll('[data-clip]')]
@@ -16,30 +16,69 @@ const fail = (e) => {
   $('waiting').textContent = e.message
 }
 try {
-  const [g, library] = await Promise.all([
-    createGuitar(stage, {
-      input: 'select',
-      audio: true,
-      loading: 'auto',
-      initial: { instrument: 'acoustic', labels: 'none', quality: 'study' },
-    }),
-    fetch(new URL('./sdk/lessons/movement.json', import.meta.url)).then((r) =>
-      r.json(),
-    ),
-  ])
-  const midi = createMidiInput(g, { channelStrings: { 1: 2 } })
-  const { tonic, ...defaults } = g.snapshot()
+  const library = await fetch(
+    new URL('./sdk/lessons/movement.json', import.meta.url),
+  ).then((r) => r.json())
   const requested = new URLSearchParams(location.search).get('demo')
-  const flat = g.backend === '2D'
+  let flat = false
   let program,
     enabled = true,
     timer,
-    kind = defaults.instrument,
+    kind = 'acoustic',
     visible = requested !== 'Guitar',
     clip = clips.some((b) => b.dataset.clip === requested) ? requested : 'Bend',
     camera,
     orbit,
     drag
+  const cuesOf = (clip) =>
+    clip === 'Fingerstyle'
+      ? pickingPattern('Travis')
+      : structuredClone(library.find((x) => x.name === clip)?.cues ?? [])
+  // Open on the view and the grip the page starts with. Another lens or a
+  // different hold would mean making everything a second time.
+  const plain = {
+    instrument: kind,
+    labels: 'none',
+    quality: 'study',
+    hands: visible ? 'both' : 'off',
+  }
+  const standard = {
+    range: [3, 7],
+    horizontal: false,
+    zoom: 1,
+    orbit: null,
+    roll: 0,
+    target: null,
+    light: 0,
+    whole: false,
+  }
+  const {
+    frets,
+    fingers = {},
+    bends = {},
+    rig = {},
+  } = (visible && cuesOf(clip)[0]?.set) || {}
+  const g = await createGuitar(stage, {
+    input: 'select',
+    audio: true,
+    loading: 'auto',
+    initial: {
+      ...plain,
+      ...(frets && { frets, fingers, bends, rig }),
+      camera: framing(),
+    },
+  })
+  flat = g.backend === '2D'
+  const midi = createMidiInput(g, { channelStrings: { 1: 2 } })
+  const { tonic, ...opened } = g.snapshot()
+  const defaults = {
+    ...opened,
+    frets: Array(6).fill(null),
+    fingers: {},
+    bends: {},
+    rig: {},
+    camera: { ...standard, autoFit: true },
+  }
   function setOrbit(value) {
     orbit = value
     $('resetView').hidden = orbit === camera.orbit && zoomFactor === 1
@@ -121,8 +160,13 @@ try {
     if (e.type === 'time') label(e.clock.playing, e.clock.time)
     if (e.type === 'error') fail(Error(e.message))
   })
+  // The label stays until guitar and hands are in the picture.
+  const reveal = () =>
+    g.shown().then(() => {
+      if ($('waiting').textContent.endsWith('…')) $('waiting').hidden = true
+    }, fail)
   function start(ms) {
-    $('waiting').hidden = true
+    if (!$('waiting').textContent.endsWith('…')) $('waiting').hidden = true
     program.play(ms).catch(fail)
   }
 
@@ -182,7 +226,9 @@ try {
     g.stop()
     drag = program = null
     const notes = visible && clip === 'MIDI'
-    $('waiting').hidden = true
+    if (!$('waiting').textContent.endsWith('…')) $('waiting').hidden = true
+    // Once everything below has said what the picture is to show.
+    queueMicrotask(reveal)
     $('strum').hidden = visible
     $('hint').hidden = visible
     player.setAttribute('aria-checked', String(visible))
@@ -220,9 +266,7 @@ try {
       return
     }
 
-    const cues = picking
-      ? pickingPattern('Travis')
-      : structuredClone(library.find((x) => x.name === clip).cues)
+    const cues = cuesOf(clip)
     const first = cues[0].set
     cues[0].set = {
       ...first,
@@ -346,6 +390,18 @@ try {
     }
   }
   document.addEventListener('visibilitychange', onVisibility)
+  // The other guitar follows while nobody plays, so that changing to it is quick.
+  const fetchOther = () => {
+    if (program?.snapshot().playing) return setTimeout(fetchOther, 3000)
+    g.prepareInstrument(kind === 'acoustic' ? 'electric' : 'acoustic').catch(
+      () => {},
+    )
+  }
+  if (roomToSpare())
+    g.shown().then(
+      () => setTimeout(fetchOther, 1000),
+      () => {},
+    )
   window.addEventListener('pagehide', (e) => {
     if (!e.persisted) {
       document.removeEventListener('visibilitychange', onVisibility)

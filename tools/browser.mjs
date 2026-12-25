@@ -111,6 +111,7 @@ try {
   const fits = () =>
     p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
   assert.deepEqual(await p.locator('fretroom-nav nav a').allTextContents(), [
+    'Songs',
     'Playground',
     'Examples',
     'Docs',

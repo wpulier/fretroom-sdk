@@ -87,6 +87,24 @@ export const motionPrograms = [
     'Pick four strings with the thumb and three fingers.',
   ],
 ]
+// Whether to fetch ahead what nobody may ask for. Only on a computer, and over a
+// fast link that is not paid for by the megabyte. How fast it is, the models that
+// are already here can tell.
+export function roomToSpare() {
+  const { saveData, type, effectiveType = '4g' } = navigator.connection ?? {}
+  const computer =
+    matchMedia('(any-pointer: fine)').matches &&
+    Math.min(screen.width, screen.height) >= 600
+  const models = performance
+    .getEntriesByType('resource')
+    .filter((e) => e.name.endsWith('.glb'))
+  const bits = models.reduce((sum, e) => sum + 8 * e.encodedBodySize, 0)
+  const time =
+    Math.max(...models.map((e) => e.responseEnd)) -
+    Math.min(...models.map((e) => e.startTime))
+  const fast = effectiveType === '4g' && bits / time > 20e3
+  return computer && fast && !saveData && type !== 'cellular'
+}
 export const playgroundURL = (key, motion = false) => {
   const url = new URL('editor.html', location.href)
   url.searchParams.set('program', motion ? 'motion' : key)
@@ -96,6 +114,7 @@ export const playgroundURL = (key, motion = false) => {
 const nav = document.querySelector('fretroom-nav')
 if (nav) {
   const links = [
+    ['songs', 'Songs', 'songs.html'],
     ['editor', 'Playground', 'editor.html'],
     ['examples', 'Examples', 'examples.html'],
     ['guide', 'Docs', 'guide.html'],
@@ -103,7 +122,7 @@ if (nav) {
   nav.innerHTML = `<header class="wrap">
     <a class="home" href="./">Fretroom</a>
     <nav aria-label="SDK">${links.map(([id, title, url]) => `<a href="${url}" ${id === nav.getAttribute('page') ? 'aria-current="page"' : ''}>${title}</a>`).join('')}</nav>
-    <a class="version" href="guide.html#changelog" aria-label="Changelog for v3.6.0">v3.6.0</a>
+    <a class="version" href="guide.html#changelog" aria-label="Changelog for v3.7.0">v3.7.0</a>
     <a class="github" href="https://github.com/wpulier/fretroom-sdk">GitHub <span aria-hidden="true">↗</span></a>
   </header>`
 }

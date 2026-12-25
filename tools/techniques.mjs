@@ -2,7 +2,7 @@
 // attacks. Reproduce a bad frame with the logged seed, model and cue time.
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { phrase, Hands, specs } from './hand-fixture.mjs'
+import { phrase, Hands, models, shard } from './hand-fixture.mjs'
 import { inspectHand, guitarParts } from './pick-intersections.mjs'
 import { planPicking } from '../src/touch.ts'
 import { studies } from '../examples/performance-lab/takes.js'
@@ -84,7 +84,7 @@ function patterns(style) {
   ]
 }
 
-for (const spec of Object.values(specs)) {
+for (const spec of models) {
   const parts = await guitarParts(spec.id)
   // Neither the order of simultaneous notes nor a backward seek can
   // select a different grip. Exercise inference without a style flag.
@@ -169,8 +169,10 @@ for (const spec of Object.values(specs)) {
   }
   console.log(spec.id, 'grip changes', { peak, frames: mixed.duration + 1 })
   assert.ok(peak < 1.5)
-  for (const style of ['hybrid', 'fingerstyle']) {
-    for (const [name, cues, step] of patterns(style)) {
+  for (const style of ['hybrid', 'fingerstyle'].filter(
+    (s) => !process.env.STYLE || s === process.env.STYLE,
+  )) {
+    for (const [name, cues, step] of shard(patterns(style))) {
       const sample = phrase(spec, cues)
       const times = new Set()
       let attacks = 0

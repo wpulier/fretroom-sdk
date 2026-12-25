@@ -4,16 +4,24 @@ import { type Playing, type StringPose } from './performance.ts'
 import { V, up } from './hands/math.ts'
 import { bladeRotation } from './hands/picking-stroke.ts'
 import { perform } from './hands/perform.ts'
-import { skin } from './hands/skin.ts'
+import { skin, skinSteps } from './hands/skin.ts'
+import { anatomy } from './hands/bind.ts'
+import { master } from './hands/master.ts'
 import { deform } from './hands/deform.ts'
+import { LiveSkin } from './hands/live-skin.ts'
 import { plectrum } from './hands/blade.ts'
-import { stopCompute } from './hands/compute.ts'
+import { stopCompute, thumbRoot } from './hands/compute.ts'
 
+/** What the first pair of hands works out once, piece by piece. */
+export const groundwork = [master, anatomy, ...skinSteps]
+/** Tables the skin is painted from, which its programs do without. */
+export const paints = [thumbRoot]
 export class Hands extends T.Group {
-  private lastGrip?: string
+  // One plays the acoustic, the other the electric. Each keeps the clothes on.
+  private forms = new Map<boolean, DressForm>()
   private form?: DressForm
-  private formModel?: string
   left = skin()
+  private live = new LiveSkin(this.left)
   right = skin(true)
   pick = plectrum()
   capo = new T.Mesh(
@@ -28,58 +36,44 @@ export class Hands extends T.Group {
     this.pick.receiveShadow = this.pick.castShadow = true
     this.add(this.left, this.right, this.pick, this.capo)
   }
+  /** Where the camera is and what it looks at, in the guitar's millimetres. */
+  seenFrom(eye: T.Vector3, target: T.Vector3) {
+    this.form?.seenFrom(eye, target)
+  }
+  /** The player who holds this guitar, not yet in the picture. */
+  player(o: Playing) {
+    if (!o.rig?.body?.visible) return
+    const acoustic = o.spec.id === 'acoustic'
+    let form = this.forms.get(acoustic)
+    if (!form) {
+      this.forms.set(acoustic, (form = new DressForm(acoustic)))
+      form.visible = false
+      this.add(form)
+    }
+    return form
+  }
+  /** The clothes nobody wears now. */
+  get away() {
+    return [...this.forms.values()].filter((form) => form !== this.form)
+  }
+  /** Seats the player whose arms these are. */
+  dress(o: Playing) {
+    const form = this.player(o)
+    if (!form || form === this.form) return
+    if (this.form) this.form.visible = false
+    this.form = form
+  }
   update(o: Playing & { hands?: string }, strings: StringPose[]) {
     const { fret, right, pick, report } = perform(o, strings, o.hands)
-    if (o.rig?.body?.visible && this.formModel !== o.spec.id) {
-      this.form?.removeFromParent()
-      this.form?.dispose()
-      this.formModel = o.spec.id
-      this.add((this.form = new DressForm(o.spec.id === 'acoustic')))
-    }
+    this.dress(o)
     if (this.form) {
       this.form.visible = !!o.rig?.body?.visible
       if (this.form.visible) this.form.update(report.fret, report.pick)
     }
     this.left.visible = !!fret
     this.right.visible = !!right
-    // A sustained chord only needs a new skin when a deformation input
-    // changes. Include displaced wires, pressure, sleeve and rig overrides.
-    // The playing strings and picking hand continue to run every frame.
-    if (fret) {
-      const spec = o.spec
-      const grip = JSON.stringify([
-        spec.id,
-        spec.scale,
-        spec.width,
-        spec.radius,
-        spec.crown,
-        spec.frets,
-        spec.joint,
-        Array.from(
-          { length: spec.frets },
-          (_, i) => spec.frames['1:' + (i + 1)].contact,
-        ),
-        spec.paths[5].radius,
-        o.rig?.fret,
-        o.rig?.body?.visible,
-        o.rig?.skin,
-        o.rig?.opacity,
-        fret.bones.map((b) => b.elements),
-        fret.report,
-        strings.map((r) => [
-          r.finger,
-          r.pad,
-          r.radius,
-          r.pressure,
-          r.offset,
-          r.compression,
-        ]),
-      ])
-      if (grip !== this.lastGrip) {
-        deform(this.left, fret, false, o, strings)
-        this.lastGrip = grip
-      }
-    }
+    // Only a picture that is told to last no time at all stands still.
+    if (fret) this.live.update(fret, o, strings, o.shutter === 0)
     this.pick.visible = !!report.plectrum
     if (this.pick.visible) {
       this.pick.position.copy(pick.point)
@@ -118,7 +112,7 @@ export class Hands extends T.Group {
   dispose() {
     stopCompute(this.left)
     stopCompute(this.right)
-    this.form?.dispose()
+    for (const form of this.forms.values()) form.dispose()
     for (const m of [this.left, this.right, this.capo, this.pick]) {
       m.geometry.dispose()
       m.userData.pores?.dispose()
@@ -129,6 +123,7 @@ export class Hands extends T.Group {
 }
 
 export { perform } from './hands/perform.ts'
+export { settle } from './hands/fretting-hand.ts'
 export {
   fretProbe,
   cachedPluckContacts,

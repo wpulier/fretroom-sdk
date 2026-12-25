@@ -2,7 +2,7 @@
 // Measure the phalanges in the plane of the fretboard, independent of view.
 import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
-import { generatedSong, Hands, phrase, specs } from './hand-fixture.mjs'
+import { generatedSong, Hands, phrase, models } from './hand-fixture.mjs'
 import {
   roots,
   voicing,
@@ -29,7 +29,7 @@ assert.ok(
     [-24, 5, 98],
   ]) > 30,
 )
-for (const spec of Object.values(specs)) {
+for (const spec of models) {
   let count = 0,
     worst = 0
   for (const root of roots)

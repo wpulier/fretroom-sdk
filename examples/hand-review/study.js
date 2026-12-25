@@ -2,7 +2,7 @@ import { requests, generate } from './phrases.js'
 import * as T from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
-import { createInstrument } from '@fretroom/guitar/three'
+import { createInstrument, softShadow } from '@fretroom/guitar/three'
 
 const $ = (sel) => document.querySelector(sel)
 const canvas = $('canvas')
@@ -27,7 +27,8 @@ const light = new T.DirectionalLight(0xfffaf2, 2.14)
 scene.add(light, light.target)
 light.castShadow = true
 light.shadow.mapSize.set(2048, 2048)
-light.shadow.normalBias = 0.045
+light.shadow.normalBias = 0.3
+light.shadow.filterNode = softShadow
 light.shadow.bias = -0.00007
 light.shadow.radius = 9
 const fill = new T.DirectionalLight(0xfff6ec, 0.95)

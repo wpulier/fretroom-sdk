@@ -1,4 +1,4 @@
-import { Hands, specs, phrase } from './hand-fixture.mjs'
+import { Hands, specs, phrase, models } from './hand-fixture.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { generate, requests } from '../examples/hand-review/phrases.js'
@@ -6,7 +6,7 @@ import * as T from 'three/webgpu'
 const { initial, patchState } = await import('../src/program.ts')
 import { stringsAt } from '../src/performance.ts'
 const { perform } = await import('../src/hands.ts')
-const { anatomy } = await import('../src/hands/picking-bind.ts')
+const { anatomy } = await import('../src/hands/bind.ts')
 const hands = new Hands()
 function clearance(mesh, point, radius, finger) {
   mesh.geometry.boundingSphere = null
@@ -19,18 +19,12 @@ function clearance(mesh, point, radius, finger) {
   if (!hit) return null
   const target =
     4 + 3 * ['thumb', 'index', 'middle', 'ring', 'pinky'].indexOf(finger)
-  if (
-    ![hit.face.a, hit.face.b, hit.face.c].some(
-      (i) =>
-        (mesh === hands.right ? anatomy().id[i * 4] : dominant(i)) === target,
-    )
-  )
+  if (![hit.face.a, hit.face.b, hit.face.c].some((i) => dominant(i) === target))
     return null
   return hit.point.y - y - radius
 }
-const binary = fs.readFileSync('src/hands/assets/fretting-hand.bin')
-const count = binary.readUInt32LE(0)
-const dominant = (i) => binary[260 + 12 * count + i * 4]
+const count = anatomy().p.length / 3
+const dominant = (i) => anatomy().id[i * 4]
 // Compare the deformed finger pads to the finite grip area in blade space.
 // Checking skeleton targets alone would miss a floating or inverted mesh.
 function inspect(hands, pose, spec) {
@@ -222,7 +216,7 @@ function motionCheck(spec, sample) {
   }
 }
 const results = []
-for (const spec of Object.values(specs)) {
+for (const spec of models) {
   const sample = phrase(spec)
   motionCheck(spec, sample)
   for (const time of [
@@ -350,10 +344,13 @@ const configure = (body) => {
   const o = { spec: specs.electric, hands: 'both', rig: { body } }
   return hands.update(o, stringsAt(o))
 }
+// Each guitar has its own player. One of them is seen at most.
+const seen = () =>
+  hands.children.filter((c) => c.name === 'posture' && c.visible).length
 const shown = configure({ ...custom, visible: true })
-assert.equal(hands.getObjectByName('posture').visible, true)
+assert.equal(seen(), 1)
 assert.deepEqual(configure(custom), shown)
-assert.equal(hands.getObjectByName('posture').visible, false)
+assert.equal(seen(), 0)
 const from = (h, key) => new T.Vector3(...h[key])
 assert.ok(
   Math.abs(
@@ -370,7 +367,7 @@ assert.throws(() =>
 // Feed the same text-driven examples as the browser through the public
 // score format. Check active pads on the posed surface at the actual beat.
 let played = 0
-for (const spec of Object.values(specs)) {
+for (const spec of models) {
   const piece = (text) =>
     generate(text, (s, f) => spec.frames[s + ':' + f].contact)
   for (const text of requests) {

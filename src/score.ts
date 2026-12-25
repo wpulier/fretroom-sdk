@@ -14,12 +14,14 @@ import {
 import {
   sounding,
   touchAt,
-  timeline,
+  timing,
   type Cue,
   type GuitarState,
 } from './program.ts'
 import type { Kind, Spec } from './music.ts'
+import { planPalm } from './palm-plan.ts'
 import type { Sound } from './sound.ts'
+import { finish } from './turns.ts'
 
 export type Attack = {
   s: number
@@ -30,6 +32,8 @@ export type Attack = {
   velocity: number
   missed?: boolean
   release?: Stroke['release']
+  room?: number
+  crowded?: boolean
   sweep?: Stroke['sweep']
   type: string
   recording?: number
@@ -66,13 +70,18 @@ export interface Program {
 const order = [6, 5, 4, 3, 2, 1]
 const inRange = (x: number, a: number, b: number) =>
   Number.isFinite(x) && x >= a && x <= b
-export function score(
+type Probe = (o: Playing, voices: Attack[]) => boolean[]
+/** Works out a take in one go. */
+export const score = (...args: Parameters<typeof scoring>) =>
+  finish(scoring(...args))
+/** The same in steps. A song has hundreds of hands to pose, each a few milliseconds. */
+export function* scoring(
   base: GuitarState,
   cues: readonly Cue[],
   specs: Record<Kind, Spec>,
-  probe?: (o: Playing, voices: Attack[]) => boolean[],
+  probe?: Probe,
 ) {
-  const seq = timeline(base, cues, specs)
+  const seq = yield* timing(base, cues, specs)
   const events: { at: number; s: number; voice?: Attack }[] = []
   const stops: { at: number; strings: number[] }[] = []
   let prev = base
@@ -236,6 +245,18 @@ export function score(
       voices.push(voice)
     }
   }
+  // Thumb and finger in a pinch pull two neighbouring strings toward each other.
+  for (const v of voices) {
+    const next = v.s + (v.direction === 'up' ? 1 : -1)
+    const pinched = voices.some(
+      (w) =>
+        w.at === v.at &&
+        w.s === next &&
+        w.release &&
+        w.direction !== v.direction,
+    )
+    if (v.release && pinched) v.room = 0.65
+  }
   // Cache the integral of frequency, not the last displayed frame. A seek,
   // a dropped frame and reverse scrubbing all yield the same string phase.
   const phase = new WeakMap<Attack, number[]>()
@@ -266,6 +287,16 @@ export function score(
   }
   // Prepare a grip before its first attack. Bound the lead-in by the previous
   // grip and last affected stroke, so short phrases never reverse direction.
+  // A slide leaves its finger on the fret where it ends. If that is the note the next
+  // grip has there, nothing changes and the finger stays down.
+  const changed = (a: GuitarState, b: GuitarState, j: number) => {
+    const f = b.frets[j],
+      s = 6 - j
+    return (
+      (f !== a.frets[j] && (!f || f !== a.slides[s])) ||
+      (f && b.fingers[s] !== a.fingers[s])
+    )
+  }
   const changes = seq.keys.flatMap((key, i) => {
     const prior = seq.keys[i - 1]?.state
     if (
@@ -274,11 +305,7 @@ export function score(
       key.actions.some((a) => a.type === 'hammer' || a.type === 'pull')
     )
       return []
-    const moving = key.state.frets.map(
-      (f, j) =>
-        f !== prior.frets[j] ||
-        (f && key.state.fingers[6 - j] !== prior.fingers[6 - j]),
-    )
+    const moving = key.state.frets.map((_, j) => changed(prior, key.state, j))
     if (!moving.some(Boolean)) return []
     // Finish the full sweep even if it ends on a common or open string.
     const last = voices.findLast(
@@ -289,12 +316,8 @@ export function score(
       .findLast(
         (k, j) =>
           !j ||
-          k.state.frets.some(
-            (f, x) =>
-              f !== seq.keys[j - 1].state.frets[x] ||
-              (f &&
-                k.state.fingers[6 - x] !==
-                  seq.keys[j - 1].state.fingers[6 - x]),
+          k.state.frets.some((_, x) =>
+            changed(seq.keys[j - 1].state, k.state, x),
           ),
       )
     // Large shifts need an earlier release than a one-fret chord change.
@@ -302,7 +325,12 @@ export function score(
     const spec = specs[key.state.instrument]
     const center = (st: GuitarState) => {
       const z = st.frets.flatMap((f, j) =>
-        f ? [spec.frames[6 - j + ':' + f].contact[2]] : [],
+        f
+          ? [
+              spec.frames[6 - j + ':' + Math.round(st.slides[6 - j] ?? f)]
+                .contact[2],
+            ]
+          : [],
       )
       return z.length ? z.reduce((x, y) => x + y, 0) / z.length : undefined
     }
@@ -354,6 +382,28 @@ export function score(
       },
     ]
   })
+  function travelled(move: (typeof changes)[number], time: number) {
+    const t = Math.min(
+      1,
+      Math.max(0, (time - move.start) / (move.land - move.start)),
+    )
+    // Ramp into constant-speed travel, then brake before the new attack.
+    const ramp = move.fast ? 0.12 : 0.2
+    const speedRamp = (u: number) => (u * u) / (2 * ramp * (1 - ramp))
+    const glide =
+      t < ramp
+        ? speedRamp(t)
+        : t > 1 - ramp
+          ? 1 - speedRamp(1 - t)
+          : (t - ramp / 2) / (1 - ramp)
+    return move.glide || move.fast
+      ? glide
+      : 0.45 * smooth(t) + 0.2 * minimumJerk(t) + 0.35 * glide
+  }
+  const palmAt = planPalm(seq, specs, (key) => {
+    const move = changes.find((c) => c.key === key)
+    return move && { ...move, amount: (t: number) => travelled(move, t) }
+  })
   // A blade has its own trajectory. Preserve its two neighbours across
   // rests, including when a ringing finger note is the closest event.
   const picked = voices.filter(
@@ -377,6 +427,17 @@ export function score(
       )
     if (mixed || together.has(v.at)) v.hybrid ??= true
   }
+  // Two free fingers of a hybrid grip on neighbouring strings.
+  for (const v of voices)
+    if (
+      v.hybrid &&
+      v.player !== 'pick' &&
+      voices.some(
+        (w) =>
+          w.at === v.at && w.s === v.s + 1 && w.hybrid && w.player !== 'pick',
+      )
+    )
+      v.crowded = true
   // Keep the same continuation when the next note falls outside the
   // display window. A pinch and a returning bass need different exits.
   const continuations = new Map<Attack, Stroke['following']>()
@@ -470,7 +531,11 @@ export function score(
   function gestures(
     time: number,
     loop: ClockState['loop'] = false,
-  ): Pick<Playing, 'strokes' | 'transition' | 'damping'> {
+  ): Pick<
+    Playing,
+    'strokes' | 'transition' | 'damping' | 'palm' | 'legato' | 'places'
+  > {
+    const plan = palmAt(time)
     const damping = plants.flatMap(({ at, string, player, lead, release }) => {
       const age = time - at
       if (age <= -lead || age >= release) return []
@@ -504,6 +569,8 @@ export function score(
         hybrid: v.hybrid,
         direction: v.direction,
         hold: v.hold,
+        room: v.room,
+        crowded: v.crowded,
         ended: v.missed || (ghost && age >= 0) || (!ghost && time >= v.end),
         cycles:
           !ghost && age >= 0 && time < v.end && age < 6000
@@ -550,18 +617,8 @@ export function score(
           stroke(v, age, true)
       }
     const move = changes.find((c) => time >= c.start && time < c.key.at)
-    if (!move) return { strokes, damping }
+    if (!move) return { strokes, damping, ...plan }
     const alt = move.key.state
-    const t = Math.min(1, (time - move.start) / (move.land - move.start))
-    // Ramp into constant-speed travel, then brake before the new attack.
-    const ramp = move.fast ? 0.12 : 0.2
-    const speedRamp = (u: number) => (u * u) / (2 * ramp * (1 - ramp))
-    const glide =
-      t < ramp
-        ? speedRamp(t)
-        : t > 1 - ramp
-          ? 1 - speedRamp(1 - t)
-          : (t - ramp / 2) / (1 - ramp)
     const motions = sounding(alt).map((n) => ({
       s: n.s,
       fret: n.actual,
@@ -570,14 +627,12 @@ export function score(
     return {
       strokes,
       damping,
+      ...plan,
       transition: {
         motions,
         fingers: alt.fingers,
         previous: false,
-        amount:
-          move.glide || move.fast
-            ? glide
-            : 0.45 * smooth(t) + 0.2 * minimumJerk(t) + 0.35 * glide,
+        amount: travelled(move, time),
         duration: move.land - move.start,
       },
     }
@@ -594,6 +649,7 @@ export function score(
       groups.set(v.at, group)
     }
     for (const [at, group] of groups) {
+      yield
       const check = (t: number, hits: Attack[]) => {
         const st = seq.sample(Math.max(0, t))
         const spec = specs[st.instrument]
@@ -717,7 +773,10 @@ export type Score = ReturnType<typeof score>
 export interface MutableProgram extends Program {
   replace(next: Score, boundary: number): void
   cursor(): number
+  /** Counts the changes of transport that call off an edit. */
   readonly generation: number
+  /** The clock stands until a late sound is there. */
+  readonly held: boolean
 }
 // Schedule voices against the audio clock. The animation loop only reads time.
 export function scheduleAudio(
@@ -805,6 +864,8 @@ export function transport(
     owns?(): boolean
     claim(cancel: () => void): void
     guard(): void
+    /** Settles when the picture is whole. Playing waits for it. */
+    ready?(): Promise<void> | undefined
     render(
       state: GuitarState,
       clock: ClockState,
@@ -822,7 +883,10 @@ export function transport(
     playing = false,
     buffering = false,
     frame = 0,
-    generation = 0
+    generation = 0,
+    // Going on by itself after a late sound is not a change of transport.
+    resumed = 0,
+    resuming = false
   const ends = new Set<() => void>()
   let unfollow: (() => void) | undefined
   const snapshot = (): ClockState => ({
@@ -853,7 +917,9 @@ export function transport(
         (v) =>
           (playing || drain) &&
           v.at > prior &&
-          v.at <= time &&
+          // While a sound is on its way the clock stands on its note, which is
+          // struck once playing goes on.
+          (buffering ? v.at < time : v.at <= time) &&
           (!loop || v.at < loop[1]),
       ),
     )
@@ -864,17 +930,25 @@ export function transport(
     host.claim(cancel)
     draw(ms)
   }
-  async function play(ms = time >= duration ? 0 : time) {
+  async function play(ms = time >= duration ? 0 : time, again = false) {
     if (loop && (ms >= loop[1] || ms < loop[0])) ms = loop[0]
+    if (again) ++resumed
+    resuming = again
     seek(ms)
     if (time >= duration) return
     const token = generation
     const sound = seq.voices.length ? host.sound : undefined
     playing = true
+    const ready = host.ready?.()
+    if (ready && !sound) {
+      await ready
+      if (token !== generation) return
+    }
     if (sound) {
       try {
         sound.unlock()
         await Promise.all([
+          ready,
           sound.ctx.resume(),
           ...seq.voices
             .filter(
@@ -937,7 +1011,7 @@ export function transport(
               imminent.map((v) => sound.load(v.kind, v.s, v.recording ?? v.f)),
             )
               .then(() => {
-                if (token === generation) void play(resume)
+                if (token === generation) void play(resume, true)
               })
               .catch(() => {
                 if (token === generation) {
@@ -970,6 +1044,7 @@ export function transport(
       playing && !buffering
         ? Math.min(end, begin + Math.max(0, now() - origin) * speed * 1000)
         : time
+    resuming = false
     revise = (next, boundary) => {
       if (loading) throw Error('Waiting for samples')
       const when = origin + (boundary - begin) / (speed * 1000)
@@ -1088,14 +1163,17 @@ export function transport(
     loop = range ? [...range] : false
   }
   function setSpeed(value: number) {
-    if (!inRange(value, 0.25, 3))
-      throw RangeError('Speed must be between 0.25 and 3')
+    if (!inRange(value, 0.1, 3))
+      throw RangeError('Speed must be between 0.1 and 3')
     speed = value
   }
   return {
     duration,
     get generation() {
-      return generation
+      return generation - resumed
+    },
+    get held() {
+      return playing && (buffering || resuming)
     },
     cursor: () => cursor(),
     replace(next, boundary) {
@@ -1111,7 +1189,7 @@ export function transport(
     },
     seek,
     snapshot,
-    play,
+    play: (ms) => play(ms),
     onEnd(fn) {
       host.guard()
       ends.add(fn)

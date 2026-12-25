@@ -10,6 +10,16 @@ export const specs = {
   electric: read('models/electric'),
   acoustic: read('models/acoustic'),
 }
+// Long checks can run one guitar or one slice per process: MODEL=acoustic,
+// SHARD=2/4. The default still covers everything in a single run.
+if (process.env.MODEL && !specs[process.env.MODEL])
+  throw Error('MODEL must be electric or acoustic')
+export const models = Object.values(specs).filter(
+  (s) => !process.env.MODEL || s.id === process.env.MODEL,
+)
+const [part, parts] = (process.env.SHARD ?? '1/1').split('/').map(Number)
+if (!(part >= 1 && part <= parts)) throw Error('SHARD must look like 1/4')
+export const shard = (list) => list.filter((_, i) => i % parts === part - 1)
 const C = { frets: [null, 3, 2, 0, 1, 0], fingers: { 5: 3, 4: 2, 2: 1 } }
 const Am = { frets: [null, 0, 2, 2, 1, 0], fingers: { 3: 3, 4: 2, 2: 1 } }
 export function phrase(spec, cues, loop = false) {

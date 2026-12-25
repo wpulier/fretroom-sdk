@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Songs · Fretroom</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="songs.css" />
+  </head>
+  <body>
+    <fretroom-nav page="songs"></fretroom-nav>
+    <script type="module" src="./workspace.js"></script>
+    <main>
+      <aside>
+        <h1>Songs</h1>
+        <div class="styles" role="group" aria-label="Way of playing" id="styles"></div>
+        <div id="pieces" class="pieces" role="group" aria-label="Songs"></div>
+        <h2>Practice</h2>
+        <div id="drills" class="pieces" role="group" aria-label="Practice"></div>
+        <form id="choices" hidden>
+          <label id="keyField">Key <select id="key"></select></label>
+          <label id="kindField">Type <select id="kind"></select></label>
+          <label id="namesField" hidden
+            >Chords
+            <input id="names" list="progressions" autocomplete="off" spellcheck="false" />
+            <datalist id="progressions"></datalist>
+          </label>
+          <label>Tempo <output id="bpmValue"></output>
+            <input id="bpm" type="range" min="50" max="160" step="2" value="96" />
+          </label>
+        </form>
+      </aside>
+      <section class="room" aria-label="Guitar player">
+        <div class="scene">
+          <div id="stage"></div>
+          <div class="over">
+            <div class="group" role="group" aria-label="Guitar" id="kinds">
+              <button data-kind="acoustic" disabled>Acoustic</button>
+              <button data-kind="electric" disabled>Electric</button>
+            </div>
+            <div class="group" role="group" aria-label="View" id="views">
+              <button data-view="front" disabled>Front</button>
+              <button data-view="own" disabled>Player’s view</button>
+              <button data-view="fret" disabled>Fretting hand</button>
+              <button data-view="pick" disabled>Picking hand</button>
+            </div>
+          </div>
+          <p id="waiting" role="status">Loading the player…</p>
+          <button id="reset" hidden>Reset view</button>
+        </div>
+        <canvas id="tab" height="118" aria-hidden="true"></canvas>
+        <div class="bar">
+          <button id="play" class="accent" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v18l15-9z" /></svg
+            ><span>Play</span>
+          </button>
+          <input id="time" type="range" min="0" max="1" step="1" value="0" aria-label="Position" disabled />
+          <output id="clock">0:00 / 0:00</output>
+          <label class="speed"
+            >Speed
+            <select id="speed">
+              <option value="0.1">1/10×</option>
+              <option value="0.25">¼×</option>
+              <option value="0.5">½×</option>
+              <option value="0.75">¾×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.25">1¼×</option>
+            </select></label
+          >
+          <button id="sound" aria-pressed="true" disabled>Sound on</button>
+        </div>
+        <div class="about">
+          <div>
+            <h2 id="title"></h2>
+            <p id="info"></p>
+          </div>
+        </div>
+        <details>
+          <summary>Edit the cues</summary>
+          <p>
+            This is everything the SDK is told. Change a fret, a finger or a
+            stroke and play it. The hands work out the rest.
+          </p>
+          <textarea id="cues" spellcheck="false" aria-label="Cues as JSON"></textarea>
+          <div class="row">
+            <button id="apply">Play these cues</button>
+            <button id="copy">Copy</button>
+            <span id="note" role="status"></span>
+          </div>
+        </details>
+      </section>
+    </main>
+    <script type="module" src="./songs-page.js"></script>
+  </body>
+</html>

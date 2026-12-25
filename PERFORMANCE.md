@@ -1,8 +1,101 @@
-# Fretroom Guitar 3.6.0 performance report
+# Fretroom Guitar 3.7.0 performance report
+
+## What changed in 3.7.0
+
+Version 3.7.0 replaces both hands with one new hand, a new rig and new playing motion. The skin has 60,765 points a hand, and the hand file is 1.67 MB before it is packed. Contact, posture and motion are now tested on every barre, single note and lab chord, and through whole pieces of music.
+
+### Speed against 3.6.0
+
+Both versions ran in turns on one desktop Mac in installed Chrome 159, which draws at most 60 pictures a second. Other work was running on the Mac, so read the pairs, not the single numbers.
+
+| Measurement | 3.6.0 | 3.7.0 |
+| --- | ---: | ---: |
+| 77 scenarios, WebGPU, pictures per second, median and slowest | 60 and 50.2 | 60 and 35.7 |
+| Same with the final build on a busy Mac, median and slowest | 58.1 and 36.8 | 60 and 44.1 |
+| Same at phone size on that Mac, median and slowest | 60 and 55.4 | 60 and 56 |
+| Same with WebGL 2, one round, median and slowest | 43.2 and 19.4 | 50.9 and 33.4 |
+| Nine whole pieces, WebGPU, median of each of three rounds | 35.8, 45.1, 34.5 | 52.3, 48.1, 59.7 |
+| Six demos with a moving camera, WebGPU, slowest | 56.4 | 58.1 |
+| p95 gap between pictures in that demo | 25.2 ms | 20.8 ms |
+| Paused orbit, median draw callback, acoustic and electric | 1.1 and 1.7 ms | 1.5 and 1.1 ms |
+| Acoustic Fingerstyle, median draw callback | 7.0 ms | 7.8 ms |
+| Electric Fingerstyle, median draw callback | 6.5 ms | 8.4 ms |
+| Posing and deforming both hands once on the processor, median of three runs | 26 ms | 13 ms |
+| First contact pass over the fixed 20-second passage, two runs | 386 and 296 ms | 136 and 122 ms |
+| Preparing that passage for the first time, two runs | 970 and 494 ms | 1,314 and 875 ms |
+| A scenario is ready to play, final build, median and 95 % | 32 and 291 ms | 26 and 383 ms |
+| Cold start on the acoustic over a simulated slow connection, two runs | 5.3 and 5.0 s, 12.5 MB | 4.4 and 4.4 s, 11.4 MB |
+| Package size, packed | 39.7 MB | 37.4 MB |
+
+A long score that you write as cues takes longer to prepare than in 3.6.0, because the fretting hand now reads ahead. Fingerstyle takes longer to draw too, see the [limits](#known-limits-of-370). The slowest scenario of the first row, 35.7 in the song Rising Sun, did not repeat. In three more rounds in turns the same song drew 46.4, 48.1 and 59.7 pictures a second. On a rented virtual Mac without a slow connection the cold start took longer too, 4.7 against 3.5 seconds at the median of five runs.
+
+### Waiting for a live change
+
+What an app waits for while people use it, on both guitars, median of six runs a version with other work on the Mac.
+
+| Call | 3.6.0 | 3.7.0 |
+| --- | ---: | ---: |
+| First chord after loading | 1,861 ms | 273 ms |
+| Chord over another bass | 309 ms | 13 ms |
+| Two-octave scale, electric. 3.6.0 refused it on the acoustic | 592 ms | 10 ms |
+| Eight chords | 516 ms | 86 ms |
+| Four chords, fingerstyle | 806 ms | 304 ms |
+| Eight single notes | 418 ms | 32 ms |
+| Eight chords with a capo at fret 3 | 4,560 ms | 3,031 ms |
+| Your own fret shape, first time | 39 ms | 851 ms |
+| Another chord for one event during playback | 130 ms | 40 ms |
+| `changeChord` during playback | 293 ms | 106 ms |
+
+The verdict on every single note and chord by name now comes with the SDK. With a capo, or for your own shape, the hand still has to try the grip first.
+
+### Checks of 3.7.0
+
+The final code ran 433 separate checks on both guitars. 420 passed. The rest are listed under [Checks that fail in 3.7.0](#checks-that-fail-in-370).
+
+| Check | Covers | Result |
+| --- | --- | --- |
+| `test:skin` | No digit crosses itself at rest. Skin against the Blender master, six poses, 183 points each | Within 0.002 mm. No crossing. 24 looks at the skin around a held pick pass |
+| `test:anatomy` | Joints on every digit | 9 passages a guitar and 1,100 reaches. Every digit stays in its socket and inside its limits |
+| `test:posture` | Every barre, single note and lab chord, both guitars | 1,748 grips pass |
+| `test:playing` | Whole pieces and exercises, both guitars | 576 clips, 6,155 seconds. One exercise fails for 45 ms, see below |
+| `test:pluck`, `test:pick-motion` | String contact and picking motion | 19 plucks and 20 pick strokes a guitar meet the string and let it ring |
+| `test:songs` | Nine pieces and 270 exercises | 833 strokes, all playable |
+| `test:techniques` | Every finger assignment and crossing, seed 2371 | 3,320 attacks in 5,518 frames, no faults |
+| `test:grips` | The verdict on every single note and chord by name that comes with the SDK, tried again on the hand | All 4,423 agree |
+| `test:late-edit` | A chord changed while a sound is still loading | The edit waits. Only pause, seek or play calls it off |
+| `test:rare` | Unusual settings: no brush spread, a pick without travel, a body that moves during a held grip, a clock that runs for a month | 7 cases a guitar pass |
+| `tools/scenarios.mjs` | 77 things the SDK can be asked to play, in a browser: scales, chords, progressions, arpeggios, TAB, sections, whole pieces and edits during playback | All play with WebGPU, WebGL and at phone size |
+
+### Checks that fail in 3.7.0
+
+Every limit on contact, posture and motion from 3.6.0 is still in its test. None was loosened to make a check pass.
+
+| Check | What fails | Why |
+| --- | --- | --- |
+| `test:playing` | Acoustic G maj7 arpeggio, fingerstyle, at 2.4 seconds | The index passes 3.9 mm from the edge of the neck for 45 ms. The limit is 5 mm. The skin under the tip can crease in that moment |
+| `test:contact` | 3 bounds on each guitar | They describe the pick angle of the 3.6.0 strum, the curl of its free fingers and the exact spot where its index tapped |
+| `test:shapes` | 2 bounds on the acoustic, 3 on the electric | They describe how the little finger of the 3.6.0 hand trailed its ring finger. The third is the distance to a reference photo |
+| `test:barres`, `test:fingers`, `test:performance`, `test:generated` | Acoustic barres at fret 12: E, E minor and A minor | The body stops the palm, and the index misses one to three strings. The planner refuses these shapes when `requireBodyClearance` is on, as in 3.6.0 |
+| `test:fingers` | Electric barres at fret 16 | The index presses 0.31 mm deep. The limit is 0.30 mm |
+| `test:automatic` | Expects the E barre at fret 12 on the electric to be refused | The new hand clears the body there, so the planner allows it |
+| `tools/quiet-hand.mjs` | Some chord changes, most of all A minor to G | The wrist and thumb travel further than the 3.7.0 target. Films show less |
+
+### Known limits of 3.7.0
+
+- The hand still reads as a rendered model close up, above all in finger creases, nail edges and the forearm.
+- Fingerstyle takes more time a picture than in 3.6.0, because the fretting hand now moves in every frame instead of holding still.
+- The first `updateAt` after `program` works out the whole first position and can take from 0.1 to a few seconds. Use `guitar.prepareProgram(cues)` or call it before the music starts.
+- Changing a chord in a long progression while it plays keeps the page busy for about 0.3 seconds. The sound goes on. `test:live` allows 0.5 seconds and can exceed that on a busy or slow computer.
+- Automatic fingering refuses barres that the body leaves no room for: from fret 18 on the electric and past fret 14 on the acoustic.
+- Physical phones, sustained thermal performance and output-device latency remain unverified.
+
+Everything below was measured on 3.6.0 or earlier. It is kept for comparison and does not describe the new hand.
+
+## Release 3.6.0
 
 Fretroom 3.6.0 starts the homepage with the acoustic Study model, both hands and Bend selected. Sound is enabled and waits for Play. Slide, Fingerstyle, instrument switching, orbit and zoom remain available. Existing SDK callers keep eager loading unless they opt in with `loading: 'auto'`.
 
-## Hand and contact revision
+## Hand and contact revision in 3.6.0
 
 See [SHA256SUMS](SHA256SUMS) for the shipped package and starter. Timing results below were measured on the 3.6.0 candidate before the final module split and Blender round trip. Re-run on target hardware before relying on a particular frame rate.
 
@@ -165,6 +258,8 @@ Use Node 24, Python 3 and installed Chrome. The benchmark prints JSON lines and 
 npm run build
 npm test
 npm run test:decode
+npm run test:songs
+npm run test:rare
 npm run test:live
 npm run test:starter
 node tools/benchmark-contacts.mjs
@@ -172,6 +267,9 @@ AUTO=1 STUDIO=1 node tools/benchmark.mjs dist
 AUTO=1 TEST=moving node tools/benchmark.mjs dist
 GL=1 TEST=moving node tools/benchmark.mjs dist
 TEST=network node tools/benchmark.mjs dist
+node tools/scenarios.mjs dist
+GL=1 node tools/scenarios.mjs dist
+PHONE=1 node tools/scenarios.mjs dist
 ```
 
 The contact benchmark defaults to a public triad exercise. It asserts that the first, repeated, uncached and full-mesh paths return the same decisions and voice schedules. Supply a JSON array of cues to measure another passage. Time the first run in a new process. For the homepage tests serve `dist` on the preview port with `npm run preview`, then run `npm run test:browser`. For the studies, run `tools/performance-lab.sh test-results/performance` and serve that directory on port 52746. Run `npm run test:practice`, `npm run test:touch` and `npm run test:gpu` against that server using `LAB_URL`. GPU comparison needs WebGPU.

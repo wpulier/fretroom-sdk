@@ -2,7 +2,11 @@ import { makePlayer } from './transport.js'
 import * as T from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
-import { createInstrument, planFingerings } from '@fretroom/guitar/three'
+import {
+  createInstrument,
+  planFingerings,
+  softShadow,
+} from '@fretroom/guitar/three'
 import {
   arrangeAutomatic,
   library,
@@ -727,7 +731,8 @@ async function init() {
   scene.add(light, light.target)
   light.castShadow = true
   light.shadow.mapSize.set(2048, 2048)
-  light.shadow.normalBias = 0.045
+  light.shadow.normalBias = 0.3
+  light.shadow.filterNode = softShadow
   light.shadow.bias = -0.00007
   light.shadow.radius = 5
   const fill = new T.DirectionalLight(0xe1edff, 0.64)

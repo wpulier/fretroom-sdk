@@ -52,6 +52,7 @@ const expected = [
     'sound',
     'touch',
     'fingering',
+    'soft-shadow',
   ].map((n) => n + '.d.ts'),
   ...['dm-sans', 'fraunces'].map((n) => n + '.woff2'),
   ...[
@@ -78,6 +79,15 @@ const expected = [
   ),
 ].sort()
 assert.deepEqual(files('sdk'), expected)
+// A type file that names another one is no use without it.
+for (const file of expected.filter((n) => n.endsWith('.d.ts')))
+  for (const [, name] of read('sdk/' + file).matchAll(
+    /['"]\.\/([\w-]+)\.js['"]/g,
+  ))
+    assert.ok(
+      expected.includes(name + '.d.ts'),
+      file + ' needs ' + name + '.d.ts',
+    )
 assert.deepEqual(
   files('public'),
   expected.filter(
@@ -128,6 +138,12 @@ const pages = [
   'example.js',
   'index-page.js',
   'guide-page.js',
+  'songs.html',
+  'songs.css',
+  'songs-page.js',
+  'songs.js',
+  'practice.js',
+  'scores.js',
 ]
 assert.deepEqual(
   files(out),
@@ -183,6 +199,13 @@ for (const root of [
   assert.equal(cells.length, 15)
   for (const cell of cells) assert.equal(cell.notes.length, 4)
 }
+// A build must not tell where on somebody's machine it was made.
+for (const file of files(out))
+  if (/\.(js|css|html|json|md|ts|txt)$/.test(file))
+    assert.ok(
+      !/\/(Users|home)\/\w/.test(read(join(out, file))),
+      'Local path in ' + file,
+    )
 const home = read(out + '/index.html')
 assert.ok(home.includes('downloads/' + bundle))
 // The confirmation is transient. An older cached stylesheet must never expose it.

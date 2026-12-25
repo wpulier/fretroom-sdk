@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
-import { attackDistance } from '../touch.ts'
 import {
   digits,
+  pluckPlace,
   smooth,
   releaseOffset,
   loadTime,
@@ -10,7 +10,7 @@ import {
   type Digit,
   type Stroke,
 } from '../performance.ts'
-import { V, vv, type Vec } from './math.ts'
+import { V, vv, up, degree, type Vec } from './math.ts'
 import { sharedSweep, recoil } from './picking-stroke.ts'
 
 // Solve one reach envelope per hand. All four fingers share the palm
@@ -137,6 +137,144 @@ export function fingerEnvelope(o: Playing) {
     y: retreat * 0.27 + 3 * span - reach * 0.14 - 0.8 * load,
   }
 }
+// Where a digit meets a wire that is at rest, on top of the winding. A ringing
+// string still reports the lane of its last pluck, so project this one.
+export function plantPoint(
+  o: Playing,
+  row: StringPose,
+  name: Digit,
+  hybrid = false,
+  crowded = false,
+) {
+  const lane = pluckPlace(
+    o.spec.id,
+    name,
+    o.rig?.plectrum?.distance,
+    hybrid,
+    crowded,
+  )
+  const k = (row.saddle[2] - lane - row.wire[2]) / (row.saddle[2] - row.wire[2])
+  const p = V(row.wire).lerp(V(row.saddle), T.MathUtils.clamp(k, 0.04, 0.96))
+  p.y += row.radius
+  return p
+}
+// How far round a wire a digit meets it, from the top. It has to get behind the
+// wire to push it. Lying on top it could only slide off. The next string leaves
+// less room on that side, and beyond the first and the last there is none.
+const [beside, open] = [38 * degree, 52 * degree]
+export function hook(h: Stroke) {
+  const from = h.direction === 'up' ? -1 : 1
+  const next = h.string + from
+  return from * ((next < 1 || next > 6) && !h.hybrid ? open : beside)
+}
+// The way out of a wire at that angle, and the turn that takes it back to the top.
+export const outward = (angle: number) =>
+  vv(-Math.sin(angle), Math.cos(angle), 0)
+export const upright = (angle: number) =>
+  new T.Quaternion().setFromAxisAngle(vv(0, 0, 1), -angle)
+// A pad gives a little where a wire is pulled into it.
+export const give = (i: number, angle: number) =>
+  (i ? 0.1 : 0.16) * Math.abs(Math.sin(angle))
+// From the bone to the skin around it, near the tip.
+const flesh = [6.4, 5.6, 5.6, 5.4, 5.2]
+// How much meeting the wire from there moves the end of the bone.
+export function behindWire(i: number, angle: number) {
+  const by = outward(angle).sub(up).multiplyScalar(flesh[i])
+  by.z += 2.9 * Math.abs(Math.sin(angle))
+  return by
+}
+// A tip leaves from rest and gathers speed. `time` is how long the push lasts, in ms.
+const leaving = (age: number, time: number) => {
+  const u = Math.max(0, age) / time
+  return 1 - (1 + u) * Math.exp(-u)
+}
+// It rolls up over the wire in the last moment of the pull, and so has some speed
+// already when the wire slips out from under it. Then it is on top `slip` ms after
+// it began to roll. Nothing in that is quicker than a finger can push.
+const early = 2.8
+const rolling = (h: Stroke, i: number) => {
+  // The thumb has more to move.
+  const slip = i ? 9 : 11.5
+  const full = Math.abs(hook(h))
+  const low = Math.cos(full)
+  const high = (age: number) => low + (1 - low) * smooth((age + early) / slip)
+  const height = high(h.age)
+  if (h.age <= 0) return { height, angle: Math.acos(height) }
+  const at = Math.acos(high(0))
+  const pace = (at - Math.acos(high(-0.01))) / 0.01
+  return {
+    height,
+    angle: at * (1 - smooth(h.age / 50)) + pace * h.age * Math.exp(-h.age / 8),
+  }
+}
+// The way from a wire to the pad that is on it right now, turning over the top
+// once the wire has gone: first off the wire, and only then across it.
+export function meeting(o: Playing, strings: StringPose[], name: Digit) {
+  const i = digits.indexOf(name)
+  let angle = 0,
+    radius = 0,
+    rise = 0,
+    air = 0
+  const own = (o.strokes ?? []).filter(
+    (h) => (h.player ?? o.rig?.plectrum?.player) === name,
+  )
+  for (const h of own) {
+    if (h.type !== 'pluck') continue
+    // It turns behind the wire on its way there, once the stroke before is over.
+    const load = loadTime(h)
+    const last = Math.min(
+      ...own.map((q) => q.age - h.age).filter((gap) => gap > 1),
+    )
+    const from = Math.min(load + 80, last)
+    const to = Math.min(load + 10, last / 2)
+    const amount =
+      h.age > 0
+        ? 1 - smooth(h.age / 50)
+        : 1 - smooth((-h.age - to) / (from - to))
+    if (hook(h) ** 2 * amount ** 2 <= angle ** 2) continue
+    angle = hook(h) * amount
+    if (h.age > -early) {
+      const roll = rolling(h, i)
+      angle = Math.sign(hook(h)) * roll.angle
+      rise = 1.15 * flesh[i] * Math.max(0, roll.height - Math.cos(angle))
+    }
+    radius = strings[6 - h.string].radius
+    // Hurrying back over its own wire it comes higher, and drops in behind it.
+    const high = 0.9 + 1.6 * smooth((190 - last) / 70)
+    air = high * smooth((-h.age - load) / 12) * amount
+  }
+  return {
+    angle,
+    out: outward(angle),
+    facing: upright(angle),
+    // From the top of the wire to where the pad is on it, or off it. The last
+    // of the way there is quick, so that it strikes.
+    shift: vv(
+      -(radius + air) * Math.sin(angle),
+      rise - radius * (1 - Math.cos(angle)) + air * Math.cos(angle),
+      0,
+    ),
+    press: give(i, angle),
+  }
+}
+// The same wire as the pad draws it aside, or at the moment it slips off. If it
+// was still ringing, the pulp soaks that up. The bone follows the draw alone.
+export function drawnPoint(
+  o: Playing,
+  row: StringPose,
+  name: Digit,
+  h: Stroke,
+  amount = 1,
+  // Leave out what the fretting hand does to the string at this moment.
+  open = false,
+) {
+  const p = plantPoint(o, row, name)
+  const drift =
+    amount * releaseOffset(h, row, o.physics, o.rig?.plectrum?.depth, open)
+  p.x += drift
+  p.y -= (o.physics?.strings?.[h.string]?.polarization ?? 0.23) * drift
+  return p
+}
 // Use both neighbours so rapid crossings remain continuous at the midpoint.
 export function freeStroke(
   o: Playing,
@@ -145,20 +283,23 @@ export function freeStroke(
   i: number,
   ref: Vec,
   fan: ReturnType<typeof fingerEnvelope> | undefined,
+  // How far a finger slides along the wires for each millimetre it curls
+  // across them. A held pick sets this with the direction of the palm.
+  slope = 0,
 ) {
   const hybrid = !fan
   const cfg = o.rig?.plectrum
-  const distance = attackDistance(o.spec.id, name, cfg?.distance, hybrid)
+  const distance = pluckPlace(o.spec.id, name, cfg?.distance, hybrid)
   const rest = vv(
     [-21, 4, 13, 22, 31][i],
-    ref.y + [8, 10, 11, 12, 13][i],
+    ref.y + [12.5, 10, 11, 12, 13][i],
     o.spec.scale - distance,
   )
   if (fan) {
     // Let the shorter fifth finger curl up alongside the ring finger.
     // Release the neighbouring tendons a little as a finger extends.
     rest.x += [6, -3, -3, -4, -9][i]
-    rest.y += [1.5, -0.8, 0.45, 3.1, 12.8][i]
+    rest.y += [5, -0.8, 0.45, 3.1, 12.8][i]
     rest.z += [-2, -6, -5, -2, -10][i]
     if (i) {
       // Let the waiting fingers flex into the palm as the thumb rolls
@@ -239,14 +380,17 @@ export function freeStroke(
   const last = notes.findLast((h) => h.age >= 0)
   const next = notes.find((h) => h.age < 0)
   const direction = (h: Stroke) => (h.direction === 'up' ? -1 : 1)
+  // One sweep of a digit from string to string.
+  const brushes = (a: Stroke, b: Stroke) =>
+    (a.age - b.age < 70 || sharedSweep(a, b)) &&
+    direction(a) === direction(b) &&
+    (a.string - b.string) * direction(a) > 0
   function target(h: Stroke) {
     const row = strings[6 - h.string]
-    const p = V(row.pickRest)
-    // A vibrating string may still report another digit's pluck point.
-    // Project the resting wire to this finger's lane during preparation.
-    const z = row.saddle[2] - distance
-    const k = (z - row.wire[2]) / (row.saddle[2] - row.wire[2])
-    p.lerpVectors(V(row.wire), V(row.saddle), T.MathUtils.clamp(k, 0.04, 0.96))
+    if (fan && h.age <= 0 && !o.damping?.includes(h))
+      return drawnPoint(o, row, name, h, smooth(1 + h.age / loadTime(h)))
+    const p = plantPoint(o, row, name, hybrid, h.crowded)
+    p.y -= row.radius
     if (Math.abs(row.pick[2] - p.z) < 0.5) {
       if (h.age <= 0)
         p.lerp(V(row.pick), 1 - smooth((-h.age - loadTime(h)) / 18))
@@ -308,6 +452,13 @@ export function freeStroke(
           smooth(approach / 20) *
           smooth(1 - approach / 86)
       p.x -= direction(h) * travel * 0.56 * smooth(approach / 60)
+      // A brush meets its first string at the speed of the sweep.
+      const after = notes[notes.indexOf(h) + 1]
+      if (h.type === 'strum' && after && brushes(h, after)) {
+        // Strings that sound at the same moment are still crossed one after another.
+        const pace = (target(after).x - p.x) / Math.max(4, h.age - after.age)
+        p.x -= 9 * pace * Math.tanh(approach / 9)
+      }
       p.y += (i ? 6.2 : 7.35) * smooth(approach / 74)
       if (i && plant && !hybrid)
         p.y += 3.1 * smooth(approach / 17) * smooth((65 - approach) / 37)
@@ -316,19 +467,20 @@ export function freeStroke(
     } else {
       const releaseTime = [30, 24, 27, 30, 33][i]
       const flex = recoil(t, releaseTime * 1.85)
-      p.x += direction(h) * travel * Math.tanh(t / releaseTime)
+      p.x +=
+        direction(h) *
+        travel *
+        Math.tanh(t / releaseTime) *
+        leaving(t, i ? 1.2 : 1.7)
       p.y += (i ? 10 : 7) * force * smooth(t / (2.45 * releaseTime))
       if (i && plant && !hybrid) {
-        p.z -= force * (1.2 + 0.33 * i - (i - 1) * 3.1) * flex
         p.y += 1.38 * force * flex
       }
       if (plant) {
-        // Carry the pad clear on the release tangent. Use a faster first
-        // millimetre of recoil to keep the returning wire out of the pad.
+        // Carry the pad clear on the release tangent, quickly enough to keep the
+        // returning wire out of the pad.
         p.y +=
-          (i ? 1.45 : 2.88) *
-          (1 - Math.exp(-t / (i ? 7 : 4.6))) *
-          (1 - smooth(t / 77))
+          (i ? 1.45 : 2.88) * leaving(t, i ? 3 : 4.4) * (1 - smooth(t / 77))
       }
       // Clear the treble edge on the exit of a sweep before the
       // fingers uncurl. Return around the web, away from the palm.
@@ -345,16 +497,18 @@ export function freeStroke(
         p.y += (0.92 + 4.4 * room) * force * escape
         p.z -= 2.3 * escape
       }
-      // In an adjacent pinch the index curls inside the thumb.
-      // Keep its middle link towards the bridge during follow-through.
-      if (i === 1 && !hybrid && plant) {
+      // After a pinch on neighbouring strings the two swing past each other, the
+      // thumb on the neck side and the index behind it.
+      if (i < 2 && !hybrid && plant) {
         const pinch = o.strokes?.some(
           (q) =>
-            q.player === 'thumb' &&
-            q.string === h.string + 1 &&
+            q.player === (i ? 'thumb' : 'index') &&
+            q.string === h.string + (i ? 1 : -1) &&
             Math.abs(q.age - t) < 1,
         )
-        if (pinch) p.z += 8 * smooth(t / 22) * smooth((132 - t) / 61)
+        const past = pinch ? smooth(t / 22) * smooth((132 - t) / 61) : 0
+        p.z += (i ? 6 : -4) * past
+        if (!i) p.x -= 5 * past
       }
       if (returnArc) {
         const go =
@@ -373,17 +527,16 @@ export function freeStroke(
         p.z -= go * (carry.string === h.string ? 1.6 : 3.7)
       }
     }
+    // It slips off the wire first and swings back along it next.
+    const along = fan && t > 0 ? smooth(t / 20) : 1
+    p.z += along * slope * T.MathUtils.clamp(p.x - target(h).x, -14, 14)
     return { p: p.lerp(rest, 1 - u), u }
   }
   let pos = last || next ? arc((last ?? next)!) : { p: rest, u: 0 }
   if (last && next) {
     const span = last.age - next.age,
       phase = last.age / span
-    const brush =
-      (span < 70 || sharedSweep(last, next)) &&
-      direction(last) === direction(next) &&
-      (last.string - next.string) * direction(last) > 0
-    if (brush) {
+    if (brushes(last, next)) {
       pos = { p: target(last).lerp(target(next), phase), u: 1 }
       const skipped = Math.abs(last.string - next.string) - 1
       if (skipped)
@@ -493,11 +646,10 @@ export function freeStroke(
     tip.y += Math.min(6, correction * 0.24)
     // Ease off the wire on the musical clock. Basing this weight on
     // lateral clearance makes a crossing snap the finger back into the palm.
-    const elapsed = Math.min(
-      Math.abs(last?.age ?? 150),
-      Math.abs(next?.age ?? 150),
-    )
-    pos.u *= 1 - smooth((elapsed - 6) / 92)
+    // The pad settles before it draws the wire.
+    const until = next ? Math.max(0, -next.age - loadTime(next)) + 6 : 150
+    const elapsed = Math.min(Math.abs(last?.age ?? 150), until)
+    pos.u *= 1 - smooth((elapsed - 8) / 130)
   }
   if (!i && fan) {
     // Present the radial edge of the pulp. Roll through the contact
@@ -517,12 +669,7 @@ export function freeStroke(
   if (!i && fan) {
     const since = last?.age ?? Infinity,
       until = -(next?.age ?? -Infinity)
-    const sweep =
-      last &&
-      next &&
-      (since + until < 70 || sharedSweep(last, next)) &&
-      direction(last) === direction(next) &&
-      (last.string - next.string) * direction(last) > 0
+    const sweep = last && next && brushes(last, next)
     const supported = sweep
       ? 1
       : Math.max(
@@ -542,5 +689,5 @@ export function freeStroke(
         )
     contact = Math.min(pos.u, 0.6 + 0.4 * supported)
   }
-  return { tip, surface, weight: contact }
+  return { tip, surface, weight: contact, near: pos.u }
 }

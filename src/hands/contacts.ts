@@ -1,4 +1,4 @@
-import { distalTriangles } from './bind.ts'
+import { anatomy, distalTriangles } from './bind.ts'
 import * as T from 'three/webgpu'
 import { type Point } from '../music.ts'
 import {
@@ -15,7 +15,6 @@ import { perform, gripChange } from './perform.ts'
 import { skin } from './skin.ts'
 import { deform } from './deform.ts'
 import { touchesBlade } from './blade.ts'
-import { anatomy } from './picking-bind.ts'
 
 // Planning and rendering must use the same pad compression, web and
 // skinning. Skip only surface colour and normals for the private probe.
@@ -122,7 +121,7 @@ export function pluckContacts(
     if (player === 'pick')
       return !!blade && touchesBlade(row, pick.point, blade.quaternion)
     const digit = digits.indexOf(player)
-    const faces = fullMesh ? index : distalTriangles(digit, true)
+    const faces = fullMesh ? index : distalTriangles(digit)
     const segments: T.Line3[] = []
     box.makeEmpty()
     const z = right.report.fingers[player][3][2]

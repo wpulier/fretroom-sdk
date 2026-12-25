@@ -13,14 +13,7 @@ import {
   float,
   mix,
 } from 'three/tsl'
-
-// Three r187 probes each setter in NodeMaterial.copy. Hide the deprecated
-// range accessor while preserving both current thickness fields on the source.
-export function nodeSource(base: T.MeshStandardMaterial) {
-  return Object.create(base, {
-    iridescenceThicknessRange: { value: undefined },
-  })
-}
+import { nodeSource } from './node-source.ts'
 
 // Gaussian width and the fraction of the diffuse response scattered by the
 // grain. These are artistic fits for each cut. All angles are local to the UV
@@ -37,6 +30,43 @@ const species: Record<string, [number, number]> = {
 }
 type DirectArgs = Parameters<T.PhysicalLightingModel['direct']>
 
+type Indirect = Parameters<T.PhysicalLightingModel['indirectSpecular']>[0]
+
+// Three adds all the light of the surroundings in one step, mirrored or not.
+function dim(
+  model: T.PhysicalLightingModel,
+  builder: Indirect,
+  mirror: T.Node<'vec3'>,
+  room?: T.Node<'vec3'>,
+) {
+  const { reflectedLight } = builder.context as {
+    reflectedLight: {
+      indirectSpecular: T.Node<'vec3'>
+      indirectDiffuse: T.Node<'vec3'>
+    }
+  }
+  reflectedLight.indirectSpecular.mulAssign(mirror)
+  if (room) reflectedLight.indirectDiffuse.mulAssign(room)
+  const { clearcoatSpecularIndirect: film } = model as unknown as {
+    clearcoatSpecularIndirect: T.Node<'vec3'> | null
+  }
+  film?.mulAssign(mirror)
+}
+/** Lacquer, plastic and metal that reflect the hand above them. */
+export class GlossLighting extends T.PhysicalLightingModel {
+  constructor(
+    private mirror: T.Node<'vec3'>,
+    film: boolean,
+    private room: T.Node<'vec3'>,
+  ) {
+    super(film)
+  }
+  override indirectSpecular(builder: Indirect) {
+    super.indirectSpecular(builder)
+    dim(this, builder, this.mirror, this.room)
+  }
+}
+
 // A real-time approximation to fiber scattering in finished wood. A bundle
 // reflects on a cone: the refracted incoming and outgoing rays should have
 // equal longitudinal components. Weight only this light's diffuse share.
@@ -47,8 +77,16 @@ class TimberLighting extends T.PhysicalLightingModel {
     private map: T.Texture,
     private width: number,
     private amount: number,
+    private mirror?: T.Node<'vec3'>,
+    private calm: T.Node<'float'> = float(1),
+    private room?: T.Node<'vec3'>,
   ) {
     super(true)
+  }
+  // What stands close to the lacquer takes its place in the reflection.
+  override indirectSpecular(builder: Indirect) {
+    super.indirectSpecular(builder)
+    if (this.mirror) dim(this, builder, this.mirror, this.room)
   }
   override direct(data: DirectArgs[0], builder: DirectArgs[1]) {
     const contribution = vec3(0).toVar()
@@ -75,14 +113,23 @@ class TimberLighting extends T.PhysicalLightingModel {
     const axial = dot(incoming.add(outgoing), fiber)
     const spread = sample.g.sub(0.42).mul(0.21).add(this.width)
     const peak = exp(axial.div(spread).pow2().negate())
-    const strength = float(this.amount).mul(float(1).sub(sample.g.mul(0.39)))
+    const strength = float(this.amount)
+      .mul(this.calm)
+      .mul(float(1).sub(sample.g.mul(0.39)))
     const response = mix(float(1), peak.div(spread.mul(1.56)), strength)
     const result = data.reflectedLight.directDiffuse as T.Node<'vec3'>
     result.addAssign(contribution.mul(response))
   }
 }
 
-export function woodMaterial(base: T.MeshStandardMaterial) {
+export function woodMaterial(
+  base: T.MeshStandardMaterial,
+  mirror?: T.Node<'vec3'>,
+  /** How much of the figure in maple shows, from none to all of it. */
+  calm?: T.Node<'float'>,
+  /** The light that the room gives back from all sides, against the studio's. */
+  room?: T.Node<'vec3'>,
+) {
   const stock = base.userData.stock as string
   const preset = species[stock]
   if (
@@ -103,6 +150,13 @@ export function woodMaterial(base: T.MeshStandardMaterial) {
   mat.copy(nodeSource(base))
   const [width, amount] = preset
   mat.setupLightingModel = () =>
-    new TimberLighting(base.roughnessMap!, width, amount)
+    new TimberLighting(
+      base.roughnessMap!,
+      width,
+      amount,
+      mirror,
+      stock.endsWith('electric') ? calm : undefined,
+      room,
+    )
   return mat
 }

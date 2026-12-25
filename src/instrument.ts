@@ -36,6 +36,7 @@ export {
   type Excitation,
 } from './touch.ts'
 export { planFingerings, type FingeringStep } from './fingering.ts'
+export { softShadow } from './soft-shadow.ts'
 
 export type InstrumentOptions = {
   model: Kind
@@ -62,7 +63,9 @@ export type Instrument = {
   readonly time: number
   set(patch: Patch): void
   program(cues: readonly Cue[]): void
-  updateAt(timeMs: number): PerformanceFrame
+  /** Pose one moment. `shutter` is how many milliseconds the picture lasts: a
+      ringing string blurs over that time. Leave it out for a sharp still. */
+  updateAt(timeMs: number, options?: { shutter?: number }): PerformanceFrame
   snapshot(): GuitarState
   prepareQuality(): Promise<void>
   part(id: string): T.Object3D | undefined
@@ -183,10 +186,12 @@ export async function createInstrument({
     contactsAt.set(key, ok)
     return ok
   }
-  function updateAt(ms: number) {
+  function updateAt(ms: number, { shutter = 0 }: { shutter?: number } = {}) {
     guard()
     if (!Number.isFinite(ms) || ms < 0)
       throw RangeError('Invalid instrument time')
+    if (!Number.isFinite(shutter) || shutter < 0)
+      throw RangeError('Invalid shutter time')
     time = ms
     const state = stateAt(ms, true)
     current = state
@@ -215,6 +220,7 @@ export async function createInstrument({
         hz: 440 * 2 ** ((n.midi + n.cents / 100 - 69) / 12),
       })),
       ...gestures,
+      shutter,
       hands: state.hands,
       rig: state.rig,
       physics: state.physics,

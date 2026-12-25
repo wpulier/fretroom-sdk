@@ -1,5 +1,5 @@
 // Export into staging first. Never save over the artist's source or promote
-// an unchecked result if Blender rejects the second hand.
+// an unchecked result.
 import { spawnSync } from 'node:child_process'
 import {
   existsSync,
@@ -13,26 +13,21 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import {
   assets,
-  inspectBind,
+  handFile,
+  inspectHandAsset,
   manifest,
-  sides,
+  readRig,
+  rigFile,
+  rigModule,
   verifyHandAsset,
 } from './check-hand-asset.mjs'
 
-const [mode, side, ...extra] = process.argv.slice(2)
-if (
-  !['check', 'export'].includes(mode) ||
-  (side && !sides.includes(side)) ||
-  extra.length
-)
-  throw Error(
-    'Usage: npm run hands:export [-- picking|fretting] or npm run hands:check',
-  )
-const selected = side ? [side] : sides
+const [mode, ...extra] = process.argv.slice(2)
+if (!['check', 'export'].includes(mode) || extra.length)
+  throw Error('Usage: npm run hands:export or npm run hands:check')
 const mac = '/Applications/Blender.app/Contents/MacOS/Blender'
 const blender = process.env.BLENDER || (existsSync(mac) ? mac : 'blender')
-const stage = mkdtempSync(new URL('.build-', assets))
-try {
+function run(script, target) {
   const command = spawnSync(
     blender,
     [
@@ -42,12 +37,9 @@ try {
       '--python-exit-code',
       '1',
       '-P',
-      fileURLToPath(
-        new URL('../authoring/tools/export_hands.py', import.meta.url),
-      ),
+      fileURLToPath(new URL('../authoring/tools/' + script, import.meta.url)),
       '--',
-      stage,
-      ...selected,
+      target,
     ],
     { stdio: 'inherit' },
   )
@@ -56,36 +48,41 @@ try {
       cause: command.error,
     })
   if (command.status !== 0)
-    throw Error('Export failed. No SDK assets were changed.')
-  const records = existsSync(manifest) ? JSON.parse(readFileSync(manifest)) : {}
-  for (const id of selected) {
-    const file = id + '-hand.bin'
-    const bytes = readFileSync(join(stage, file))
-    records[id] = inspectBind(id, bytes)
-    if (mode === 'check' && !readFileSync(new URL(file, assets)).equals(bytes))
+    throw Error(script + ' failed. No SDK assets were changed.')
+}
+const stage = mkdtempSync(new URL('.build-', assets))
+try {
+  run('export_hands.py', stage)
+  const bytes = readFileSync(join(stage, 'hand.bin'))
+  const joints = JSON.parse(readFileSync(join(stage, 'hand.json')))
+  const record = inspectHandAsset(bytes, joints)
+  if (mode === 'check') {
+    if (JSON.stringify(joints) !== JSON.stringify(readRig()))
       throw Error(
-        'Blender export differs from ' +
-          file +
-          '. Run npm run hands:export -- ' +
-          id,
+        'Joint axes or limits differ from rig.ts. Run npm run hands:export',
       )
-  }
-  if (mode === 'export') {
+    if (!readFileSync(handFile).equals(bytes))
+      throw Error(
+        'Blender export differs from hand.bin. Run npm run hands:export',
+      )
+  } else {
     writeFileSync(
       join(stage, 'sources.json'),
-      JSON.stringify(records, null, 2) + '\n',
+      JSON.stringify(record, null, 2) + '\n',
     )
-    for (const id of selected)
-      renameSync(
-        join(stage, id + '-hand.bin'),
-        new URL(id + '-hand.bin', assets),
-      )
+    writeFileSync(join(stage, 'rig.ts'), rigModule(joints))
+    // Points on the skin as Blender poses it, for npm run test:skin.
+    run('skin_reference.py', join(stage, 'skin-reference.json'))
+    renameSync(join(stage, 'hand.bin'), handFile)
+    renameSync(join(stage, 'rig.ts'), rigFile)
     renameSync(join(stage, 'sources.json'), manifest)
+    renameSync(
+      join(stage, 'skin-reference.json'),
+      new URL('skin-reference.json', import.meta.url),
+    )
   }
   verifyHandAsset()
-  console.log(
-    'Verified ' + selected.join(' and ') + ' against the saved Blender source.',
-  )
+  console.log('Verified the hand against the saved Blender source.')
 } finally {
   rmSync(stage, { recursive: true, force: true })
 }

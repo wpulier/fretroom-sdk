@@ -10,6 +10,10 @@ export default defineConfig({
       formats: ['es'],
       fileName: () => 'guitar.js',
     },
-    rollupOptions: { output: { codeSplitting: false } },
+    rollupOptions: {
+      // No comments with the place of every module on this machine.
+      experimental: { attachDebugInfo: 'none' },
+      output: { codeSplitting: false },
+    },
   },
 })

@@ -1,12 +1,12 @@
 # Fretroom Guitar SDK
 
-[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.6.0](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.6.0.tgz)
+[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.7.0](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.7.0.tgz)
 
 Turn chords, note events and timed gestures into a playable guitar in a browser. Drive an acoustic or electric instrument, position fingers, bend and pick strings, overlay intervals and respond to taps or MIDI messages. The SDK provides rendering and playback. Your app decides what to teach, what to score and when to advance.
 
 ## Play it in a minute
 
-[Download the starter ZIP](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-starter-3.6.0.zip). Both 3D guitars, detailed variants, animated hands, textures, lighting and local samples are included. There are no runtime package installs or API keys.
+[Download the starter ZIP](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-starter-3.7.0.zip). Both 3D guitars, detailed variants, animated hands, textures, lighting and local samples are included. There are no runtime package installs or API keys.
 
 1. Verify your download against [SHA256SUMS](SHA256SUMS) before unpacking.
 2. Extract the ZIP and run `python3 -m http.server 8000 --bind 127.0.0.1` inside the extracted Fretroom folder.
@@ -14,9 +14,9 @@ Turn chords, note events and timed gestures into a playable guitar in a browser.
 
 ## Work on the hands
 
-[**Blender workflow**](authoring/HANDS.md) · [Download the four Blender files](https://github.com/wpulier/fretroom-sdk/releases/download/v3.6.0/fretroom-hands-3.6.0.zip) · [Runtime modules](src/hands/)
+[**Blender workflow**](authoring/HANDS.md) · [Download the four Blender files](https://github.com/wpulier/fretroom-sdk/releases/download/v3.7.0/fretroom-hands-3.7.0.zip) · [Runtime modules](src/hands/)
 
-Edit [picking-hand.blend](authoring/art/picking-hand.blend) or [fretting-hand.blend](authoring/art/fretting-hand.blend). With Blender 4.5 LTS and the [development dependencies](#develop), run `npm run hands:export` and `npm run dev`. The [acoustic](authoring/art/player-acoustic.blend) and [electric](authoring/art/player-electric.blend) scenes show how the rigs sit on the instruments.
+Edit [hand.blend](authoring/art/hand.blend). One hand serves both sides. With Blender 4.5 LTS and the [development dependencies](#develop), run `npm run hands:export` and `npm run dev`. The [acoustic](authoring/art/player-acoustic.blend) and [electric](authoring/art/player-electric.blend) scenes show how the rigs sit on the instruments.
 
 ## Build with an agent
 
@@ -48,11 +48,11 @@ Try [songs, chords, structured events, pasted TAB and live edits](SDK.md#from-a-
 
 ## Start with JavaScript
 
-Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.6.0.tgz), then extract it into your web root.
+Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.7.0.tgz), then extract it into your web root.
 
 ```sh
 mkdir -p public/sdk
-tar -xzf fretroom-guitar-3.6.0.tgz --strip-components=1 -C public/sdk
+tar -xzf fretroom-guitar-3.7.0.tgz --strip-components=1 -C public/sdk
 ```
 
 Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`. Open [the local demo](http://127.0.0.1:8000/).
@@ -75,9 +75,11 @@ Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127
 </script>
 ```
 
-TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.6.0.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
+TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.7.0.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
 
 ## Explore
+
+- [Songs](https://wpulier.github.io/fretroom-sdk/songs.html) plays nine pieces with a pick, with pick and fingers, and with bare fingers. It also makes scales, arpeggios and chord exercises in any key. See [how they are written](examples/songs/README.md).
 
 - [Travis picking in E](https://wpulier.github.io/fretroom-sdk/editor.html?program=motion&clip=Pattern&style=travis) uses the SDK's picking planner, hand rig, wire contact and sample player. Isolate the bass, inspect the thumb on strings 6 and 4, or change the fourth string from E3 to open D3.
 
@@ -91,7 +93,7 @@ TypeScript projects can install the archive locally with `npm install ./fretroom
 
 ## Develop
 
-Use Node 24 and Python 3.9 or newer. Run `npm ci --ignore-scripts`, `npm run build`, then `npm test`. Run `npm run test:regression` with Chrome installed to test the generated tarball without starting a server or enabling audio. Run `npm run preview` to serve [the built website](http://127.0.0.1:5193/). With Chrome installed, run `npm run test:browser` in another terminal. The website is built in `dist/` with a checked list of files. Only that directory belongs on the Pages branch.
+Use Node 24 and Python 3.9 or newer. Run `npm ci --ignore-scripts`, `npm run build`, then `npm test`. Run `npm run test:install` to check the packed SDK inside a new app. [The hand checks](authoring/HANDS.md#make-a-first-edit) need no browser. Run `npm run test:regression` with Chrome installed to test the generated tarball without starting a server or enabling audio. Run `npm run preview` to serve [the built website](http://127.0.0.1:5193/). With Chrome installed, run `npm run test:browser` in another terminal. The website is built in `dist/` with a checked list of files. Only that directory belongs on the Pages branch.
 
 ## License
 

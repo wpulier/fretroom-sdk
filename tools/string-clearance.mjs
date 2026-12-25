@@ -1,6 +1,6 @@
 // Screen for unintended damping. Test the centreline of the speaking
 // length against the full deformed hand at each attack, in local mm.
-import { generatedSong, Hands, specs, phrase } from './hand-fixture.mjs'
+import { generatedSong, Hands, specs, phrase, models } from './hand-fixture.mjs'
 import { library, arrange, names } from '../examples/performance-lab/scores.js'
 import * as T from 'three/webgpu'
 import fs from 'node:fs'
@@ -32,7 +32,7 @@ assert.ok(!check(1.2, 0))
 assert.ok(!check(0, 8))
 face.dispose()
 const output = []
-for (const model of Object.keys(specs)) {
+for (const model of models.map((s) => s.id)) {
   for (const cfg of library) {
     const song = generatedSong(arrange(cfg), specs[model])
     const take = phrase(specs[model], song.cues)

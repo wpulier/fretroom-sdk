@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import * as T from 'three/webgpu'
-import { generatedSong, Hands, phrase, specs } from './hand-fixture.mjs'
+import { generatedSong, Hands, phrase, models } from './hand-fixture.mjs'
 import { defaultChords } from './chords.mjs'
 import { generate, requests } from '../examples/hand-review/phrases.js'
 import {
@@ -22,6 +22,7 @@ import {
   padIssue,
   obstruction,
 } from '../examples/performance-lab/measure.js'
+const { lastBarre } = await import('../src/over-body.ts')
 const { perform } = await import('../src/hands.ts')
 const vec = (p) => new T.Vector3(...p)
 const rad = T.MathUtils.radToDeg
@@ -212,7 +213,8 @@ function shapes(spec) {
       for (let high = low; high >= 1; high--) {
         frets[6 - high] = fret
         fingers[high] = 1
-        if (high !== low)
+        // Past the last barre the planner refuses it. See automatic-fingering.
+        if (high !== low && fret <= lastBarre[spec.id])
           test(
             { frets, fingers },
             'barre ' + low + '-' + high + ' fret ' + fret,
@@ -245,7 +247,7 @@ function movement(spec, cues, title, end, step) {
   }
 }
 const techniques = JSON.parse(fs.readFileSync('public/lessons/movement.json'))
-for (const spec of Object.values(specs)) {
+for (const spec of models) {
   if (!process.env.MOTION_ONLY) shapes(spec)
   console.log(
     spec.id,

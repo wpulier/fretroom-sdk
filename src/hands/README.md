@@ -4,14 +4,32 @@ Start with [the Blender workflow](../../authoring/HANDS.md) for shape, topology 
 
 | Symptom or task | Start here |
 | --- | --- |
+| Where the palm goes, and when it leaves for the next chord | [palm-plan.ts](../palm-plan.ts) plans from the score. `Hold` lists the notes and fingers of one grip, the strings left to ring `open` under arched fingers, and a `weight`. Weights add up to one. `over` runs from 0 under the neck to 1 over the body |
+| A barre or a reach too close to the body | [over-body.ts](../over-body.ts). `lastBarre` is the last fret for a barre |
 | Wrong hand, event, transition or pick handoff | [perform.ts](perform.ts) assembles both poses and handles regrips |
 | Missed note, unexpected silence or wrong release | [contacts.ts](contacts.ts) checks the posed surface against a string. [blade.ts](blade.ts) owns pick geometry and bevel contact. [touch.ts](../touch.ts) plans the stroke |
 | Thumb crossing, side contact, finger travel | [fingerstyle.ts](fingerstyle.ts) computes reach and free strokes |
-| Strum, flatpick, hybrid, resting motion | [picking-stroke.ts](picking-stroke.ts) owns travel and recovery. [pick-arch.ts](pick-arch.ts) places the grip |
-| Barre and chord preparation | [fretting-grip.ts](fretting-grip.ts) and [grip-fit.ts](../grip-fit.ts) |
-| Wrist and joint angles | [solve.ts](solve.ts) fits the palm and digit chains using [math.ts](math.ts). Shoulder and arm motion live in [posture.ts](../posture.ts) |
-| Rest mesh, joints, fingertip triangles | [bind.ts](bind.ts) selects the bind, reads fretting data and finds distal triangles. [picking-bind.ts](picking-bind.ts) reads picking data. [decode.ts](decode.ts) decodes both |
-| Webbing, compression, self-intersection | [deform.ts](deform.ts) dispatches to [picking-skin.ts](picking-skin.ts) or [fretting-skin.ts](fretting-skin.ts). [pad-spacing.ts](pad-spacing.ts) separates pads |
-| Shading, nails, normals or GPU work | [skin.ts](skin.ts) and [compute.ts](compute.ts) |
+| Strum, flatpick, hybrid, resting motion | [picking-stroke.ts](picking-stroke.ts) owns travel and recovery. The arm follows the average place of nearby notes and the wrist makes most of the rest. [pick-arch.ts](pick-arch.ts) places the grip |
+| Where along the string a finger plucks | `pluckPlace` in [performance.ts](../performance.ts). Beside a pick, a finger is seen to pluck clear of it. The sound keeps its own distance from the saddle (`attackDistance`) |
+| How far a string is pulled, and how it leaves the finger | [performance.ts](../performance.ts). `Stroke.room` shortens the pull when thumb and finger pinch neighbouring strings. `Stroke.crowded` sets two fingertips apart that land together. Neither changes the sound |
+| A ringing string looks frozen or too busy | [string-blur.ts](../string-blur.ts) draws the soft band. `Playing.shutter` is how long one picture lasts and `StringPose.swing` is how far each point travels in it |
+| Which string each finger presses, and changes between chords | [fretting-grip.ts](fretting-grip.ts) and [grip-fit.ts](../grip-fit.ts) |
+| How far behind the fret each finger stands | [palm-plan.ts](../palm-plan.ts) fills `places` from the score, in millimetres by `string:fret:finger`. A note that lasts through several grips keeps one place. Without `places`, the present grip decides |
+| Palm, thumb and finger angles on the neck | [fretting-hand.ts](fretting-hand.ts). [palm-plan.ts](../palm-plan.ts) decides from the score where the palm travels |
+| Picking hand joints | [held-hand.ts](held-hand.ts) with a pick and [free-hand.ts](free-hand.ts) without. [solve.ts](solve.ts) places the palm and handles authored poses |
+| Joint limits, hinges and reach | [joints.ts](joints.ts), read from [rig.ts](assets/rig.ts), which Blender exports. Shoulder and arm motion live in [posture.ts](../posture.ts) |
+| Rest mesh, joints, fingertip triangles | [master.ts](master.ts) unpacks `hand.bin` and [bind.ts](bind.ts) finds the fingertip triangles. Both sides use the same hand |
+| Flesh, webbing, compression, self-intersection | [flesh.ts](flesh.ts) shapes the flesh from the joint angles. [deform.ts](deform.ts) dispatches to [picking-skin.ts](picking-skin.ts) or [fretting-skin.ts](fretting-skin.ts). [pad-spacing.ts](pad-spacing.ts) separates pads |
+| Skin color, nails, how light passes through the edges | [skin.ts](skin.ts) and [skin-light.ts](skin-light.ts). [shade.ts](shade.ts) darkens skin that faces other skin |
+| Normals or GPU work | [compute.ts](compute.ts) |
+
+## Rules the solver keeps
+
+- **Joints are mechanisms.** The thumb and fingers never leave their sockets and a hinge only hinges. The limits come from Blender. When a target is out of reach the palm moves, not the joint. A pose written by an app (`joints`, `curl`, `twist`, `target`) is drawn as asked, even past a limit.
+- **A pluck starts behind the string.** The skin reaches past the middle of the wire, the pad gives, and the last part of the stroke is quick. If no skin is on the wire, the note is missed and stays silent.
+- **A fretting finger stands just behind the fret wire.** Between 5 mm on narrow frets and 8.5 mm on wide ones. Fingers that share a fret line up behind it.
+- **Free fingers stay loose.** With a pick they hang half open and float above the strings, the body and the electric's pickup switch.
+
+`npm run test:posture`, `test:playing`, `test:pluck`, `test:pick-motion` and `test:anatomy` check these rules. [HANDS.md](../../authoring/HANDS.md#make-a-first-edit) lists what each one proves.
 
 Contact probes and visible meshes share the same pose and deformation functions. Keep that invariant when optimizing. The solver works in instrument millimetres. Camera changes belong in the renderer. Lesson content belongs in consumer apps.

@@ -1,6 +1,7 @@
 import { checkSetup, pitchClass, tonicName, type Shape } from './chart.ts'
 import { tuning as standard, names, type Kind } from './music.ts'
-import { planFingerings } from './fingering.ts'
+import { fingering, planFingerings } from './fingering.ts'
+import { finish } from './turns.ts'
 import { planPicking } from './touch.ts'
 import type { Action, Cue, Finger, GuitarState, Patch } from './program.ts'
 
@@ -182,6 +183,18 @@ const qualities: Record<string, number[]> = {
   '7b5': [0, 4, 6, 10],
   '7b9': [0, 1, 4, 10],
   '7#9': [0, 3, 4, 10],
+}
+/** Every chord that can be asked for by name, and the plain ones over another bass. */
+export function chordNames() {
+  const notes = 'C C# D D# E F F# G G# A A# B'.split(' ')
+  return notes.flatMap((root, i) => [
+    ...Object.keys(qualities).map((q) => root + q),
+    ...['', 'm'].flatMap((q) =>
+      [2, q ? 3 : 4, 5, 7, 10, 11].map(
+        (up) => root + q + '/' + notes[(i + up) % 12],
+      ),
+    ),
+  ])
 }
 const common: Record<string, string> = {
   C: 'x32010',
@@ -1022,7 +1035,9 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
 }
 
 type Pending = Omit<Arrangement, 'cues'>
-export function buildArrangement(data: Pending): Arrangement {
+export const buildArrangement = (data: Pending) => finish(arranging(data))
+/** The same in steps, one for every grip that has to be tried on the hand. */
+export function* arranging(data: Pending): Generator<void, Arrangement> {
   const { events, duration } = data
   const cues: Cue[] = []
   let prior: ResolvedNote[] = []
@@ -1061,7 +1076,7 @@ export function buildArrangement(data: Pending): Arrangement {
   })
   let grips: Record<number, Finger>[]
   try {
-    grips = planFingerings(shapes)
+    grips = yield* fingering(shapes)
   } catch (err) {
     const message = String((err as Error).message)
     const index = Number(message.match(/step (\d+)/)?.[1] ?? 0)

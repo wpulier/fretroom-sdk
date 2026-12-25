@@ -1,4 +1,3 @@
-import * as T from 'three/webgpu'
 import {
   digits,
   smooth,
@@ -53,6 +52,7 @@ export function grips(o: Playing, strings: StringPose[]) {
         }
       }
     }
+  for (const [d, grip] of helping(o, strings)) if (!map.has(d)) map.set(d, grip)
   // Brace the bending digit with the free fingers immediately behind it.
   if (o.rig?.brace)
     for (const row of strings) {
@@ -80,91 +80,252 @@ export function grips(o: Playing, strings: StringPose[]) {
     }
   return map
 }
-function rollForGrip(contact: Map<Digit, Grip>) {
-  const bar = contact.get('index')
-  const middle = contact.get('middle')
-  const ring = contact.get('ring')
-  // With the middle on the bass side and the ring reaching the high E
-  // (open G), roll toward the nut so the outer fingers can fold together.
-  return bar && middle && ring
-    ? smooth((-middle.point.x - 6) / 10) *
-        smooth((ring.point.x - 6) / 10) *
-        smooth((bar.point.z - middle.point.z + 45) / 20)
-    : 0
+// Fingers that come down for a hammer, wait behind a pull or help to bend a string.
+function helping(o: Playing, strings: StringPose[]) {
+  return (o.legato ?? []).map(
+    ({ string, fret, finger, amount }): [Digit, Grip] => {
+      const d = digits[finger === 'T' ? 0 : finger]
+      const point = V(o.spec.frames[string + ':' + Math.round(fret)].contact)
+      point.z -= 5
+      // Behind a finger that bends the string it goes along with the string.
+      const row = strings[6 - string]
+      const k =
+        row.offset && fret < row.fret
+          ? row.points.findIndex((p) => p[2] >= point.z)
+          : 0
+      if (k > 0) {
+        const [a, b] = [V(row.points[k - 1]), V(row.points[k])]
+        point.copy(a.lerp(b, (point.z - a.z) / (b.z - a.z)))
+        // It pushes from the side, with the string against its pad.
+        const by = Math.min(1, Math.abs(row.offset) / 8)
+        point.x -= Math.sign(row.offset) * 3 * by * by * (3 - 2 * by)
+      }
+      point.y += row.radius
+      return [d, { point, bar: 0, span: 0, amount, pressure: 0 }]
+    },
+  )
+}
+const eased = (x: number) => {
+  const t = Math.min(1, Math.max(0, x))
+  return t ** 3 * (10 - 15 * t + 6 * t * t)
+}
+// The score eases a change. This is how much of its time has gone by.
+function elapsed(u: number) {
+  let low = 0,
+    high = 1
+  for (let k = 0; k < 24; k++) {
+    const mid = (low + high) / 2
+    if (eased(mid) < u) low = mid
+    else high = mid
+  }
+  return (low + high) / 2
 }
 export function prepared(o: Playing, strings: StringPose[]) {
   const t = o.transition
-  if (!t) {
-    const grip = grips(o, strings)
-    return { grip, roll: rollForGrip(grip) }
+  if (!t) return grips(o, strings)
+  const map = changed({ ...o, legato: [] }, t, strings)
+  // A helping finger keeps its own time. It takes over as far as the change leaves it
+  // free, so it can begin or end at any moment without a start.
+  for (const [d, help] of helping(o, strings)) {
+    const own = map.get(d)
+    if (!own) map.set(d, help)
+    else {
+      const more = (1 - own.amount) * help.amount
+      own.amount += more
+      const part = more / (own.amount || 1)
+      own.point.lerp(help.point, part)
+      for (const k of ['bar', 'span', 'pressure'] as const)
+        own[k] += (help[k] - own[k]) * part
+    }
   }
+  return map
+}
+type Change = NonNullable<Playing['transition']>
+function changed(o: Playing, t: Change, strings: StringPose[]) {
   const start = { ...o, transition: undefined }
   const end = { ...start, motions: t.motions, fingers: t.fingers, strokes: [] }
-  const from = grips(start, stringsAt(start)),
-    to = grips(end, stringsAt(end))
+  const before = stringsAt(start),
+    after = stringsAt(end)
+  const from = grips(start, before),
+    to = grips(end, after)
   const u = t.amount
-  if (u >= 1) return { grip: to, roll: rollForGrip(to) }
-  // Start the wrist turn at release. Inferring it from airborne tips
-  // alone compresses the whole turn into the last part of the change.
-  const roll = T.MathUtils.lerp(rollForGrip(from), rollForGrip(to), u)
+  if (u >= 1) return to
   const changingShape = from.size > 1 || to.size > 1
   // When two fingers trade strings, fan their trajectories out along
   // the neck. Leave planted fingers and one-note releases untouched.
+  // A finger that keeps one of its strings rolls onto the next one, or back.
+  // It does not let go of the note it holds.
+  const rolling = (d: Digit) =>
+    before.some(
+      (a) =>
+        a.finger === d &&
+        after.some(
+          (b) => b.finger === d && b.string === a.string && b.fret === a.fret,
+        ),
+    )
   const changes = [...from].filter(([d, g]) => {
     const next = to.get(d)
-    return next && g.point.distanceToSquared(next.point) > 0.01
+    return next && g.point.distanceToSquared(next.point) > 0.01 && !rolling(d)
   })
   const spreading = changes.length > 1
   // The entire hand translates on a moving barre. Keep the fingers just
   // clear of the wires so they travel together with the index.
   const glide =
     (from.get('index')?.span ?? 0) > 12 && (to.get('index')?.span ?? 0) > 12
-  // Keep an entering or leaving finger in the moving hand's frame.
-  // Otherwise the middle finger crosses the ring finger as it releases.
-  const carry = glide
-    ? to.get('index')!.point.z - from.get('index')!.point.z
-    : 0
   const outerLane = (shape: Map<Digit, Grip>) => {
     const outer = shape.get('pinky'),
       inner = shape.get('ring')
     return outer && inner ? smooth((outer.point.x - inner.point.x + 1) / 6) : 0
   }
   const paired = outerLane(from) * outerLane(to)
+  // The fingers of a chord do not leave and land as one. The one with the furthest
+  // to go sets out first and lands on the beat. Each of the others starts a little
+  // later and is down a little sooner, but only rests on its string until all press.
+  // In a long shift the hand carries them all. Where the whole shape moves along they
+  // are only a few milliseconds apart.
+  // In a quick change there is only as much time for it as the finger's own way leaves.
+  const time = elapsed(u)
+  const span = t.duration || 1
+  const move = ([d, g]: [Digit, Grip]) => to.get(d)!.point.clone().sub(g.point)
+  const ways = new Map(
+    changes.map((change) => [change[0], move(change).length()]),
+  )
+  // Letting go or coming down is a short way.
+  for (const d of [...from.keys(), ...to.keys()])
+    if (from.has(d) !== to.has(d)) ways.set(d, 12)
+  const order = [...ways].sort(([, a], [, b]) => b - a).map(([d]) => d)
+  const carried = changes
+    .reduce((sum, change) => sum.add(move(change)), V([0, 0, 0]))
+    .divideScalar(changes.length || 1)
+  const apart =
+    changes.length > 1
+      ? Math.max(...changes.map((change) => move(change).distanceTo(carried)))
+      : 9
+  const furthest = Math.max(0, ...changes.map(([d]) => ways.get(d)!))
+  // Where the hand is along the neck, with one finger to a fret.
+  const place = (shape: Map<Digit, Grip>) =>
+    [...shape].reduce(
+      (sum, [d, g]) => sum + g.point.z - 22 * digits.indexOf(d),
+      0,
+    ) / shape.size
+  const shift = from.size && to.size ? Math.abs(place(to) - place(from)) : 0
+  const freely =
+    changingShape && !glide && order.length > 1
+      ? (0.5 + 0.5 * smooth((apart - 1) / 3)) *
+        (1 - smooth((furthest - 40) / 40)) *
+        (1 - smooth((shift - 30) / 30))
+      : 0
+  const quick = (d: Digit, far = 0.34) =>
+    Math.min(1, Math.max(0, 1 - ways.get(d)! / (far * span)) / 0.35)
+  const early = (d: Digit) =>
+    freely *
+    quick(d) *
+    (Math.max(0, order.indexOf(d)) / (order.length - 1 || 1))
+  // How far along each finger is on its own clock. One that has been waiting is free to
+  // set out at once, and one that has done its part need not hurry away.
+  // It waits a little for one that has to pass beside it on the way.
+  const beside = new Map<Digit, number>()
+  const across = new Map(
+    [...to].map(([d, { point }]) => {
+      const passes = changes.some(([c, g]) => {
+        const side = Math.sign(digits.indexOf(c) - digits.indexOf(d))
+        return side && side * (g.point.z - point.z) < 10
+      })
+      // Where it takes the place of another finger it gives that one all the time.
+      const places = [...from].flatMap(([c, g]) =>
+        c !== d && !to.has(c) ? [g.point.distanceTo(point)] : [],
+      )
+      const instead = smooth((18 - Math.min(...places)) / 8)
+      beside.set(d, !from.has(d) && passes ? 0.5 : 1)
+      return [d, beside.get(d)! * (1 - instead)]
+    }),
+  )
+  // Even a shape that moves as one lands finger by finger, the bass side first where they
+  // have as far to go. One that takes another's place comes after it, and a hand that has
+  // a long way to go puts them down together.
+  const late = (d: Digit) =>
+    ways.get(d)! + 30 * (1 - across.get(d)!) + 0.7 * to.get(d)!.point.x
+  const landing = order
+    .filter((d) => to.has(d))
+    .sort((a, b) => late(b) - late(a))
+  const one = glide || !changingShape ? 0 : 1 - smooth((shift - 45) / 35)
+  const clock = (d: Digit) => {
+    if (!ways.has(d)) return time
+    const turn = landing.indexOf(d) / (landing.length - 1 || 1)
+    const a = from.has(d) ? Math.min(0.2, 60 / span) * early(d) : 0,
+      b = to.has(d)
+        ? Math.max(
+            Math.min(0.25, 70 / span) * early(d) * across.get(d)!,
+            Math.min(0.25, 30 / span) *
+              one *
+              quick(d, 0.5) *
+              beside.get(d)! *
+              turn,
+          )
+        : 0
+    return Math.min(1, Math.max(0, (time - a) / (1 - a - b)))
+  }
+  const along = (d: Digit) => eased(clock(d))
+  // On a long way the hand carries the finger, so it goes as the palm does.
+  const carriedBy = (d: Digit) => {
+    const i = digits.indexOf(d)
+    const next = t.motions.find((m) => Number(t.fingers[m.s]) === i)
+    if (!o.palm || !next) return along(d)
+    return o.palm.reduce((sum, { motions, fingers, weight }) => {
+      const there = motions.some(
+        (m) =>
+          m.s === next.s && m.fret === next.fret && Number(fingers[m.s]) === i,
+      )
+      return there ? sum + weight : sum
+    }, 0)
+  }
+  const rests = (d: Digit) =>
+    ways.has(d)
+      ? 1.5 * smooth(8 * early(d)) * smooth((Math.min(u, 1 - u) - 0.02) * 10)
+      : 0
   for (const [d, grip] of from) {
     const dest = to.get(d)
     if (!dest) {
-      grip.amount = 1 - smooth(to.size ? u / 0.8 : u)
-      grip.point.z += carry * u
-
+      // The hand takes it along from here, and one that comes down brings with it.
+      // It makes way sooner for one that comes down in its place.
+      const near = Math.min(
+        ...[...to.values()].map((g) => g.point.distanceTo(grip.point)),
+      )
+      const long = 0.75 - 0.3 * smooth((18 - near) / 8)
+      grip.amount =
+        1 -
+        (changingShape && to.size ? eased((clock(d) - 0.1) / long) : smooth(u))
       continue
     }
     grip.bar += (dest.bar - grip.bar) * u
     grip.span += (dest.span - grip.span) * u
+    if (rolling(d)) {
+      grip.point.lerp(dest.point, u)
+      continue
+    }
     if (grip.point.distanceToSquared(dest.point) < 0.01) continue
-    // Release pressure vertically, travel above neighbouring strings, settle.
-    const arc = Math.sin(Math.PI * u) ** 2
-    // The score has already eased time. Easing it again concentrates a
-    // long position shift in the middle of the available window.
+    // Release pressure vertically, travel above neighbouring strings, settle. It is on
+    // its way all the time the string is not pressed, not only in the middle of it.
+    const w = clock(d)
+    const arc = eased((w - 0.1) / 0.39) * eased((0.88 - w) / 0.39)
     const travel = grip.point.distanceTo(dest.point)
     grip.point.lerp(
       dest.point,
-      glide || travel > 65 ? u : smooth((u - 0.06) / 0.88),
+      glide ? along(d) : travel > 65 ? carriedBy(d) : eased((w - 0.1) / 0.84),
     )
-    grip.point.y +=
-      (glide
-        ? 3 + 1.25 * digits.indexOf(d)
-        : changingShape
-          ? // One finger releasing beside planted neighbours needs only
-            // enough height to clear the next fret, not a whole hand lift.
-            !spreading && travel < 40 && from.size === to.size
-            ? 6.5
-            : 7 + 4 * digits.indexOf(d)
-          : 8.8) * arc
+    // One finger beside planted neighbours needs only enough height to clear the next
+    // fret, not a whole hand lift. No finger goes higher than it must.
+    const whole =
+      changingShape && (spreading || travel >= 40 || from.size !== to.size)
+    const high = whole ? 5 + 2.8 * digits.indexOf(d) : 6.5
+    grip.point.y += (glide ? 3 + 1.25 * digits.indexOf(d) : high) * arc
     grip.point.x += (d === 'ring' ? 2 : -1) * arc
     if (spreading && !glide) {
       const lane = (digits.indexOf(d) - 2.5) * 8
       grip.point.z += lane * arc * (1 - smooth((travel - 60) / 85))
     }
+    // The string rises as the chord lets go, and goes down as all fingers press.
+    grip.point.y += rests(d) * (1 - arc)
     grip.pressure = 1 - smooth(Math.min(u, 1 - u) * 7)
   }
   if (spreading) {
@@ -193,12 +354,14 @@ export function prepared(o: Playing, strings: StringPose[]) {
       }
     }
   }
-  for (const [d, grip] of to)
-    if (!from.has(d)) {
-      grip.point.z -= carry * (1 - u)
-
-      from.set(d, { ...grip, amount: smooth(u) })
-    }
+  for (const [d, grip] of to) {
+    if (from.has(d)) continue
+    grip.point.y += rests(d)
+    from.set(d, {
+      ...grip,
+      amount: changingShape ? eased((clock(d) - 0.05) / 0.83) : smooth(u),
+    })
+  }
   if (o.motions?.length === 1 && t.motions.length === 1) {
     // On a scale the wire rises as the pad unloads. The incoming and
     // outgoing fingers must follow that height before the free travel.
@@ -210,5 +373,5 @@ export function prepared(o: Playing, strings: StringPose[]) {
       grip.pressure = row.pressure
     }
   }
-  return { grip: from, roll }
+  return from
 }

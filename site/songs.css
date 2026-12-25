@@ -1,0 +1,302 @@
+body {
+  min-height: 100vh;
+}
+main {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+}
+aside {
+  padding: 26px 22px 30px 28px;
+  border-right: 1px solid var(--rule);
+}
+aside h1 {
+  font-size: 26px;
+  margin-bottom: 18px;
+}
+aside h2 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin: 22px 0 8px;
+  color: var(--muted);
+}
+.styles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.styles button {
+  border: 0;
+  border-radius: 0;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.styles button + button {
+  border-left: 1px solid var(--rule);
+}
+.styles button[aria-pressed='true'],
+.group button[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+}
+.pieces {
+  display: grid;
+  gap: 2px;
+}
+.pieces button {
+  border: 0;
+  display: block;
+  text-align: left;
+  padding: 9px 11px;
+  white-space: normal;
+}
+.pieces small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 2px;
+}
+form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 0 11px;
+}
+form label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+form select,
+form input:not([type='range']) {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: white;
+}
+form label:last-child {
+  grid-template-columns: 1fr auto;
+}
+form input[type='range'] {
+  grid-column: 1 / -1;
+}
+.room {
+  min-width: 0;
+}
+.scene {
+  position: relative;
+  height: clamp(320px, calc(100vh - 330px), 760px);
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(110% 95% at 50% 15%, #dcd8d2, #a8a29a);
+}
+#stage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#stage:active {
+  cursor: grabbing;
+}
+.over {
+  position: absolute;
+  inset: 16px 18px auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 2px;
+  pointer-events: auto;
+}
+.group button {
+  border: 0;
+  min-height: 30px;
+  font-size: 13px;
+  padding: 0 11px;
+}
+#waiting {
+  position: absolute;
+  inset: auto 0 18px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 90%;
+  background: white;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+#reset {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  font-size: 13px;
+  min-height: 32px;
+}
+#tab {
+  display: block;
+  width: 100%;
+  height: 118px;
+  border-block: 1px solid var(--rule);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--rule);
+}
+#play {
+  width: 96px;
+}
+#play svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+#time {
+  flex: 1;
+}
+#clock {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.speed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.about {
+  padding: 18px 24px 6px;
+}
+.about h2 {
+  font-size: 19px;
+}
+.about p {
+  margin-top: 5px;
+}
+details {
+  padding: 12px 24px 34px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 550;
+  width: fit-content;
+}
+details p {
+  margin: 8px 0 12px;
+  max-width: 64ch;
+}
+textarea {
+  width: 100%;
+  height: 300px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 12px;
+  resize: vertical;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+#note {
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  main {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  aside {
+    border: 0;
+    padding: 6px 18px 40px;
+  }
+  .scene {
+    height: 56vh;
+    min-height: 330px;
+  }
+  .scene[data-view='own'] {
+    height: 84vw;
+    min-height: 0;
+    max-height: 56vh;
+  }
+  .bar {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 18px;
+  }
+  #play {
+    width: 88px;
+  }
+  #sound {
+    margin-left: auto;
+  }
+  .speed {
+    font-size: 0;
+    gap: 0;
+  }
+  #time {
+    order: 5;
+    flex-basis: 100%;
+  }
+  .over {
+    inset: 10px 10px auto;
+  }
+  .group button {
+    padding: 0 9px;
+  }
+  .about,
+  details {
+    padding-inline: 18px;
+  }
+}
+/* A phone on its side: the hands, the tab and the controls share one screen. */
+@media (max-height: 480px) and (orientation: landscape) {
+  fretroom-nav header {
+    min-height: 44px;
+    height: 44px;
+  }
+  .scene,
+  .scene[data-view='own'] {
+    height: calc(100vh - 208px);
+    min-height: 150px;
+  }
+  #tab {
+    height: 106px;
+  }
+  .bar {
+    flex-wrap: nowrap;
+    padding: 8px 18px;
+  }
+  #time {
+    order: 0;
+    flex-basis: auto;
+  }
+  #speed {
+    min-height: 34px;
+  }
+}

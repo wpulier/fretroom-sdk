@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { Hands, phrase, specs } from './hand-fixture.mjs'
+import { Hands, phrase, specs, models } from './hand-fixture.mjs'
 import { guitarParts, inspectHand } from './pick-intersections.mjs'
 import { pickGap, pickIssue } from '../examples/performance-lab/measure.js'
 const { initial, patchState } = await import('../src/program.ts')
 const { score } = await import('../src/score.ts')
-const { anatomy } = await import('../src/hands/picking-bind.ts')
+const { anatomy } = await import('../src/hands/bind.ts')
 const { pluckContacts } = await import('../src/hands.ts')
 
 const open = { hands: 'both', frets: [0, 0, 0, 0, 0, 0] }
@@ -37,6 +37,8 @@ const cases = [
   ],
   ['closed', [pluck('pick', 4)], {}],
   ['open', [pluck('pick', 4)], { fingers: free }],
+  // Both pads stay on the blade when the palm is moved by hand.
+  ['moved', [pluck('pick', 4)], { offset: [2, 3, -3], rotation: [0, 6, 0] }],
   [
     'edge',
     [pluck('pick', 4)],
@@ -74,7 +76,7 @@ function gripPatch(hand, side) {
   return count >= 8 && size.x > 1 && size.y > 1
 }
 const vec = (p) => new T.Vector3(...p)
-for (const [instrument, spec] of Object.entries(specs)) {
+for (const [instrument, spec] of models.map((s) => [s.id, s])) {
   const base = patchState(initial(), { instrument, ...open }, specs)
   const attack = { ...bass, duration: 800 }
   const setting = (thumb) => ({ rig: { pick: { fingers: { thumb } } } })

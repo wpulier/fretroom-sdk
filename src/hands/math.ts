@@ -1,11 +1,6 @@
 import * as T from 'three/webgpu'
 import { type Point } from '../music.ts'
-import {
-  clamp,
-  smooth,
-  type DigitPose,
-  type HandReport,
-} from '../performance.ts'
+import { clamp, type DigitPose, type HandReport } from '../performance.ts'
 
 export const V = (p: Point = [0, 0, 0]) => new T.Vector3(...p)
 export const vv = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
@@ -126,27 +121,6 @@ export function curlDirection(
 // An endpoint and an independent tip direction leave the two hinges free
 // to buckle in different planes. Choose the curl from reach, with both
 // joints bending about the same axis. Re-evaluate after fitting the skin.
-export function fingerArc(
-  m: Vec,
-  tip: Vec,
-  lens: number[],
-  digit: number,
-  right: boolean,
-  sideways = 0,
-) {
-  const axis = unit(tip.clone().sub(m))
-  const pole = digit
-    ? vv(-0.1, 1, (digit - 2.5) * 0.117 - sideways)
-    : right
-      ? vv(-0.38, 0.1 - sideways, -1)
-      : vv(0, -0.18, -1)
-  // Project against the whole finger. Projecting only against the first
-  // two links can flip the hinge as the fingertip lifts above the hand.
-  pole.addScaledVector(axis, -axis.dot(pole))
-  const span = tip.distanceTo(m) / (lens[0] + lens[1] + lens[2])
-  const ratio = digit ? 0.69 + 0.79 * smooth((span - 0.57) / 0.29) : 0.35
-  return solve(m, tip, curlDirection(m, tip, pole, lens, ratio), pole, lens)
-}
 export function chainPose(
   cfg: DigitPose,
   m: Vec,
@@ -184,5 +158,5 @@ export function chainPose(
 export type Pose = {
   bones: T.Matrix4[]
   report: HandReport
-  squeeze?: { point: Vec; normal: Vec; amount: number }
+  squeeze?: { point: Vec; normal: Vec; along: Vec; amount: number }
 }

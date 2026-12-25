@@ -18,11 +18,10 @@ try {
       'function decodeHand',
     ),
   })
-  const urls = ['fretting-hand', 'picking-hand'].map(
-    (n) =>
-      'data:application/octet-stream;base64,' +
-      readFileSync('src/hands/assets/' + n + '.bin').toString('base64'),
-  )
+  const urls = [
+    'data:application/octet-stream;base64,' +
+      readFileSync('src/hands/assets/hand.bin').toString('base64'),
+  ]
   const metrics = await page.evaluate((urls) => {
     const native = Uint8Array.fromBase64
     const results = { legacy: [], fallback: [], native: [] }
@@ -59,7 +58,7 @@ try {
       mode,
       runs.length
         ? runs.toSorted((a, b) => a - b)[3] +
-            ' ms median for both hands, seven byte comparisons'
+            ' ms median for the hand, seven byte comparisons'
         : 'unavailable',
     )
 } finally {

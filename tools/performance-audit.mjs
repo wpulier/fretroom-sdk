@@ -1,5 +1,12 @@
 import { inspectHand, guitarParts } from './pick-intersections.mjs'
-import { generatedSong, Hands, specs, phrase } from './hand-fixture.mjs'
+import {
+  generatedSong,
+  Hands,
+  specs,
+  phrase,
+  models,
+  shard,
+} from './hand-fixture.mjs'
 import {
   library,
   arrange,
@@ -22,10 +29,9 @@ import * as T from 'three/webgpu'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const { perform } = await import('../src/hands.ts')
-const bytes = fs.readFileSync('src/hands/assets/fretting-hand.bin')
-const base = 260 + 12 * bytes.readUInt32LE(0)
-const owner = (i) => names[Math.floor((bytes[base + 4 * i] - 2) / 3)]
 const hands = new Hands()
+const digit = hands.left.geometry.attributes.digitId.array
+const owner = (i) => names[digit[i] - 1]
 let inspect, parts
 const round = (x) => (x === null ? null : Math.round(x * 1000) / 1000)
 function examine(spec, cfg) {
@@ -241,24 +247,26 @@ const reports = []
 // The longer run stresses every root at 180 BPM and forces fresh voicings.
 // Keep diagnostics for fast transitions even if a stress take exceeds a review bound.
 const stress = process.argv.includes('--stress')
-const suite = stress
-  ? [
-      ...roots.flatMap((root) =>
-        Object.keys(families).map((family) => ({
-          ...library[5],
-          prompt: root + ' ' + family + ' scale',
-          bpm: 180,
-        })),
-      ),
-      ...library.flatMap((s, i) => {
-        const free = { ...vary(s, 315 + i * 193), bpm: 180 }
-        return ['barre', 'seventh'].includes(s.style)
-          ? [free, { ...free, compact: true }]
-          : [free]
-      }),
-    ]
-  : library
-for (const spec of Object.values(specs)) {
+const suite = shard(
+  stress
+    ? [
+        ...roots.flatMap((root) =>
+          Object.keys(families).map((family) => ({
+            ...library[5],
+            prompt: root + ' ' + family + ' scale',
+            bpm: 180,
+          })),
+        ),
+        ...library.flatMap((s, i) => {
+          const free = { ...vary(s, 315 + i * 193), bpm: 180 }
+          return ['barre', 'seventh'].includes(s.style)
+            ? [free, { ...free, compact: true }]
+            : [free]
+        }),
+      ]
+    : library,
+)
+for (const spec of models) {
   parts = await guitarParts(spec.id)
   for (const cfg of suite) {
     const report = examine(spec, cfg)
@@ -274,7 +282,7 @@ for (const spec of Object.values(specs)) {
   }
 }
 hands.dispose()
-assert.equal(reports.length, suite.length * 2)
+assert.equal(reports.length, suite.length * models.length)
 for (const r of reports) {
   const t = r.totals
   assert.equal(

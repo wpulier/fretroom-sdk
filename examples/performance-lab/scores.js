@@ -95,7 +95,7 @@ const seventh = [
   [[0, null, -1, 0, -1, null], '302410'],
   [[null, 0, 2, 1, 2, null], '013240'],
   [[null, 0, 2, 0, 2, null], '013240'],
-  [[null, 0, 2, 0, 1, null], '014230'],
+  [[null, 0, 2, 0, 1, null], '013120'],
   [[null, 0, 1, 0, 1, null], '013240'],
   [[null, 0, 1, -1, 1, null], '023140'],
   [[null, null, 0, 2, 2, 2], '001234'],
@@ -154,12 +154,13 @@ export function voicing(token, style, string = 6) {
   // As the frets narrow, move the index off the outside bass
   // string so the other pads can clear the edge of the neck.
   if (style !== 'barre' && string === 6) {
-    const compact = { maj7: '203410', 7: '301420', m7: '201340' }
+    const compact = { maj7: '203410', 7: '301420', m7: '203330' }
     if (fret >= 10 && compact[q]) pair = [pair[0], compact[q]]
     if (q === 'm7b5') pair = [pair[0], '302410']
   }
-  if (style !== 'barre' && string === 5 && q === 'm7' && fret >= 10)
-    pair = [pair[0], '013240']
+  // At the first fret the index lies down to spare the hand a stretch.
+  if (style !== 'barre' && string === 5 && q === '7' && fret === 1)
+    pair = [pair[0], '013140']
   return shape(
     token,
     pair[0].map((x) => (x === null ? null : x + fret)),

@@ -5,23 +5,6 @@ Executed in the Blender construction namespace after exporting the study rig.
 import bmesh
 
 
-def curve(start, *segments, n=14):
-    out = []
-    p = Vector(start)
-    for segment in segments:
-        a, b, c = [Vector(segment[i : i + 2]) for i in range(0, 6, 2)]
-        for j in range(n):
-            t = j / n
-            u = 1 - t
-            out.append(
-                tuple(u**3 * p + 3 * u * u * t * a + 3 * u * t * t * b + t**3 * c)
-            )
-        p = c
-    if (p - Vector(start)).length > 0.001:
-        out.append(tuple(p))
-    return out
-
-
 def timber(name, tex, rough):
     color = (0.21, 0.115, 0.05)
     if tex != "shell":
@@ -40,15 +23,24 @@ def plate(name, path, bottom, top, m, bevel=0, across=False):
     X, Y = zip(*path)
     x0, x1 = min(X), max(X)
     y0, y1 = min(Y), max(Y)
-    uv = [((x - x0) / (x1 - x0), 1 - (d - y0) / (y1 - y0)) for x, d in path]
-    if across:
-        uv = [(y, x) for x, y in uv]
+    # The wood is cut at a slant through the grain. So the grain runs along the
+    # sides as well as the faces, and meets at their shared edge. A thin plate
+    # shows no side, and its face keeps the whole pattern.
+    slant = top - bottom if top - bottom > 3 else 0
+    uv = []
+    for h in (0, slant):
+        for x, d in path:
+            if across:
+                cut = (y1 - d + h) / (y1 - y0 + slant), (x - x0) / (x1 - x0)
+            else:
+                cut = (x - x0 + h) / (x1 - x0 + slant), 1 - (d - y0) / (y1 - y0)
+            uv.append(cut)
     return loft(
         name,
         [[v(x, d, z) for x, d in path] for z in (bottom, top)],
         m,
         bevel,
-        uv * 2,
+        uv,
         v((x0 + x1) / 2, (y0 + y1) / 2, (bottom + top) / 2),
     )
 
@@ -479,45 +471,8 @@ def carve_body(body):
 def electric(
     L, paths, body, bone, chrome, steel, ivory, black, carbon, gilt, wrap, string, screw
 ):
-    # Offset horns, a bound three-ply guard and a two-post vibrato.
-    shape = curve(
-        (-28, 420),
-        (-65, 432, -81, 399, -83, 360),
-        (-85, 318, -120, 343, -129, 382),
-        (-148, 440, -110, 467, -110, 525),
-        (-110, 585, -162, 630, -162, 687),
-        (-162, 783, -111, 812, -8, 812),
-        (109, 812, 166, 774, 163, 682),
-        (161, 617, 103, 578, 103, 518),
-        (103, 483, 150, 429, 123, 391),
-        (114, 377, 106, 381, 104, 399),
-        (99, 446, 44, 462, 31, 441),
-        (29, 425, 33, 405, 24, 406),
-        (12, 407, -12, 413, -28, 420),
-        n=19,
-    )
-
-    # Round-over cutter follows the local perimeter normal. Ease its radius at the horns.
-    def contour(offset, height):
-        row = []
-        for i, (x, y) in enumerate(shape):
-            tangent = (
-                Vector(shape[(i + 1) % len(shape)]) - Vector(shape[i - 1])
-            ).normalized()
-            r = 2.15 + 8.25 * min(1, max(0, (y - 422) / 63))
-            if x < -38:
-                r = 9.6
-            row.append(
-                v(x + r * offset * tangent.y, y - r * offset * tangent.x, height(r))
-            )
-        return row
-
-    top = []
-    bottom = []
-    for i in range(12):
-        a = i * pi / 22
-        top.append(contour(1 - sin(a), lambda r: -7 - r * (1 - cos(a))))
-        bottom.append(contour(1 - sin(a), lambda r: -51 + r * (1 - cos(a))))
+    # A bound three-ply guard and a two-post vibrato.
+    top, bottom = solid_body(19, 12, 51)
     o = loft("body", top + list(reversed(bottom)), body, 0, None, v(0, 576, -29))
     carve_body(o)
     box("heel", (0, 422, -14), (56, 64, 19), body, 7)
@@ -543,6 +498,7 @@ def electric(
         (132, 406, 115, 383, 110, 406),
         (101, 453, 61, 469, 31, 450),
         (18, 443, -8, 444, -28, 436),
+        turn=5,
     )
     for i, m in enumerate([black, bone, black]):
         plate(
@@ -565,7 +521,7 @@ def electric(
             (43, 642),
             (132, 681),
             (106, 592),
-            (89, 553),
+            (95.5, 563),
             (111, 451),
             (115, 403),
             (36, 458),
@@ -714,7 +670,18 @@ def electric(
         B.ops.object.convert(target="MESH")
         add(B.context.object, k + ".stamp", gilt)
         box(k + ".indicator", (x, d - 5, 9.87), (0.81, 3, 0.33), gilt, 0.15)
-    rod("switch.track", (92, 543, -4.78), (60, 593, -4.78), 1.41, carbon)
+    # The lever stands in a slot of 35 mm, between two screws 41 mm apart.
+    along = Vector((32, -50)).normalized()
+    slot = [
+        Vector((76, 568))
+        + along * (end * 15.9 + 1.6 * cos(a))
+        + Vector((-along.y, along.x)) * 1.6 * sin(a)
+        for end, first in ((1, -pi / 2), (-1, pi / 2))
+        for a in (first + i * pi / 12 for i in range(13))
+    ]
+    track = plate("switch.track", slot, -4.98, -4.58, carbon)
+    for f in track.data.polygons:
+        f.use_smooth = False
     rod("lever", (76, 568, -5), (76, 559, 20), 1.47, steel)
     joint(
         cyl("selector", (76, 558, 22), 3.67, 11, ivory, 2.67, (-0.33, 0, 0)),
@@ -724,8 +691,8 @@ def electric(
         "degrees",
         [],
     )
-    for i, (x, d) in enumerate([(95, 539), (58, 596)]):
-        screw(f"selector.lock.{i}", x, d, -4.26)
+    for i, end in enumerate((20.5, -20.5)):
+        screw(f"selector.lock.{i}", 76 + end * along.x, 568 + end * along.y, -4.26)
     # Arched whammy bar and elliptical chrome jack plate.
     arm = [(33, 666, 0), (33, 666, 20), (38, 661, 24), (73, 607, 24), (88, 574, 22)]
     for j in range(4):
@@ -733,12 +700,13 @@ def electric(
     cyl("arm.socket", (33, 666, -0.36), 4.8, 3.69, steel, 1)
     rod("arm.grip", (86, 578, 22), (100, 542, 21), 4.49, ivory, 28)
 
-    # Park the arm past the bridge, outside the picking hand's sweep.
+    # A player who isn't using the arm leaves it pointing straight back from the
+    # bridge. Anywhere else it seems to run through the picking hand.
     # Blender -Y points toward the bridge, so a negative Z rotation moves
     # the grip in the positive length direction of the SDK.
     from mathutils import Quaternion
     pivot = v(33, 666, 0)
-    turn = Quaternion((0, 0, 1), -1.86)
+    turn = Quaternion((0, 0, 1), -2.8)
     for name in ("arm.1", "arm.2", "arm.3", "arm.grip"):
         piece = B.data.objects[name]
         piece.location = pivot + turn @ (piece.location - pivot)

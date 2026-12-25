@@ -10,8 +10,7 @@ filename = f"fretroom-hands-{version}"
 output = root / "test-results" / "releases"
 output.mkdir(parents=True, exist_ok=True)
 files = [
-    "authoring/art/picking-hand.blend",
-    "authoring/art/fretting-hand.blend",
+    "authoring/art/hand.blend",
     "authoring/art/player-electric.blend",
     "authoring/art/player-acoustic.blend",
     "authoring/art/hand/hand-cc0.txt",
@@ -38,11 +37,11 @@ with ZipFile(archive, "w") as kit:
 
     add("START-HERE.txt", (
         f"Fretroom {version} | Blender 4.5 LTS\n\n"
-        "Open authoring/art/picking-hand.blend or fretting-hand.blend to edit.\n"
+        "Open authoring/art/hand.blend to edit. One hand serves both sides.\n"
         "Open either player scene to see the hands on a guitar.\n"
         "See authoring/HANDS.md for controls and authoring/previews for the SDK renders.\n"
         "This is an offline art kit. Use the full SDK checkout for browser builds,\n"
-        "scripts and links to runtime code. Copy your saved masters into authoring/art/.\n"
+        "scripts and links to runtime code. Copy your saved master into authoring/art/.\n"
         f"https://github.com/wpulier/fretroom-sdk/tree/v{version}\n"
         "See ASSETS.md for attribution and third-party rights.\n").encode())
     for name in sorted(files):

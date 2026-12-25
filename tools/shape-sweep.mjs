@@ -1,4 +1,4 @@
-import { Hands, specs, phrase } from './hand-fixture.mjs'
+import { Hands, phrase, models } from './hand-fixture.mjs'
 import {
   library,
   roots,
@@ -89,7 +89,7 @@ for (const bad of [
 ])
   assert.throws(() => arrange({ ...library[0], ...bad }))
 const problems = []
-for (const spec of Object.values(specs)) {
+for (const spec of models) {
   let count = 0
   const parts = process.env.GENERATED ? await guitarParts(spec.id) : []
   for (const { label, set } of variants) {

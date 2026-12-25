@@ -1,7 +1,7 @@
 // No browser, speakers or rendering device. Compare fixed contact targets,
 // actual limb lengths and analytic response at arbitrary scrub positions.
 import assert from 'node:assert/strict'
-import { specs, phrase } from './hand-fixture.mjs'
+import { specs, phrase, models } from './hand-fixture.mjs'
 const { planFingerings } = await import('../src/fingering.ts')
 const { score } = await import('../src/score.ts')
 const { initial, patchState } = await import('../src/program.ts')
@@ -78,7 +78,7 @@ for (const support of [-1, Infinity, 1.01])
   assert.throws(() =>
     patchState(initial(), { rig: { body: { support } } }, specs),
   )
-for (const spec of Object.values(specs)) {
+for (const spec of models) {
   const base = patchState(
     initial(),
     { instrument: spec.id, hands: 'both' },

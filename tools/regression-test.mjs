@@ -44,6 +44,28 @@ try {
         }
       }
       HTMLMediaElement.prototype.play = fail
+      // From the moment `late` is set, the driver takes its time over programs,
+      // as it does on a slow machine.
+      const nap = () => new Promise((r) => setTimeout(r, window.late ?? 0))
+      const gpu = window.GPUDevice?.prototype
+      const make = gpu?.createRenderPipelineAsync
+      if (make)
+        gpu.createRenderPipelineAsync = async function (...args) {
+          const made = make.apply(this, args)
+          await nap()
+          return made
+        }
+      const gl = WebGL2RenderingContext.prototype
+      const ask = gl.getProgramParameter,
+        since = new WeakMap()
+      gl.getProgramParameter = function (program, name) {
+        if (name !== 0x91b1) return ask.call(this, program, name)
+        if (!since.has(program)) since.set(program, performance.now())
+        return (
+          performance.now() - since.get(program) >= (window.late ?? 0) &&
+          ask.call(this, program, name)
+        )
+      }
     })
     const origin = 'http://127.0.0.1:59896'
     await page.route('**/*', (route) => {
@@ -80,6 +102,7 @@ try {
           requestAnimationFrame(() => requestAnimationFrame(r)),
         )
       const events = []
+      window.late = 400
       window.test = { api, g, host, next, events, mode: renderer }
       g.subscribe((e) => {
         if (['position', 'marker'].includes(e.type)) events.push(e)

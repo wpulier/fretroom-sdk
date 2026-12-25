@@ -69,6 +69,15 @@ try {
         ),
       )
       scene.add(gpu.root)
+      // A string that rings blurs over the length of one picture, if the host
+      // says how long that is. Without it every picture is sharp.
+      cpu.program(studies()[1].cues)
+      const swings = (options) =>
+        [500, 1260, 1800].flatMap((ms) =>
+          cpu.updateAt(ms, options).strings.filter((s) => s.swing),
+        ).length
+      if (swings()) throw Error('A still picture is blurred')
+      if (!swings({ shutter: 1000 / 60 })) throw Error('No string blur')
       for (const part of ['pick.skin', 'fret.skin']) {
         const skin = (g) => g.root.getObjectByName(part).geometry.attributes
         renderer.render(scene, camera)
@@ -86,21 +95,33 @@ try {
           outputs.set(dest, read)
           return read
         })
+        // The driver compiles beside the drawing. Until it is done the hand is
+        // worked out on the CPU.
+        gpu.program(studies()[1].cues)
+        for (let i = 0; !readers.every((r) => r.written); i++) {
+          if (i > 400) throw Error('No GPU dispatch for ' + part)
+          await new Promise((r) => setTimeout(r, 25))
+          gpu.updateAt(i % 2 ? 1800 : 3828)
+        }
         const max = [0, 0, 0]
         let samples = 0
         for (const i of [1, 2, 3, 6]) {
           const take = studies()[i]
+          readers.forEach((r) => {
+            r.written = false
+          })
+          // Loading a take may already draw the hand that the first sample holds.
           for (const g of [cpu, gpu]) g.program(take.cues)
           for (const ms of part === 'fret.skin'
             ? [1260, 0, 500, 1800, 3828, 310]
             : [0, 500, 1260, 1800, 3828, 310]) {
-            readers.forEach((r) => {
-              r.written = false
-            })
-            const expected = cpu.updateAt(ms)
-            const actual = gpu.updateAt(ms)
-            if (JSON.stringify(expected) !== JSON.stringify(actual))
-              throw Error('Different contact or joint reports')
+            // A hand at rest takes a few pictures to settle.
+            for (let i = 0; i < 8; i++) {
+              const expected = cpu.updateAt(ms)
+              const actual = gpu.updateAt(ms)
+              if (JSON.stringify(expected) !== JSON.stringify(actual))
+                throw Error('Different contact or joint reports')
+            }
             // A held chord reuses the previous buffers. For those frames
             // compare the cached bytes too and require an initial dispatch.
             for (const [k, r] of readers.entries()) {
@@ -132,6 +153,9 @@ try {
               if (part === 'fret.skin') r.prev = src.slice()
               r.buffer.unmap()
             }
+            readers.forEach((r) => {
+              r.written = false
+            })
             samples++
           }
         }

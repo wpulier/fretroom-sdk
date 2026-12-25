@@ -1,6 +1,6 @@
 // Follow the pick between written attacks. Reconstruct the blade frame from
 // the public tip and normal and test each vibrating polyline in blade space.
-import { generatedSong, Hands, specs, phrase } from './hand-fixture.mjs'
+import { generatedSong, Hands, phrase, models } from './hand-fixture.mjs'
 import { library, arrange, vary } from '../examples/performance-lab/scores.js'
 import * as T from 'three/webgpu'
 import fs from 'node:fs'
@@ -107,7 +107,7 @@ const takes = [
   ...[2, 3].map((i) => ({ ...vary(library[i], 315 + i * 193), bpm: 180 })),
 ]
 const reports = []
-for (const spec of Object.values(specs)) {
+for (const spec of models) {
   for (const sheet of takes) {
     const song = generatedSong(arrange(sheet), spec),
       sample = phrase(spec, song.cues, [0, song.duration])

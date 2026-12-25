@@ -19,6 +19,7 @@ import {
 } from './performance.ts'
 import shells from './fingering-solids.json' with { type: 'json' }
 import type { Kind, Point } from './music.ts'
+import { finish } from './turns.ts'
 
 const bodies = new Map<Kind, { tree: MeshBVH; box: Box3 }>()
 function shell(id: Kind) {
@@ -44,8 +45,9 @@ const overlap = new Line3()
 
 // Partition the actual skinned mesh once. Only the index buffers are
 // private to the trees. Refitting sees the renderer's deformed positions.
-function inspector() {
+function* inspector(): Generator<void, (o: Playing) => string> {
   const probe = fretProbe()
+  yield
   const geo = probe.geometry
   const faces = geo.index!.array,
     owner = geo.attributes.digitId.array
@@ -56,13 +58,15 @@ function inspector() {
       c = faces[i + 2]
     groups[owner[b] === owner[c] ? owner[b] : owner[a]].push(a, b, c)
   }
-  const parts = groups.map((indices) => {
+  const parts: { tree: MeshBVH; box: Box3; ids: ArrayLike<number> }[] = []
+  for (const indices of groups) {
+    yield
     const geometry = new BufferGeometry()
       .setAttribute('position', geo.attributes.position)
       .setIndex(indices)
     const tree = new MeshBVH(geometry)
-    return { tree, box: new Box3(), ids: geometry.index!.array }
-  })
+    parts.push({ tree, box: new Box3(), ids: geometry.index!.array })
+  }
   function crossing() {
     for (const [i, a] of parts.entries())
       for (let j = 0; j < i; j++) {
@@ -199,7 +203,14 @@ function natural(hand: HandReport) {
   }
   return true
 }
-let check: ReturnType<typeof inspector> | undefined
+let check: ((o: Playing) => string) | undefined
 export function gripIssue(o: Playing) {
-  return (check ??= inspector())(o)
+  return (check ??= finish(inspector()))(o)
+}
+/** Makes what `gripIssue` needs, in steps. */
+export function* gripTools(kind: Kind): Generator<void, void> {
+  check ??= yield* inspector()
+  if (bodies.has(kind)) return
+  yield
+  shell(kind)
 }

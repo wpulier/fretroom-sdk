@@ -1,4 +1,5 @@
-import { nodeSource, woodMaterial } from './timber'
+import { nodeSource } from './node-source.ts'
+import { GlossLighting, woodMaterial } from './timber'
 import * as T from 'three/webgpu'
 import {
   vec3,
@@ -21,51 +22,46 @@ import {
   clamp,
 } from 'three/tsl'
 import type { Kind } from './music'
-import type { HandReport } from './performance.ts'
+import type { handShade } from './hand-shade.ts'
+import { underHand } from './soft-shadow.ts'
+import { pixelSize } from './wire.ts'
 
+const pale = /^edge\.1$/
 // Two large diffusion panels and a narrow rim, seen in the lacquer and hardware.
 // The additional broad contact shadows approximate the part of the ambient
 // illumination blocked by the bridge, pickups, knobs and soundhole lining.
-export function studioFinish(kind: Kind, visibility: T.Texture, root: T.Group) {
+export function studioFinish(
+  kind: Kind,
+  visibility: T.Texture,
+  root: T.Group,
+  hand: ReturnType<typeof handShade>,
+  calm: T.Node<'float'>,
+  room: T.Node<'vec3'>,
+) {
   const inverseRoot = uniform(new T.Matrix4()).onRenderUpdate(() =>
     root.matrixWorld.clone().invert(),
   )
   const p = inverseRoot.mul(vec4(positionWorld, 1)).xyz
   const view = normalize(cameraPosition.sub(positionWorld))
   const r = n.mul(dot(view, n).mul(2)).sub(view)
-  const contact = texture(
+  const baked = texture(
     visibility,
     p.xz.add(vec2(208, 224)).div(vec2(416, 1104)),
   ).r
-  // A moving hand blocks a broad region of the studio dome. Keep this
-  // in instrument space so orbiting the camera cannot move the penumbra.
-  const anchors = [48, 43, 16, 20].map((radius) => ({
-    position: uniform(new T.Vector3(0, 1000, 0)),
-    radius,
-  }))
-  const strength = uniform(0)
-  let openSky: T.Node<'float'> = float(1)
-  for (const { position, radius } of anchors) {
-    const delta = position.sub(p)
-    const gap = abs(delta.y)
-    const extent = gap.mul(0.48).add(radius)
-    const falloff = exp(
-      delta.xz
-        .dot(delta.xz)
-        .div(extent.pow2())
-        .negate()
-        .sub(gap.div(radius * 1.55)),
-    )
-    openSky = openSky.mul(float(1).sub(falloff.mul(0.77)))
-  }
-  const hand = (pose?: HandReport, opacity = 1) => {
-    strength.value = pose ? opacity : 0
-    if (!pose) return
-    anchors[0].position.value.fromArray(pose.wrist)
-    anchors[1].position.value.fromArray(pose.origin)
-    anchors[2].position.value.fromArray(pose.fingers.index[3])
-    anchors[3].position.value.fromArray(pose.fingers.ring[3])
-  }
+  // Behind the nut the map holds each string as a comb of thin bands. Under the
+  // player's lamp the strings throw their own shadows there.
+  const contact = mix(
+    baked,
+    float(1),
+    smoothstep(2, -4, p.z).mul(float(1).sub(calm)),
+  )
+  const openSky = hand.open(
+    p,
+    inverseRoot.mul(vec4(n, 0)).xyz,
+    smoothstep(-38, -14, p.y),
+  )
+  const lamp = hand.lamp(p)
+  const mirror = hand.mirror(p, inverseRoot.mul(vec4(r, 0)).xyz)
   const acoustic = kind === 'acoustic'
   const cache = new Map<string, T.Material>()
   const front = smoothstep(0.1, 0.82, n.y)
@@ -89,6 +85,8 @@ export function studioFinish(kind: Kind, visibility: T.Texture, root: T.Group) {
       ? new T.MeshPhysicalNodeMaterial()
       : new T.MeshStandardNodeMaterial()
     mat.copy(nodeSource(base))
+    const film = 'clearcoat' in base && Number(base.clearcoat) > 0
+    mat.setupLightingModel = () => new GlossLighting(mirror, film, room)
     return mat
   }
   const material = (id: string, m: T.MeshStandardMaterial) => {
@@ -98,7 +96,8 @@ export function studioFinish(kind: Kind, visibility: T.Texture, root: T.Group) {
       id === 'ribs' ||
       id === 'interior' ||
       id === 'back' ||
-      id === 'pickguard.2'
+      id === 'pickguard.2' ||
+      pale.test(id)
         ? id
         : name
     if (cache.has(key)) return cache.get(key)!
@@ -110,6 +109,7 @@ export function studioFinish(kind: Kind, visibility: T.Texture, root: T.Group) {
         'interior',
         'back',
         'pickguard.2',
+        'edge.1',
         'Bright chrome',
         'Nickel',
         'Onyx',
@@ -122,7 +122,8 @@ export function studioFinish(kind: Kind, visibility: T.Texture, root: T.Group) {
       ].includes(key)
     )
       return m
-    const mat = m.userData.stock ? woodMaterial(m) : coat(m)
+    const mat = m.userData.stock ? woodMaterial(m, mirror, calm, room) : coat(m)
+    underHand(mat, 22, lamp)
     const falloff = clamp(
       p.x.mul(-0.0013).add(p.z.sub(584).mul(-0.00045)).add(0.97),
       0.59,
@@ -194,16 +195,25 @@ export function studioFinish(kind: Kind, visibility: T.Texture, root: T.Group) {
         .mul(0.99)
         .add(vec3(1, 0.92, 0.8).mul(lobe.mul(0.18)))
     }
+    // The pale line in the edge of the body is half a millimetre wide. As thin as
+    // a pixel it breaks into steps against the black beside it, so it dims.
+    if (pale.test(key))
+      light = light.mul(
+        mix(
+          float(0.4),
+          float(1),
+          smoothstep(1, 3.6, float(0.57).div(pixelSize)),
+        ),
+      )
     if (key === 'Tortoiseshell') {
       light = light.add(vec3(0.092, 0.081, 0.073).mul(lobe))
     }
     const facing = smoothstep(-0.1, 0.87, n.y).mul(smoothstep(-12, -5, p.y))
     light = light.mul(mix(float(1), contact.pow(1.58), facing))
-    const top = smoothstep(-38, -14, p.y)
-    light = light.mul(mix(float(1), openSky, strength.mul(top)))
+    light = light.mul(openSky)
     mat.outputNode = vec4(light, output.a)
     cache.set(key, mat)
     return mat
   }
-  return { material, hand }
+  return { material }
 }

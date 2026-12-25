@@ -24,11 +24,50 @@ import {
 import { sweepAt } from '../src/touch.ts'
 
 const { planFingerings } = await import('../src/fingering.ts')
+const { lastBarre } = await import('../src/over-body.ts')
 const { initial, patchState } = await import('../src/program.ts')
 const hands = new Hands()
 let inspect
 for (const spec of Object.values(specs)) {
   const parts = await guitarParts(spec.id)
+  // Past the last barre the hand would have to pass through the body. The
+  // planner finds separate fingers if it can, and says so if it cannot.
+  const strings = [6, 5, 4, 3, 2, 1]
+  const last = Math.floor(lastBarre[spec.id])
+  for (let fret = last + 1; fret <= spec.frets; fret++)
+    for (let hi = 2; hi <= 6; hi++)
+      for (let lo = 1; lo < hi; lo++) {
+        const held = strings.filter((s) => s <= hi && s >= lo)
+        const step = {
+          instrument: spec.id,
+          frets: strings.map((s) => (held.includes(s) ? fret : null)),
+          fingers: Object.fromEntries(held.map((s) => [s, 1])),
+        }
+        assert.throws(
+          () => planFingerings([{ ...step, requireBodyClearance: true }]),
+          /Unplayable/,
+          `${spec.id} barre ${hi}-${lo} fret ${fret} is past the body`,
+        )
+      }
+  const short = [null, null, null, 1, 1, 1].map((f) => f && last + 2)
+  const [apart] = planFingerings([{ instrument: spec.id, frets: short }])
+  assert.equal(
+    new Set(Object.values(apart)).size,
+    3,
+    'a high barre was chosen over three fingers',
+  )
+  const forced = { 3: 1, 2: 1, 1: 1 }
+  const asked = {
+    instrument: spec.id,
+    hands: 'both',
+    frets: short,
+    fingers: forced,
+  }
+  assert.deepEqual(
+    patchState(initial(), asked, specs).fingers,
+    forced,
+    'an author can still ask for a high barre',
+  )
   const study = studies()[1]
   const steps = study.cues
     .filter((c) => c.set?.frets)

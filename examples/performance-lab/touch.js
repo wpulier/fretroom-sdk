@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
-import { createInstrument } from '@fretroom/guitar/three'
+import { createInstrument, softShadow } from '@fretroom/guitar/three'
 import { studies } from './takes.js'
 const $ = (id) => document.getElementById(id)
 const params = new URLSearchParams(location.search)
@@ -24,8 +24,9 @@ const key = new T.DirectionalLight(0xfff4e7, 2.78)
 key.castShadow = true
 key.shadow.mapSize.set(2048, 2048)
 key.shadow.bias = -0.000032
-key.shadow.normalBias = 0.08
+key.shadow.normalBias = 0.3
 key.shadow.radius = 5
+key.shadow.filterNode = softShadow
 const rim = new T.DirectionalLight(0xffe2ca, 1.52)
 rim.position.set(80, -420, 220)
 const fill = new T.DirectionalLight(0xe0ebff, 0.57)

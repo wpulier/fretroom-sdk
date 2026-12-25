@@ -1,9 +1,11 @@
-import { planFingerings } from './fingering.ts'
+import { fingering, planFingerings } from './fingering.ts'
+import { finish } from './turns.ts'
 import { padLoad, type Excitation } from './touch.ts'
 import {
   digits,
   validateControl,
   tweenControl,
+  smooth,
   type RigControls,
   type Physics,
   type Digit,
@@ -519,7 +521,10 @@ export function touchAt(
 }
 /** Sample immutable cumulative steps. All cues are validated before use.
  * Between cues, only continuous controls interpolate. Frets/labels step. */
-export function timeline(
+export const timeline = (...args: Parameters<typeof timing>) =>
+  finish(timing(...args))
+/** The same in steps, one for every grip that has to be tried on the hand. */
+export function* timing(
   base: GuitarState,
   cues: readonly Cue[],
   specs: Record<Kind, Spec>,
@@ -568,7 +573,7 @@ export function timeline(
     )
   ) {
     try {
-      const plans = planFingerings(
+      const plans = yield* fingering(
         grips.map((k) => ({
           instrument: k.state.instrument,
           frets: k.state.frets,
@@ -600,7 +605,7 @@ export function timeline(
         )
           continue
         try {
-          individual.set(st.fingers, planFingerings([st])[0])
+          individual.set(st.fingers, (yield* fingering([st]))[0])
         } catch (fault) {
           if (!(fault instanceof RangeError)) throw fault
         }
@@ -659,13 +664,51 @@ export function timeline(
       )
     return { bend: curve('bends'), slide: curve('slides'), segment }
   })
+  // What a vibrato does from each key on. It begins at rest wherever that is, goes on
+  // where it was when it gets wider or quicker, and dies away when it ends.
+  type Rock = {
+    at: number
+    phase: number
+    hz: number
+    from: number
+    to: number
+  }
+  const fade = 120
+  // How far the finger swings goes with the root of how far the pitch does.
+  const swing = ({ at, from, to }: Rock, ms: number) =>
+    from + (to - from) * smooth((ms - at) / fade)
+  const phase = (r: Rock, ms: number) => r.phase + ((ms - r.at) / 1000) * r.hz
+  const rocks = strings.map(({ segment }, j) => {
+    let now: Rock | undefined
+    return keys.map(({ at, state }, i) => {
+      const v = state.vibrato[6 - j],
+        to = v ? Math.sqrt(v.depth) : 0
+      if (!i || segment(state, keys[i - 1].state)) now = undefined
+      if (now && !swing(now, at) && !now.to) now = undefined
+      if (now ? to === now.to && (!v || v.hz === now.hz) : !v) return now
+      return (now = {
+        at,
+        phase: now ? phase(now, at) : 0,
+        hz: v?.hz ?? now!.hz,
+        from: now ? swing(now, at) : 0,
+        to,
+      })
+    })
+  })
+  // The pitch rises and falls evenly but for the turn at rest, which a finger takes
+  // softly.
+  const turn = 0.1
+  const rocked = (r: Rock, ms: number) => {
+    const u = (1 - Math.cos(2 * Math.PI * phase(r, ms))) / 2
+    return (swing(r, ms) ** 2 * (1 + turn) * u * u) / (u + turn)
+  }
   const cameraTracks = (
     ['zoom', 'light', 'orbit', 'target', 'roll'] as const
   ).map((k) => [k, track((p) => !!p.camera && k in p.camera)] as const)
   const rigTrack = track((p) => !!p.rig),
     physicsTrack = track((p) => !!p.physics)
   const partTrack = track((p) => !!p.parts || !!p.instrument)
-  function rawSample(ms: number) {
+  function stepAt(ms: number) {
     num(ms, 0, Number.MAX_VALUE, 'time')
     let lo = 0,
       hi = keys.length
@@ -674,10 +717,11 @@ export function timeline(
       if (keys[mid].at <= ms) lo = mid + 1
       else hi = mid
     }
-    const i = lo === keys.length ? -1 : lo
-    if (i < 0) return keys[keys.length - 1].state
-    const step = i - 1,
-      a = keys[step].state
+    return lo - 1
+  }
+  function rawSample(step: number, ms: number) {
+    const a = keys[step].state
+    if (step === keys.length - 1) return a
     const camera = { ...a.camera }
     for (const [field, sampleTrack] of cameraTracks) {
       const { a: from, b: to, t } = sampleTrack(step, ms)
@@ -730,18 +774,19 @@ export function timeline(
     }
   }
   function sample(ms: number) {
-    const value = rawSample(ms)
-    if (!Object.keys(value.vibrato).length) return value
-    const bends = { ...value.bends }
-    for (const [k, v] of Object.entries(value.vibrato)) {
-      const s = Number(k)
-      bends[s] = Math.min(
-        2,
-        (bends[s] ?? 0) +
-          (v.depth * (1 - Math.cos((ms / 1000) * 2 * Math.PI * v.hz))) / 2,
-      )
-    }
-    return { ...value, bends }
+    const step = stepAt(ms)
+    const value = rawSample(step, ms)
+    let bends: Record<number, number> | undefined
+    rocks.forEach((rock, j) => {
+      const r = rock[step],
+        s = 6 - j
+      if (!r || !value.frets[j]) return
+      const by = rocked(r, ms)
+      if (!by) return
+      bends ??= { ...value.bends }
+      bends[s] = Math.min(2, (bends[s] ?? 0) + by)
+    })
+    return bends ? { ...value, bends } : value
   }
   return { duration: last, sample, keys }
 }

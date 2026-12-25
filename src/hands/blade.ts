@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { type StringPose } from '../performance.ts'
+import { clamp as limited, type StringPose } from '../performance.ts'
 import { ExtendedTriangle } from 'three-mesh-bvh'
 import {
   smoothstep,
@@ -14,21 +14,60 @@ import {
 } from 'three/tsl'
 import { type Vec } from './math.ts'
 
-function bladeGeometry() {
-  const outline = new T.Shape()
-  outline.moveTo(0, 0)
-  outline.bezierCurveTo(-2, 0, -12, 14, -11, 21)
-  outline.bezierCurveTo(-10, 29, 10, 29, 11, 21)
-  outline.bezierCurveTo(12, 14, 2, 0, 0, 0)
-  const g = new T.ExtrudeGeometry(outline, {
+const shape = new T.Shape()
+shape.moveTo(0, 0)
+shape.bezierCurveTo(-2, 0, -12, 14, -11, 21)
+shape.bezierCurveTo(-10, 29, 10, 29, 11, 21)
+shape.bezierCurveTo(12, 14, 2, 0, 0, 0)
+export const outline = (steps: number) => shape.getPoints(steps)
+// How far a place on the face of the pick lies outside its outline, below 0
+// inside. Measured once, every half millimetre around the grip.
+const span = 97
+let distances: Float32Array | undefined
+function measure() {
+  const edge = outline(12)
+  return Float32Array.from({ length: span * span }, (_, i) => {
+    const x = (i % span) / 2 - 24,
+      y = Math.floor(i / span) / 2 - 10
+    let best = Infinity,
+      inside = false
+    edge.forEach((b, k) => {
+      const a = edge.at(k - 1)!
+      const dx = b.x - a.x,
+        dy = b.y - a.y
+      const t = limited(
+        ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1),
+      )
+      best = Math.min(best, Math.hypot(x - a.x - t * dx, y - a.y - t * dy))
+      if (a.y > y !== b.y > y && x < (dx * (y - a.y)) / dy + a.x)
+        inside = !inside
+    })
+    return inside ? -best : best
+  })
+}
+export function beyondEdge(x: number, y: number) {
+  distances ??= measure()
+  const u = Math.min(span - 1.001, Math.max(0, 2 * (x + 24))),
+    v = Math.min(span - 1.001, Math.max(0, 2 * (y + 10)))
+  const i = Math.floor(u),
+    j = Math.floor(v)
+  const at = j * span + i,
+    s = u - i,
+    t = v - j
+  return (
+    (distances[at] * (1 - s) + distances[at + 1] * s) * (1 - t) +
+    (distances[at + span] * (1 - s) + distances[at + span + 1] * s) * t
+  )
+}
+let blade: T.BufferGeometry | undefined
+const bladeGeometry = () =>
+  (blade ??= new T.ExtrudeGeometry(shape, {
     depth: 0.74,
     bevelThickness: 0.13,
     bevelSize: 0.2,
     bevelSegments: 4,
     curveSegments: 18,
-  })
-  return g.translate(0, 0, -0.37)
-}
+  }).translate(0, 0, -0.37))
 
 // The contact surface is the same rounded extrusion used by the renderer.
 // Work in blade space and reject distant string segments before narrow phase.
@@ -49,7 +88,6 @@ export function touchesBlade(
       tri.c.fromBufferAttribute(p, i + 2)
       bevel.push(tri)
     }
-    g.dispose()
   }
   const inv = rotation.clone().invert()
   const line = new T.Line3()
@@ -84,8 +122,35 @@ export function touchesBlade(
   }
   return false
 }
+// The rim is polished round, so light runs along it. Facet by facet it would flash.
+// Both faces stay flat.
+function polished(source: T.BufferGeometry) {
+  const g = new T.BufferGeometry().copy(source)
+  const { position, normal } = g.attributes
+  const rim = g.groups[1]
+  const sums = new Map<string, T.Vector3>()
+  const at = (i: number) =>
+    [position.getX(i), position.getY(i), position.getZ(i)]
+      .map((v) => Math.round(v * 1e3))
+      .join()
+  const n = new T.Vector3()
+  const each = (use: (i: number) => void) => {
+    for (let i = rim.start; i < rim.start + rim.count; i++) use(i)
+  }
+  each((i) => {
+    n.fromBufferAttribute(normal, i)
+    const sum = sums.get(at(i))
+    if (sum) sum.add(n)
+    else sums.set(at(i), n.clone())
+  })
+  each((i) => {
+    n.copy(sums.get(at(i))!).normalize()
+    normal.setXYZ(i, n.x, n.y, n.z)
+  })
+  return g
+}
 export function plectrum() {
-  const g = bladeGeometry()
+  const g = polished(bladeGeometry())
   const material = new T.MeshPhysicalNodeMaterial({
     color: 0x227a64,
     roughness: 0.34,

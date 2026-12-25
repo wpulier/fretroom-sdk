@@ -40,9 +40,25 @@ try {
     'example.js',
     'index-page.js',
     'guide-page.js',
+    'songs.html',
+    'songs.css',
+    'songs-page.js',
   ]) {
     cpSync('site/' + name, temp + '/' + name)
   }
+  // The songs page plays the same examples that the motion tests watch.
+  for (const [from, to] of [
+    ['songs/songs.js', 'songs.js'],
+    ['songs/practice.js', 'practice.js'],
+    ['performance-lab/scores.js', 'scores.js'],
+  ])
+    writeFileSync(
+      temp + '/' + to,
+      readFileSync('examples/' + from, 'utf8').replace(
+        '../performance-lab/scores.js',
+        './scores.js',
+      ),
+    )
   // GitHub Pages can serve new HTML alongside older cached styles and scripts.
   // Version the shared module graph as one unit. All paths to a module
   // must resolve to the same URL, including direct HTML script tags.

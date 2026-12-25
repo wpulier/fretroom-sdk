@@ -12,6 +12,9 @@ export default defineConfig({
       fileName: () => 'instrument.js',
     },
     rollupOptions: {
+      // No comments with the place of every module on this machine.
+      experimental: { attachDebugInfo: 'none' },
+
       external: (id) => /^three(\/|$)/.test(id),
       output: { codeSplitting: false },
     },
