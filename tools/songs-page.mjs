@@ -204,6 +204,27 @@ try {
   await touch('touchEnd')
   await page.context().close()
 
+  // However far a view is turned, it is one that the guitar can show.
+  page = await open('scale')
+  const middle = await page.locator('#stage').boundingBox()
+  const y = middle.y + middle.height / 2
+  for (const name of ['front', 'own', 'fret', 'pick'])
+    for (const way of [-1, 1]) {
+      await page.click(`[data-view=${name}]`)
+      const x = middle.x + middle.width / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + way * 900, y, { steps: 6 })
+      await page.mouse.up()
+      await page.waitForTimeout(150)
+      const said = await page.evaluate(() => {
+        const waiting = document.querySelector('#waiting')
+        return waiting.hidden ? '' : waiting.textContent
+      })
+      assert.equal(said, '', name + ' turned as far as it goes')
+    }
+  await page.context().close()
+
   // The numbers under the TAB are the fingers. One that is clicked can be changed.
   page = await open('scale')
   const cues = async () => JSON.parse(await page.inputValue('#cues'))

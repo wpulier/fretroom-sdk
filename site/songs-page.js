@@ -44,6 +44,15 @@ const changed = () => Object.keys(chosen).length > 0
 
 // From the nut to the bridge, in millimetres.
 const scale = { acoustic: 645, electric: 648 }
+// How each view stands: round the neck, and along it. Turning it further never goes
+// past what the guitar can show.
+const angles = {
+  front: [0.05, 0.08],
+  own: [-0.62, -0.16],
+  fret: [-0.68, -0.36],
+  pick: [-0.38, -0.75],
+}
+const within = (tilt) => Math.max(-1.42, Math.min(1.42, tilt))
 function camera(time, way = path) {
   $('stage').parentElement.dataset.view = state.view
   const narrow = $('stage').clientWidth / $('stage').clientHeight < 1.15
@@ -54,32 +63,29 @@ function camera(time, way = path) {
   const shot = {
     front: {
       target: [0, 6, narrow ? 318 : 282],
-      orbit: [0.05, 0.08],
       roll: Math.PI,
       zoom: narrow ? 0.235 : 0.215,
     },
     own: {
       target: phone ? [44, 6, 304] : [0, 6, 322],
-      orbit: [-0.62, -0.16],
       roll: 0,
       zoom: 0.2,
     },
     fret: {
       target: [11, 14, hand],
-      orbit: [-0.68, -0.36],
       roll: 0,
       zoom: narrow ? 0.8 : 0.62,
     },
     pick: {
       target: [12, 22, bridge - 2],
-      orbit: [-0.38, -0.75],
       roll: Math.PI - 0.16,
       zoom: narrow ? 0.6 : 0.52,
     },
   }[state.view]
+  const [round, tilt] = angles[state.view]
   return {
     ...shot,
-    orbit: [shot.orbit[0] + state.turn[0], shot.orbit[1] + state.turn[1]],
+    orbit: [round + state.turn[0], within(tilt + state.turn[1])],
     zoom: shot.zoom * state.zoom,
     range: [4, 9],
     horizontal: true,
@@ -723,11 +729,13 @@ stage.onpointermove = (e) => {
   const places = [...touches.values()],
     [[x, y]] = places
   if (hold.apart) closer((hold.zoom * apart(places)) / hold.apart)
-  else
+  else {
+    const tilt = angles[state.view][1]
     state.turn = [
       hold.turn[0] + (hold.from[1] - y) * 0.008,
-      Math.max(-1.6, Math.min(1.6, hold.turn[1] + (hold.from[0] - x) * 0.006)),
+      within(tilt + hold.turn[1] + (hold.from[0] - x) * 0.006) - tilt,
     ]
+  }
   look()
 }
 stage.onlostpointercapture = (e) => {
