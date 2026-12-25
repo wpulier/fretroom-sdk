@@ -1,6 +1,6 @@
 # Runtime hand map
 
-Start with [the Blender workflow](../../authoring/HANDS.md) for shape, topology or skin weights. For motion, start with [Hands.update](../hands.ts). A lesson supplies a score and clock through the public SDK. These files are internal implementation details.
+Start with [the Blender workflow](../../authoring/HANDS.md) for shape, topology or skin weights. For motion, start with [Hands.update](../hands.ts). A lesson supplies a score and clock through the public SDK. These files are internal implementation details. Before you change how the hands look or move, read [what went wrong before and what the next version aims for](../../authoring/hands-history.md).
 
 | Symptom or task | Start here |
 | --- | --- |
