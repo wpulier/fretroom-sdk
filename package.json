@@ -43,7 +43,7 @@
     "test:thumb": "node --experimental-strip-types tools/thumb-motion.mjs",
     "test:pluck": "node --no-warnings --experimental-strip-types tools/pluck-contact.mjs",
     "test:pick-motion": "node --no-warnings --experimental-strip-types tools/pick-motion.mjs",
-    "test:songs": "node --no-warnings --experimental-strip-types tools/songs-test.mjs",
+    "test:songs": "node --no-warnings --experimental-strip-types tools/songs-test.mjs && node --no-warnings --experimental-strip-types tools/song-fingers.mjs",
     "test:songs-page": "node tools/songs-page.mjs",
     "test:scenarios": "node tools/scenarios.mjs",
     "test:skin": "node --no-warnings --experimental-strip-types tools/skin-test.mjs && node --no-warnings --experimental-strip-types tools/pressed-skin.mjs && node --no-warnings --experimental-strip-types tools/held-skin.mjs && node --no-warnings --experimental-strip-types tools/nail-fold.mjs && node --no-warnings --experimental-strip-types tools/skin-borders.mjs && node --no-warnings --experimental-strip-types tools/finger-width.mjs",

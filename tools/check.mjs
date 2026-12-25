@@ -141,6 +141,8 @@ const pages = [
   'songs.html',
   'songs.css',
   'songs-page.js',
+  'fingering.js',
+  'fingering-worker.js',
   'songs.js',
   'practice.js',
   'scores.js',

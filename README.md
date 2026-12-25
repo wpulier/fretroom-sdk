@@ -79,7 +79,7 @@ TypeScript projects can install the archive locally with `npm install ./fretroom
 
 ## Explore
 
-- [Songs](https://wpulier.github.io/fretroom-sdk/songs.html) plays nine pieces with a pick, with pick and fingers, and with bare fingers. It also makes scales, arpeggios and chord exercises in any key. See [how they are written](examples/songs/README.md).
+- [Songs](https://wpulier.github.io/fretroom-sdk/songs.html) plays nine pieces with a pick, with pick and fingers, and with bare fingers. It also makes scales, arpeggios and chord exercises in any key. Click a finger number under the TAB to play that note with another finger. See [how they are written](examples/songs/README.md).
 
 - [Travis picking in E](https://wpulier.github.io/fretroom-sdk/editor.html?program=motion&clip=Pattern&style=travis) uses the SDK's picking planner, hand rig, wire contact and sample player. Isolate the bass, inspect the thumb on strings 6 and 4, or change the fourth string from E3 to open D3.
 

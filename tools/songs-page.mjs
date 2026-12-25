@@ -204,14 +204,132 @@ try {
   await touch('touchEnd')
   await page.context().close()
 
+  // The numbers under the TAB are the fingers. One that is clicked can be changed.
+  page = await open('scale')
+  const cues = async () => JSON.parse(await page.inputValue('#cues'))
+  const begun = await cues()
+  const sevens = (list) => list.filter((c) => c.set?.frets[2] === 7)
+  const late = sevens(begun)[1].at
+  const pick = async (at, up = 0) => {
+    await page.evaluate((at) => player.seek(at), at)
+    const tab = await page.locator('#tab').boundingBox()
+    const now = Math.min(240, tab.width * 0.28)
+    await page.mouse.click(tab.x + now, tab.y + tab.height - 18 - up)
+    await page.waitForSelector('#finger:not([hidden])')
+  }
+  const finger = () =>
+    page.$eval('#digits [aria-pressed=true]', (b) => +b.dataset.finger)
+  const becomes = async (n) => {
+    await page.waitForFunction(
+      (n) =>
+        document.querySelector('#digits [aria-pressed=true]').dataset.finger ===
+        String(n),
+      n,
+    )
+    await settled(page)
+  }
+  await pick(late)
+  assert.equal(await page.textContent('#which'), 'String 4, fret 7')
+  assert.equal(await finger(), 4)
+  await page.click('#digits [data-finger="3"]')
+  await becomes(3)
+  assert.equal(await time(), late, 'the song moves on')
+  assert.deepEqual(
+    sevens(await cues()).map((c) => c.set.fingers),
+    [{ 4: 3 }, { 4: 3 }],
+  )
+  const row = () =>
+    page.evaluate(() => player.strings().find((s) => s.string === 4))
+  const { finger: down, contact } = await row()
+  assert.deepEqual([down, contact], ['ring', 'pressed'])
+  await page.uncheck('#everywhere')
+  await page.click('#digits [data-finger="2"]')
+  await becomes(2)
+  assert.deepEqual(
+    sevens(await cues()).map((c) => c.set.fingers),
+    [{ 4: 3 }, { 4: 2 }],
+  )
+
+  // Another tempo and another guitar keep them. A click on the TAB works as well.
+  await page.$eval('#bpm', (b) => {
+    b.value = 120
+    b.dispatchEvent(new Event('change'))
+  })
+  await page.waitForFunction(() => player.duration() < 8000)
+  await settled(page)
+  await change()
+  const kept = await cues()
+  assert.deepEqual(
+    sevens(kept).map((c) => c.set.fingers),
+    [{ 4: 3 }, { 4: 2 }],
+  )
+  await pick(sevens(kept)[0].at, 57)
+  assert.equal(await page.textContent('#which'), 'String 4, fret 7')
+  assert.equal(await finger(), 3)
+
+  await page.click('#original')
+  await page.waitForSelector('#original', { state: 'hidden' })
+  await settled(page)
+  assert.deepEqual(
+    (await cues()).map((c) => c.set?.fingers),
+    begun.map((c) => c.set?.fingers),
+  )
+
+  // What somebody is still writing is not taken from them.
+  await page.evaluate(() => (document.querySelector('#cues').value = '[{'))
+  await page.click('#digits [data-finger="2"]')
+  await becomes(2)
+  await page.click('#original')
+  await page.waitForSelector('#original', { state: 'hidden' })
+  await settled(page)
+  assert.equal(await finger(), 4)
+  assert.equal(await page.inputValue('#cues'), '[{')
+
+  // It all works from the keyboard. Nothing moves away under a click on Play.
+  await page.keyboard.press('Escape')
+  assert.equal(await page.isVisible('#finger'), false)
+  await page.evaluate(() => player.seek(0))
+  await page.focus('#fingers')
+  await page.keyboard.press('Enter')
+  assert.equal(await page.textContent('#which'), 'String 6, fret 5')
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.textContent('#which'), 'String 6, fret 7')
+  await page.keyboard.press('3')
+  await becomes(3)
+  await page.keyboard.press('ArrowLeft')
+  assert.equal(await finger(), 2)
+  await page.keyboard.press('Escape')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'fingers')
+  await page.keyboard.press('Enter')
+  const place = await page.locator('#play').boundingBox()
+  await page.click('#play')
+  await page.waitForFunction(() => player.time() > 50)
+  assert.equal(await page.isVisible('#finger'), false)
+  assert.deepEqual(await page.locator('#play').boundingBox(), place)
+
+  // A finger that cannot do it says so before anybody tries.
+  await page.evaluate(() => player.pause())
+  await page.click('#drills [data-piece=chords]')
+  await page.fill('#names', 'F C')
+  await page.press('#names', 'Enter')
+  await page.waitForFunction(
+    () => document.querySelector('#title').textContent === 'F C',
+  )
+  await settled(page)
+  await pick(0)
+  await page.waitForSelector('#digits [data-finger="2"]:disabled')
+  assert.match(await page.textContent('#advice'), /dimmed/)
+  await page.context().close()
+
   // Nothing is cut off on the smallest phone, the slider says where it stands, and
   // the TAB keeps its canvas at any scale of the display.
   page = await open('romance', {
     viewport: { width: 320, height: 640 },
     deviceScaleFactor: 1.25,
   })
+  await page.click('#fingers')
   const cut = await page.$$eval(
-    '.over button, .bar button, .bar select, .bar input',
+    '.over button, .bar button, .bar select, .bar input, #fingers, #finger *',
     (all) =>
       all
         .filter(
@@ -249,7 +367,7 @@ try {
   console.log(
     'PASS',
     speeds.length,
-    'speeds, own cues, a tab that is left, fingers and small screens; guitar switches',
+    'speeds, own cues, own fingers, a tab that is left, touch and small screens; guitar switches',
     switches.join(' and '),
     's',
   )

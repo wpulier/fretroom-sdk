@@ -29,6 +29,16 @@ await guitar.program(scale.cues).play(0)
 
 A scale or arpeggio covers two octaves in one hand position, up and back down.
 
+## Choose the fingers
+
+The Songs page shows the finger of every fretted note under the TAB. Click a number, or press **Fingers**, to pick another one. In a chord the other fingers move out of the way, and a finger that no hand could use there is dimmed. **Edit the cues** then holds your version, ready to copy into `guitar.program()`.
+
+In code, name the fingers of a shape by string, from 1 for the index to 4 for the little finger. The SDK fills in the ones you leave out.
+
+```js
+{ at: 0, set: { frets: [null, null, 7, null, null, null], fingers: { 4: 3 } } }
+```
+
 ## Check
 
-`npm run test:songs` takes under a minute. It checks that every note of every piece and exercise has a finger, that no finger touches a string that should ring, that each piece uses the technique it is listed under, and that the palm reaches each chord in time. `npm run test:playing` then watches the hands play them.
+`npm run test:songs` takes under a minute. It also checks the finger numbers and what choosing one changes. It checks that every note of every piece and exercise has a finger, that no finger touches a string that should ring, that each piece uses the technique it is listed under, and that the palm reaches each chord in time. `npm run test:playing` then watches the hands play them.

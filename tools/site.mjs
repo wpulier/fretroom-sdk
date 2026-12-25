@@ -43,6 +43,8 @@ try {
     'songs.html',
     'songs.css',
     'songs-page.js',
+    'fingering.js',
+    'fingering-worker.js',
   ]) {
     cpSync('site/' + name, temp + '/' + name)
   }
