@@ -51,6 +51,8 @@
     "test:posture": "node --no-warnings --experimental-strip-types tools/posture.mjs",
     "test:playing": "node --no-warnings --experimental-strip-types tools/playing-audit.mjs",
     "test:holding": "node --no-warnings --experimental-strip-types tools/living-hand.mjs && node --no-warnings --experimental-strip-types tools/idle-fingers.mjs && node --no-warnings --experimental-strip-types tools/kept-notes.mjs && node --no-warnings --experimental-strip-types tools/quiet-hand.mjs",
+    "test:scales": "node --no-warnings --experimental-strip-types tools/scale-hand.mjs",
+    "test:order": "node --no-warnings --experimental-strip-types tools/any-order.mjs",
     "test:rare": "node --no-warnings --experimental-strip-types tools/rare-scores.mjs",
     "test:techniques": "node --experimental-strip-types tools/techniques.mjs",
     "test:technique-views": "node tools/technique-views.mjs",

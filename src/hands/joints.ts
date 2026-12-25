@@ -589,6 +589,13 @@ export function clearance(
 export function spreadAt(flex: number, i = 0) {
   return 0.42 * (1 - (i === 4 ? 0.2 : 0.45) * smooth(flex / 1.5))
 }
+// A knuckle that is bent and spread at once rolls, which nobody can do at will. This keeps
+// a finger from spreading so far that it rolls more than 11 degrees.
+export function keepLevel(base: Knuckle, share: number, width = 0.03) {
+  const bent = Math.tan(Math.max(base.flex, 0.3) / 2)
+  const wide = 2 * Math.atan(0.0954 / bent)
+  base.side += share * (limitSoft(base.side, -wide, wide, width) - base.side)
+}
 export function limitKnuckle(base: Knuckle, loose: number, fold = 1.5, i = 0) {
   const most = T.MathUtils.lerp(0.42, spreadAt(base.flex, i), loose)
   const side = limitSoft(base.side, -most, most, 0.03 + 0.05 * loose)
@@ -671,4 +678,11 @@ export function saddleUse({ x, y, z }: Vec) {
   const beside = Math.atan2(-y, x),
     above = Math.asin(T.MathUtils.clamp(-z, -1, 1))
   return Math.hypot((beside - 0.384) / 0.785, (above - 0.524) / 0.628)
+}
+// How far it folds in under the palm, where its root meets the flesh of the hand. Swung
+// aside it has a little more room.
+export function tucks({ x, y, z }: Vec) {
+  const beside = (Math.atan2(-y, x) - 0.384) / 0.785,
+    below = (0.524 - Math.asin(T.MathUtils.clamp(-z, -1, 1))) / 0.628
+  return below - 0.6 * beside
 }

@@ -1,9 +1,10 @@
-import { crossing, handAt, reachesOver } from './over-body.ts'
+import { crossing, handAt, lane, reachesOver } from './over-body.ts'
 import type { Kind, Spec } from './music.ts'
 import {
   crown,
   smooth,
   standing,
+  type Helping,
   type Hold,
   type Motion,
   type Playing,
@@ -32,8 +33,10 @@ type Move = {
 // finger is to its next note. `short` is how much of a long shift the palm still has to
 // go when the fingertips are down, in mm. `rests` is how far a hand with nothing to hold
 // has let go.
+// `idle` is its weight for the fingers that wait, where they go at their own pace.
 export type Rested = Hold & {
   eased?: number
+  idle?: number
   soon?: number
   sways?: number[]
   // How much of the effort of a change each finger still has, and after them the hand,
@@ -76,10 +79,14 @@ type Stage = {
   // How far the hand comes across the neck.
   across: number
   single: boolean
+  // The line of single notes it is part of, which has settled where the hand is.
+  line?: number
   // The grips it shares a position with, itself included, and its place there.
-  among: Pick<Hold, 'motions' | 'fingers' | 'open'>[]
+  among: Pick<Hold, 'motions' | 'fingers' | 'open' | 'along' | 'kept'>[]
+  kept?: Hold['kept']
   turn: number
 }
+const alongOf = ({ line, z }: Stage) => (line === undefined ? undefined : z)
 // A finger coming down on a hammer-on, or leaving a pull-off.
 type Tap = {
   string: number
@@ -92,6 +99,10 @@ type Tap = {
 // A free finger that helps another push a string.
 type Helper = Pick<Tap, 'string' | 'fret' | 'finger'> &
   Record<'from' | 'down' | 'up' | 'off', number>
+// A finger that stays on its string in a line of single notes, after its own note. It leaves
+// between `up` and `off`.
+type Kept = Pick<Tap, 'string' | 'fret' | 'finger' | 'from'> &
+  Record<'up' | 'off', number> & { wide: boolean }
 const reach = 260
 const wait = 130
 // A finger on a fret, from the moment it comes down until it leaves.
@@ -207,6 +218,9 @@ export const homes = new WeakMap<
   Stage['among'],
   Pick<Stage, 'among' | 'turn'>
 >()
+// Where a line of single notes goes on from one position into the next, the first grips
+// there. The fingers that wait look ahead to those as well.
+export const onward = new WeakMap<Stage['among'], Stage['among']>()
 const notesOf = ({ motions, fingers }: Pick<Hold, 'motions' | 'fingers'>) =>
   motions.map((m) => `${m.s}:${m.fret}:${fingers[m.s]}`)
 type Fingered = Pick<Hold, 'motions' | 'fingers'>
@@ -244,6 +258,14 @@ function differ(grips: Pick<Hold, 'motions' | 'fingers'>[]) {
   )
   return full.length
 }
+// It speeds up over the first part of the time, `ramp`, slows down over the last, and goes
+// at the same pace between them.
+function evenly(u: number, ramp = 1 / 14) {
+  if (u <= 0 || u >= 1) return u <= 0 ? 0 : 1
+  if (u < ramp) return (u * u) / (2 * ramp * (1 - ramp))
+  if (u > 1 - ramp) return 1 - (1 - u) ** 2 / (2 * ramp * (1 - ramp))
+  return (u - ramp / 2) / (1 - ramp)
+}
 // The arm throws the hand along the neck. It speeds up and slows down evenly, like any
 // reach. When time is short it speeds up sooner and keeps its top speed, so that it never
 // goes faster than a hand can.
@@ -253,17 +275,61 @@ function shift(way: number, start: number, end: number) {
     0.6,
     Math.max(0, ((1.05 * time) / Math.max(1, way) - 1.2) / 0.675),
   )
-  const ramp = 1 / 6
-  const even = (u: number) =>
-    u < ramp
-      ? (u * u) / (2 * ramp * (1 - ramp))
-      : u > 1 - ramp
-        ? 1 - (1 - u) ** 2 / (2 * ramp * (1 - ramp))
-        : (u - ramp / 2) / (1 - ramp)
   return (t: number) => {
     const u = Math.min(1, Math.max(0, (t - start) / time))
-    return even(u) + round * (minimumJerk(u) - even(u))
+    const even = evenly(u, 1 / 6)
+    return even + round * (minimumJerk(u) - even)
   }
+}
+// Where the hand lies along the neck in a line of single notes, from where each note alone
+// would have it. A player keeps to one place and reaches for the notes around it, and goes
+// on when more than a note or two asks for that. A finger 26 mm behind its place in the row
+// costs as much as moving the hand by 8 mm, and soon far more, so a stretch is shared
+// between the fingers at its ends. Ahead of it 21.5 mm cost as much: the index reaches back
+// further than the little finger reaches out. To set off costs as much again as 6 mm, so
+// the hand goes once and not a little with every note. A chord beside the line gives way
+// much less.
+const row = { back: 26, out: 21.5, chord: 6, move: 8, start: 0.8 }
+type Want = { z: number; chord?: boolean }
+function quietest(wants: Want[]) {
+  const low = Math.min(...wants.map(({ z }) => z))
+  const high = Math.max(...wants.map(({ z }) => z))
+  const spots = Array.from(
+    { length: Math.ceil((high - low) / 2) + 1 },
+    (_, n) => low + 2 * n,
+  )
+  const step = 2 / row.move
+  let costs = spots.map(() => 0)
+  const came = wants.map(({ z, chord }) => {
+    // The cheapest way to each spot from wherever the hand was, or to stay there.
+    const from = spots.map((_, n) => n)
+    const moved = [...costs]
+    for (let n = 1; n < spots.length; n++)
+      if (moved[n - 1] + step < moved[n]) {
+        moved[n] = moved[n - 1] + step
+        from[n] = from[n - 1]
+      }
+    for (let n = spots.length - 2; n >= 0; n--)
+      if (moved[n + 1] + step < moved[n]) {
+        moved[n] = moved[n + 1] + step
+        from[n] = from[n + 1]
+      }
+    costs = costs.map((stays, n) => {
+      const goes = moved[n] + row.start
+      if (goes >= stays) from[n] = n
+      const far = spots[n] - z
+      const reach = chord ? row.chord : far > 0 ? row.back : row.out
+      return Math.min(stays, goes) + (far / reach) ** 4
+    })
+    return from
+  })
+  let at = costs.indexOf(Math.min(...costs))
+  const out: number[] = []
+  for (const from of came.reverse()) {
+    out.push(spots[at])
+    at = from[at]
+  }
+  return out.reverse()
 }
 // Plan where the palm goes. It holds one grip for each chord, and moves as the
 // fingers change. In a line of single notes it stays in position and drifts
@@ -287,6 +353,83 @@ export function planPalm(
       (f, i) =>
         f === b.frets[i] && (!f || a.fingers[6 - i] === b.fingers[6 - i]),
     )
+  // A line goes on until a slide or a leap. A leap is a note more than one string or one
+  // position away with less than 450 ms to get there, where the whole hand goes. After an
+  // open string there is time, unless it is in another part of the neck. For a chord in
+  // it the hand is already near. In a passage where strings are bent the whole hand works,
+  // and goes with the notes.
+  const lines = new Map<Key, { line: number; z: number }>()
+  {
+    type Note = Want & {
+      key: Key
+      passage: { bends: boolean }
+      note?: { s: number; finger: number; position: number }
+    }
+    const all: Note[][] = [[]]
+    let passage = { bends: false }
+    let before: GuitarState | undefined
+    let free = false
+    for (const key of seq.keys) {
+      const { state } = key
+      const motions = pressed(state)
+      const still = before && same(before, state)
+      const cut =
+        before &&
+        (before.instrument !== state.instrument || before.capo !== state.capo)
+      before = state
+      const chord = motions.length > 1
+      if (cut || chord) passage = { bends: false }
+      if (Object.values(state.bends).some((v) => v > 1.5)) passage.bends = true
+      if (still) continue
+      if (!motions.length) {
+        free = true
+        continue
+      }
+      const z = placed(specs[state.instrument], motions, state.fingers)
+      const slides = Object.keys(state.slides).length > 0
+      const last = all.at(-1)!.at(-1)
+      const [{ s, fret }] = motions
+      const finger = Number(state.fingers[s] ?? 0)
+      const note = chord ? undefined : { s, finger, position: fret - finger }
+      const [a, b] = [last?.note, note]
+      const leaps =
+        !free &&
+        a &&
+        b &&
+        key.at - last!.key.at < 450 &&
+        (Math.abs(a.s - b.s) > 1 || Math.abs(a.position - b.position) > 1)
+      const far = last && Math.abs(z - last.z) > 60
+      if (last && (cut || slides || leaps || far)) all.push([])
+      all.at(-1)!.push({ key, z, chord: chord || slides, passage, note })
+      free = false
+    }
+    for (const line of all) {
+      // One note on its own is no line, nor one between two chords. The hand is there
+      // for that note. Nor does it settle for two between leaps.
+      if (line.length < 3) continue
+      const notes = line.filter(
+        ({ chord, passage }, n) =>
+          !chord &&
+          !passage.bends &&
+          [line[n - 1], line[n + 1]].some((next) => next && !next.chord),
+      )
+      if (new Set(notes.map(({ z }) => z)).size < 2) continue
+      // One finger that goes on along its string takes the hand with it.
+      const parts: Note[][] = [[]]
+      line.forEach((note, n) => {
+        const last = line[n - 1]
+        const [a, b] = [last?.note, note.note]
+        const carries = a && b && a.s === b.s && a.finger === b.finger
+        if (carries && Math.abs(note.z - last.z) > 20) parts.push([])
+        parts.at(-1)!.push(note)
+      })
+      const where = parts.flatMap(quietest)
+      line.forEach((note, n) => {
+        if (notes.includes(note))
+          lines.set(note.key, { line: line[0].key.at, z: where[n] })
+      })
+    }
+  }
   let released = -Infinity
   seq.keys.forEach((key, i) => {
     const { at, state } = key
@@ -346,8 +489,9 @@ export function planPalm(
       }
     }
     if (!motions.length) return
-    const z = placed(spec, motions, fingers)
     const single = motions.length === 1
+    const inLine = single ? lines.get(key) : undefined
+    const z = inLine?.z ?? placed(spec, motions, fingers)
     // The outer fingers bring the hand further over for a low string.
     const across = 5 * motions[0].s + 0.6 * crossing(motions, fingers)
     const move = moveTo(key)
@@ -373,6 +517,7 @@ export function planPalm(
     let start = move?.start ?? at - wait,
       end = move?.land ?? at
     let arrive = move?.amount
+    let pace = smooth
     let short: Stage['short'], past: Stage['past']
     if (arrive && last) {
       // A long shift is led by the hand. A waiting finger that got there first
@@ -422,9 +567,38 @@ export function planPalm(
           (part((t - from) / (to - from)) - part((t - to) / 100))
       }
     }
+    // One finger that goes to another fret takes the hand along.
+    const played = last?.motions[0]
+    const carries =
+      played &&
+      motions[0] &&
+      played.fret !== motions[0].fret &&
+      last.fingers[played.s] === fingers[motions[0].s]
     // A line begins with the hand already in position for the notes to come.
     if (cut) start = end = prior ? at : -Infinity
-    else if (inPosition) {
+    else if (
+      inPosition &&
+      inLine &&
+      inLine.line === last.line &&
+      !slid &&
+      !carries
+    ) {
+      // It crosses over as one finger lets go and the next one lands, and is on its way
+      // for about as long before the note as after it, slowly and at one pace. A trained
+      // player's was half across just before the note. After an open string no finger holds
+      // it back, and it is there in time.
+      const next = seq.keys.slice(i + 1).find((k) => !same(k.state, state))
+      start = at - Math.min(260, 0.9 * (at - last.from))
+      end =
+        at +
+        Math.min(
+          last.until < at ? 60 : 240,
+          0.8 * (at - start),
+          0.7 * ((next?.at ?? Infinity) - at),
+        )
+      arrive = undefined
+      pace = evenly
+    } else if (inPosition) {
       // A finger can wait for the hand over a fret or so. Further than that it
       // would land first and drag the hand after it, or hold on too long.
       const far = smooth((Math.hypot(z - there, across - last.across) - 4) / 12)
@@ -474,7 +648,7 @@ export function planPalm(
         arrive ??
         (cut
           ? (t) => (t >= at ? 1 : 0)
-          : (t) => smooth((t - start) / (end - start))),
+          : (t) => pace((t - start) / (end - start))),
       short,
       by: {
         body: state.rig.body,
@@ -494,6 +668,7 @@ export function planPalm(
       z,
       across,
       single,
+      line: inLine?.line,
       among: [],
       turn: 0,
     })
@@ -572,6 +747,184 @@ export function planPalm(
       }
     }
   }
+  // A finger that comes from its own last note and goes on to its own next one, somewhere
+  // else along the neck, takes the hand with it. That is no position, and so no line. Nor is
+  // a note by itself, after a long pause.
+  const alone = stages.filter((stage, i) => {
+    if (stage.line === undefined) return false
+    const [m, finger] = [stage.motions[0], stage.fingers[stage.motions[0].s]]
+    const beside = [stages[i - 1], stages[i + 1]].filter(
+      (b) =>
+        b?.line === stage.line &&
+        Math.max(b.from - stage.until, stage.from - b.until) < 1600,
+    )
+    return (
+      beside.every((b) => b.fingers[b.motions[0].s] === finger) &&
+      (!beside.length || beside.some((b) => b.motions[0].fret !== m.fret))
+    )
+  })
+  for (const stage of alone) stage.line = undefined
+  // In a line of single notes a finger holds its note until the next one is down. It stays
+  // there while higher fingers play the same string, and leaves for its own next note.
+  type Reached = { string: number; fret: number; finger: Finger }
+  const kept: Kept[] = []
+  for (const [i, stage] of stages.entries()) {
+    const { motions, fingers, line, from } = stage
+    const [{ s, fret }] = motions
+    const finger = Number(fingers[s])
+    if (line === undefined || stage.sliding || !finger) continue
+    const playing = (n: number) =>
+      Number(stages[n].fingers[stages[n].motions[0].s])
+    let n = i + 1
+    const goesOn = (n: number) =>
+      stages[n]?.line === line && stages[n - 1].until >= stages[n].from
+    // How much further apart it is from the finger that plays then than in an open hand.
+    const { scale } = specs[at(stage, from).state.instrument]
+    const along = (fret: number) => scale * (1 - 2 ** (-fret / 12))
+    const stretch = (n: number) =>
+      Math.abs(along(stages[n].motions[0].fret) - along(fret)) -
+      Math.abs(lane[playing(n)] - lane[finger])
+    while (
+      goesOn(n) &&
+      stretch(n) < 42 &&
+      playing(n) > finger &&
+      stages[n].motions[0].s === s &&
+      stages[n].motions[0].fret > fret
+    )
+      n++
+    const next = goesOn(n) ? stages[n] : undefined
+    if (!next && stages[n]?.from <= stages[n - 1].until) continue
+    const end = stages[n - 1].until
+    let up = end,
+      off = end + 100
+    // A lower note on its string, or the open string, cannot sound while it is there.
+    let clears = false
+    if (next && playing(n) === finger) {
+      // Its own next note takes it from there.
+      if (n === i + 1) continue
+      off = end
+    } else if (next && next.motions[0].s !== s) {
+      // One that a longer finger reaches past is in no hurry.
+      if (playing(n) > finger) up += 40
+      off = up + 120
+    } else if (next && stages[n].motions[0].fret < fret) {
+      ;[up, off] = [end - 25, end + 55]
+      clears = true
+    }
+    // The same string rings open next, so it is nearly off by then.
+    else if (end < Infinity && seq.sample(end).frets[6 - s] === 0) {
+      ;[up, off] = [end - 50, end + 30]
+      clears = true
+    }
+    // It has to be back in time for the next note that it plays.
+    const again = stages.findIndex(
+      ({ fingers }, k) =>
+        k >= n && Object.values(fingers).map(Number).includes(finger),
+    )
+    // In a stretch it leaves as another finger comes down, whatever that plays.
+    // Across the strings there is less room for one.
+    const room = next?.motions[0].s === s ? 38 : 26
+    const wide =
+      next && playing(n) !== finger ? smooth((stretch(n) - room) / 10) : 0
+    up += wide * (Math.min(up, end - 95) - up)
+    off += wide * (Math.min(off, end + 20) - off)
+    const then = stages[again]
+    const time = (then?.from ?? Infinity) - end
+    if (time < 280 && then.line === line && !wide && !clears) {
+      // With so little time it goes straight there.
+      up = off = then.from
+    } else if (off > end + 0.4 * time) {
+      off = end + 0.4 * time
+      up = Math.min(up, off - 0.28 * time)
+    }
+    kept.push({
+      string: s,
+      fret,
+      finger: finger as Finger,
+      from,
+      up,
+      off,
+      wide: wide > 0.5,
+    })
+  }
+  for (const [i, stage] of stages.entries()) {
+    if (stage.line === undefined) continue
+    const before = kept.filter(
+      ({ from, up, finger }) =>
+        from < stage.from &&
+        up > stage.from - 200 &&
+        finger !== Number(stage.fingers[stage.motions[0].s]),
+    )
+    const down = before.filter(({ up }) => up > stage.from - 30)
+    // One hand holds the notes that the line has on a string, each finger at the place it
+    // plays next or played last. It moves with the strings, not with the fingers. A note
+    // that is more than 800 ms away can wait.
+    const { scale } = specs[at(stage, stage.from).state.instrument]
+    const [{ s, fret }] = stage.motions
+    const own = { string: s, fret, finger: stage.fingers[s] as Finger }
+    const row: Reached[] = [own]
+    const near = (b: number) =>
+      b === i ||
+      (b > i
+        ? stages[b].from - stages[i + 1].from
+        : stage.from - stages[b + 1].from) < 800
+    const others = stages
+      .filter(
+        (b, n) => b.line === stage.line && b.motions[0].s === s && near(n),
+      )
+      .sort(
+        (a, b) => Math.abs(a.from - stage.from) - Math.abs(b.from - stage.from),
+      )
+      .map(({ motions: [{ fret }], fingers }) => ({
+        string: s,
+        fret,
+        finger: fingers[s] as Finger,
+      }))
+    // The index marks its own fret there, whether it plays on that string or not.
+    const { capo } = at(stage, stage.from).state
+    const first = fret - Number(own.finger) + 1
+    if (first > capo) others.push({ string: s, fret: first, finger: 1 })
+    // The index and the little finger part furthest. The ring and the little finger go
+    // together.
+    const most = (a: number, b: number) =>
+      a + b === 7 ? 16 : a * b === 4 ? 50 : 42
+    const place = (fret: number) => scale * (1 - 2 ** (-fret / 12))
+    for (const note of others) {
+      const n = Number(note.finger)
+      if (!n || row.some((b) => Number(b.finger) === n)) continue
+      let z = place(note.fret)
+      for (const b of row) {
+        const m = Number(b.finger)
+        const far = most(m, n) + Math.abs(lane[m] - lane[n])
+        z = Math.min(Math.max(z, place(b.fret) - far), place(b.fret) + far)
+      }
+      // In a stretch the index leaves its fret, but only as far as it has to.
+      const near = -12 * Math.log2(1 - z / scale)
+      if (Math.abs(near - note.fret) > (n === 1 ? 1 : 0.3)) continue
+      const fret = Math.round(near * 20) / 20
+      row.push({ string: note.string, fret, finger: note.finger })
+    }
+    stage.kept = row
+      .slice(1)
+      .sort((a, b) => Number(a.finger) - Number(b.finger))
+    const last = stages[i - 1]
+    if (
+      before.some(({ up, wide }) => wide && up <= stage.from - 30) &&
+      last?.line === stage.line &&
+      !last.sliding
+    ) {
+      // From a stretch the hand comes along with the finger that lands.
+      const gap = stage.from - last.from
+      const start = Math.max(
+        last.start + 1,
+        stage.from - Math.min(140, 0.5 * gap),
+      )
+      const end = Math.max(last.end + 1, stage.from + Math.min(20, 0.1 * gap))
+      stage.start = start
+      stage.end = end
+      stage.arrive = (t) => evenly((t - start) / (end - start))
+    }
+  }
   // Grips that follow each other in one position are offered to one hand. It
   // finds out for itself whether it can hold them all.
   let group: Stage[] = []
@@ -582,6 +935,9 @@ export function planPalm(
     const a = last && instruments.get(last)!,
       b = instruments.get(stage)!
     const near = [...group, stage].map((s) => s.z)
+    // A line of single notes has a hand of its own, also beside a chord.
+    const room =
+      stage.line !== last?.line ? 0 : stage.line === undefined ? 40 : 8
     const together =
       last &&
       a!.instrument === b.instrument &&
@@ -589,13 +945,19 @@ export function planPalm(
       !last.sliding &&
       !stage.sliding &&
       last.over === stage.over &&
-      ((Math.max(...near) - Math.min(...near) < 40 &&
+      ((Math.max(...near) - Math.min(...near) < room &&
         differ([...last.among, stage]) <= 12) ||
         staying(last, stage))
     if (!together) group = []
     group.push(stage)
     stage.among = together ? last.among : []
-    const grip = { motions, fingers, open }
+    const grip = {
+      motions,
+      fingers,
+      open,
+      along: alongOf(stage),
+      kept: stage.kept,
+    }
     stage.turn = stage.among.push(grip) - 1
     const wide = seq.keys.some(
       ({ at, state }) =>
@@ -605,6 +967,16 @@ export function planPalm(
     )
     if (wide) bends.add(grip)
   }
+  stages.forEach(({ line, among }, i) => {
+    const next = stages[i + 1]
+    if (line === undefined || next?.line !== line || next.among === among)
+      return
+    const then = stages.slice(i + 1, i + 4).filter((b) => b.line === line)
+    onward.set(
+      among,
+      then.map((b) => b.among[b.turn]),
+    )
+  })
   // A piece that ends on the grip it began with comes home to the same hand, so
   // it can go round again without a jump.
   const [first, home] = [stages[0], stages.at(-1)]
@@ -733,12 +1105,42 @@ export function planPalm(
       nears[i] = Math.max(nears[i] ?? 0, near * (1 - far) + rests * (1 - near))
     return { nears, calm: 1 - far * smooth((time - next.start) / 700 + 1) }
   }
+  // How much of a change of position it is: every finger that has a fret in both grips has
+  // another one there, about a fret further on.
+  const rowOf = ({ motions: [{ s, fret }], fingers, kept = [] }: Stage) =>
+    new Map([
+      [Number(fingers[s]), fret],
+      ...kept.map((n): [number, number] => [Number(n.finger), n.fret]),
+    ])
+  const shifted = (a: Stage, b: Stage) => {
+    const [from, to] = [rowOf(a), rowOf(b)]
+    const { scale } = specs[instruments.get(b)!.instrument]
+    const along = (fret: number) => scale * 2 ** (-fret / 12)
+    const ways = [...from].flatMap(([finger, fret]) =>
+      to.has(finger) ? [Math.abs(along(to.get(finger)!) - along(fret))] : [],
+    )
+    return ways.length ? smooth((Math.min(...ways) - 8) / 10) : 0
+  }
+  // In a line of single notes only the finger that plays hurries. The others go over to
+  // the next note evenly, from the middle of the one before it on. In 773 notes of three
+  // scales half of their way falls in the middle half of that time.
+  // Where the whole row goes on to other frets they cannot, since some still hold a note
+  // until the next one is down. Then they all go together, right after it.
+  const drifting = (a: Stage, b: Stage, time: number) => {
+    if (a.line === undefined || a.line !== b.line) return b.arrive(time)
+    const goes = shifted(a, b)
+    const lead = (1 - goes) * Math.min(200, (b.from - a.from) / 2),
+      lag = (1 - 0.25 * goes) * Math.min(200, (b.until - b.from) / 2)
+    const u = evenly((time - b.from + lead) / (lead + lag), 1 / 8)
+    return u + goes * (smooth(u) - u)
+  }
   return function plan(
     time: number,
   ): Pick<Playing, 'palm' | 'legato' | 'places'> {
     const palm: (Rested & { soon: number })[] = []
     let sum = 0,
       later = 0,
+      all = 0,
       past = 0,
       // How fast the hand goes along the neck, in mm per ms.
       speed = 0
@@ -751,16 +1153,22 @@ export function planPalm(
           (i ? stage.arrive(time) : 1) - (next ? next.arrive(time) : 0),
         )
       const weight = share(time),
-        lead = share(time + 40)
+        lead = share(time + 40),
+        idle = Math.max(
+          0,
+          (i ? drifting(stages[i - 1], stage, time) : 1) -
+            (next ? drifting(stage, next, time) : 0),
+        )
       // The grip after this one can be worked out before it is needed.
       const soon =
         weight === 0 && stage.start > time && stage.start < time + 900
       if (stage.trail)
         speed +=
           (stage.trail * (stage.arrive(time) - stage.arrive(time - 40))) / 40
-      if (!weight && !lead && !soon) return
+      if (!weight && !lead && !soon && !idle) return
       past += weight * (stage.past?.(time) ?? 0)
       sum += weight
+      all += idle
       later += lead
       const { since, still, first = since } = settled(stage, time)
       const { nears, calm } = nearing(stage, next, time, rests)
@@ -771,7 +1179,10 @@ export function planPalm(
         motions: stage.sliding ? at(stage, time).motions : stage.motions,
         open: stage.open,
         fingers: stage.fingers,
+        along: alongOf(stage),
+        kept: stage.kept,
         weight,
+        idle,
         soon: lead,
         short: stage.short?.(time),
         over: overAt(stage, time),
@@ -789,11 +1200,12 @@ export function planPalm(
     const trails = 2 * Math.tanh(speed / 0.2)
     for (const hold of palm) {
       hold.weight /= sum
+      hold.idle! /= all
       hold.soon /= later
       for (const k of [1, 3, 5, 7]) hold.sways![k] += trails
       hold.sways![9] -= past / (0.75 * sum)
     }
-    const legato = taps.flatMap(({ from, to, landing, ...note }) => {
+    const legato: Helping[] = taps.flatMap(({ from, to, landing, ...note }) => {
       const held = landing && time >= to && time < to + 34
       if (time < from || (time >= to && !held)) return []
       // Right after another change it has no time to come down, and is there at once.
@@ -807,10 +1219,18 @@ export function planPalm(
       )
       if (amount > 0) legato.push({ ...note, amount })
     }
+    const places = placesAt(time)
+    for (const { string, fret, finger, from, up, off } of kept) {
+      if (time < from || time >= off) continue
+      const amount = up < off ? 1 - smooth((time - up) / (off - up)) : 1
+      legato.push({ string, fret, finger, amount, kept: true })
+      const name = `${string}:${fret}:${finger}`
+      places[name] ??= placesAt(from)[name]
+    }
     return {
       palm: palm.length ? palm : undefined,
       legato,
-      places: placesAt(time),
+      places,
     }
   }
 }

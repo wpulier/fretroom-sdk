@@ -16,15 +16,16 @@ import {
 } from '../performance.ts'
 import type { Point, Spec } from '../music.ts'
 import type { Finger } from '../program.ts'
-import { bends, homes, staying, type Rested } from '../palm-plan.ts'
+import { bends, homes, onward, staying, type Rested } from '../palm-plan.ts'
 import { armPose } from '../posture.ts'
 import { padLoad } from '../touch.ts'
 import { anatomy } from './bind.ts'
-import { grips, type Grip } from './fretting-grip.ts'
+import { grips, staying as stayingOn, type Grip } from './fretting-grip.ts'
 import {
   clearance,
   frame,
   levelTurn,
+  keepLevel,
   limitKnuckle,
   lieFlat,
   makeRoom,
@@ -35,6 +36,7 @@ import {
   thumbFold,
   rollLinks,
   saddleUse,
+  tucks,
   tipOver,
   touch,
   underside,
@@ -286,6 +288,8 @@ export function frettingPalm(
   first: number[] = [],
   // How far it goes from `start` at the same price, in millimetres and radians.
   loose = [40, 0.3],
+  // Where its knuckles stay along the neck, as far as the fingers reach from there.
+  stays?: number,
 ): Fit & { cost: number; strain: number; asked: Asked[] } {
   const { rest, wrist } = anatomy()
   const elbow = new T.Vector3(),
@@ -333,6 +337,7 @@ export function frettingPalm(
   // Between several grips comfort is shared. What a hand cannot do counts in full.
   const share = 1 / Math.sqrt(asks.length)
   const sides = [0, 0, 0, 0, 0]
+  const knuckles = knuckle()
   const saddle = rest[0][0]
   const home = unit(rest[0][3].clone().sub(saddle))
   const mound = [0.35, 0.7].map((t) => saddle.clone().lerp(rest[0][1], t))
@@ -531,8 +536,9 @@ export function frettingPalm(
         need(w * far)
         need((w * over(Math.abs(side) - spreadAt(flex) + 0.06, 0.03)) / 0.02)
         // Bent far, a spread finger also rolls at its knuckle. In a wide bend, with the palm
-        // free of the neck, only this keeps it from going too far.
-        if (thumb.hooks)
+        // free of the neck, only this keeps it from going too far, and in a hand that is
+        // carried level across the strings.
+        if (thumb.hooks || stays !== undefined)
           need(
             (w *
               over(
@@ -543,6 +549,10 @@ export function frettingPalm(
           )
         need((w * over(flex - 1.25, 0.1)) / 0.08)
         need((w * over(-0.45 - flex, 0.1)) / 0.08)
+        // In a line of single notes it also waits over that place between its notes, and has
+        // to bend back that far with ease.
+        if (stays !== undefined)
+          need((w * over(back.easy + lifted(f.i, 0) / r - flex, 0.05)) / 0.1)
         // Folded, it works from a knuckle that bends forward. Bent back there, it
         // would be a claw with nothing behind the fingertip.
         need((w * smooth((bend - 0.8) / 0.4) * over(-0.04 - flex, 0.06)) / 0.05)
@@ -676,7 +686,8 @@ export function frettingPalm(
     }
     const used = wristUse(elbow.dot(x), elbow.dot(y), elbow.dot(z))
     out.push(over(used - 0.5, 0.1) / 0.45)
-    must(over(used - 0.88, 0.04) / 0.05)
+    // In a line it also holds the fingers that wait, and those never bend it further.
+    must(over(used - 0.88, 0.04) / (stays === undefined ? 0.05 : 0.02))
     // Turning the palm up toward the shoulder ends after about a quarter turn
     // from thumb up. Near that end the little finger's side stays further away.
     const turned = Math.atan2(-z.dot(upper), -y.dot(upper))
@@ -748,6 +759,9 @@ export function frettingPalm(
       (p[1] - start.center.y) / loose[0],
       (p[2] - start.center.z) / loose[0],
     )
+    // So does one that plays a line, along the neck only. This many millimetres cost as
+    // much as a joint at its comfort limit.
+    if (stays !== undefined) out.push((place(knuckles).z - stays) / 1.1)
     // A hand that some fingers hold turns about its wrist to reach.
     if (loose[2])
       for (const c of ['x', 'y', 'z'] as const)
@@ -809,6 +823,12 @@ export function frettingPalm(
     asked: asks.map(({ broken, ease, crowd }) => ({ broken, ease, crowd })),
   }
 }
+// The middle of the four big knuckles, in the palm.
+const knuckle = () =>
+  [1, 2, 3, 4].reduce(
+    (sum, i) => sum.addScaledVector(anatomy().rest[i][0], 0.25),
+    V(),
+  )
 // Six symmetric equations, by elimination. Damping keeps the pivots positive.
 function descend(A: number[][], b: number[]) {
   const n = b.length
@@ -873,44 +893,73 @@ const poised = 4.5
 type Waiting = Joints<Knuckle> & { up: number }
 // Where each finger falls in an open hand, along the neck from the middle one.
 const fan = [0, -24, 0, 20, 38]
+const palmAt = fan.reduce((sum, z) => sum + z / 4, 0)
 // A hand works in one position. Every finger waits over its own fret beside the
 // ones that press, as if about to play there, so the hand need not follow each
 // note. Wide frets are too far apart for that and short ones too close, so
-// the fan of the hand sets a limit both ways.
-function ready(o: Playing, press: Map<number, Press>) {
+// the fan of the hand sets a limit both ways. Around a chord it opens from the fingers
+// that hold it. In a line of single notes it opens from the hand itself, at `middle`: the
+// finger that plays reaches out on its own, the others stay where they are, and it
+// comes back to its own place too. The index lies further back there, 54 mm behind the
+// middle of the knuckles, clear of the middle finger.
+function ready(o: Playing, press: Map<number, Press>, middle?: number) {
   const out = new Map<number, Vec>()
   if (![...press.keys()].some(Boolean)) return out
+  const { scale } = o.spec
   for (const i of [1, 2, 3, 4]) {
-    if (press.has(i)) continue
+    if (press.has(i) && middle === undefined) continue
     const at = V()
-    let sum = 0
+    let sum = 0,
+      front = 0
     for (const [j, g] of press) {
       if (!j) continue
       const w = g.amount * 0.4 ** Math.abs(i - j)
-      const { scale } = o.spec
-      const frets = scale - (scale - g.at.z) * 2 ** ((j - i) / 12) - g.at.z
-      const own = fan[i] - fan[j]
-      const way = Math.sign(own)
-      const apart =
-        way * T.MathUtils.clamp(way * frets, 0.75 * way * own, 1.2 * way * own)
+      const fret = scale - (scale - g.at.z) * 2 ** ((j - i) / 12)
+      const [from, own] =
+        middle === undefined
+          ? [g.at.z, fan[i] - fan[j]]
+          : [middle + palmAt, fan[i] - palmAt]
+      const most = middle !== undefined && i === 1 ? 1.5 : 1.2
+      const [near, far] = [0.75 * own, most * own].sort((a, b) => a - b)
+      const z = T.MathUtils.clamp(fret, from + near, from + far)
       at.x += w * (g.at.x + g.flat * 0.5 * g.cover)
-      at.z += w * (g.at.z + apart)
+      at.z += w * (middle === undefined ? z : g.at.z + pulled(i, j, z - g.at.z))
       sum += w
+      front = Math.min(front, from + 0.75 * own)
     }
     at.divideScalar(sum)
     // They gather over the middle of the board, well inside its edge and short of
     // the far strings. The little finger is the shortest and keeps nearer.
     at.x +=
-      0.3 * over(6 - at.x, 4) - 0.4 * over(at.x - 4, 4) + [0, 2, -3, 1, 6][i]
+      0.3 * over(6 - at.x, 4) -
+      0.4 * over(at.x - 4, 4) +
+      (middle === undefined ? [0, 2, -3, 1, 6] : [0, 2, 0, -4, 8])[i]
     // There are no frets past the nut, so they stay closer together there.
-    const front = Math.min(
-      ...[...press].map(([j, g]) => g.at.z + 0.75 * (fan[i] - fan[j])),
-    )
-    at.z = Math.max(at.z, Math.min(0, front))
+    at.z = Math.max(at.z, front)
     at.y = lifted(i, 0)
     out.set(i, at)
   }
+  // While neither of them plays the ring finger stays beside the middle one too.
+  if (middle !== undefined && !press.has(2) && !press.has(3)) {
+    const [a, b] = [out.get(2)!, out.get(3)!]
+    b.z -= over(b.z - a.z - 20, 1)
+  }
   return out
+}
+// How far a finger waits from the one next to it that plays. The middle and the ring finger
+// go as a pair: a guitarist who plays scales keeps their tips 20 mm apart, and 23 where one
+// of them plays at a wide fret. The little finger gives by a few millimetres when the ring
+// finger reaches away from it. The others stay: that player's index and middle finger are
+// 43 mm apart at frets 1 to 5, and the ring and the little finger 38.
+function pulled(i: number, j: number, apart: number) {
+  const past = (room: number) => over(Math.abs(apart) - room, 1)
+  const by =
+    (i === 2 && j === 3) || (i === 3 && j === 2)
+      ? past(23)
+      : i === 4 && j === 3
+        ? 7 * (1 - Math.exp(-past(27) / 7))
+        : 0
+  return apart - Math.sign(apart) * by
 }
 // A waiting finger bent back as far as is easy, in the space of the palm. The
 // index has the edge of the neck in front of it, so the palm leaves it more room.
@@ -949,6 +998,7 @@ function waiting(
   clear: ReturnType<typeof outside>,
   up: number,
   others: Map<number, Joints<Knuckle>>,
+  line: boolean,
 ): Waiting {
   // Where there is no room they stay folded beside the ones that press.
   let flex = 0.55 * 0.15,
@@ -983,13 +1033,20 @@ function waiting(
       over(joints.bend[0] + space * (bend[0] - joints.bend[0]) - loosest, 0.1)
     joints.bend = [own, own * coupling]
   }
-  tether(i, joints, press, busy, others)
-  return { ...aloft(i, palm, clear, joints, up + 3 * (1 - space)), up }
+  tether(i, joints, press, busy, others, line)
+  const height = up + 3 * (1 - space)
+  return {
+    ...aloft(i, palm, clear, joints, height, 1, undefined, Number(line)),
+    up,
+  }
 }
-// Neighbours share their tendons, so a finger that waits bends and spreads about
-// as much as the ones beside it, first the ones that press. Its knuckle does the
-// rest.
-const tendon = { bend: 0.2, side: 0.06 }
+// Neighbours share their tendons, so a finger that waits bends about as much as the
+// ones beside it, first the ones that press. Its knuckle does the rest. Around a chord it
+// spreads about as much as they do too. In a line of single notes it does not: it stays
+// over its fret, whichever way the finger that plays reaches. It is freer to bend there: a
+// ring finger is longer than the little finger beside it, and reaches 11 mm past it. The
+// middle finger is the longest, and past an index on the lowest strings it reaches furthest.
+const tendon = { bend: 0.2, line: [0, 0.34, 0.48, 0.34, 0.34], side: 0.06 }
 // Nor does a finger beside one that is stretched out stretch as far itself, in radians.
 const loosest = 0.72
 const stretched = 0.385
@@ -999,6 +1056,7 @@ function tether(
   press: Map<number, Press>,
   busy: Map<number, Joints<Knuckle>>,
   others: Map<number, Joints<Knuckle>>,
+  line: boolean,
 ) {
   const near = [...busy, ...others].filter(([j]) => {
     const { amount, flat } = press.get(j) ?? { amount: 1, flat: 0 }
@@ -1022,10 +1080,11 @@ function tether(
   const bend = within(
     joints.bend[0],
     near.map(([, n]) => n.bend[0]),
-    tendon.bend,
+    line ? tendon.line[i] : tendon.bend,
     loosest,
   )
   joints.bend = [bend, bend * coupling]
+  if (line) return
   joints.base.side = within(
     joints.base.side,
     near.map(([, n]) => n.base.side),
@@ -1043,6 +1102,7 @@ function aloft(
   wait: number,
   weight = 1,
   brim?: (z: number) => number,
+  line = 0,
 ) {
   let beside = 1
   for (let pass = 0; pass < 4; pass++) {
@@ -1050,17 +1110,35 @@ function aloft(
     const end = palm.clone().multiply(bones[2])
     const tip = points[3].clone().applyMatrix4(palm).add(underside(i, end))
     // Beside the first string there is nothing to keep clear of, so it hangs lower.
-    const now = brim ? smooth((tip.x - brim(tip.z) + 8) / 8) : 1
+    const wide = 8 + 4 * line
+    const now = brim ? smooth((tip.x - brim(tip.z) + wide) / wide) : 1
     // Folding it moves the tip out, which must not feed on itself.
     beside = pass ? (beside + now) / 2 : now
     const hang = brim ? 3 * beside : 0
-    let turn = over(wait - hang - 1 - tip.y, 6) / 75
-    const lift = turn
+    const lift = over(wait - hang - 1 - tip.y, 6) / 75
     // Opening the middle joint does nothing for the link before it.
     let past = 0
     // Folding over the edge of the board, the joints stay outside it.
     points.forEach((p) => p.applyMatrix4(palm))
     const bone = points[3]
+    // With its knuckle far below the board a finger that bends back there goes out past the
+    // edge more than up. In a line of single notes on the thin strings it opens its middle
+    // joint instead, which lifts the tip straight off them.
+    const steep =
+      line *
+      smooth(bone.x / 12) *
+      smooth(
+        (2 * (bone.y - points[0].y)) / Math.max(20, points[0].x - bone.x) - 0.2,
+      )
+    const rise = (points[3].y - points[2].y) / points[2].distanceTo(points[3])
+    let turn = (1 - steep) * lift
+    // It stops when the tip is there, since nothing brings it down again, and once the
+    // last bone lies level.
+    const up =
+      (steep *
+        (1 - smooth((rise + 0.1) / 0.2)) *
+        over(wait - hang - 1 - tip.y, 2)) /
+      Math.max(25, points[1].x - bone.x)
     const down =
       over(tip.y - wait + hang - 1, 2) / Math.max(30, tip.distanceTo(points[0]))
     let tight = 0
@@ -1085,34 +1163,55 @@ function aloft(
     const held = stop + over(want - stop, 0.04 * weight)
     // Spread to the side it hangs lower and points up past the edge of the board. So a
     // finger that is far back or points up comes in beside the others before it opens.
+    // Over its own fret, in a line of single notes, it does so only if it points up.
     // Once they have made room for each other it stays where it is.
-    const rise = (points[3].y - points[2].y) / points[2].distanceTo(points[3])
-    const inward = brim
-      ? 0
-      : 0.5 *
-        weight *
-        Math.max(smooth((back.easy - held) / 0.15), smooth(rise / 0.2))
     // Where the knuckle is at its stop, or the edge of the board holds it up, the finger
     // can do no more to get higher.
     const stuck = Math.max(smooth((held - want) / 0.1), smooth(tight / 0.04))
+    // In a line of single notes it comes back against its neighbour there, just as far as
+    // it takes to wait over the board instead of sinking beside it.
+    const sinks = over(7 - bone.y, 1) / 50
+    const inward = brim
+      ? line *
+        weight *
+        stuck *
+        beside *
+        Math.min(1, sinks / Math.max(0.05, Math.abs(joints.base.side)))
+      : 0.5 *
+        weight *
+        Math.max(
+          (1 - line) * smooth((back.easy - held) / 0.15),
+          smooth(rise / 0.2),
+        )
     // If its last joint is too low there to bring the tip in over the strings, it hangs
     // beside the edge of the board, clear of the wood, and does not open towards them.
     const hangs = brim ? stuck * beside * smooth((7 - points[2].y) / 5) : 0
     const sunk = (hangs * over(5.6 - clear(bone.x, bone.y, bone.z), 1)) / 25
-    // Pushed out past the treble edge, it opens until its tip is over the board.
-    const out = brim ? over(bone.x - brim(bone.z) - hangs, 1) / 35 : 0
+    // Pushed out past the treble edge, it opens until its tip is over the board, in a line
+    // of single notes a little sooner.
+    const out = brim
+      ? over(bone.x - brim(bone.z) + 5 * line - hangs, 1) / 35
+      : 0
     // Opening it helps only while the last bone still points down.
     const level = (1 - hangs) * (1 - beside * smooth((rise + 0.1) / 0.2))
     const knee = joints.bend[0]
     const opens = Math.min(held - want, weight * Math.max(level * lift, past))
-    const bent = knee - 1.5 * opens - weight * out
-    const open = Math.min(knee, relaxed + over(bent - relaxed, 0.06 * weight))
-    // Held up like that it curls down again, so its tip still waits close to the strings.
+    const bent = knee - 1.5 * opens - weight * (out + up)
+    // For that, in a line, it gives up some of the curve it keeps.
+    const curve =
+      relaxed - (brim ? line * over(bone.x - brim(bone.z) + 1, 1) : 0) / 18
+    const least = Math.max(0.2, curve)
+    const open = Math.min(knee, least + over(bent - least, 0.06 * weight))
+    // Held up like that it curls down again, so its tip still waits close to the strings. In
+    // a line of single notes it stays a little more open.
     // Nor does its last bone point up, away from the strings.
+    // Nor does it reach out past the lowest string. In a line it waits over the board there.
+    const far = brim ? over(-bone.x - brim(bone.z) - 1, 2) : 0
     const high =
-      (stuck * over(tip.y - wait - 4, 6)) / 52 +
+      ((1 - 0.3 * line) * stuck * over(tip.y - wait - 4, 6)) / 52 +
       0.5 * beside * over(rise + 0.05, 0.08) +
-      sunk
+      sunk +
+      (line * far) / 40
     const curl = Math.max(
       open,
       open + weight * high - over(open + weight * high - 1.6, 0.1),
@@ -1125,7 +1224,7 @@ function aloft(
         flex: held,
         side:
           side * (1 - inward) -
-          0.5 * hangs * over(side - 0.15, 0.04) +
+          0.5 * lerp(1, weight, line) * hangs * over(side - 0.15, 0.04) +
           (weight * lean * Math.min(0.06, held - want)) / sum,
       },
       bend: [
@@ -1161,14 +1260,20 @@ function besideFolded(hand: { i: number; joints: Joints; loose: number }[]) {
 // Waiting fingers share their tendons. One that is spread or bent far from the
 // next one that waits is drawn back toward it, the little finger most of all.
 const kin = { side: 0.16, flex: 0.38 }
-function together(hand: { i: number; joints: Joints; loose: number }[]) {
-  // The edge of the neck holds the index up while the middle finger hangs lower, so it stays
-  // closer beside that one, which comes along a third of the way.
+function together(
+  hand: { i: number; joints: Joints; loose: number }[],
+  chord: number,
+  line: number,
+) {
+  // Around a chord the edge of the neck holds the index up while the middle finger hangs
+  // lower, so it stays closer beside that one, which comes along a third of the way. In a
+  // line of single notes it waits by itself over its own fret.
   const [index, middle] = [1, 2].map((i) => hand.find((d) => d.i === i))
   if (index && middle) {
     const [a, b] = [index, middle].map((d) => d.joints.base as Knuckle)
     const apart = a.side - b.side
     const comes =
+      chord *
       index.loose *
       middle.loose *
       Math.sign(apart) *
@@ -1190,7 +1295,12 @@ function together(hand: { i: number; joints: Joints; loose: number }[]) {
       : 0
     const room = {
       ...kin,
-      side: Math.max(kin.side, (1 - (beyond?.loose ?? 1)) * (wide + 0.05)),
+      side:
+        kin.side +
+        over(
+          (1 - (beyond?.loose ?? 1)) * (wide + 0.05) - kin.side,
+          0.08 * line,
+        ),
     }
     for (const key of ['side', 'flex'] as const) {
       const apart = b[key] - a[key]
@@ -1358,7 +1468,7 @@ function stance(above: number, z: number, hooks = 0): Fit {
 // the most comfortable place near where the grip wants it, pad to the wood.
 // What a spot behind the neck, `to` along it and `turn` around it, asks of the thumb when
 // it stands up there and when it lies there.
-function thumbAt(o: Playing, palm: T.Matrix4, ip: number) {
+function thumbAt(o: Playing, palm: T.Matrix4, ip: number, line = false) {
   const inverse = palm.clone().invert()
   const { along: home, hinge, link, rest } = frame(0)
   const full = link.reduce((sum, l) => sum + l.length(), 0)
@@ -1441,6 +1551,8 @@ function thumbAt(o: Playing, palm: T.Matrix4, ip: number) {
       shared +
       (over(lost - 0.1, 0.05) / 0.05) ** 2 +
       (over(use - 0.94, 0.02) / 0.005) ** 2 +
+      // In a line of single notes the hand is lower, and the thumb must not fold under it.
+      (line ? (over(tucks(joints.base.along) - 0.4, 0.04) / 0.015) ** 2 : 0) +
       // Some of its reach is kept for a bend and for the next grip.
       15 * (over(use - 0.8, 0.05) / 0.1) ** 2 +
       (over(past + 10, 1) / 1.5) ** 2 +
@@ -1461,11 +1573,12 @@ function restingPlace(
   held = false,
   // Standing up it is the anchor of the palm. Then it lies down.
   lies = false,
+  line = false,
 ) {
   const from = planted?.anchor.turn ?? middle,
     firm = planted ? (held ? 60 : 6) : 1,
     stay = planted ? 180 : 3
-  const asks = thumbAt(o, palm, ip)
+  const asks = thumbAt(o, palm, ip, line)
   const places: { cost: number; along: number; around: number }[] = []
   for (let k = -8; k <= 3; k++)
     for (let n = planted ? -4 : -2; n <= 5; n++) {
@@ -1637,12 +1750,16 @@ type Hand = {
   at: { z: number; turn: number; ip: number; rise: number }
   // The place the palm and its neighbours in the same position go by.
   anchor: { z: number; turn: number }
+  // Where its middle finger falls along the neck when it is open.
+  middle: number
   // How close each part of the palm comes to the guitar.
   lacks: number[]
   // How far short it falls of what each grip needs, how easy each one is, and
   // what the palm, wrist and forearm themselves put up with.
   asked: Asked[]
   strain: number
+  // It plays a line of single notes.
+  line: boolean
 }
 // That hand on one chord, at rest.
 type Grasp = {
@@ -1652,7 +1769,7 @@ type Grasp = {
   // How much room there is to wait low over the strings.
   space: number
 }
-type Shape = Pick<Hold, 'motions' | 'fingers' | 'open'>
+type Shape = Pick<Hold, 'motions' | 'fingers' | 'open' | 'along' | 'kept'>
 // The same grip and where it comes in its position.
 type Turn = Shape & Pick<Hold, 'among' | 'turn'>
 const hands = new WeakMap<Spec, Map<string, Hand>>()
@@ -1713,6 +1830,15 @@ const fretted = (o: Playing, { motions }: Shape) =>
   motions
     .filter((m) => m.fret > (o.capo ?? 0))
     .map(({ s, fret }) => ({ s, fret, bend: 0 }))
+// What the fingers hold, with the notes before that some of them have not left yet.
+const notesOf = ({ motions, fingers, kept = [] }: Shape) => [
+  ...motions.map(({ s, fret }) => ({ s, fret, finger: Number(fingers[s]) })),
+  ...kept.map(({ string, fret, finger }) => ({
+    s: string,
+    fret,
+    finger: Number(finger),
+  })),
+]
 // The strings it leaves ringing count too, since the fingers arch over those.
 const heard = (o: Playing, grip: Shape) =>
   [...fretted(o, grip).map((m) => m.s), ...(grip.open ?? [])].sort()
@@ -1720,6 +1846,7 @@ const nameOf = (o: Playing, grip: Shape) =>
   JSON.stringify([
     heard(o, grip),
     fretted(o, grip).map((m) => [m.s, m.fret, grip.fingers[m.s]]),
+    grip.kept?.map((n) => [n.string, n.fret, n.finger]),
   ])
 // A hand settles for the body, the arm and the gravity its grip begins with. While it
 // holds on they may change, and then the arm follows them.
@@ -1747,10 +1874,16 @@ const atRest = (o: Playing, grip: Shape): Playing => ({
   rig: { body: o.rig?.body },
   physics: o.physics,
 })
-function needOf(o: Playing, grip: Shape, round: number): Need {
+// The planner says where the hand lies in a line of single notes, and only there.
+const inLine = ({ along }: Shape) => along !== undefined
+// `middle` is where the hand is along the neck. Without it the grip alone decides.
+function needOf(o: Playing, grip: Shape, round: number, middle?: number): Need {
   const { spec, capo } = o
   const still = atRest(o, grip)
-  const press = presses(still, grips(still, stringsAt(still)))
+  const contact = grips(still, stringsAt(still))
+  for (const note of grip.kept ?? [])
+    contact.set(digits[Number(note.finger)], stayingOn(o, note))
+  const press = presses(still, contact)
   for (const g of press.values())
     g.ringing = heard(o, grip).flatMap((s) => {
       const { nut, saddle } = spec.paths[6 - s]
@@ -1763,15 +1896,48 @@ function needOf(o: Playing, grip: Shape, round: number): Need {
   return {
     press,
     space,
-    hover: space ? ready(o, press) : new Map<number, Vec>(),
+    hover: space
+      ? ready(o, press, inLine(grip) ? middle : undefined)
+      : new Map<number, Vec>(),
   }
 }
 // How a hand is found: anywhere, close to the one its position starts from, or
 // from one that some fingers still hold, or between two others. Its wrist then goes
 // only a little way from there: this many millimetres cost as much as a joint at its
 // comfort limit.
-type Way = 'free' | 'near' | 'held' | 'between'
+type Way = 'free' | 'near' | 'held' | 'between' | number
 const leash = { held: 3, between: 10 }
+// In a line of single notes the hand is carried from string to string and hardly turns. A
+// trained player's went 8 mm across and 4 mm down for each thinner string. Its knuckles
+// rose toward the little finger by some 6 degrees, and 3 more or less whichever finger
+// played. They lay along the strings to within 5 degrees, and that is why the fingers stood
+// square to them. How far ours gives way from there, in millimetres and radians, one after
+// another.
+const level = [
+  [8, 0.05],
+  [10, 0.08],
+  [12, 0.12],
+  [16, 0.2],
+  [24, 0.3],
+]
+function carried(hand: Hand, string: number): Hand {
+  const [index, little] = [1, 4].map((i) =>
+    anatomy().rest[i][0].clone().applyQuaternion(hand.turn),
+  )
+  const middle = index.clone().add(little).multiplyScalar(0.5)
+  const row = little.sub(index).normalize()
+  const wish = vv(0, 0.11, 1).normalize()
+  const turn = new T.Quaternion().setFromUnitVectors(row, wish)
+  const center = hand.center
+    .clone()
+    .add(middle)
+    .sub(middle.clone().applyQuaternion(turn))
+    .add(vv(8 * (3.5 - string), -3.8 * (3.5 - string), 0))
+  return { ...hand, center, turn: turn.multiply(hand.turn) }
+}
+// Where the hand stays along the neck in a line of single notes, as the place of its open
+// middle finger and of its knuckles.
+type Line = { z: number; knuckles: number }
 // One palm and one thumb for every grip in the list. Beside another hand in the
 // same position it moves no further from that than its own grips need.
 function settleHand(
@@ -1782,11 +1948,13 @@ function settleHand(
   planted?: Hand,
   way: Way = planted ? 'near' : 'free',
   hooks = 0,
+  line?: Line,
 ): Hand {
   const { rig } = o
   const near = way === 'free' ? undefined : planted
   const tied = way === 'held' || way === 'between' ? leash[way] : 0
   const z =
+    line?.z ??
     needs.reduce((sum, { press }) => sum + handZ(o, press), 0) / needs.length
   // The thumb is planted. In one position it keeps its place on the neck.
   const thumb = thumbRest(o, needs, z, round, planted, hooks)
@@ -1819,7 +1987,13 @@ function settleHand(
         return { direction, upper }
       },
       first,
-      near && (tied ? [40, 1, tied] : [12, 0.12]),
+      near &&
+        (tied
+          ? [40, 1, tied]
+          : typeof way === 'number'
+            ? level[way]
+            : [12, 0.12]),
+      line?.knuckles,
     )
   }
   // A palm, wrist or forearm well past what it puts up with comes before the comfort of
@@ -1859,7 +2033,17 @@ function settleHand(
   const rests = (lies: boolean) =>
     hooks
       ? { z: along, turn: hook(hooks).turn }
-      : restingPlace(o, along, palm, thumb.last, ip, planted, !!tied, lies)
+      : restingPlace(
+          o,
+          along,
+          palm,
+          thumb.last,
+          ip,
+          planted,
+          !!tied,
+          lies,
+          !!line,
+        )
   const anchor = rests(false)
   if (round) thumb.at.z = anchor.z
   else if (!hooks) {
@@ -1869,7 +2053,10 @@ function settleHand(
     const facing = new T.Matrix4().makeRotationFromQuaternion(level)
     // A finger lying across the board leaves no slack for that.
     const pressing = needs.flatMap(({ press }) => [...press.values()])
-    let room = tied ? 2 : 10.5 - 10.1 * Math.max(...pressing.map(firmness), 0)
+    let room =
+      tied || typeof way === 'number'
+        ? 2
+        : 10.5 - 10.1 * Math.max(...pressing.map(firmness), 0)
     // Nor do the knuckles and the flesh under them, close to the neck, or a finger
     // that is folded so far that its tip meets the root of its neighbour.
     const clear = outside(o)
@@ -1921,9 +2108,12 @@ function settleHand(
     thumb: round ? hangClear(palm, held, outside(o, 60)) : held,
     at: { ...at, ip, rise },
     anchor,
+    // One that settled beside another has only gone as far as its palm did.
+    middle: tied && !line ? planted!.middle + center.z - planted!.center.z : z,
     lacks: lacking(outside(o), palm),
     asked,
     strain,
+    line: !!line,
   }
 }
 // From the knuckle to the tip of a finger folded as far as it goes in playing.
@@ -1940,13 +2130,12 @@ function curled(i: number) {
   return made
 }
 // Every note of the first is in the second, under the same finger.
-export const partOf = (a: Shape, b: Shape) =>
-  a.motions.every((m) =>
-    b.motions.some(
-      (n) =>
-        n.s === m.s && n.fret === m.fret && a.fingers[m.s] === b.fingers[m.s],
-    ),
+export const partOf = (a: Shape, b: Shape) => {
+  const all = notesOf(b)
+  return notesOf(a).every((m) =>
+    all.some((n) => n.s === m.s && n.fret === m.fret && n.finger === m.finger),
   )
+}
 // Which of the grips the hand has to be right for. One that is only part of
 // another leaves the hand where that other one has it.
 const fullest = (all: Shape[]) =>
@@ -1966,10 +2155,20 @@ const packed = ({ motions, fingers }: Shape) =>
   })
 // Some grips by name, and the one hand that holds them.
 type Settled = { name: string; list: Shape[]; hand: Hand }
-type Position = { hands: Map<string, Hand>; groups: Map<string, Settled> }
+// Where a finger plays next, and how soon.
+type Soon = Map<number, { at: Vec; near: number }>
+type Position = {
+  hands: Map<string, Hand>
+  groups: Map<string, Settled>
+  soon: Map<string, Soon>
+}
 const positions = new WeakMap<Shape[], Position>()
 const inPosition = (among: Shape[]) => {
-  const known = positions.get(among) ?? { hands: new Map(), groups: new Map() }
+  const known = positions.get(among) ?? {
+    hands: new Map(),
+    groups: new Map(),
+    soon: new Map(),
+  }
   positions.set(among, known)
   return known
 }
@@ -1979,6 +2178,7 @@ const between = (a: Hand, b: Hand, share: number): Hand => ({
   ...a,
   center: a.center.clone().lerp(b.center, share),
   turn: a.turn.clone().slerp(b.turn, share),
+  middle: lerp(a.middle, b.middle, share),
 })
 const wristOf = ({ center, turn }: Hand) =>
   anatomy().wrist.clone().applyQuaternion(turn).add(center)
@@ -2001,6 +2201,17 @@ function palmFor(o: Playing, hold: Turn, round: number): Hand {
   const pulls = (s: Shape) => among.some((b) => bends.has(b) && partOf(b, s))
   let hooks = !round && among.some((b) => bends.has(b)),
     where = place + hooks
+  const alongs = round ? [] : grips.map((s) => s.along)
+  const all = alongs.length > 0 && alongs.every((z) => z !== undefined)
+  const line = (): Line | undefined => {
+    if (!all) return
+    const z = (Math.min(...alongs) + Math.max(...alongs)) / 2
+    const start = neutral(o, grips, round, where, hooks ? low : 0)
+    const { center, turn } = start.hand
+    const knuckles = knuckle().applyQuaternion(turn).add(center).z
+    return { z, knuckles: knuckles + z - start.z }
+  }
+  let stays = line()
   const settled = (
     shapes: Shape[],
     near?: { hand: Hand; name: string },
@@ -2012,20 +2223,21 @@ function palmFor(o: Playing, hold: Turn, round: number): Hand {
     const most = !hooks ? 0 : list.some(pulls) ? 1 : low
     const name = [
       where + most,
+      stays?.z,
       ...named.map(([n]) => n),
       near?.name,
       way,
     ].join()
     const make = (far = most): Hand => {
-      const needs = list.map((s) => needOf(o, s, round))
       const hand = settleHand(
         o,
-        needs,
+        list.map((s) => needOf(o, s, round)),
         atRest(o, list[0]),
         round,
         near?.hand,
         way,
         far,
+        stays,
       )
       // One grip on its own that is hard with the thumb all the way over has it lower.
       const lower = list.length === 1 && far > 0.5 && !comfortable(hand)
@@ -2039,9 +2251,30 @@ function palmFor(o: Playing, hold: Turn, round: number): Hand {
       comfortable(settled([s], start).hand, 12),
     )
     where = place + hooks
+    stays = line()
+  }
+  if (stays) {
+    const start = neutral(o, grips, round, where, hooks ? low : 0)
+    const shape = fullest(grips).find((s) => partOf(among[turn], s))!
+    const string = shape.motions[0].s
+    // That player's knuckles lay a little further toward the body too. By the nut there is
+    // no room for that.
+    stays.knuckles += 4 * smooth((stays.z - 30) / 170)
+    const near = { hand: carried(start.hand, string), name: 'on ' + string }
+    const easy = (hand: Hand) => comfortable(hand, 20, 60)
+    let best = settled([shape], near, 0).hand
+    // To stay level it puts up with more than a chord does. In a stretch that no hand
+    // holds with ease it is the one that comes closest.
+    const hard = ({ asked: [{ broken }], strain }: Hand) => broken + 4 * strain
+    for (let n = 1; n < level.length && !easy(best); n++) {
+      const { hand } = settled([shape], near, n)
+      if (easy(hand) || hard(hand) < hard(best)) best = hand
+    }
+    known.hands.set(place + turn, best)
+    return best
   }
   let hand: Hand
-  if (among.length === 1) hand = settled(grips).hand
+  if (among.length === 1 && !stays) hand = settled(grips).hand
   else {
     const start = neutral(o, grips, round, where, hooks ? low : 0)
     // Hard grips must not get much harder in a shared hand than in their own, and
@@ -2227,7 +2460,7 @@ function spotsOf(o: Playing, hand: Hand) {
   const { rest, link } = frame(0)
   const root = rest[0].clone().applyMatrix4(palm)
   const full = link.reduce((sum, l) => sum + l.length(), 0)
-  const asks = thumbAt(o, palm, hand.at.ip)
+  const asks = thumbAt(o, palm, hand.at.ip, hand.line)
   const last = bouts[o.spec.id].heel - 12
   const spots: Spot[] = []
   const near = Math.round((hand.at.z - 13) / 5.5)
@@ -2316,14 +2549,17 @@ function neutral(
   hooks: number,
 ) {
   const { spec } = o
+  const line = among.every(inLine)
   const spots = among.map((s) =>
-    handAt(
-      spec,
-      fretted(o, s).map((m) => [
-        Number(s.fingers[m.s]) || 1,
-        { z: spec.scale * (1 - 2 ** (-m.fret / 12)) - 5, amount: 1 },
-      ]),
-    ),
+    line
+      ? s.along!
+      : handAt(
+          spec,
+          fretted(o, s).map((m) => [
+            Number(s.fingers[m.s]) || 1,
+            { z: spec.scale * (1 - 2 ** (-m.fret / 12)) - 5, amount: 1 },
+          ]),
+        ),
   )
   const z = 6 * Math.round((Math.min(...spots) + Math.max(...spots)) / 12)
   // Where the index lies across the board all the time, it does so from the start.
@@ -2355,7 +2591,7 @@ function neutral(
       hooks,
     )
   }
-  return { name, hand: remembered(hands, spec, name, make) }
+  return { name, z, hand: remembered(hands, spec, name, make) }
 }
 // How much of its range the wrist of a hand uses.
 function bent(o: Playing, hand: Hand) {
@@ -2413,7 +2649,9 @@ const easier = (a: Hand, b: Hand) => {
 const comfortable = (
   { asked, strain }: Pick<Hand, 'asked' | 'strain'>,
   most = 8,
-) => strain < 6 && asked.every(({ broken, ease }) => broken < most && ease < 36)
+  easy = 36,
+) =>
+  strain < 6 && asked.every(({ broken, ease }) => broken < most && ease < easy)
 // In a stretch the fingers between the two that press share the spread evenly, so that
 // neither of the outer ones leaves the hand on its own. One that lies flat is out of
 // their row already, and they stay closer to the other.
@@ -2487,6 +2725,7 @@ function grasp(o: Playing, hold: Turn, round: number): Grasp {
   const soon = comingUp(o, hold, round)
   const key =
     nameOf(o, hold) +
+    (inLine(hold) ? 'line' : '') +
     [...soon].map(([i, { at, near }]) => [i, near, ...pt(at)]).join(';')
   const old = known.get(key)
   if (old) return old
@@ -2511,7 +2750,7 @@ function restOf(
   round: number,
   soon = comingUp(o, hold, round),
 ) {
-  const { press, hover, space } = needOf(o, hold, round)
+  const { press, hover, space } = needOf(o, hold, round, hand.middle)
   const palm = transform(
     V(),
     hand.center,
@@ -2536,7 +2775,18 @@ function restOf(
     }
     const up = lerp(lifted(i, 0), poised, near)
     const open = space * (1 - chord)
-    const made = waiting(i, palm, at, open, press, busy, outside(o), up, others)
+    const made = waiting(
+      i,
+      palm,
+      at,
+      open,
+      press,
+      busy,
+      outside(o),
+      up,
+      others,
+      inLine(hold),
+    )
     waits.set(i, made)
     if (!busy.has(i)) others.set(i, made)
   }
@@ -2544,17 +2794,25 @@ function restOf(
 }
 // Where each free finger plays next in this position, and how soon.
 function comingUp(o: Playing, hold: Turn, round: number) {
-  const out = new Map<number, { at: Vec; near: number }>()
+  const out: Soon = new Map()
   const { among, turn = 0 } = hold
   if (!among) return out
+  // A line goes on into its next position.
+  const all = [...among, ...(onward.get(among) ?? [])]
   const now = Object.values(hold.fingers)
+  // The grips at rest stay the same, so each turn is worked out once.
+  const known = inPosition(among).soon
+  const name = [o.capo ?? 0, round, turn, ...now].join()
+  const old = known.get(name)
+  if (old) return old
   for (const [n, near] of [1, 0.8, 0.5].entries()) {
-    const next = among[turn + 1 + n]
+    const next = all[turn + 1 + n]
     if (!next) break
-    for (const [i, g] of needOf(o, next, round).press)
+    for (const [i, g] of needOf(o, { ...next, kept: [] }, round).press)
       if (i && !out.has(i) && !now.includes(i as never) && !g.flat)
         out.set(i, { at: g.at, near })
   }
+  known.set(name, out)
   return out
 }
 const handZ = (o: Playing, press: Map<number, Press>) =>
@@ -2799,6 +3057,172 @@ export const settle = (o: Playing, hold: Hold) =>
   gripsIn(o, hold).every(({ motions, round }) =>
     ahead(() => grasp(begun(o, hold), { ...hold, motions }, round)),
   )
+// From one hand of a line to the next, how far over it is when the next finger comes down:
+// as far as that one needs to get to its string, and no further than the one that still
+// sounds can hold on without going straight.
+const crossings = new WeakMap<Hand, WeakMap<Hand, Map<string, number>>>()
+function crossed(o: Playing, a: Hold, b: Hold) {
+  const [from, to] = [a, b].map((hold) => {
+    const { motions, round } = gripsIn(o, hold).reduce((x, y) =>
+      y.part > x.part ? y : x,
+    )
+    const [at, turn] = [begun(o, hold), { ...hold, motions }]
+    const { s } = motions[0]
+    const i = Number(hold.fingers[s])
+    const { hand } = grasp(at, turn, round)
+    const press = () => needOf(at, turn, round).press.get(i)
+    return { hand, i, press, name: nameOf(at, turn) }
+  })
+  let known = crossings.get(from.hand)
+  if (!known) crossings.set(from.hand, (known = new WeakMap()))
+  // The same two hands may play other notes there, with other fingers.
+  const ways = known.get(to.hand) ?? new Map<string, number>()
+  known.set(to.hand, ways)
+  const key = from.name + to.name
+  const old = ways.get(key)
+  if (old !== undefined) return old
+  const reaches = ({ i, press }: typeof from, own?: number) => {
+    const g = press()
+    const least = { bend: -Infinity, flex: -Infinity }
+    const enough = (u: number) => {
+      if (!g) return true
+      const palm = transform(
+        V(),
+        from.hand.center.clone().lerp(to.hand.center, u),
+        new T.Matrix4().makeRotationFromQuaternion(
+          from.hand.turn.clone().slerp(to.hand.turn, u),
+        ),
+      )
+      const joints = reachFor(i, palm, g)
+      limitKnuckle(joints.base, 0)
+      const { path, bones } = place(i, palm, joints)
+      const short = g.at.clone().sub(path[3]).sub(underside(i, bones[2]))
+      const [bend, { flex }] = [joints.bend[0], joints.base]
+      if (u === own) {
+        least.bend = Math.min(0.2, bend - 0.05)
+        least.flex = Math.min(-0.42, flex - 0.05)
+      }
+      return short.length() < 1.5 && bend >= least.bend && flex >= least.flex
+    }
+    if (own !== undefined) enough(own)
+    return enough
+  }
+  const least = (enough: (u: number) => boolean) => {
+    let [low, high] = [0, 1]
+    for (let k = 0; k < 7; k++) {
+      const mid = (low + high) / 2
+      if (enough(mid)) high = mid
+      else low = mid
+    }
+    return high
+  }
+  const holds = reaches(from, 0)
+  const needs = Math.min(0.9, least(reaches(to)))
+  const most = Math.max(0.1, 1 - least((u) => holds(1 - u)))
+  // The plan alone has it about two fifths of the way over by then.
+  const share =
+    needs > Math.max(0.4, most)
+      ? (needs + Math.max(0.4, most)) / 2
+      : Math.max(needs, Math.min(0.4, most))
+  ways.set(key, share)
+  return share
+}
+// In a line the hand is over there in time for the finger that plays next, and not
+// before the last one is free to go. It leaves and arrives when the plan has it.
+function inTime(o: Playing, plan: Rested[]) {
+  const early = plan.map((hold, n) => {
+    const last = plan[n - 1]
+    if (!last || !hold.weight || !inLine(hold) || !inLine(last)) return 0.4
+    return crossed(o, last, hold)
+  })
+  if (early.every((v) => v === 0.4)) return plan
+  const over = (all: number, share: number) =>
+    share > 0.4
+      ? 1 - (1 - all) ** (Math.log(1 - share) / Math.log(0.6))
+      : all ** (Math.log(share) / Math.log(0.4))
+  const shares = (of: (hold: Rested) => number) => {
+    let last = 1
+    const there = plan.map((_, n) => {
+      const all = plan.slice(n).reduce((sum, hold) => sum + of(hold), 0)
+      last = Math.min(last, over(Math.min(1, Math.max(0, all)), early[n]))
+      return last
+    })
+    return plan.map((_, n) => there[n] - (there[n + 1] ?? 0))
+  }
+  const weights = shares(({ weight }) => weight)
+  const soon = shares((hold) => hold.soon ?? hold.weight)
+  return plan.map((hold, n) => ({
+    ...hold,
+    weight: weights[n],
+    soon: soon[n],
+    idle: hold.idle ?? hold.weight,
+  }))
+}
+// In a line of single notes the hand goes over the strings with the notes. It opens while
+// the index plays and closes as the notes go up to the little finger.
+// The finger beside the one that comes down goes along with it, is lowest as that one
+// lands and comes back at once. The ones further off, and the little finger, which has
+// nobody beyond it, go up a little instead. That one waits higher than the ring finger too.
+// In mm for each finger that plays, set so that the tips go the way a professional's went
+// in three scales.
+const opens = [0, 3.3, -0.5, 0.5, -2.6]
+const landing = { beside: -2.8, others: 2.8, little: 1.8 }
+// How high finger `i` waits while another one plays, and how far it goes as that one lands.
+// One that is about to play has its place already.
+const waitsAt = (i: number, plays: number) =>
+  plays < 1 || plays === i ? 0 : opens[plays] + (i === 4 ? landing.little : 0)
+const helps = (i: number, plays: number) =>
+  plays < 1 || plays === i
+    ? 0
+    : Math.abs(plays - i) === 1 && i < 4
+      ? landing.beside
+      : landing.others
+// The highest each of them ever goes, on its way from one note to another.
+const highest = [1, 2, 3, 4].map((i) => {
+  const all = [1, 2, 3, 4].flatMap((from) =>
+    [1, 2, 3, 4].flatMap((to) =>
+      [0, 0.2, 0.4, 0.5, 0.6, 0.8, 1].map(
+        (u) =>
+          (1 - u) * waitsAt(i, from) +
+          u * waitsAt(i, to) +
+          4 * u * (1 - u) * helps(i, to),
+      ),
+    ),
+  )
+  return Math.max(...all)
+})
+function risesInLine(plan: Rested[]) {
+  const plays = plan.map((hold) =>
+    inLine(hold) ? Number(hold.fingers[hold.motions[0].s] ?? 0) : -1,
+  )
+  // It does all this around the moment the next finger comes down, a tenth of a second
+  // before and after it, however slowly the hand itself goes over.
+  const come = plan.map((_, n) => {
+    const all = plan
+      .slice(n)
+      .reduce((sum, hold) => sum + (hold.idle ?? hold.weight), 0)
+    return n ? smooth((all - 0.15) / 0.7) : 1
+  })
+  const shares = come.map((c, n) => c - (come[n + 1] ?? 0))
+  let palm = 0,
+    much = 0
+  const tips = [0, 0, 0, 0]
+  plan.forEach(({ sways, rests = 0 }, n) => {
+    const weight = shares[n] * (1 - rests)
+    if (plays[n] < 0 || !weight) return
+    const lands = 4 * weight * (shares[n - 1] ?? 0)
+    much += weight
+    // Once it has settled on a note the hand breathes on its arm, and the fingers that wait
+    // with it.
+    palm += smooth((plan[n].weight - 0.85) / 0.15) * 0.35 * (sways?.[10] ?? 0)
+    // The index lies against the edge of the board and stays as high as it is.
+    for (const i of [2, 3, 4])
+      tips[i - 1] +=
+        weight * waitsAt(i, plays[n]) +
+        (plays[n - 1] > 0 ? lands * helps(i, plays[n]) : 0)
+  })
+  return { palm, tips, much }
+}
 export function poseFretting(
   o: Playing,
   contact: Map<Digit, Grip>,
@@ -2813,7 +3237,7 @@ export function poseFretting(
   // Whatever the change, the palm moves between grips that are each settled,
   // and the fingertips keep to their strings.
   const { transition: t } = o
-  const plan: Rested[] = o.palm ?? [
+  const plan: Rested[] = (o.palm && inTime(still, o.palm)) ?? [
     {
       motions: o.motions ?? [],
       open: (o.motions ?? []).flatMap((m) =>
@@ -2855,7 +3279,8 @@ export function poseFretting(
     for (const { motions, round, part } of gripsIn(o, hold)) {
       // A hold without weight is only being prepared.
       const w = hold.weight * part
-      if (!w) {
+      const idle = (hold.idle ?? hold.weight) * part
+      if (!w && !idle) {
         ready &&= ahead(() =>
           grasp(begun(still, hold), { ...hold, motions }, round),
         )
@@ -2881,12 +3306,13 @@ export function poseFretting(
       for (const [k, wait] of waits.entries()) {
         const own = ways[k],
           { base, bend } = wait
-        wait.up += w * own.up
-        base.flex += w * own.base.flex
-        base.side += w * own.base.side
-        bend[0] += w * own.bend[0]
-        bend[1] += w * own.bend[1]
+        wait.up += idle * own.up
+        base.flex += idle * own.base.flex
+        base.side += idle * own.base.side
+        bend[0] += idle * own.bend[0]
+        bend[1] += idle * own.bend[1]
       }
+      if (!w) continue
       const same = used.find((u) => u.g === g)
       if (same) same.w += w
       else used.push({ g, w })
@@ -2930,11 +3356,19 @@ export function poseFretting(
     turn.premultiply(sink)
     for (const [k, wait] of waits.entries()) wait.up -= (0.8 + 0.3 * k) * eased
   }
+  const rises = risesInLine(plan)
+  center.y += rises.palm
   // Nor is a held hand ever quite still. The waiting fingers drift a millimetre or two,
   // each on its own, and the hand less than one. Only what presses stays where it is.
   const sum = (of: (hold: (typeof plan)[number]) => number | undefined) =>
     plan.reduce((sum, hold) => sum + hold.weight * (of(hold) ?? 0), 0)
   const sway = (k: number) => sum(({ sways }) => sways?.[k])
+  // How much of a chord it holds, or of the grips it is between.
+  const chord = sum(({ motions, fingers }) =>
+    Number(new Set(motions.map(({ s }) => fingers[s])).size > 1),
+  )
+  // How much of a line of single notes it plays.
+  const line = sum((hold) => Number(inLine(hold)))
   // With nothing to hold it falls open. Each finger is more bent than the one before it,
   // the little one hangs a little apart, and the one that plays next stays the lowest.
   const rests = plan.reduce(
@@ -3057,16 +3491,20 @@ export function poseFretting(
   const latest = plan.findLastIndex((hold) => hold.weight > 0)
   for (const [i, g] of press) {
     const near = plan.map((hold) =>
-      hold.motions.reduce((most, { s, fret }) => {
-        if (Number(hold.fingers?.[s]) !== i) return most
+      notesOf(hold).reduce((most, { fret, finger }) => {
+        if (finger !== i) return most
         const z = o.spec.scale * (1 - 2 ** (-fret / 12)) - 5
         // More than about a centimetre away it is another place altogether.
         return Math.max(most, 1.01 / (1 + ((z - g.at.z) / 6) ** 8) - 0.01)
       }, 0),
     )
     const share = plan.reduce((sum, { weight }, n) => sum + weight * near[n], 0)
-    if (near.some(Boolean)) stays.set(i, smooth((share + 0.5) / 1.1))
-    if (g.amount >= 1 || !g.amount) continue
+    const kept = contact.get(digits[i])?.kept ?? 0
+    if (near.some(Boolean))
+      stays.set(i, lerp(smooth((share + 0.5) / 1.1), 1, kept))
+    // One that kept its note goes with the hand as well, once it has left the string.
+    const on = kept * smooth(g.amount / 0.9)
+    if (g.amount >= 1 || !g.amount || on >= 1) continue
     // It sets out for a grip the palm has not turned to yet, and the grip it leaves
     // fades out of the plan before it is home. One hands over to the other.
     const next = near.findIndex((v, n) => n >= latest && v > 0.5)
@@ -3080,7 +3518,7 @@ export function poseFretting(
       sum += w
     })
     if (!sum) continue
-    const along = (1 - g.amount ** 2) * smooth(sum / 0.004)
+    const along = (1 - on) * (1 - g.amount ** 2) * smooth(sum / 0.004)
     g.at.addScaledVector(center.clone().sub(own.divideScalar(sum)), along)
   }
   // The whole hand helps to bend a string, and comes back as the finger lifts. The thumb
@@ -3142,19 +3580,41 @@ export function poseFretting(
   const slides = (i: number, g: Press) =>
     g.amount >= 1 && o.transition ? (stays.get(i) ?? 1) : 0
   const led = Math.max(0, ...[...press].map(([i, g]) => slides(i, g)))
-  for (let pass = 0; pass < 5; pass++) {
+  const stayed = Math.max(0, ...[...contact.values()].map((g) => g.kept ?? 0))
+  for (let pass = 0; pass < (stayed ? 7 : 5); pass++) {
     const palm = transform(V(), center, basis.clone())
     const pull = V()
     let sum = 1e-6
     for (const [i, g] of press) {
       // The hand leans toward a finger as it comes down, not back to one that is
       // about to let go.
+      // In a line of single notes it starts sooner and does so gradually.
+      const from = 0.4 - 0.3 * line
+      // One that stays on its string while others play lets go of it as gradually. The one
+      // that sounds has the last word.
+      const kept = contact.get(digits[i])?.kept ?? 0
+      if (pass > 4 && !strings.some((r) => r.finger === digits[i])) continue
+      const lands = lerp(
+        smooth((g.amount - from) / (1 - 0.1 * line - from)),
+        g.amount,
+        kept,
+      )
+      // Five passes add up, so a finger that lets go pulls less in each of them.
+      const eases = 1 - (1 - lands) ** (1 / (1 + (1 + 3 * kept) * line))
       const w =
-        smooth((g.amount - 0.4) / 0.6) * (1 - g.flat) * (stays.get(i) ?? 1)
+        eases * (1 - g.flat) * (stays.get(i) ?? 1) * (pass > 4 ? stayed : 1)
       if (w < 1e-3) continue
-      const goal = approach(i, palm, g)
+      // There the hand makes for the place on the string all the way, and not for where the
+      // finger is in the air.
+      const down = lerp(lerp(g.amount, 1, line), 1, kept)
+      const goal = approach(i, palm, { ...g, amount: down })
       const joints = reachFor(i, palm, goal)
       limitKnuckle(joints.base, 0)
+      // The palm goes less than half as far as it takes to keep the knuckle from rolling,
+      // and the finger does the rest.
+      keepLevel(joints.base, (0.4 + 0.5 * kept) * line, 0.08)
+      // Nor does the knuckle bend back to its limit to stay on a string.
+      joints.base.flex += line * over(-0.5 - joints.base.flex, 0.02)
       // In a long shift one finger left behind on its own draws the palm along before
       // it is spread to its limit. With others down the whole grip decides.
       const { side } = joints.base
@@ -3166,9 +3626,10 @@ export function poseFretting(
       // On its way through the air it may lag a little. The palm does not chase it.
       // Pressing, it has arrived.
       const air = smooth((goal.at.y - 2) / 8)
-      const flies = led * smooth((1 - g.amount) / 0.1)
-      const lag = over(far - 1 - 2 * air - 6 * flies, 0.5)
-      const close = smooth((g.amount - 0.8) / 0.2) * (1 - air) * (1 - flies)
+      const flies = (1 - kept) * led * smooth((1 - g.amount) / 0.1)
+      const lag = over(far - 1 - 2 * air - 6 * flies, 0.5 + 0.5 * line)
+      const near = smooth((g.amount - 0.8) / 0.2) * (1 - air) * (1 - flies)
+      const close = lerp(lerp(near, 1, line), 1, kept)
       const k = w * (lag + (far - lag) * close)
       pull.addScaledVector(short, (k * k) / Math.max(far, 1e-6))
       sum += k
@@ -3250,10 +3711,26 @@ export function poseFretting(
       up,
       loose,
       brim,
+      line,
     )
   }
-  together(free)
+  together(free, chord, line)
   keepBeside(free)
+  if (rises.much) for (const d of free) if (d.i > 1 && d.loose) rise(d)
+  // Leaning back in a line of single notes, the index comes to rest against the middle
+  // finger. Their flesh gives by 6 to 7 mm there.
+  const [index, middle] = [1, 2].map((n) => free.find((d) => d.i === n))
+  if (line && index?.loose && middle)
+    for (let pass = 0; pass < 2; pass++) {
+      const [a, b] = [index, middle].map((d) => pose(d.i, d.joints).points)
+      const { gap } = clearance(1, a, 2, b, false)
+      ;(index.joints.base as Knuckle).side +=
+        (line * index.loose * over(-6.5 - gap, 0.3)) / 70
+    }
+  // On its way through the air nothing holds a finger rolled.
+  for (const { i, joints, loose } of free)
+    if (i && loose)
+      keepLevel(joints.base as Knuckle, line * smooth(loose / 0.1))
   for (const { i, name, cfg, joints } of solved) {
     const placed = cfg.joints
       ? follow(
@@ -3311,9 +3788,10 @@ export function poseFretting(
         up,
         loose,
         brim,
+        line,
       )
     }
-    together(still)
+    together(still, chord, line)
     waits.splice(0, 4, ...drifting)
     const then = row(still)
     const less = [0, 0, 0, 0]
@@ -3339,6 +3817,54 @@ export function poseFretting(
       ]
     }
   }
+  // Up and down with the notes, as far for every finger wherever the hand is. Where there is
+  // no room over it, all of it happens that much lower.
+  function rise({ i, joints, loose }: (typeof free)[number]) {
+    const base = joints.base as Knuckle
+    const tip = (flex: number, side: number) =>
+      pose(i, {
+        base: { flex: base.flex + flex, side: base.side + side },
+        bend: joints.bend,
+      }).points[3].applyMatrix4(palm)
+    // The knuckle lifts it straight up, whichever way the finger points.
+    const from = tip(0, 0)
+    const turns = () => {
+      const now = tip(0, 0)
+      const [bends, spreads] = [tip(0.01, 0), tip(0, 0.01)].map((p) =>
+        p.sub(now).multiplyScalar(100),
+      )
+      const both = bends.y * spreads.z - bends.z * spreads.y
+      return { now, bends, spreads, both }
+    }
+    const { bends, spreads, both } = turns()
+    if (Math.abs(both) < 500) return
+    // Nor further out past the edge of the board, on its way up.
+    const out = (bends.x * spreads.z - spreads.x * bends.z) / both
+    const { half } = neckAt(o, from.z)
+    const room = Math.min(
+      17 - from.y,
+      (base.flex - back.most) * Math.abs(both / spreads.z),
+      out > 0.05 ? (half + 4 - from.x) / out : Infinity,
+    )
+    let up = rises.tips[i - 1] - rises.much * over(highest[i - 1] - room, 1)
+    // Never down to the string under it, which may ring.
+    const least = Math.max(0.01, from.y - 8.7)
+    if (up < 0) up = (up * least) / Math.hypot(up, least)
+    const to = from.clone()
+    to.y += loose * (up - rises.palm)
+    const wide = Math.max(Math.abs(base.side), 0.42)
+    for (let n = 0; n < 2; n++) {
+      const { now, bends, spreads, both } = turns()
+      const y = to.y - now.y,
+        z = to.z - now.z
+      base.flex += (y * spreads.z - z * spreads.y) / both
+      base.side = T.MathUtils.clamp(
+        base.side + (z * bends.y - y * bends.z) / both,
+        -wide,
+        wide,
+      )
+    }
+  }
   function wait(i: number): Joints<Knuckle> {
     const { base, bend } = waits[i - 1]
     return { base: { ...base }, bend: [...bend] }
@@ -3357,7 +3883,7 @@ export function poseFretting(
     // Once it lifts, it never stretches out straight after a string that the hand
     // is leaving. It sets off from exactly where it waited.
     const air =
-      Math.max(smooth((at.y - 3) / 9), 1 - g.amount ** 8) *
+      Math.max(smooth((at.y - 3) / 9), 1 - g.amount ** lerp(8, 3, line)) *
       smooth(g.amount / 0.4)
     if (air) {
       const reach = at.clone().sub(path[0])

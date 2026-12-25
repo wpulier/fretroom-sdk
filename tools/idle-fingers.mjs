@@ -53,9 +53,9 @@ const drifts = [1, -1].flatMap((aside) =>
 function waits(o, busy, free, fingers) {
   const out = []
   const flat = Object.values(o.fingers ?? {})
-  const shown = (j) =>
+  const shown = (j, back = 5) =>
     fingers[digits[j]] &&
-    (busy.has(digits[j]) || free[j] >= 5) &&
+    (busy.has(digits[j]) || free[j] >= back) &&
     flat.filter((f) => Number(f) === j).length < 2
   for (const i of [1, 2, 3, 4]) {
     if (free[i] < 5) continue
@@ -63,10 +63,14 @@ function waits(o, busy, free, fingers) {
     // The index has the edge of the neck in front of it, so it stays higher.
     out.push(['high', i, own[3][1] - 6 - (i > 1 ? 0 : 6)])
     // The closer of the fingers on either side of it.
-    const beside = [i - 1, i + 1]
-      .filter((j) => j && j < 5 && shown(j))
+    const next = [i - 1, i + 1].filter((j) => j && j < 5)
+    if (!next.some((j) => shown(j)) || i === 1) continue
+    // In a line of single notes one of them may be on its way up or down, and is beside it
+    // all the same. A guitarist's index and middle finger are 43 mm apart there at frets 1
+    // to 5, and the middle and the ring finger 21.
+    const beside = next
+      .filter((j) => shown(j, busy.size === 1 ? 0 : 5))
       .map((j) => fingers[digits[j]])
-    if (!beside.length || i === 1) continue
     out.push([
       'bend',
       i,

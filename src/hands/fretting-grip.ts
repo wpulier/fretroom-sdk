@@ -1,10 +1,12 @@
 import {
   digits,
+  pressedBy,
   smooth,
   stringsAt,
   type Playing,
   type StringPose,
   type Digit,
+  type Helping,
 } from '../performance.ts'
 import { V, type Vec } from './math.ts'
 
@@ -14,6 +16,8 @@ export type Grip = {
   span: number
   amount: number
   pressure: number
+  // In a line of single notes it stays where it is after the next note has come.
+  kept?: number
 }
 export function grips(o: Playing, strings: StringPose[]) {
   const map = new Map<Digit, Grip>()
@@ -80,30 +84,39 @@ export function grips(o: Playing, strings: StringPose[]) {
     }
   return map
 }
-// Fingers that come down for a hammer, wait behind a pull or help to bend a string.
+// The contact of a finger that stays on its string while the next ones play.
+export function staying(o: Playing, note: Omit<Helping, 'amount'>): Grip {
+  const { pad, radius } = pressedBy(o, note)
+  const point = V(pad)
+  point.y += radius
+  return { point, bar: 0, span: 0, amount: 1, pressure: 1, kept: 1 }
+}
+// Fingers that come down for a hammer, wait behind a pull or help to bend a string, or stay
+// on it while the next ones play.
 function helping(o: Playing, strings: StringPose[]) {
-  return (o.legato ?? []).map(
-    ({ string, fret, finger, amount }): [Digit, Grip] => {
-      const d = digits[finger === 'T' ? 0 : finger]
-      const point = V(o.spec.frames[string + ':' + Math.round(fret)].contact)
-      point.z -= 5
-      // Behind a finger that bends the string it goes along with the string.
-      const row = strings[6 - string]
-      const k =
-        row.offset && fret < row.fret
-          ? row.points.findIndex((p) => p[2] >= point.z)
-          : 0
-      if (k > 0) {
-        const [a, b] = [V(row.points[k - 1]), V(row.points[k])]
-        point.copy(a.lerp(b, (point.z - a.z) / (b.z - a.z)))
-        // It pushes from the side, with the string against its pad.
-        const by = Math.min(1, Math.abs(row.offset) / 8)
-        point.x -= Math.sign(row.offset) * 3 * by * by * (3 - 2 * by)
-      }
-      point.y += row.radius
-      return [d, { point, bar: 0, span: 0, amount, pressure: 0 }]
-    },
-  )
+  const there = (o.legato ?? []).filter(({ amount }) => amount)
+  return there.map((note): [Digit, Grip] => {
+    const { string, fret, finger, amount, kept } = note
+    const d = digits[finger === 'T' ? 0 : finger]
+    if (kept) return [d, { ...staying(o, note), amount }]
+    const point = V(o.spec.frames[string + ':' + Math.round(fret)].contact)
+    point.z -= 5
+    // Behind a finger that bends the string it goes along with the string.
+    const row = strings[6 - string]
+    const k =
+      row.offset && fret < row.fret
+        ? row.points.findIndex((p) => p[2] >= point.z)
+        : 0
+    if (k > 0) {
+      const [a, b] = [V(row.points[k - 1]), V(row.points[k])]
+      point.copy(a.lerp(b, (point.z - a.z) / (b.z - a.z)))
+      // It pushes from the side, with the string against its pad.
+      const by = Math.min(1, Math.abs(row.offset) / 8)
+      point.x -= Math.sign(row.offset) * 3 * by * by * (3 - 2 * by)
+    }
+    point.y += row.radius
+    return [d, { point, bar: 0, span: 0, amount, pressure: 0 }]
+  })
 }
 const eased = (x: number) => {
   const t = Math.min(1, Math.max(0, x))
@@ -123,12 +136,23 @@ function elapsed(u: number) {
 export function prepared(o: Playing, strings: StringPose[]) {
   const t = o.transition
   if (!t) return grips(o, strings)
-  const map = changed({ ...o, legato: [] }, t, strings)
+  const helps = helping(o, strings)
+  // It is a line as far as the hand is in one, whether or not a finger still holds a note.
+  const line = (o.palm ?? []).reduce(
+    (sum, { along, weight }) => (along === undefined ? sum : sum + weight),
+    0,
+  )
+  const map = changed({ ...o, legato: [] }, t, strings, line)
+  // Whether a finger plays, before the change and after it.
+  const plays = (d: Digit, { motions, fingers }: Playing | Change) =>
+    !!motions?.some(({ s }) => digits[Number(fingers?.[s])] === d)
   // A helping finger keeps its own time. It takes over as far as the change leaves it
   // free, so it can begin or end at any moment without a start.
-  for (const [d, help] of helping(o, strings)) {
+  for (const [d, help] of helps) {
     const own = map.get(d)
     if (!own) map.set(d, help)
+    else if (help.kept)
+      map.set(d, onward(help, own, t, plays(d, o), plays(d, t)))
     else {
       const more = (1 - own.amount) * help.amount
       own.amount += more
@@ -141,7 +165,52 @@ export function prepared(o: Playing, strings: StringPose[]) {
   return map
 }
 type Change = NonNullable<Playing['transition']>
-function changed(o: Playing, t: Change, strings: StringPose[]) {
+// A finger that has stayed on its string through other notes, and what it plays next.
+function onward(
+  kept: Grip,
+  own: Grip,
+  t: Change,
+  plays: boolean,
+  next: boolean,
+): Grip {
+  const { point, amount } = kept
+  const both = amount + (1 - amount) * own.amount
+  // The note that still sounds becomes one that is kept as the change sets off, and one
+  // that was kept sounds again at the end of it.
+  if (point.distanceTo(own.point) < 3) {
+    const w = 3 * elapsed(t.amount)
+    const from = plays ? smooth(w) : 1
+    return {
+      ...kept,
+      amount: both,
+      kept: next ? from * (1 - smooth(w - 2)) : from,
+    }
+  }
+  // It was let go, and sets out again before it is all the way up.
+  if (amount < 1) {
+    const share = own.amount ** 2 / (amount ** 2 + own.amount ** 2 || 1)
+    return {
+      ...own,
+      kept: 1 - share,
+      point: point.clone().lerp(own.point, share),
+      amount: Math.max(amount, own.amount),
+    }
+  }
+  // It steps over in the time of the change, no higher than it must.
+  const w = elapsed(t.amount)
+  const arc = eased((w - 0.04) / 0.45) * eased((0.88 - w) / 0.39)
+  const over = eased((w - 0.1) / 0.84)
+  const at = point.clone().lerp(own.point, over)
+  at.y += 6.5 * arc
+  return {
+    ...own,
+    kept: 1 - over,
+    point: at,
+    amount: 1,
+    pressure: 1 - smooth(Math.min(t.amount, 1 - t.amount) * 7),
+  }
+}
+function changed(o: Playing, t: Change, strings: StringPose[], line = 0) {
   const start = { ...o, transition: undefined }
   const end = { ...start, motions: t.motions, fingers: t.fingers, strokes: [] }
   const before = stringsAt(start),
@@ -357,10 +426,11 @@ function changed(o: Playing, t: Change, strings: StringPose[]) {
   for (const [d, grip] of to) {
     if (from.has(d)) continue
     grip.point.y += rests(d)
-    from.set(d, {
-      ...grip,
-      amount: changingShape ? eased((clock(d) - 0.05) / 0.83) : smooth(u),
-    })
+    const amount = changingShape ? eased((clock(d) - 0.05) / 0.83) : smooth(u)
+    // In a line of single notes the last finger still holds its note, and this one comes
+    // down just in time.
+    const soon = eased((clock(d) - 0.33) / 0.55)
+    from.set(d, { ...grip, amount: amount + line * (soon - amount) })
   }
   if (o.motions?.length === 1 && t.motions.length === 1) {
     // On a scale the wire rises as the pad unloads. The incoming and

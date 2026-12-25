@@ -157,12 +157,20 @@ export type Playing = {
   /** The grips the palm is moving between, planned ahead by the score.
       Weights add up to one. Without a plan, the notes decide. */
   palm?: Hold[]
-  /** Fingers on their way to a hammer-on or away from a pull-off. */
-  legato?: { string: number; fret: number; finger: Finger; amount: number }[]
+  /** Fingers on their way to a hammer-on or away from a pull-off, and in a line of single
+      notes the ones `kept` on their strings after the next note has come. */
+  legato?: Helping[]
   /** How far behind the wire a finger stands, in millimetres, by
       'string:fret:finger'. The score keeps it the same for as long as the finger
       keeps its note. Without it, only the present grip decides. */
   places?: Record<string, number>
+}
+export type Helping = {
+  string: number
+  fret: number
+  finger: Finger
+  amount: number
+  kept?: boolean
 }
 export type Hold = {
   motions: Motion[]
@@ -172,8 +180,12 @@ export type Hold = {
   weight: number
   /** 0 with the hand under the neck, 1 with it over the body. */
   over?: number
+  /** In a line of single notes, where the hand lies along the neck. */
+  along?: number
+  /** Notes from before that fingers still hold as this one lands. */
+  kept?: Omit<Helping, 'amount'>[]
   /** The grips in the same position, in order, and which of them this one is. */
-  among?: Pick<Hold, 'motions' | 'fingers' | 'open'>[]
+  among?: Pick<Hold, 'motions' | 'fingers' | 'open' | 'along' | 'kept'>[]
   turn?: number
 }
 type Rule = [number, number] | { [key: string]: Rule } | string
@@ -544,18 +556,65 @@ export function standing(across: number[], space: number) {
   const share = Math.min(1, (deep - front) / (line[0] || 1))
   return line.map((v) => front + share * v)
 }
+/** A string under one finger that presses it, at rest. */
+export const pressedBy = (
+  { spec, capo, places }: Playing,
+  { string, fret, finger }: Omit<Helping, 'amount'>,
+  saddles?: Point[],
+) =>
+  strung(
+    {
+      spec,
+      capo,
+      places,
+      motions: [{ s: string, fret, bend: 0 }],
+      fingers: { [string]: finger },
+    },
+    saddles,
+    string,
+  )[0]
 export function stringsAt(o: Playing, saddles?: Point[]): StringPose[] {
+  const rows = strung(o, saddles)
+  // A finger that stays down after the next note has come holds its string down too.
+  for (const note of o.legato ?? []) {
+    const firm = note.kept ? smooth((note.amount - 0.7) / 0.3) : 0
+    if (!firm) continue
+    const { points: held, ...under } = pressedBy(o, note, saddles)
+    const row = rows[6 - note.string]
+    let k = 1
+    const points = row.points.map((p): Point => {
+      while (k < held.length - 1 && held[k][2] < p[2]) k++
+      const [a, b] = [held[k - 1], held[k]]
+      const y = a[1] + ((b[1] - a[1]) * (p[2] - a[2])) / (b[2] - a[2] || 1)
+      return [p[0], p[1] + firm * Math.min(0, y - p[1]), p[2]]
+    })
+    rows[6 - note.string] = { ...row, points }
+    // The change to the next note must not lift the finger that still holds this one.
+    if (row.finger === under.finger && row.fret === under.fret)
+      Object.assign(rows[6 - note.string], {
+        pressure: row.pressure + (under.pressure - row.pressure) * firm,
+        compression:
+          row.compression + (under.compression - row.compression) * firm,
+        contact: firm < 0.5 ? row.contact : under.contact,
+        pad: mix(row.pad, under.pad, firm),
+        wire: mix(row.wire, under.wire, firm),
+      })
+  }
+  return rows
+}
+// All strings, or `only` one of them.
+function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
   const { spec, physics, rig } = o
   // The score retains the authored pitch until the beat. Mechanically the
   // old string unloads first and the destination takes pressure before it.
   if (o.transition) {
     const { amount: u, motions, fingers } = o.transition
-    const current = stringsAt({ ...o, transition: undefined }, saddles)
-    const target = stringsAt(
+    const current = strung({ ...o, transition: undefined }, saddles)
+    const target = strung(
       { ...o, transition: undefined, motions, fingers },
       saddles,
     )
-    const free = stringsAt(
+    const free = strung(
       { ...o, transition: undefined, motions: [], fingers: {} },
       saddles,
     )
@@ -671,7 +730,8 @@ export function stringsAt(o: Playing, saddles?: Point[]): StringPose[] {
     )
     return Object.fromEntries(held.map((h, i) => [h.finger, at[i]]))
   }
-  return rows.map((a) => {
+  const wanted = only ? rows.filter((r) => r.string === only) : rows
+  return wanted.map((a) => {
     const { string: s, nut, wire, saddle, fret: f, pressure, hz } = a
     const cfg = physics?.strings?.[s] ?? {}
     const hits =
