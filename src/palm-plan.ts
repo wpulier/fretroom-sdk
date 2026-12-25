@@ -34,6 +34,10 @@ type Move = {
 // go when the fingertips are down, in mm. `rests` is how far a hand with nothing to hold
 // has let go.
 // `idle` is its weight for the fingers that wait, where they go at their own pace.
+// `gives` is how the palm answers to a line of single notes at this moment: how far it has
+// turned about the finger that plays, in radians across, up and along, and how far it has
+// gone up and across, in mm. After that how far up the fingers that wait are, in mm too, from
+// the middle one on.
 export type Rested = Hold & {
   eased?: number
   idle?: number
@@ -43,6 +47,7 @@ export type Rested = Hold & {
   // and which way each finger, and the thumb before them, has found a new place.
   tense?: number[]
   finds?: number[]
+  gives?: number[]
   short?: number
   nears?: Partial<Record<Finger, number>>
   rests?: number
@@ -265,6 +270,68 @@ function evenly(u: number, ramp = 1 / 14) {
   if (u < ramp) return (u * u) / (2 * ramp * (1 - ramp))
   if (u > 1 - ramp) return 1 - (1 - u) ** 2 / (2 * ramp * (1 - ramp))
   return (u - ramp / 2) / (1 - ramp)
+}
+// A palm on its arm is never at rest while the fingers play. It has a slightly different
+// place for every note, sets off for it a little before the note, goes past it and settles.
+// Each way it can go has a pace of its own, so they never all stop at once. `lead` is in
+// ms, `pace` in turns a second, and `damp` says how soon it settles.
+// `with` is where it goes for each finger, from the index on, and `far` how much that
+// differs from one note to the next. First three turns, in degrees across, up and along the
+// neck, and then two ways in mm, up and across. A professional's palm turned by 1.4 to 2.4
+// degrees and went 1.5 to 2.9 mm from one note to the next in the same place.
+const answers = [
+  { lead: 130, pace: 1.7, damp: 0.6, with: [-0.2, 0.1, 0.2, -0.4], far: 0.95 },
+  { lead: 200, pace: 1.3, damp: 0.6, with: [-0.7, 0.25, 1, -0.2], far: 2 },
+  { lead: 160, pace: 1.5, damp: 0.6, with: [0, -0.25, -0.4, 0.5], far: 1.95 },
+  { lead: 100, pace: 2, damp: 0.55, with: [0, -0.5, 0.1, 0.35], far: 0.35 },
+  { lead: 150, pace: 1.2, damp: 0.6, with: [0, 0, 0, 0], far: 2.5 },
+]
+// The fingers that wait, from the middle one on, go up and down as well. They rise as
+// another one lands and then sink back over their strings, slowly, until the next one does.
+// `lands` is how far they rise for each finger. In mm, and the way a professional's went in
+// three scales.
+const waits = [
+  {
+    lead: 160,
+    pace: 1.5,
+    damp: 0.55,
+    with: [-1.9, 0, -6.7, -6.3],
+    lands: [-1.7, 0, 7.7, 6.5],
+    far: 7,
+  },
+  {
+    lead: 100,
+    pace: 1.5,
+    damp: 0.55,
+    with: [2.9, -0.1, 0, -2.6],
+    lands: [1.4, -0.5, 0, 2.2],
+    far: 7,
+  },
+  {
+    lead: 220,
+    pace: 2.6,
+    damp: 0.55,
+    with: [-3.2, -8.2, -4.7, 0],
+    lands: [4, 3.8, 8.4, 0],
+    far: 7,
+  },
+]
+const ways = [...answers.map((a) => ({ ...a, lands: [0, 0, 0, 0] })), ...waits]
+// How far something on a spring has come `time` ms after it was let go.
+function springs(time: number, pace: number, damp: number) {
+  if (time <= 0) return 0
+  const turn = (2 * Math.PI * pace * time) / 1000
+  const rings = Math.sqrt(1 - damp * damp)
+  return (
+    1 -
+    Math.exp(-damp * turn) *
+      (Math.cos(rings * turn) + (damp / rings) * Math.sin(rings * turn))
+  )
+}
+// A finger that goes along with another one: quick to go and slow to come back.
+const along = (time: number) => {
+  const u = Math.max(0, 1 + time / 200)
+  return u * u * Math.exp(2 - 2 * u)
 }
 // The arm throws the hand along the neck. It speeds up and slows down evenly, like any
 // reach. When time is short it speeds up sooner and keeps its top speed, so that it never
@@ -804,8 +871,10 @@ export function planPalm(
       if (n === i + 1) continue
       off = end
     } else if (next && next.motions[0].s !== s) {
-      // One that a longer finger reaches past is in no hurry.
+      // One that a longer finger reaches past is in no hurry. One that reaches over the
+      // next string is on its way as that starts to ring, or its underside would touch it.
       if (playing(n) > finger) up += 40
+      else if (next.motions[0].s < s) up -= 12
       off = up + 120
     } else if (next && stages[n].motions[0].fret < fret) {
       ;[up, off] = [end - 25, end + 55]
@@ -1075,6 +1144,72 @@ export function planPalm(
       last = k
     }
   }
+  // Where the palm would come to rest for each note of a line. A chord holds it still.
+  const playing = ({ line, fingers, motions }: Stage) =>
+    line === undefined ? 0 : Number(fingers[motions[0]?.s] ?? 0)
+  // A hand that stretches from one note to the next is taut, and hardly gives at all.
+  const taut = (a: Stage | undefined, b: Stage | undefined) => {
+    if (!a || !b || a.line !== b.line || !playing(a) || !playing(b)) return 0
+    const { scale } = specs[instruments.get(b)!.instrument]
+    const [from, to] = [a, b].map(({ motions: [{ fret }] }) => fret)
+    const far = scale * Math.abs(2 ** (-from / 12) - 2 ** (-to / 12))
+    return smooth(
+      (far - Math.abs(lane[playing(a)] - lane[playing(b)]) - 16) / 20,
+    )
+  }
+  const spots: number[][] = []
+  stages.forEach((stage, i) => {
+    const finger = playing(stage)
+    const last = stages[i - 1]
+    const gives =
+      1 - 0.7 * Math.max(taut(last, stage), taut(stage, stages[i + 1]))
+    // On its way to another string the hand moves enough, and the palm goes only half as far.
+    const over =
+      last && playing(last) && last.motions[0].s !== stage.motions[0].s
+    spots.push(
+      ways.map(({ with: goes, far }, k) => {
+        if (!finger) return 0
+        const at = goes[finger - 1] + far * (2 * chance(stage.from, k, 11) - 1)
+        if (k >= answers.length) return at
+        return over ? (gives * at + spots[i - 1][k]) / 2 : gives * at
+      }),
+    )
+  })
+  // A piece that comes home goes round again, and the palm goes on as if it had.
+  const ends = stages.at(-1)
+  const round =
+    ends && stages.length > 1 && sameGrip(stages[0], ends)
+      ? ends.from - stages[0].from
+      : 0
+  if (round) spots[spots.length - 1] = spots[0]
+  const beats = stages.map(({ from }, i) => ({ from, i }))
+  const rounds = round
+    ? [
+        ...beats.slice(0, -1).map(({ from, i }) => ({ from: from - round, i })),
+        ...beats,
+        ...beats.slice(1).map(({ from, i }) => ({ from: from + round, i })),
+      ]
+    : beats
+  const giving = (time: number) => {
+    // From the last note that it has settled for to the one it sets off for.
+    const last = (at: number) => rounds.findLastIndex(({ from }) => from <= at)
+    const recent = rounds.slice(
+      Math.max(0, last(time - 1600)),
+      last(time + 250) + 1,
+    )
+    return ways.map(({ lead, pace, damp, lands }, k) => {
+      let at = spots[recent[0]?.i ?? 0]?.[k] ?? 0
+      recent.forEach(({ from, i }, n) => {
+        // From its place for one note to that for the next, and what the landing adds.
+        if (n)
+          at +=
+            (spots[i][k] - spots[recent[n - 1].i][k]) *
+            springs(time - from + lead, pace, damp)
+        at += (lands[playing(stages[i]) - 1] ?? 0) * along(time - from)
+      })
+      return k < 3 ? (at * Math.PI) / 180 : at
+    })
+  }
   // While only open strings ring the hand lets go. It gathers itself as it sets off for the
   // next grip, and is back in shape when the next finger comes down.
   const resting = (time: number) =>
@@ -1145,6 +1280,7 @@ export function planPalm(
       // How fast the hand goes along the neck, in mm per ms.
       speed = 0
     const rests = resting(time)
+    const gives = giving(time)
     stages.forEach((stage, i) => {
       const next = stages[i + 1]
       const share = (time: number) =>
@@ -1192,6 +1328,7 @@ export function planPalm(
         finds: finding(time - since, first, stage).map((v) => v * still * calm),
         nears,
         rests,
+        gives,
         ...(stage.sliding ? {} : { among: stage.among, turn: stage.turn }),
       })
     })

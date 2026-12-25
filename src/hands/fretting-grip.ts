@@ -18,6 +18,8 @@ export type Grip = {
   pressure: number
   // In a line of single notes it stays where it is after the next note has come.
   kept?: number
+  // How high it is over the strings, in mm, on a step from one to another.
+  hop?: number
 }
 export function grips(o: Playing, strings: StringPose[]) {
   const map = new Map<Digit, Grip>()
@@ -198,13 +200,14 @@ function onward(
   }
   // It steps over in the time of the change, no higher than it must.
   const w = elapsed(t.amount)
-  const arc = eased((w - 0.04) / 0.45) * eased((0.88 - w) / 0.39)
+  const hop = 6.5 * eased((w - 0.04) / 0.45) * eased((0.88 - w) / 0.39)
   const over = eased((w - 0.1) / 0.84)
   const at = point.clone().lerp(own.point, over)
-  at.y += 6.5 * arc
+  at.y += hop
   return {
     ...own,
     kept: 1 - over,
+    hop,
     point: at,
     amount: 1,
     pressure: 1 - smooth(Math.min(t.amount, 1 - t.amount) * 7),

@@ -31,6 +31,9 @@ const row = { speed: 40, all: 0.1 }
 // wait at the same time do not go up and down as a row either: how far one is over the other
 // changed by 7.2 to 7.4. This is half of it.
 const least = { up: 3, apart: 3.6 }
+// And it never comes to rest between two notes. How often the row of knuckles may go slower
+// than this, in mm/s. The player's did in 4 % of the time, and usually went at 21.
+const rests = { speed: 5, share: 0.2 }
 
 // A finger holds its note until the next one is down. Then it stays on the string while a
 // higher finger plays there, until it is needed itself. A finger this far above its string,
@@ -47,6 +50,10 @@ const short = 22
 // the neck. Notes this close share one hand. In a song a line runs into chords, and a chord
 // must not pull the hand away while a note of the line still sounds.
 const astray = 8
+
+// How far a fingertip may go in 5 ms, in mm, in a line that begins at once or after a pause,
+// and in one that waits on a long note.
+const jump = 2.5
 
 const names = ['index', 'middle', 'ring', 'pinky']
 const tuning = [40, 45, 50, 55, 59, 64]
@@ -142,6 +149,9 @@ for (const spec of models)
           )
         }),
         palm: chain.reduce((sum, p) => sum + p[0][2] / 4, 0),
+        row: [0, 1, 2].map((c) =>
+          chain.reduce((sum, p) => sum + p[0][c] / 4, 0),
+        ),
       }
     }
     const notes = cues.flatMap(({ at, set }) => {
@@ -161,6 +171,7 @@ for (const spec of models)
       }))
       .sort((a, b) => b.mm - a.mm)[0]
     const together = [0, 0, 0, 0, 0]
+    const paces = []
     const bobs = [],
       apart = []
     const worst = []
@@ -204,6 +215,10 @@ for (const spec of models)
       const [one, two] = waiting
       if (two) apart.push(reach(one.map((y, k) => y - two[k])))
       for (let k = 0; k + 5 < span.length; k += 2) {
+        paces.push(
+          Math.hypot(...span[k + 5].row.map((v, c) => v - span[k].row[c])) /
+            0.05,
+        )
         const moving = [0, 1, 2, 3].filter(
           (f) =>
             Math.hypot(
@@ -219,12 +234,14 @@ for (const spec of models)
     const all = kinds.get(spec.id + ' ' + kind) ?? {
       found: {},
       together: [0, 0, 0, 0, 0],
+      paces: [],
       left: {},
     }
     kinds.set(spec.id + ' ' + kind, all)
     for (const [k, list] of Object.entries(found))
       (all.found[k] ??= []).push(...list)
     together.forEach((v, k) => (all.together[k] += v))
+    all.paces.push(...paces)
     for (const [k, list] of Object.entries(left))
       (all.left[k] ??= []).push(...list)
     const over = Object.entries(found).filter(
@@ -290,7 +307,41 @@ for (const spec of models)
         `${worst.mm > astray ? '✗' : ' '} ${spec.id} ${id}: the hand up to ${worst.mm.toFixed(1)} mm from its line in ${far.length} notes, limit ${astray} ${worst.what}`,
       )
   }
-for (const [name, { found, together, left }] of kinds) {
+for (const spec of shard(models))
+  for (const [name, before, held] of [
+    ['a line', 0, 0],
+    ['a line after a pause', 1500, 0],
+    ['a line with a long note', 0, 2500],
+  ]) {
+    const cues = drill(threes(5, scales.major)).slice(0, 8)
+    cues.push({ at: 8 * beat })
+    cues.forEach((cue, i) => (cue.at += before + (i > 4 ? held : 0)))
+    if (before)
+      cues.unshift({
+        at: 0,
+        set: { frets: [null, null, null, null, null, null], fingers: {} },
+        actions: [],
+      })
+    const sample = phrase(spec, cues)
+    let last
+    for (let t = 0; t < cues.at(-1).at; t += 5) {
+      const { o, rows } = sample(t)
+      const { fingers } = perform(o, rows, 'fret').fret.report
+      const tips = names.map((n) => fingers[n][3])
+      const far = last?.map((p, f) =>
+        Math.hypot(...p.map((v, c) => v - tips[f][c])),
+      )
+      if (far && Math.max(...far) > jump) {
+        bad++
+        console.log(
+          `✗ ${spec.id} ${name}: a finger jumps ${Math.max(...far).toFixed(1)} mm at ${t}`,
+        )
+        break
+      }
+      last = tips
+    }
+  }
+for (const [name, { found, together, paces, left }] of kinds) {
   const moving = together.slice(1).reduce((a, b) => a + b, 0)
   const all = together[4] / moving
   const parts = Object.entries(found)
@@ -301,6 +352,11 @@ for (const [name, { found, together, left }] of kinds) {
       return `${k} ${middle(list).toFixed(1)}, one in ten ${tenth(list).toFixed(1)}${fails ? ` ✗ limit ${limits[k].tenth}` : ''} (${list.length})`
     })
   if (all > row.all) bad++
+  const still = paces.filter((v) => v < rests.speed).length / paces.length
+  if (still > rests.share) bad++
+  parts.push(
+    `the palm usually ${middle(paces).toFixed(0)} mm/s, at rest ${(100 * still).toFixed(0)} %${still > rests.share ? ` ✗ limit ${100 * rests.share}` : ''}`,
+  )
   for (const [k, list] of Object.entries(left)) {
     if (!list.length) continue
     const share = list.filter(Boolean).length / list.length
