@@ -144,17 +144,20 @@ export type Playing = {
     /** The grips the palm is moving between, planned ahead by the score.
         Weights add up to one. Without a plan, the notes decide. */
     palm?: Hold[];
-    /** Fingers on their way to a hammer-on or away from a pull-off. */
-    legato?: {
-        string: number;
-        fret: number;
-        finger: Finger;
-        amount: number;
-    }[];
+    /** Fingers on their way to a hammer-on or away from a pull-off, and in a line of single
+        notes the ones `kept` on their strings after the next note has come. */
+    legato?: Helping[];
     /** How far behind the wire a finger stands, in millimetres, by
         'string:fret:finger'. The score keeps it the same for as long as the finger
         keeps its note. Without it, only the present grip decides. */
     places?: Record<string, number>;
+};
+export type Helping = {
+    string: number;
+    fret: number;
+    finger: Finger;
+    amount: number;
+    kept?: boolean;
 };
 export type Hold = {
     motions: Motion[];
@@ -164,8 +167,12 @@ export type Hold = {
     weight: number;
     /** 0 with the hand under the neck, 1 with it over the body. */
     over?: number;
+    /** In a line of single notes, where the hand lies along the neck. */
+    along?: number;
+    /** Notes from before that fingers still hold as this one lands. */
+    kept?: Omit<Helping, 'amount'>[];
     /** The grips in the same position, in order, and which of them this one is. */
-    among?: Pick<Hold, 'motions' | 'fingers' | 'open'>[];
+    among?: Pick<Hold, 'motions' | 'fingers' | 'open' | 'along' | 'kept'>[];
     turn?: number;
 };
 export declare const isPlayer: (p: unknown) => boolean;
@@ -190,6 +197,8 @@ export type StringPose = {
     nut: Point;
     pad: Point;
     wire: Point;
+    /** Where it swings from while a finger still holds it at a higher fret. */
+    stop?: Point;
     saddle: Point;
     pick: Point;
     /** Equilibrium crossing under the blade before transverse displacement. */
@@ -231,5 +240,7 @@ export declare function releaseOffset(st: Stroke, row: StringPose, physics?: Phy
  * into the fret. A hand turned toward the body gains room for fingers that run
  * from the bass to the treble. Where the fret is too short, they all move closer. */
 export declare function standing(across: number[], space: number): number[];
+/** A string under one finger that presses it, at rest. */
+export declare const pressedBy: ({ spec, capo, places }: Playing, { string, fret, finger }: Omit<Helping, 'amount'>, saddles?: Point[]) => StringPose;
 export declare function stringsAt(o: Playing, saddles?: Point[]): StringPose[];
 export {};
