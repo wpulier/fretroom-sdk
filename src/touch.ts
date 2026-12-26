@@ -313,6 +313,12 @@ export function excitation(e: Excitation) {
   }
 }
 
+/** How fast a string dies, as the time in seconds it takes to lose two thirds.
+ * The next attack on the same string takes over at once. A finger that lets go
+ * stays on the string for a moment, and a hand laid on open strings is softer
+ * still. The last notes of a piece ring out. */
+export const fades = { struck: 0.009, lifted: 0.03, laid: 0.045, last: 0.28 }
+
 /** Shape one dry voice in a host-owned AudioContext or OfflineAudioContext.
  * Connect the returned node to the host mix. No destination is opened here.
  */

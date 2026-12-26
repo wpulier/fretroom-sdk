@@ -1,6 +1,6 @@
 # Edit a Fretroom hand
 
-[Play the current rig](https://wpulier.github.io/fretroom-sdk/editor.html?program=motion&clip=Pattern&style=travis) · [Get the 3.8.0 Blender files](https://github.com/wpulier/fretroom-sdk/releases/download/v3.8.0/fretroom-hands-3.8.0.zip) · [Runtime map](../src/hands/README.md) · [What went wrong, and the way to 9 of 10](hands-history.md)
+[Play the current rig](https://wpulier.github.io/fretroom-sdk/editor.html?program=motion&clip=Pattern&style=travis) · [Get the 3.8.1 Blender files](https://github.com/wpulier/fretroom-sdk/releases/download/v3.8.1/fretroom-hands-3.8.1.zip) · [Runtime map](../src/hands/README.md) · [What went wrong, and the way to 9 of 10](hands-history.md)
 
 Open the files in Blender 4.5 LTS. One hand serves both sides. The player mirrors it for the picking side, so an edit reaches both. To put an edit into the browser, use a [checkout of the SDK](https://github.com/wpulier/fretroom-sdk) and save the master back to `authoring/art/hand.blend`.
 

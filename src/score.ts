@@ -6,6 +6,7 @@ import {
   smooth,
 } from './performance.ts'
 import {
+  fades,
   fingerDirection,
   minimumJerk,
   sweepAt,
@@ -757,12 +758,16 @@ export function* scoring(
     },
     gestures,
     tail,
+    /** When a string that is let go for the next grip falls silent. The hand
+     * leaves early to be there in time, but the note is written to last. It rings
+     * until the next grip sounds, or for a moment if the way there is long. */
     releaseAt(s: number, from: number, to: number) {
       const move = changes.find(
         (c) => c.key.at > from && c.start < to && c.moving[6 - s],
       )
-      const release = move && move.start + (move.land - move.start) * 0.18
-      return release === undefined ? undefined : Math.max(from, release)
+      if (!move) return undefined
+      const leaves = move.start + (move.land - move.start) * 0.18
+      return Math.max(from, Math.min(move.key.at, leaves + 200))
     },
     duration,
     voices: voices.filter((v) => v.end > v.at && !v.missed),
@@ -851,9 +856,21 @@ export function scheduleAudio(
         : 0
     const off =
       time + (Math.min(end, lifted ?? end) - start) / (1000 * speed) + carry
-    if (off < time + duration) n.gain.gain.cancelScheduledValues(off)
-    n.gain.gain.setTargetAtTime(0, off, 0.007)
-    n.node.stop(time + duration + carry + 0.04)
+    const struck =
+      (lifted ?? end) === v.end &&
+      seq.voices.some((w) => w !== v && w.s === v.s && w.at === v.end)
+    const ends = !loop && end === seq.duration && lifted === undefined
+    bank.damp(
+      n,
+      off,
+      struck
+        ? fades.struck
+        : ends
+          ? fades.last
+          : v.f > startState.capo
+            ? fades.lifted
+            : fades.laid,
+    )
   }
 }
 export function transport(
@@ -1068,9 +1085,7 @@ export function transport(
                 v.s === voice.s && v.at === previous.at && v.end > boundary,
             )
           ) {
-            voice.gain.gain.cancelScheduledValues(when)
-            voice.gain.gain.setTargetAtTime(0, when, 0.007)
-            voice.node.stop(when + 0.04)
+            sound.damp(voice, when, fades.lifted)
           }
         }
       }

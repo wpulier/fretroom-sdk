@@ -5,7 +5,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_E4_01.ogg",
   "sourceMidi": 64,
   "trim": 0.0,
-  "cents": 3.3
+  "cents": 3.3,
+  "lead": 0.0297
  },
  "acoustic:1:1": {
   "file": "acoustic-1-1.mp3",
@@ -13,7 +14,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_F4_01.ogg",
   "sourceMidi": 65,
   "trim": 0.0218,
-  "cents": 8.8
+  "cents": 8.8,
+  "lead": 0.0082
  },
  "acoustic:1:2": {
   "file": "acoustic-1-2.mp3",
@@ -29,7 +31,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_G4_01.ogg",
   "sourceMidi": 67,
   "trim": 0.0051,
-  "cents": 5.5
+  "cents": 5.5,
+  "lead": 0.0202
  },
  "acoustic:1:4": {
   "file": "acoustic-1-4.mp3",
@@ -101,7 +104,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_E5_01.ogg",
   "sourceMidi": 76,
   "trim": 0.0121,
-  "cents": 4.6
+  "cents": 4.6,
+  "lead": 0.0248
  },
  "acoustic:1:13": {
   "file": "acoustic-1-13.mp3",
@@ -133,7 +137,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_B3_01.ogg",
   "sourceMidi": 59,
   "trim": 0.0299,
-  "cents": 3.9
+  "cents": 3.9,
+  "lead": 0.0053
  },
  "acoustic:2:1": {
   "file": "acoustic-2-1.mp3",
@@ -141,7 +146,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_C4_01.ogg",
   "sourceMidi": 60,
   "trim": 0.0221,
-  "cents": 12.4
+  "cents": 12.4,
+  "lead": 0.0198
  },
  "acoustic:2:2": {
   "file": "acoustic-2-2.mp3",
@@ -165,7 +171,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_Ds4_01.ogg",
   "sourceMidi": 63,
   "trim": 0.005,
-  "cents": 3.5
+  "cents": 3.5,
+  "lead": 0.0238
  },
  "acoustic:2:5": {
   "file": "acoustic-2-5.mp3",
@@ -173,7 +180,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_E4_01.ogg",
   "sourceMidi": 64,
   "trim": 0.029,
-  "cents": 2.0
+  "cents": 2.0,
+  "lead": 0.0117
  },
  "acoustic:2:6": {
   "file": "acoustic-2-6.mp3",
@@ -181,7 +189,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_F4_01.ogg",
   "sourceMidi": 65,
   "trim": 0.0,
-  "cents": 2.6
+  "cents": 2.6,
+  "lead": 0.0246
  },
  "acoustic:2:7": {
   "file": "acoustic-2-7.mp3",
@@ -197,7 +206,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_G4_01.ogg",
   "sourceMidi": 67,
   "trim": 0.0084,
-  "cents": 3.3
+  "cents": 3.3,
+  "lead": 0.0126
  },
  "acoustic:2:9": {
   "file": "acoustic-2-9.mp3",
@@ -205,7 +215,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_Gs4_01.ogg",
   "sourceMidi": 68,
   "trim": 0.017,
-  "cents": 0.8
+  "cents": 0.8,
+  "lead": 0.007
  },
  "acoustic:2:10": {
   "file": "acoustic-2-10.mp3",
@@ -213,7 +224,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_A4_01.ogg",
   "sourceMidi": 69,
   "trim": 0.006,
-  "cents": 10.8
+  "cents": 10.8,
+  "lead": 0.0214
  },
  "acoustic:2:11": {
   "file": "acoustic-2-11.mp3",
@@ -277,7 +289,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_A3_01.ogg",
   "sourceMidi": 57,
   "trim": 0.0039,
-  "cents": 5.9
+  "cents": 5.9,
+  "lead": 0.0325
  },
  "acoustic:3:3": {
   "file": "acoustic-3-3.mp3",
@@ -285,7 +298,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_As3_01.ogg",
   "sourceMidi": 58,
   "trim": 0.0,
-  "cents": 5.0
+  "cents": 5.0,
+  "lead": 0.0303
  },
  "acoustic:3:4": {
   "file": "acoustic-3-4.mp3",
@@ -293,7 +307,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_B3_01.ogg",
   "sourceMidi": 59,
   "trim": 0.0151,
-  "cents": 2.2
+  "cents": 2.2,
+  "lead": 0.0197
  },
  "acoustic:3:5": {
   "file": "acoustic-3-5.mp3",
@@ -301,7 +316,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_C4_01.ogg",
   "sourceMidi": 60,
   "trim": 0.0083,
-  "cents": 2.5
+  "cents": 2.5,
+  "lead": 0.0055
  },
  "acoustic:3:6": {
   "file": "acoustic-3-6.mp3",
@@ -325,7 +341,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_Ds4_01.ogg",
   "sourceMidi": 63,
   "trim": 0.0157,
-  "cents": 4.9
+  "cents": 4.9,
+  "lead": 0.0072
  },
  "acoustic:3:9": {
   "file": "acoustic-3-9.mp3",
@@ -341,7 +358,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_F4_01.ogg",
   "sourceMidi": 65,
   "trim": 0.0145,
-  "cents": 2.6
+  "cents": 2.6,
+  "lead": 0.0147
  },
  "acoustic:3:11": {
   "file": "acoustic-3-11.mp3",
@@ -389,7 +407,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_D3_01.ogg",
   "sourceMidi": 50,
   "trim": 0.0209,
-  "cents": 2.0
+  "cents": 2.0,
+  "lead": 0.0108
  },
  "acoustic:4:1": {
   "file": "acoustic-4-1.mp3",
@@ -397,7 +416,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_Ds3_01.ogg",
   "sourceMidi": 51,
   "trim": 0.0006,
-  "cents": 2.1
+  "cents": 2.1,
+  "lead": 0.0211
  },
  "acoustic:4:2": {
   "file": "acoustic-4-2.mp3",
@@ -437,7 +457,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_Gs3_01.ogg",
   "sourceMidi": 56,
   "trim": 0.0,
-  "cents": 0.8
+  "cents": 0.8,
+  "lead": 0.0218
  },
  "acoustic:4:7": {
   "file": "acoustic-4-7.mp3",
@@ -469,7 +490,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_C4_01.ogg",
   "sourceMidi": 60,
   "trim": 0.0003,
-  "cents": -2.5
+  "cents": -2.5,
+  "lead": 0.0091
  },
  "acoustic:4:11": {
   "file": "acoustic-4-11.mp3",
@@ -477,7 +499,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_Cs4_01.ogg",
   "sourceMidi": 61,
   "trim": 0.0038,
-  "cents": 0.4
+  "cents": 0.4,
+  "lead": 0.0193
  },
  "acoustic:4:12": {
   "file": "acoustic-4-12.mp3",
@@ -485,7 +508,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_D4_01.ogg",
   "sourceMidi": 62,
   "trim": 0.0034,
-  "cents": -3.9
+  "cents": -3.9,
+  "lead": 0.0265
  },
  "acoustic:4:13": {
   "file": "acoustic-4-13.mp3",
@@ -493,7 +517,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_Ds4_01.ogg",
   "sourceMidi": 63,
   "trim": 0.0072,
-  "cents": -2.1
+  "cents": -2.1,
+  "lead": 0.0144
  },
  "acoustic:4:14": {
   "file": "acoustic-4-14.mp3",
@@ -509,7 +534,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_F4_01.ogg",
   "sourceMidi": 65,
   "trim": 0.0102,
-  "cents": -4.9
+  "cents": -4.9,
+  "lead": 0.0047
  },
  "acoustic:5:0": {
   "file": "acoustic-5-0.mp3",
@@ -525,7 +551,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_As2_01.ogg",
   "sourceMidi": 46,
   "trim": 0.0102,
-  "cents": 3.1
+  "cents": 3.1,
+  "lead": 0.0327
  },
  "acoustic:5:2": {
   "file": "acoustic-5-2.mp3",
@@ -533,7 +560,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_B2_01.ogg",
   "sourceMidi": 47,
   "trim": 0.0286,
-  "cents": 3.9
+  "cents": 3.9,
+  "lead": 0.0128
  },
  "acoustic:5:3": {
   "file": "acoustic-5-3.mp3",
@@ -541,7 +569,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_C3_01.ogg",
   "sourceMidi": 48,
   "trim": 0.0159,
-  "cents": 2.5
+  "cents": 2.5,
+  "lead": 0.0296
  },
  "acoustic:5:4": {
   "file": "acoustic-5-4.mp3",
@@ -557,7 +586,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_D3_01.ogg",
   "sourceMidi": 50,
   "trim": 0.0021,
-  "cents": 2.0
+  "cents": 2.0,
+  "lead": 0.0362
  },
  "acoustic:5:6": {
   "file": "acoustic-5-6.mp3",
@@ -565,7 +595,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_Ds3_01.ogg",
   "sourceMidi": 51,
   "trim": 0.0315,
-  "cents": -3.5
+  "cents": -3.5,
+  "lead": 0.0036
  },
  "acoustic:5:7": {
   "file": "acoustic-5-7.mp3",
@@ -573,7 +604,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_E3_01.ogg",
   "sourceMidi": 52,
   "trim": 0.0047,
-  "cents": -0.7
+  "cents": -0.7,
+  "lead": 0.0267
  },
  "acoustic:5:8": {
   "file": "acoustic-5-8.mp3",
@@ -581,7 +613,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_F3_01.ogg",
   "sourceMidi": 53,
   "trim": 0.0151,
-  "cents": -1.1
+  "cents": -1.1,
+  "lead": 0.0207
  },
  "acoustic:5:9": {
   "file": "acoustic-5-9.mp3",
@@ -589,7 +622,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_Fs3_01.ogg",
   "sourceMidi": 54,
   "trim": 0.0196,
-  "cents": 2.4
+  "cents": 2.4,
+  "lead": 0.004
  },
  "acoustic:5:10": {
   "file": "acoustic-5-10.mp3",
@@ -597,7 +631,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_G3_01.ogg",
   "sourceMidi": 55,
   "trim": 0.0338,
-  "cents": 4.4
+  "cents": 4.4,
+  "lead": 0.0047
  },
  "acoustic:5:11": {
   "file": "acoustic-5-11.mp3",
@@ -613,7 +648,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_A3_01.ogg",
   "sourceMidi": 57,
   "trim": 0.0008,
-  "cents": 3.9
+  "cents": 3.9,
+  "lead": 0.0333
  },
  "acoustic:5:13": {
   "file": "acoustic-5-13.mp3",
@@ -621,7 +657,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_As3_01.ogg",
   "sourceMidi": 58,
   "trim": 0.0002,
-  "cents": 8.7
+  "cents": 8.7,
+  "lead": 0.0173
  },
  "acoustic:5:14": {
   "file": "acoustic-5-14.mp3",
@@ -637,7 +674,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_C4_01.ogg",
   "sourceMidi": 60,
   "trim": 0.0033,
-  "cents": 0.8
+  "cents": 0.8,
+  "lead": 0.036
  },
  "acoustic:6:0": {
   "file": "acoustic-6-0.mp3",
@@ -645,7 +683,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_E2_01.ogg",
   "sourceMidi": 40,
   "trim": 0.0055,
-  "cents": 2.0
+  "cents": 2.0,
+  "lead": 0.0123
  },
  "acoustic:6:1": {
   "file": "acoustic-6-1.mp3",
@@ -693,7 +732,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_As2_01.ogg",
   "sourceMidi": 46,
   "trim": 0.0024,
-  "cents": 6.8
+  "cents": 6.8,
+  "lead": 0.0226
  },
  "acoustic:6:7": {
   "file": "acoustic-6-7.mp3",
@@ -701,7 +741,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_As2_01.ogg",
   "sourceMidi": 46,
   "trim": 0.0024,
-  "cents": 6.8
+  "cents": 6.8,
+  "lead": 0.0226
  },
  "acoustic:6:8": {
   "file": "acoustic-6-8.mp3",
@@ -709,7 +750,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_C3_01.ogg",
   "sourceMidi": 48,
   "trim": 0.0,
-  "cents": 2.5
+  "cents": 2.5,
+  "lead": 0.0219
  },
  "acoustic:6:9": {
   "file": "acoustic-6-9.mp3",
@@ -717,7 +759,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_Cs3_01.ogg",
   "sourceMidi": 49,
   "trim": 0.0133,
-  "cents": 5.1
+  "cents": 5.1,
+  "lead": 0.0223
  },
  "acoustic:6:10": {
   "file": "acoustic-6-10.mp3",
@@ -741,7 +784,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_E3_01.ogg",
   "sourceMidi": 52,
   "trim": 0.0054,
-  "cents": -0.7
+  "cents": -0.7,
+  "lead": 0.0201
  },
  "acoustic:6:13": {
   "file": "acoustic-6-13.mp3",
@@ -749,7 +793,8 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_F3_01.ogg",
   "sourceMidi": 53,
   "trim": 0.0022,
-  "cents": -8.6
+  "cents": -8.6,
+  "lead": 0.0189
  },
  "acoustic:6:14": {
   "file": "acoustic-6-14.mp3",
@@ -770,769 +815,769 @@
  "electric:1:0": {
   "file": "electric-1-0.mp3",
   "midi": 64,
-  "source": "P2 microphone @ 459.98125",
+  "source": "EGFxSet Clean/Neck/1-0.wav",
   "sourceMidi": 64,
-  "trim": 0.0157,
-  "cents": -5.9
+  "trim": 0.0005,
+  "cents": 2.2
  },
  "electric:1:1": {
   "file": "electric-1-1.mp3",
   "midi": 65,
-  "source": "P2 microphone @ 464.03125",
+  "source": "EGFxSet Clean/Neck/1-1.wav",
   "sourceMidi": 65,
-  "trim": 0.0362,
-  "cents": 0.1
+  "trim": 0.0024,
+  "cents": 5.8
  },
  "electric:1:2": {
   "file": "electric-1-2.mp3",
   "midi": 66,
-  "source": "P2 microphone @ 468.0",
+  "source": "EGFxSet Clean/Neck/1-2.wav",
   "sourceMidi": 66,
-  "trim": 0.0004,
-  "cents": -2.3
+  "trim": 0.0036,
+  "cents": 4.5
  },
  "electric:1:3": {
   "file": "electric-1-3.mp3",
   "midi": 67,
-  "source": "P2 microphone @ 472.01146",
+  "source": "EGFxSet Clean/Neck/1-3.wav",
   "sourceMidi": 67,
-  "trim": 0.046,
-  "cents": -1.1
+  "trim": 0.0009,
+  "cents": 4.2
  },
  "electric:1:4": {
   "file": "electric-1-4.mp3",
   "midi": 68,
-  "source": "P2 microphone @ 475.94792",
+  "source": "EGFxSet Clean/Neck/1-4.wav",
   "sourceMidi": 68,
-  "trim": 0.0379,
-  "cents": -3.4
+  "trim": 0.0023,
+  "cents": 6.5
  },
  "electric:1:5": {
   "file": "electric-1-5.mp3",
   "midi": 69,
-  "source": "P2 microphone @ 480.01563",
+  "source": "EGFxSet Clean/Neck/1-5.wav",
   "sourceMidi": 69,
-  "trim": 0.0013,
-  "cents": -1.0
+  "trim": 0.0005,
+  "cents": 2.3
  },
  "electric:1:6": {
   "file": "electric-1-6.mp3",
   "midi": 70,
-  "source": "P2 microphone @ 484.00729",
+  "source": "EGFxSet Clean/Neck/1-6.wav",
   "sourceMidi": 70,
-  "trim": 0.0372,
-  "cents": -3.4
+  "trim": 0.0,
+  "cents": 2.4
  },
  "electric:1:7": {
   "file": "electric-1-7.mp3",
   "midi": 71,
-  "source": "P2 microphone @ 487.97188",
+  "source": "EGFxSet Clean/Neck/1-7.wav",
   "sourceMidi": 71,
-  "trim": 0.0273,
-  "cents": -2.2
+  "trim": 0.002,
+  "cents": 5.1
  },
  "electric:1:8": {
   "file": "electric-1-8.mp3",
   "midi": 72,
-  "source": "P2 microphone @ 491.98438",
+  "source": "EGFxSet Clean/Neck/1-8.wav",
   "sourceMidi": 72,
-  "trim": 0.0447,
-  "cents": -4.1
+  "trim": 0.0017,
+  "cents": 5.7
  },
  "electric:1:9": {
   "file": "electric-1-9.mp3",
   "midi": 73,
-  "source": "P2 microphone @ 496.01563",
+  "source": "EGFxSet Clean/Neck/1-9.wav",
   "sourceMidi": 73,
-  "trim": 0.0268,
-  "cents": -1.9
+  "trim": 0.0029,
+  "cents": -2.9
  },
  "electric:1:10": {
   "file": "electric-1-10.mp3",
   "midi": 74,
-  "source": "P2 microphone @ 499.96042",
+  "source": "EGFxSet Clean/Neck/1-10.wav",
   "sourceMidi": 74,
-  "trim": 0.0294,
-  "cents": -6.9
+  "trim": 0.0022,
+  "cents": 1.6
  },
  "electric:1:11": {
   "file": "electric-1-11.mp3",
   "midi": 75,
-  "source": "P2 microphone @ 503.98854",
+  "source": "EGFxSet Clean/Neck/1-11.wav",
   "sourceMidi": 75,
-  "trim": 0.0167,
-  "cents": 2.1
+  "trim": 0.0035,
+  "cents": 3.8
  },
  "electric:1:12": {
   "file": "electric-1-12.mp3",
   "midi": 76,
-  "source": "P2 microphone @ 508.00938",
+  "source": "EGFxSet Clean/Neck/1-12.wav",
   "sourceMidi": 76,
-  "trim": 0.0262,
-  "cents": -0.0
+  "trim": 0.0,
+  "cents": 4.5
  },
  "electric:1:13": {
   "file": "electric-1-13.mp3",
   "midi": 77,
-  "source": "P2 microphone @ 512.07604",
+  "source": "EGFxSet Clean/Neck/1-13.wav",
   "sourceMidi": 77,
-  "trim": 0.0412,
-  "cents": -2.4
+  "trim": 0.0012,
+  "cents": 0.7
  },
  "electric:1:14": {
   "file": "electric-1-14.mp3",
   "midi": 78,
-  "source": "P2 microphone @ 516.01667",
+  "source": "EGFxSet Clean/Neck/1-14.wav",
   "sourceMidi": 78,
-  "trim": 0.0364,
-  "cents": -0.6
+  "trim": 0.0021,
+  "cents": 5.5
  },
  "electric:1:15": {
   "file": "electric-1-15.mp3",
   "midi": 79,
-  "source": "P2 microphone @ 520.02292",
+  "source": "EGFxSet Clean/Neck/1-15.wav",
   "sourceMidi": 79,
-  "trim": 0.0228,
-  "cents": 3.9
+  "trim": 0.0024,
+  "cents": 4.8
  },
  "electric:2:0": {
   "file": "electric-2-0.mp3",
   "midi": 59,
-  "source": "P2 microphone @ 368.04479",
+  "source": "EGFxSet Clean/Neck/2-0.wav",
   "sourceMidi": 59,
-  "trim": 0.0166,
-  "cents": -4.9
+  "trim": 0.0015,
+  "cents": 2.1
  },
  "electric:2:1": {
   "file": "electric-2-1.mp3",
   "midi": 60,
-  "source": "P2 microphone @ 371.96458",
+  "source": "EGFxSet Clean/Neck/2-1.wav",
   "sourceMidi": 60,
-  "trim": 0.0215,
-  "cents": 2.5
+  "trim": 0.0025,
+  "cents": 7.2
  },
  "electric:2:2": {
   "file": "electric-2-2.mp3",
   "midi": 61,
-  "source": "P2 microphone @ 375.96146",
+  "source": "EGFxSet Clean/Neck/2-2.wav",
   "sourceMidi": 61,
-  "trim": 0.0333,
-  "cents": -1.1
+  "trim": 0.0011,
+  "cents": 8.5
  },
  "electric:2:3": {
   "file": "electric-2-3.mp3",
   "midi": 62,
-  "source": "P2 microphone @ 380.01458",
+  "source": "EGFxSet Clean/Neck/2-3.wav",
   "sourceMidi": 62,
-  "trim": 0.0,
-  "cents": 2.0
+  "trim": 0.0022,
+  "cents": 10.2
  },
  "electric:2:4": {
   "file": "electric-2-4.mp3",
   "midi": 63,
-  "source": "P2 microphone @ 383.95625",
+  "source": "EGFxSet Clean/Neck/2-4.wav",
   "sourceMidi": 63,
-  "trim": 0.0348,
-  "cents": -0.7
+  "trim": 0.0,
+  "cents": 9.9
  },
  "electric:2:5": {
   "file": "electric-2-5.mp3",
   "midi": 64,
-  "source": "P2 microphone @ 387.99792",
+  "source": "EGFxSet Clean/Neck/2-5.wav",
   "sourceMidi": 64,
-  "trim": 0.0002,
-  "cents": -0.7
+  "trim": 0.0029,
+  "cents": 8.6
  },
  "electric:2:6": {
   "file": "electric-2-6.mp3",
   "midi": 65,
-  "source": "P2 microphone @ 391.99688",
+  "source": "EGFxSet Clean/Neck/2-6.wav",
   "sourceMidi": 65,
-  "trim": 0.0205,
-  "cents": -2.4
+  "trim": 0.0021,
+  "cents": 6.0
  },
  "electric:2:7": {
   "file": "electric-2-7.mp3",
   "midi": 66,
-  "source": "P2 microphone @ 395.99479",
+  "source": "EGFxSet Clean/Neck/2-7.wav",
   "sourceMidi": 66,
-  "trim": 0.0206,
-  "cents": -4.7
+  "trim": 0.0003,
+  "cents": 6.9
  },
  "electric:2:8": {
   "file": "electric-2-8.mp3",
   "midi": 67,
-  "source": "P2 microphone @ 400.0125",
+  "source": "EGFxSet Clean/Neck/2-8.wav",
   "sourceMidi": 67,
-  "trim": 0.0245,
-  "cents": -4.4
+  "trim": 0.0013,
+  "cents": 8.6
  },
  "electric:2:9": {
   "file": "electric-2-9.mp3",
   "midi": 68,
-  "source": "P2 microphone @ 403.99479",
+  "source": "EGFxSet Clean/Neck/2-9.wav",
   "sourceMidi": 68,
-  "trim": 0.0195,
-  "cents": -0.2
+  "trim": 0.0013,
+  "cents": 5.7
  },
  "electric:2:10": {
   "file": "electric-2-10.mp3",
   "midi": 69,
-  "source": "P2 microphone @ 407.99583",
+  "source": "EGFxSet Clean/Neck/2-10.wav",
   "sourceMidi": 69,
-  "trim": 0.029,
-  "cents": 2.9
+  "trim": 0.0,
+  "cents": 6.0
  },
  "electric:2:11": {
   "file": "electric-2-11.mp3",
   "midi": 70,
-  "source": "P2 microphone @ 412.04479",
+  "source": "EGFxSet Clean/Neck/2-11.wav",
   "sourceMidi": 70,
-  "trim": 0.0183,
-  "cents": -1.5
+  "trim": 0.0029,
+  "cents": 3.9
  },
  "electric:2:12": {
   "file": "electric-2-12.mp3",
   "midi": 71,
-  "source": "P2 microphone @ 416.03438",
+  "source": "EGFxSet Clean/Neck/2-12.wav",
   "sourceMidi": 71,
-  "trim": 0.0183,
-  "cents": -2.2
+  "trim": 0.0021,
+  "cents": 13.5
  },
  "electric:2:13": {
   "file": "electric-2-13.mp3",
   "midi": 72,
-  "source": "P2 microphone @ 419.98333",
+  "source": "EGFxSet Clean/Neck/2-13.wav",
   "sourceMidi": 72,
-  "trim": 0.0373,
-  "cents": 4.1
+  "trim": 0.001,
+  "cents": 3.9
  },
  "electric:2:14": {
   "file": "electric-2-14.mp3",
   "midi": 73,
-  "source": "P2 microphone @ 424.03021",
+  "source": "EGFxSet Clean/Neck/2-14.wav",
   "sourceMidi": 73,
-  "trim": 0.0365,
-  "cents": -4.3
+  "trim": 0.0,
+  "cents": -4.5
  },
  "electric:2:15": {
   "file": "electric-2-15.mp3",
   "midi": 74,
-  "source": "P2 microphone @ 427.9375",
+  "source": "EGFxSet Clean/Neck/2-15.wav",
   "sourceMidi": 74,
-  "trim": 0.0366,
-  "cents": -4.7
+  "trim": 0.0017,
+  "cents": 5.6
  },
  "electric:3:0": {
   "file": "electric-3-0.mp3",
   "midi": 55,
-  "source": "P2 microphone @ 276.00313",
+  "source": "EGFxSet Clean/Neck/3-0.wav",
   "sourceMidi": 55,
-  "trim": 0.022,
-  "cents": 0.0
+  "trim": 0.0,
+  "cents": 5.7
  },
  "electric:3:1": {
   "file": "electric-3-1.mp3",
   "midi": 56,
-  "source": "P2 microphone @ 279.98958",
+  "source": "EGFxSet Clean/Neck/3-1.wav",
   "sourceMidi": 56,
-  "trim": 0.0018,
-  "cents": 9.1
+  "trim": 0.0011,
+  "cents": 14.2
  },
  "electric:3:2": {
   "file": "electric-3-2.mp3",
   "midi": 57,
-  "source": "P2 microphone @ 283.93854",
+  "source": "EGFxSet Clean/Neck/3-2.wav",
   "sourceMidi": 57,
-  "trim": 0.0214,
-  "cents": 3.9
+  "trim": 0.0,
+  "cents": 11.8
  },
  "electric:3:3": {
   "file": "electric-3-3.mp3",
   "midi": 58,
-  "source": "P2 microphone @ 287.96875",
+  "source": "EGFxSet Clean/Neck/3-3.wav",
   "sourceMidi": 58,
-  "trim": 0.0146,
-  "cents": 3.1
+  "trim": 0.0032,
+  "cents": 12.2
  },
  "electric:3:4": {
   "file": "electric-3-4.mp3",
   "midi": 59,
-  "source": "P2 microphone @ 292.03021",
+  "source": "EGFxSet Clean/Neck/3-4.wav",
   "sourceMidi": 59,
-  "trim": 0.0039,
-  "cents": 3.9
+  "trim": 0.0,
+  "cents": 13.1
  },
  "electric:3:5": {
   "file": "electric-3-5.mp3",
   "midi": 60,
-  "source": "P2 microphone @ 296.04271",
+  "source": "EGFxSet Clean/Neck/3-5.wav",
   "sourceMidi": 60,
-  "trim": 0.0,
-  "cents": 4.1
+  "trim": 0.0011,
+  "cents": 12.0
  },
  "electric:3:6": {
   "file": "electric-3-6.mp3",
   "midi": 61,
-  "source": "P2 microphone @ 299.97604",
+  "source": "EGFxSet Clean/Neck/3-6.wav",
   "sourceMidi": 61,
-  "trim": 0.0239,
-  "cents": 2.0
+  "trim": 0.0006,
+  "cents": 9.6
  },
  "electric:3:7": {
   "file": "electric-3-7.mp3",
   "midi": 62,
-  "source": "P2 microphone @ 304.11771",
+  "source": "EGFxSet Clean/Neck/3-7.wav",
   "sourceMidi": 62,
   "trim": 0.0,
-  "cents": 3.4
+  "cents": 8.8
  },
  "electric:3:8": {
   "file": "electric-3-8.mp3",
   "midi": 63,
-  "source": "P2 microphone @ 308.00625",
+  "source": "EGFxSet Clean/Neck/3-8.wav",
   "sourceMidi": 63,
-  "trim": 0.0223,
-  "cents": 2.1
+  "trim": 0.0013,
+  "cents": 9.6
  },
  "electric:3:9": {
   "file": "electric-3-9.mp3",
   "midi": 64,
-  "source": "P2 microphone @ 312.00313",
+  "source": "EGFxSet Clean/Neck/3-9.wav",
   "sourceMidi": 64,
-  "trim": 0.034,
-  "cents": 5.9
+  "trim": 0.0005,
+  "cents": 7.5
  },
  "electric:3:10": {
   "file": "electric-3-10.mp3",
   "midi": 65,
-  "source": "P2 microphone @ 315.96979",
+  "source": "EGFxSet Clean/Neck/3-10.wav",
   "sourceMidi": 65,
-  "trim": 0.0125,
-  "cents": 5.1
+  "trim": 0.0039,
+  "cents": 7.7
  },
  "electric:3:11": {
   "file": "electric-3-11.mp3",
   "midi": 66,
-  "source": "P2 microphone @ 319.97708",
+  "source": "EGFxSet Clean/Neck/3-11.wav",
   "sourceMidi": 66,
-  "trim": 0.0297,
-  "cents": 3.5
+  "trim": 0.0007,
+  "cents": 7.0
  },
  "electric:3:12": {
   "file": "electric-3-12.mp3",
   "midi": 67,
-  "source": "P2 microphone @ 323.94792",
+  "source": "EGFxSet Clean/Neck/3-12.wav",
   "sourceMidi": 67,
-  "trim": 0.0333,
-  "cents": 3.3
+  "trim": 0.0003,
+  "cents": 8.3
  },
  "electric:3:13": {
   "file": "electric-3-13.mp3",
   "midi": 68,
-  "source": "P2 microphone @ 327.97083",
+  "source": "EGFxSet Clean/Neck/3-13.wav",
   "sourceMidi": 68,
-  "trim": 0.0115,
-  "cents": 8.1
+  "trim": 0.0011,
+  "cents": 6.2
  },
  "electric:3:14": {
   "file": "electric-3-14.mp3",
   "midi": 69,
-  "source": "P2 microphone @ 331.96563",
+  "source": "EGFxSet Clean/Neck/3-14.wav",
   "sourceMidi": 69,
-  "trim": 0.0397,
-  "cents": 4.9
+  "trim": 0.0029,
+  "cents": 7.1
  },
  "electric:3:15": {
   "file": "electric-3-15.mp3",
   "midi": 70,
-  "source": "P2 microphone @ 335.93646",
+  "source": "EGFxSet Clean/Neck/3-15.wav",
   "sourceMidi": 70,
-  "trim": 0.0218,
-  "cents": 6.8
+  "trim": 0.0022,
+  "cents": 6.9
  },
  "electric:4:1": {
   "file": "electric-4-1.mp3",
   "midi": 51,
-  "source": "P2 microphone @ 188.01667",
+  "source": "EGFxSet Clean/Neck/4-1.wav",
   "sourceMidi": 51,
-  "trim": 0.0,
-  "cents": -0.7
+  "trim": 0.0017,
+  "cents": 14.4
  },
  "electric:4:2": {
   "file": "electric-4-2.mp3",
   "midi": 52,
-  "source": "P2 microphone @ 192.05208",
+  "source": "EGFxSet Clean/Neck/4-2.wav",
   "sourceMidi": 52,
-  "trim": 0.0169,
-  "cents": -3.3
+  "trim": 0.0041,
+  "cents": 12.3
  },
  "electric:4:3": {
   "file": "electric-4-3.mp3",
   "midi": 53,
-  "source": "P2 microphone @ 195.99479",
+  "source": "EGFxSet Clean/Neck/4-3.wav",
   "sourceMidi": 53,
-  "trim": 0.0172,
-  "cents": -3.6
+  "trim": 0.0011,
+  "cents": 14.3
  },
  "electric:4:4": {
   "file": "electric-4-4.mp3",
   "midi": 54,
-  "source": "P2 microphone @ 199.98229",
+  "source": "EGFxSet Clean/Neck/4-4.wav",
   "sourceMidi": 54,
-  "trim": 0.0236,
-  "cents": -4.7
+  "trim": 0.0013,
+  "cents": 12.7
  },
  "electric:4:5": {
   "file": "electric-4-5.mp3",
   "midi": 55,
-  "source": "P2 microphone @ 203.96354",
+  "source": "EGFxSet Clean/Neck/4-5.wav",
   "sourceMidi": 55,
-  "trim": 0.025,
-  "cents": 0.0
+  "trim": 0.0023,
+  "cents": 6.2
  },
  "electric:4:6": {
   "file": "electric-4-6.mp3",
   "midi": 56,
-  "source": "P2 microphone @ 207.96667",
+  "source": "EGFxSet Clean/Neck/4-6.wav",
   "sourceMidi": 56,
-  "trim": 0.0293,
-  "cents": -5.4
+  "trim": 0.0061,
+  "cents": 4.6
  },
  "electric:4:7": {
   "file": "electric-4-7.mp3",
   "midi": 57,
-  "source": "P2 microphone @ 211.97292",
+  "source": "EGFxSet Clean/Neck/4-7.wav",
   "sourceMidi": 57,
-  "trim": 0.0151,
-  "cents": -3.9
+  "trim": 0.0021,
+  "cents": 7.8
  },
  "electric:4:8": {
   "file": "electric-4-8.mp3",
   "midi": 58,
-  "source": "P2 microphone @ 215.93646",
+  "source": "EGFxSet Clean/Neck/4-8.wav",
   "sourceMidi": 58,
-  "trim": 0.0245,
-  "cents": -2.5
+  "trim": 0.0011,
+  "cents": 11.4
  },
  "electric:4:9": {
   "file": "electric-4-9.mp3",
   "midi": 59,
-  "source": "P2 microphone @ 219.98333",
+  "source": "EGFxSet Clean/Neck/4-9.wav",
   "sourceMidi": 59,
-  "trim": 0.0365,
-  "cents": -1.3
+  "trim": 0.0037,
+  "cents": 5.0
  },
  "electric:4:10": {
   "file": "electric-4-10.mp3",
   "midi": 60,
-  "source": "P2 microphone @ 224.00833",
+  "source": "EGFxSet Clean/Neck/4-10.wav",
   "sourceMidi": 60,
-  "trim": 0.0361,
-  "cents": -0.8
+  "trim": 0.0032,
+  "cents": 2.8
  },
  "electric:4:11": {
   "file": "electric-4-11.mp3",
   "midi": 61,
-  "source": "P2 microphone @ 227.96458",
+  "source": "EGFxSet Clean/Neck/4-11.wav",
   "sourceMidi": 61,
-  "trim": 0.0144,
-  "cents": 0.4
+  "trim": 0.0024,
+  "cents": 3.2
  },
  "electric:4:12": {
   "file": "electric-4-12.mp3",
   "midi": 62,
-  "source": "P2 microphone @ 231.9875",
+  "source": "EGFxSet Clean/Neck/4-12.wav",
   "sourceMidi": 62,
-  "trim": 0.0213,
-  "cents": -3.9
+  "trim": 0.0038,
+  "cents": 8.0
  },
  "electric:4:13": {
   "file": "electric-4-13.mp3",
   "midi": 63,
-  "source": "P2 microphone @ 236.01771",
+  "source": "EGFxSet Clean/Neck/4-13.wav",
   "sourceMidi": 63,
-  "trim": 0.0101,
-  "cents": -3.5
+  "trim": 0.0009,
+  "cents": 0.7
  },
  "electric:4:14": {
   "file": "electric-4-14.mp3",
   "midi": 64,
-  "source": "P2 microphone @ 240.06146",
+  "source": "EGFxSet Clean/Neck/4-14.wav",
   "sourceMidi": 64,
-  "trim": 0.0205,
-  "cents": -0.7
+  "trim": 0.0029,
+  "cents": 2.0
  },
  "electric:4:15": {
   "file": "electric-4-15.mp3",
   "midi": 65,
-  "source": "P2 microphone @ 244.00521",
+  "source": "EGFxSet Clean/Neck/4-15.wav",
   "sourceMidi": 65,
-  "trim": 0.0001,
-  "cents": 1.3
+  "trim": 0.0002,
+  "cents": 5.2
  },
  "electric:5:0": {
   "file": "electric-5-0.mp3",
   "midi": 45,
-  "source": "P2 microphone @ 92.02083",
+  "source": "EGFxSet Clean/Neck/5-0.wav",
   "sourceMidi": 45,
-  "trim": 0.0272,
-  "cents": -11.8
+  "trim": 0.0001,
+  "cents": 11.4
  },
  "electric:5:1": {
   "file": "electric-5-1.mp3",
   "midi": 46,
-  "source": "P2 microphone @ 96.0",
+  "source": "EGFxSet Clean/Neck/5-1.wav",
   "sourceMidi": 46,
-  "trim": 0.0305,
-  "cents": 3.1
+  "trim": 0.0017,
+  "cents": 10.8
  },
  "electric:5:2": {
   "file": "electric-5-2.mp3",
   "midi": 47,
-  "source": "P2 microphone @ 100.00833",
+  "source": "EGFxSet Clean/Neck/5-2.wav",
   "sourceMidi": 47,
-  "trim": 0.0142,
-  "cents": -6.6
+  "trim": 0.001,
+  "cents": 15.5
  },
  "electric:5:3": {
   "file": "electric-5-3.mp3",
   "midi": 48,
-  "source": "P2 microphone @ 103.98646",
+  "source": "EGFxSet Clean/Neck/5-3.wav",
   "sourceMidi": 48,
-  "trim": 0.0,
-  "cents": -7.5
+  "trim": 0.0009,
+  "cents": 8.5
  },
  "electric:5:4": {
   "file": "electric-5-4.mp3",
   "midi": 49,
-  "source": "P2 microphone @ 107.98958",
+  "source": "EGFxSet Clean/Neck/5-4.wav",
   "sourceMidi": 49,
-  "trim": 0.0274,
-  "cents": -10.5
+  "trim": 0.0034,
+  "cents": 9.4
  },
  "electric:5:5": {
   "file": "electric-5-5.mp3",
   "midi": 50,
-  "source": "P2 microphone @ 112.0625",
+  "source": "EGFxSet Clean/Neck/5-5.wav",
   "sourceMidi": 50,
-  "trim": 0.0188,
-  "cents": -6.9
+  "trim": 0.0045,
+  "cents": 7.9
  },
  "electric:5:6": {
   "file": "electric-5-6.mp3",
   "midi": 51,
-  "source": "P2 microphone @ 116.03333",
+  "source": "EGFxSet Clean/Neck/5-6.wav",
   "sourceMidi": 51,
-  "trim": 0.0,
-  "cents": -9.1
+  "trim": 0.0029,
+  "cents": 5.1
  },
  "electric:5:7": {
   "file": "electric-5-7.mp3",
   "midi": 52,
-  "source": "P2 microphone @ 119.96458",
+  "source": "EGFxSet Clean/Neck/5-7.wav",
   "sourceMidi": 52,
-  "trim": 0.0018,
-  "cents": -11.2
+  "trim": 0.0016,
+  "cents": 9.8
  },
  "electric:5:8": {
   "file": "electric-5-8.mp3",
   "midi": 53,
-  "source": "P2 microphone @ 123.98958",
+  "source": "EGFxSet Clean/Neck/5-8.wav",
   "sourceMidi": 53,
-  "trim": 0.0193,
-  "cents": -6.1
+  "trim": 0.0034,
+  "cents": 6.4
  },
  "electric:5:9": {
   "file": "electric-5-9.mp3",
   "midi": 54,
-  "source": "P2 microphone @ 128.00729",
+  "source": "EGFxSet Clean/Neck/5-9.wav",
   "sourceMidi": 54,
-  "trim": 0.0364,
-  "cents": -7.0
+  "trim": 0.0043,
+  "cents": 8.8
  },
  "electric:5:10": {
   "file": "electric-5-10.mp3",
   "midi": 55,
-  "source": "P2 microphone @ 131.97396",
+  "source": "EGFxSet Clean/Neck/5-10.wav",
   "sourceMidi": 55,
-  "trim": 0.0228,
-  "cents": -4.4
+  "trim": 0.0023,
+  "cents": 6.1
  },
  "electric:5:11": {
   "file": "electric-5-11.mp3",
   "midi": 56,
-  "source": "P2 microphone @ 135.98646",
+  "source": "EGFxSet Clean/Neck/5-11.wav",
   "sourceMidi": 56,
-  "trim": 0.0279,
-  "cents": -11.7
+  "trim": 0.0045,
+  "cents": 1.8
  },
  "electric:5:12": {
   "file": "electric-5-12.mp3",
   "midi": 57,
-  "source": "P2 microphone @ 140.03229",
+  "source": "EGFxSet Clean/Neck/5-12.wav",
   "sourceMidi": 57,
-  "trim": 0.0289,
-  "cents": -13.8
+  "trim": 0.0025,
+  "cents": 3.4
  },
  "electric:5:13": {
   "file": "electric-5-13.mp3",
   "midi": 58,
-  "source": "P2 microphone @ 144.00104",
+  "source": "EGFxSet Clean/Neck/5-13.wav",
   "sourceMidi": 58,
-  "trim": 0.0244,
-  "cents": -11.8
+  "trim": 0.0033,
+  "cents": 3.7
  },
  "electric:5:14": {
   "file": "electric-5-14.mp3",
   "midi": 59,
-  "source": "P2 microphone @ 147.92812",
+  "source": "EGFxSet Clean/Neck/5-14.wav",
   "sourceMidi": 59,
   "trim": 0.0,
-  "cents": -15.4
+  "cents": -0.2
  },
  "electric:5:15": {
   "file": "electric-5-15.mp3",
   "midi": 60,
-  "source": "P2 microphone @ 152.07187",
+  "source": "EGFxSet Clean/Neck/5-15.wav",
   "sourceMidi": 60,
-  "trim": 0.0088,
-  "cents": -7.5
+  "trim": 0.0002,
+  "cents": 5.0
  },
  "electric:6:0": {
   "file": "electric-6-0.mp3",
   "midi": 40,
-  "source": "P2 microphone @ 0.00729",
+  "source": "EGFxSet Clean/Neck/6-0.wav",
   "sourceMidi": 40,
-  "trim": 0.0008,
-  "cents": -13.9
+  "trim": 0.0017,
+  "cents": 5.4
  },
  "electric:6:1": {
   "file": "electric-6-1.mp3",
   "midi": 41,
-  "source": "P2 microphone @ 4.00104",
+  "source": "EGFxSet Clean/Neck/6-1.wav",
   "sourceMidi": 41,
-  "trim": 0.0282,
-  "cents": -6.1
+  "trim": 0.0017,
+  "cents": 11.6
  },
  "electric:6:2": {
   "file": "electric-6-2.mp3",
   "midi": 42,
-  "source": "P2 microphone @ 7.94583",
+  "source": "EGFxSet Clean/Neck/6-2.wav",
   "sourceMidi": 42,
-  "trim": 0.0039,
-  "cents": -9.4
+  "trim": 0.0025,
+  "cents": 17.8
  },
  "electric:6:3": {
   "file": "electric-6-3.mp3",
   "midi": 43,
-  "source": "P2 microphone @ 12.04479",
+  "source": "EGFxSet Clean/Neck/6-3.wav",
   "sourceMidi": 43,
-  "trim": 0.0242,
-  "cents": -8.8
+  "trim": 0.0025,
+  "cents": 11.6
  },
  "electric:6:4": {
   "file": "electric-6-4.mp3",
   "midi": 44,
-  "source": "P2 microphone @ 15.9875",
+  "source": "EGFxSet Clean/Neck/6-4.wav",
   "sourceMidi": 44,
-  "trim": 0.0087,
-  "cents": -9.6
+  "trim": 0.0005,
+  "cents": 14.1
  },
  "electric:6:5": {
   "file": "electric-6-5.mp3",
   "midi": 45,
-  "source": "P2 microphone @ 19.9625",
+  "source": "EGFxSet Clean/Neck/6-5.wav",
   "sourceMidi": 45,
-  "trim": 0.0348,
-  "cents": -7.9
+  "trim": 0.0007,
+  "cents": 5.7
  },
  "electric:6:6": {
   "file": "electric-6-6.mp3",
   "midi": 46,
-  "source": "P2 microphone @ 24.00208",
+  "source": "EGFxSet Clean/Neck/6-6.wav",
   "sourceMidi": 46,
-  "trim": 0.0224,
-  "cents": -11.8
+  "trim": 0.0043,
+  "cents": 8.4
  },
  "electric:6:7": {
   "file": "electric-6-7.mp3",
   "midi": 47,
-  "source": "P2 microphone @ 28.01562",
+  "source": "EGFxSet Clean/Neck/6-7.wav",
   "sourceMidi": 47,
-  "trim": 0.0297,
-  "cents": -6.6
+  "trim": 0.0025,
+  "cents": 9.7
  },
  "electric:6:8": {
   "file": "electric-6-8.mp3",
   "midi": 48,
-  "source": "P2 microphone @ 31.94375",
+  "source": "EGFxSet Clean/Neck/6-8.wav",
   "sourceMidi": 48,
-  "trim": 0.0325,
-  "cents": -7.5
+  "trim": 0.0,
+  "cents": 7.7
  },
  "electric:6:9": {
   "file": "electric-6-9.mp3",
   "midi": 49,
-  "source": "P2 microphone @ 36.05208",
-  "sourceMidi": 49,
-  "trim": 0.0388,
-  "cents": -4.3
+  "source": "EGFxSet Clean/Neck/6-9.wav",
+  "sourceMidi": 50,
+  "trim": 0.0019,
+  "cents": 6.1
  },
  "electric:6:10": {
   "file": "electric-6-10.mp3",
   "midi": 50,
-  "source": "P2 microphone @ 40.0",
+  "source": "EGFxSet Clean/Neck/6-10.wav",
   "sourceMidi": 50,
-  "trim": 0.0164,
-  "cents": -15.8
+  "trim": 0.0002,
+  "cents": 11.7
  },
  "electric:6:11": {
   "file": "electric-6-11.mp3",
   "midi": 51,
-  "source": "P2 microphone @ 44.05625",
+  "source": "EGFxSet Clean/Neck/6-11.wav",
   "sourceMidi": 51,
-  "trim": 0.0137,
-  "cents": -9.1
+  "trim": 0.0002,
+  "cents": 8.4
  },
  "electric:6:12": {
   "file": "electric-6-12.mp3",
   "midi": 52,
-  "source": "P2 microphone @ 48.01042",
+  "source": "EGFxSet Clean/Neck/6-12.wav",
   "sourceMidi": 52,
-  "trim": 0.0405,
-  "cents": -16.5
+  "trim": 0.0035,
+  "cents": 6.6
  },
  "electric:6:13": {
   "file": "electric-6-13.mp3",
   "midi": 53,
-  "source": "P2 microphone @ 52.02188",
+  "source": "EGFxSet Clean/Neck/6-13.wav",
   "sourceMidi": 53,
-  "trim": 0.0212,
-  "cents": -11.1
+  "trim": 0.0015,
+  "cents": 4.7
  },
  "electric:6:14": {
   "file": "electric-6-14.mp3",
   "midi": 54,
-  "source": "P2 microphone @ 56.02396",
+  "source": "EGFxSet Clean/Neck/6-14.wav",
   "sourceMidi": 54,
-  "trim": 0.024,
-  "cents": -14.1
+  "trim": 0.0031,
+  "cents": 2.4
  },
  "electric:6:15": {
   "file": "electric-6-15.mp3",
   "midi": 55,
-  "source": "P2 microphone @ 60.03021",
+  "source": "EGFxSet Clean/Neck/6-15.wav",
   "sourceMidi": 55,
-  "trim": 0.0332,
-  "cents": -6.6
+  "trim": 0.0022,
+  "cents": 2.0
  },
  "electric:4:0": {
-  "file": "electric-4-1.mp3",
+  "file": "electric-4-0.mp3",
   "midi": 50,
-  "source": "P2 microphone @ 188.01667",
-  "sourceMidi": 51,
-  "trim": 0.0,
-  "cents": -0.7
+  "source": "EGFxSet Clean/Neck/4-0.wav",
+  "sourceMidi": 50,
+  "trim": 0.002,
+  "cents": 7.0
  }
 }

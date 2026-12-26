@@ -177,7 +177,7 @@ if (lesson.ok) {
         <h3>Run the starter</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-starter-3.8.0.zip" download
+          <a href="downloads/fretroom-starter-3.8.1.zip" download
             >starter ZIP</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -192,7 +192,7 @@ if (lesson.ok) {
         <h3>Add the SDK to an existing site</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.8.0.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.8.1.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -431,15 +431,15 @@ g.set({physics:{
         </p>
         <h2 id="blender">Edit the hands in Blender</h2>
         <p>
-          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.8.0/fretroom-hands-3.8.0.zip">Download the Blender files</a>
-          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.8.0/authoring/HANDS.md">read the editing guide</a>.
+          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.8.1/fretroom-hands-3.8.1.zip">Download the Blender files</a>
+          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.8.1/authoring/HANDS.md">read the editing guide</a>.
           One hand serves both sides, so an edit reaches both. Open either player
           scene to see the grip on an acoustic or electric guitar. Make your
           changes in the hand file.
         </p>
         <dl>
           <dt>Rig</dt>
-          <dd>The bones, in <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.8.0/authoring/art/hand.blend">hand.blend</a>.
+          <dd>The bones, in <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.8.1/authoring/art/hand.blend">hand.blend</a>.
             Rotate one in Pose Mode to see how far a joint goes. The limits are bone constraints.</dd>
           <dt>Cage</dt>
           <dd>The form of the hand, its skin weights, and the shape keys that move the flesh as a joint bends.</dd>
@@ -453,7 +453,7 @@ npm run hands:export
 npm run test:skin
 npm run dev</code></pre>
         <p>Choose <a href="editor.html?program=motion&amp;clip=Pattern&amp;style=travis">Travis picking in E</a> to compare the sixth and fourth strings at contact.
-          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.8.0/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
+          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.8.1/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
         <h2 id="shape">Program a shape</h2>
         <pre>
 g.set({
@@ -817,6 +817,12 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.8.1</dt>
+          <dd>A note rings until the next one sounds, and then dies away. It used to
+            stop while the finger was still on its way. The electric guitar has new
+            recordings of a Stratocaster, through a modeled clean amplifier in a
+            small room. Every note starts on time on both guitars, and a long note
+            no longer swells. The hands move as in 3.8.0.</dd>
           <dt>3.8.0</dt>
           <dd>Scales, arpeggios and melodies move like a player's. The hand stays in
             its position, the finger that plays does the reaching, and the others

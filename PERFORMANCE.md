@@ -1,4 +1,26 @@
-# Fretroom Guitar 3.8.0 performance report
+# Fretroom Guitar 3.8.1 performance report
+
+## What changed in 3.8.1
+
+Version 3.8.1 changes the sound of both guitars, not how you use the SDK. The public API, the hands and the drawing are the code of 3.8.0.
+
+| Measurement | 3.8.0 | 3.8.1 |
+| --- | ---: | ---: |
+| Notes that fall silent before the next one, of 553 on each guitar | 125 | 0 |
+| Recordings that start more than 10 ms late, of 192 | 111 | 0 |
+| Electric recordings, all that lies above 1 kHz against the whole note | -41 dB | -27 dB |
+| Level 25 ms after a note ends | -26 dB | -5 to -8 dB |
+| Swell of a held note | up to 5.9 dB | 0.2 dB |
+
+A note used to stop as soon as the finger set off for the next grip. Now it rings until that grip sounds, or for 200 ms after the finger has left if the way is long. The electric recordings are new, and [the authoring guide](authoring/README.md#instrument-sound) says how they are made.
+
+### Checks of 3.8.1
+
+The checks of the packages, the pages and the sound passed on the final build, and so did the 77 scenarios with WebGPU. The code of the hands is unchanged, so the full round of 3.8.0 was not repeated. Of 20 checks of playing and timing 17 passed. `test:shapes`, `test:barres` and `test:fingers` fail with the same words and numbers as in 3.8.0, and are listed under [Checks that fail in 3.7.0](#checks-that-fail-in-370).
+
+`test:sound` is new. It plays the nine songs and a scale through the real mixer on both guitars. It wants no silence between notes, notes that die away instead of stopping, no swell in a held note, and 192 recordings that start on time and in tune.
+
+One check allows more than before. `test:touch` accepts up to 4% of an electric note after it is damped, where the limit was 1%, because the room still answers for a moment. The acoustic keeps the limit of 1%.
 
 ## What changed in 3.8.0
 

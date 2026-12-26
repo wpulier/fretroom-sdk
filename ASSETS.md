@@ -22,7 +22,7 @@ If you changed the assets, add a description of your changes after the credit.
 
 ## Separate materials
 
-The new grant covers only rights in original contributions. Third-party inputs remain under their own terms. The MakeHuman inputs, Poly Haven lighting and Meta Steel Guitar samples retain their CC0 notices. The Guitar-TECHS recordings retain the original authors’ CC BY 4.0 credit and modification notices. Keep those attributions alongside the original asset credits when using the recordings.
+The new grant covers only rights in original contributions. Third-party inputs remain under their own terms. The MakeHuman inputs, Poly Haven lighting and Meta Steel Guitar samples retain their CC0 notices. The EGFxSet recordings of the electric guitar retain the original authors’ CC BY 4.0 credit and modification notices. Keep those attributions alongside the original asset credits when using the recordings.
 
 See [full credits and processing notes](https://wpulier.github.io/fretroom-sdk/sdk/credits/) or open `credits/index.html` in the SDK package for authors, source links, the font licenses, and third-party software notices. Names, logos and trademarks are outside the original 3D asset grant.
 

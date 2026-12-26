@@ -23,6 +23,10 @@ Edit [art/spec.json](art/spec.json) to change the scale, board radius, neck widt
 
 The `trial` option produces a separate shorter acoustic with altered span and blue-green inlays. Inspect `art/modified.glb` and `art/acoustic-trial.json`. [tools/export.mjs](tools/export.mjs) compares unoptimized and optimized assets, checks names, pivots, axes, limits, fret frames and texture assignments and validates glTF. Reports go to `evidence/export.json`. Compare manifests and geometry, since exporter ordering can change file hashes.
 
+### Instrument sound
+
+The electric recordings come from the clean Stratocaster notes of [EGFxSet](https://zenodo.org/records/7044411). That is the plain signal of the guitar, so [tools/electric.py](tools/electric.py) adds a clean amplifier and speaker, evens the loudness and writes `public/audio`. Download and unpack `Clean.zip` (431 MB), then run `python3 authoring/tools/electric.py PATH/TO/Clean` at the repository root. It needs numpy and ffmpeg. Another pickup is one option away, for example `--pickup Bridge --treble -2`. Run `npm run test:sound` after a change.
+
 ### Player proportion studies
 
 [Acoustic](art/player-acoustic.blend) and [electric](art/player-electric.blend) use the SDK's posed geometry at 1.044 s of the C → Am → C study. The two files are editable posing references. The SDK still calculates motion from the host clock, the selected guitar and the hand controls.

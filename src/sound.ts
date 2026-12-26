@@ -1,6 +1,13 @@
-import { voiceTone, excitation, type Excitation } from './touch.ts'
+import { fades, voiceTone, excitation, type Excitation } from './touch.ts'
 import { cueState, type Exercise, type Spot, type Kind } from './music.ts'
-type Sample = { file: string; midi: number; sourceMidi: number; cents: number }
+type Sample = {
+  file: string
+  midi: number
+  sourceMidi: number
+  cents: number
+  /** Seconds of hand noise in the file before the string is struck. */
+  lead?: number
+}
 type Voice = {
   bus: GainNode
   gain: GainNode
@@ -30,9 +37,35 @@ export class Sound {
     this.filter.Q.value = -3
     this.filter.connect(this.output).connect(destination)
   }
+  private room?: GainNode
+  /** An electric guitar alone is as dry as a wire. Its amplifier stands in a small
+   * room, which also carries the end of one note over to the next. */
+  private space() {
+    if (this.room) return this.room
+    const { sampleRate: rate } = this.ctx
+    const echo = this.ctx.createBuffer(2, Math.round(rate * 1.2), rate)
+    let seed = 7
+    for (let c = 0; c < 2; c++) {
+      const x = echo.getChannelData(c)
+      let soft = 0
+      for (let i = Math.round(rate * 0.011); i < x.length; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+        const t = i / rate
+        // The walls swallow the treble first.
+        soft += (seed / 2 ** 31 - 1 - soft) * (0.1 + 0.35 * Math.exp(-t * 9))
+        x[i] = soft * Math.exp(-t * 6.2)
+      }
+    }
+    const reverb = this.ctx.createConvolver()
+    reverb.buffer = echo
+    this.room = this.ctx.createGain()
+    this.room.gain.value = 0.5
+    this.room.connect(reverb).connect(this.filter!)
+    return this.room
+  }
   private sustain = new WeakMap<
     AudioBuffer,
-    { buffer: AudioBuffer; begin: number; end: number }
+    { buffer: AudioBuffer; begin: number; end: number; decay: number }
   >()
   // Crossfade a short section of the real decay so long holds do not restart the attack.
   private extended(source: AudioBuffer) {
@@ -72,17 +105,32 @@ export class Sound {
         end = candidate
       }
     }
+    // The slice fades while it plays. Repeated like that, a held note would swell
+    // each time round. Keep the slice level and let the voice go on fading.
+    const level = (at: number) => {
+      let sum = 1e-12
+      for (let i = at - fade; i < at; i++) sum += x[i] * x[i]
+      return Math.sqrt(sum)
+    }
+    const fall = Math.max(1.02, level(begin) / level(end))
     const buffer = this.ctx.createBuffer(source.numberOfChannels, end + 1, rate)
     for (let c = 0; c < buffer.numberOfChannels; c++) {
       const out = buffer.getChannelData(c)
       out.set(source.getChannelData(c).subarray(0, end + 1))
+      for (let i = begin; i <= end; i++)
+        out[i] *= fall ** ((i - begin) / (end - begin))
       for (let i = 0; i <= fade; i++) {
         const t = 0.5 - 0.5 * Math.cos((Math.PI * i) / fade)
         out[end - fade + i] =
           out[end - fade + i] * (1 - t) + out[begin - fade + i] * t
       }
     }
-    const loop = { buffer, begin: begin / rate, end: end / rate }
+    const loop = {
+      buffer,
+      begin: begin / rate,
+      end: end / rate,
+      decay: (end - begin) / rate / Math.log(fall),
+    }
     this.sustain.set(source, loop)
     return loop
   }
@@ -152,13 +200,16 @@ export class Sound {
     this.unlock()
     return Promise.all(notes.map((n) => this.load(k, n.s, n.f)))
   }
-  cut(v: Voice, at = this.now) {
-    v.gain.gain.cancelScheduledValues(at)
-    v.gain.gain.setTargetAtTime(0, at, 0.009)
-    try {
-      v.node.stop(v.onset > at ? at : at + 0.052)
-    } catch {}
+  cut(v: Voice, at = this.now, seconds = fades.struck) {
+    this.damp(v, at, seconds)
+    if (v.onset > at) v.node.stop(at)
     this.live = this.live.filter((x) => x !== v)
+  }
+  /** Let a voice die away from `at`. Nothing on a guitar stops like a switch. */
+  damp(v: Voice, at: number, seconds: number) {
+    v.gain.gain.cancelScheduledValues(at)
+    v.gain.gain.setTargetAtTime(0, at, seconds)
+    v.node.stop(at + 7 * seconds)
   }
   private covered = new Set<number>()
   cover(s: number, on: boolean) {
@@ -186,7 +237,8 @@ export class Sound {
       }
   }
   mute(s: number) {
-    for (const v of [...this.live]) if (v.s === s) this.cut(v)
+    for (const v of [...this.live])
+      if (v.s === s) this.cut(v, this.now, fades.lifted)
   }
   note(
     k: Kind,
@@ -208,7 +260,7 @@ export class Sound {
     const long =
       scheduled &&
       hold > 0 &&
-      (offset + hold) * 2 ** (detune / 1200) > buf.duration * 0.58
+      (offset + hold) * 2 ** (detune / 1200) > (buf.duration - 0.5) * 0.9
     if (!long && offset >= buf.duration) return
     if (!scheduled)
       for (const v of [...this.live])
@@ -218,8 +270,8 @@ export class Sound {
       gain = this.ctx.createGain()
     const bias =
       (info.midi + Math.max(f - 15, 0) - info.sourceMidi) * 100 - info.cents
-    if (long) {
-      const loop = this.extended(buf)
+    const loop = long ? this.extended(buf) : undefined
+    if (loop) {
       node.buffer = loop.buffer
       node.loop = true
       node.loopStart = loop.begin
@@ -236,7 +288,11 @@ export class Sound {
         440 * 2 ** ((info.midi + Math.max(0, f - 15) + detune / 100 - 69) / 12),
     }
     const response = excitation(profile)
-    const amp = 0.39 * response.amplitude * Math.exp(-offset / response.decay)
+    const amp =
+      0.39 *
+      response.amplitude *
+      Math.exp(-offset / response.decay) *
+      (loop ? Math.exp(-Math.max(0, offset - loop.begin) / loop.decay) : 1)
     const attack = offset ? 0.012 : response.attack
     gain.gain.setValueAtTime(0, when)
     gain.gain.linearRampToValueAtTime(amp, when + attack)
@@ -244,14 +300,17 @@ export class Sound {
     bus.gain.value = scheduled && this.covered.has(s) ? 0 : 1
     const tone = voiceTone(node, profile, when)
     tone.connect(gain).connect(bus)
+    let last: AudioNode = bus
     if (technique === 'harmonic') {
       const resonator = this.ctx.createBiquadFilter()
       resonator.type = 'bandpass'
       resonator.frequency.value =
         440 * 2 ** ((info.midi + Math.max(0, f - 15) + detune / 100 - 69) / 12)
       resonator.Q.value = 6
-      bus.connect(resonator).connect(this.filter!)
-    } else bus.connect(this.filter!)
+      last = bus.connect(resonator)
+    }
+    last.connect(this.filter!)
+    if (k === 'electric') last.connect(this.space())
     const v = {
       node,
       bus,
@@ -273,17 +332,18 @@ export class Sound {
     }
     if (response.decay < 100)
       gain.gain.setTargetAtTime(0, when + attack, response.decay)
-    else if (long)
+    else if (loop)
       gain.gain.setTargetAtTime(
         0,
-        when + Math.min(hold * 0.4, 1),
-        k === 'acoustic' ? 2.1 : 3.2,
+        when + Math.max(attack, loop.begin - offset),
+        loop.decay,
       )
+    const into = offset + (info.lead ?? 0)
     const position =
-      long && offset >= node.loopEnd
+      long && into >= node.loopEnd
         ? node.loopStart +
-          ((offset - node.loopStart) % (node.loopEnd - node.loopStart))
-        : offset
+          ((into - node.loopStart) % (node.loopEnd - node.loopStart))
+        : into
     node.start(when, position)
     if (!offset) {
       this.log.push({ s, f, start: when, view, kind: k })

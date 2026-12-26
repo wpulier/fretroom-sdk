@@ -1,0 +1,294 @@
+// Plays the songs through the real scheduler and mixer, without a loudspeaker, and
+// measures what comes out. ROOT=folder checks another version of the source.
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { stripTypeScriptTypes } from 'node:module'
+import { extname, join } from 'node:path'
+import { chromium } from 'playwright'
+
+const root = process.env.ROOT ?? '.'
+const three = '/node_modules/three/'
+const imports = {
+  three: three + 'build/three.module.js',
+  'three/webgpu': three + 'build/three.webgpu.js',
+  'three/tsl': three + 'build/three.tsl.js',
+  'three/addons/': three + 'examples/jsm/',
+  'three-mesh-bvh': '/node_modules/three-mesh-bvh/build/index.module.js',
+}
+const script = (response, text) => {
+  response.setHeader('content-type', 'text/javascript')
+  response.end(text)
+}
+const server = createServer((request, response) => {
+  const path = decodeURIComponent(request.url.split('?')[0])
+  if (path === '/') {
+    response.setHeader('content-type', 'text/html')
+    return response.end(
+      `<script type="importmap">${JSON.stringify({ imports })}</script>`,
+    )
+  }
+  const file = join(path.startsWith('/node_modules/') ? '.' : root, path)
+  if (!existsSync(file)) {
+    response.statusCode = 404
+    return response.end()
+  }
+  const data = readFileSync(file)
+  const imported = request.headers['sec-fetch-dest'] === 'script'
+  const type = extname(file)
+  if (type === '.ts')
+    script(response, stripTypeScriptTypes(data + '', { mode: 'transform' }))
+  else if (type === '.js' || type === '.mjs') script(response, data)
+  else if (imported && type === '.json')
+    script(response, 'export default ' + data)
+  else if (imported)
+    script(
+      response,
+      `export default "data:application/octet-stream;base64,${data.toString('base64')}"`,
+    )
+  else {
+    if (type === '.json') response.setHeader('content-type', 'application/json')
+    response.end(data)
+  }
+}).listen(0, '127.0.0.1')
+await new Promise((ready) => server.on('listening', ready))
+
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: ['--mute-audio'],
+})
+const failures = []
+try {
+  const page = await browser.newPage()
+  await page.goto(`http://127.0.0.1:${server.address().port}/`)
+  await page.evaluate(async () => {
+    const [
+      { Sound },
+      { score, scheduleAudio },
+      { initial, patchState },
+      { planFingerings },
+      { planPicking },
+      { songs },
+      { line, scales },
+    ] = await Promise.all(
+      [
+        'src/sound.ts',
+        'src/score.ts',
+        'src/program.ts',
+        'src/fingering.ts',
+        'src/touch.ts',
+        'examples/songs/songs.js',
+        'examples/songs/practice.js',
+      ].map((file) => import('/' + file)),
+    )
+    const read = async (file) => (await fetch('/public/' + file)).json()
+    const specs = {
+      acoustic: await read('models/acoustic.json'),
+      electric: await read('models/electric.json'),
+    }
+    const index = await read('audio/index.json')
+    const rate = 48000
+    const lead = 0.05
+    window.pieces = [...songs.map((s) => s.id), 'scale']
+    window.index = index
+    /** The level around a moment, in decibels. */
+    window.level = (x, at, width = 0.02) => {
+      const from = Math.max(0, Math.round((at - width / 2) * rate))
+      const part = x.subarray(from, from + Math.round(width * rate))
+      return (
+        10 *
+        Math.log10(part.reduce((a, v) => a + v * v, 0) / part.length + 1e-12)
+      )
+    }
+    window.play = async (kind, cues, seconds) => {
+      const base = patchState(
+        initial(),
+        { instrument: kind, hands: 'both' },
+        specs,
+      )
+      const seq = score(base, cues, specs)
+      const to = Math.min(seq.duration, seconds * 1000)
+      const context = new OfflineAudioContext(
+        1,
+        Math.ceil((to / 1000 + 2) * rate),
+        rate,
+      )
+      const failed = () => {
+        throw Error('A recording is missing')
+      }
+      const sound = new Sound(index, failed, '/public')
+      sound.attach(context, context.destination)
+      await Promise.all(
+        seq.voices.map((v) => sound.load(kind, v.s, v.recording ?? v.f)),
+      )
+      scheduleAudio(sound, seq, 0, to, lead, 1)
+      const x = (await context.startRendering()).getChannelData(0)
+      return { x, seq, to, lead }
+    }
+    window.song = (kind, id) => {
+      if (id !== 'scale') return songs.find((s) => s.id === id).cues
+      const sdk = { planFingerings, planPicking }
+      const steps = scales.major
+      return line(sdk, { root: 'A', steps, style: 'pick', instrument: kind })
+        .cues
+    }
+  })
+
+  // 1. A note that is written to last until the next one is heard until then.
+  const pieces = await page.evaluate(() => pieces)
+  const heard = await Promise.all(
+    ['electric', 'acoustic'].flatMap((kind) =>
+      pieces.map((id) =>
+        page.evaluate(
+          async ([kind, id]) => {
+            const { x, seq, to, lead } = await play(kind, song(kind, id), 20)
+            const starts = [...new Set(seq.voices.map((v) => v.at))]
+              .sort((a, b) => a - b)
+              .filter((at) => at < to)
+            const holes = []
+            let notes = 0
+            for (const [i, at] of starts.entries()) {
+              const next = starts[i + 1]
+              if (!(next - at > 100)) continue
+              const lasts = seq.voices.some(
+                (v) => v.at <= at && v.end >= next - 1 && v.type !== 'dead',
+              )
+              if (!lasts) continue
+              notes++
+              let top = -Infinity
+              let low = Infinity
+              for (let t = at; t < next - 12; t += 4) {
+                const db = level(x, lead + t / 1000)
+                if (t < at + 100) top = Math.max(top, db)
+                else low = Math.min(low, db)
+              }
+              if (top - low > 25)
+                holes.push([Math.round(at), Math.round(top - low)])
+            }
+            return { kind, id, notes, holes }
+          },
+          [kind, id],
+        ),
+      ),
+    ),
+  )
+  for (const { kind, id, notes, holes } of heard) {
+    console.log(kind, id, notes, 'notes,', holes.length, 'fall silent')
+    if (holes.length)
+      failures.push(`${kind} ${id} falls silent at ${holes.slice(0, 4)}`)
+  }
+
+  // 2. A note dies away. It isn't switched off, and it doesn't hang on either.
+  // 3. A note held for long only ever gets softer.
+  const ends = await page.evaluate(async () => {
+    const out = []
+    for (const kind of ['electric', 'acoustic'])
+      for (const string of [6, 3, 1]) {
+        const frets = [6, 5, 4, 3, 2, 1].map((s) => (s === string ? 5 : null))
+        const pluck = { type: 'pluck', string }
+        const short = [
+          { at: 0, set: { frets }, actions: [{ ...pluck, duration: 500 }] },
+          { at: 2500 },
+        ]
+        const a = await play(kind, short, 2.5)
+        const before = level(a.x, a.lead + 0.48)
+        const after = (ms) => level(a.x, a.lead + 0.5 + ms / 1000) - before
+        const b = await play(
+          kind,
+          [{ at: 0, set: { frets }, actions: [pluck] }, { at: 9000 }],
+          9,
+        )
+        let swell = 0
+        let low = Infinity
+        for (let t = 0.5; t < 8.8; t += 0.05) {
+          const db = level(b.x, b.lead + t, 0.12)
+          low = Math.min(low, db)
+          if (db > -75) swell = Math.max(swell, db - low)
+        }
+        out.push({ kind, string, soon: after(25), late: after(900), swell })
+      }
+    return out
+  })
+  for (const { kind, string, soon, late, swell } of ends) {
+    const name = `${kind} string ${string}`
+    console.log(
+      `${name}: 25 ms after its end ${soon.toFixed(0)} dB, after 900 ms ${late.toFixed(0)} dB, held it swells ${swell.toFixed(1)} dB`,
+    )
+    if (soon < -20) failures.push(name + ' is switched off')
+    if (late > -38) failures.push(name + ' hangs on')
+    if (swell > 3) failures.push(name + ' swells while it is held')
+  }
+
+  // 4. Every recording starts at once. The electric ones are in tune and have overtones.
+  const recordings = await page.evaluate(async () => {
+    const rate = 24000
+    const out = []
+    for (const [key, entry] of Object.entries(index)) {
+      const electric = key.startsWith('electric')
+      const context = new OfflineAudioContext(1, 1, rate)
+      const bytes = await (
+        await fetch('/public/audio/' + entry.file)
+      ).arrayBuffer()
+      const x = (await context.decodeAudioData(bytes)).getChannelData(0)
+      const peak = x.reduce((a, v) => Math.max(a, Math.abs(v)), 0)
+      const start =
+        (x.findIndex((v) => Math.abs(v) > 0.1 * peak) / rate -
+          (entry.lead ?? 0)) *
+        1000
+      if (!electric) {
+        out.push({ key, start, off: 0 })
+        continue
+      }
+      // Strength of one frequency over half a second, after the pick has gone.
+      const at = (hz) => {
+        let re = 0
+        let im = 0
+        for (let i = 0; i < rate / 2; i++) {
+          const w = 0.5 - 0.5 * Math.cos((4 * Math.PI * i) / rate)
+          const p = (2 * Math.PI * hz * i) / rate
+          re += x[i + 1200] * w * Math.cos(p)
+          im += x[i + 1200] * w * Math.sin(p)
+        }
+        return Math.hypot(re, im)
+      }
+      // The pitch the player corrects to. Two overtones agree on it or it is wrong.
+      const hz = 440 * 2 ** ((entry.sourceMidi + entry.cents / 100 - 69) / 12)
+      let best = 0
+      let off = 0
+      for (let c = -60; c <= 60; c += 4) {
+        const f = hz * 2 ** (c / 1200)
+        const strength = at(f) + at(2 * f) + at(3 * f)
+        if (strength > best) [best, off] = [strength, c]
+      }
+      let all = 0
+      let high = 0
+      for (let n = 1; n * hz < 4000; n++) {
+        const power = at(n * hz * Math.sqrt(1 + 6e-5 * n * n)) ** 2
+        all += power
+        if (n * hz > 1000) high += power
+      }
+      out.push({ key, start, off, high: 10 * Math.log10(high / all + 1e-9) })
+    }
+    return out
+  })
+  assert.equal(recordings.length, 192)
+  const late = recordings.filter((r) => !(r.start < 10))
+  const sour = recordings.filter((r) => Math.abs(r.off) > 12)
+  const strat = recordings.filter((r) => r.high !== undefined)
+  const mean = strat.reduce((a, r) => a + r.high, 0) / strat.length
+  console.log(
+    `192 recordings: ${late.length} start late, ${sour.length} out of tune, overtones above 1 kHz at ${mean.toFixed(0)} dB`,
+  )
+  if (late.length) failures.push('late: ' + late.map((r) => r.key).slice(0, 5))
+  if (sour.length)
+    failures.push(
+      'out of tune: ' + sour.map((r) => r.key + ' ' + r.off).slice(0, 5),
+    )
+  if (mean < -33) failures.push('the electric guitar is dull')
+} finally {
+  await browser.close()
+  server.close()
+}
+for (const failure of failures) console.log('FAIL', failure)
+assert.equal(failures.length, 0, failures.length + ' faults in the sound')
+console.log('PASS notes last, die away and start in time')
