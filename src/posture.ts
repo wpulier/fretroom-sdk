@@ -1,6 +1,11 @@
-import head from './player-head.json' with { type: 'json' }
 import * as T from 'three/webgpu'
-import type { BodyControls, HandReport, Playing } from './performance.ts'
+import type {
+  BodyControls,
+  HandReport,
+  Playing,
+  StringPose,
+} from './performance.ts'
+import { attackDistance } from './touch.ts'
 import type { Point } from './music.ts'
 import { wardrobe } from './cloth.ts'
 import {
@@ -10,6 +15,7 @@ import {
   sew,
   tucks,
   type Cut,
+  type Fold,
   type Ring,
 } from './garment.ts'
 
@@ -17,6 +23,8 @@ const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
 const point = (a: T.Vector3) => a.toArray() as Point
 
 export const shoulderOrigin: Point = [-216, -228, 461.3]
+// From the fretting shoulder to the picking one. It slopes with the neck.
+const shoulderLine = v(-0.3608, 0.2392, 0.9014).normalize()
 // Where the fretting elbow hangs in the middle of the neck, and where it goes
 // to reach the last frets.
 const elbowRest = v(172, -250, 285)
@@ -32,6 +40,19 @@ const drawn = v(-28, -34, 0)
 // further up for it, with the elbow at the same height, or the wrist would bend 24
 // degrees toward the little finger. So it bends 18, not far from a hand with a pick.
 const higher = v(-26, 0, -18)
+
+// How far behind the place where it plays the wrist lies, in the middle of a stroke.
+const fromStrings = { pick: 98, bare: 64 }
+
+/**
+ * Where along the strings the player has chosen to play. No stroke changes it. A hand
+ * that was put somewhere has its arm behind it there.
+ */
+export const playedAt = ({ spec, rig }: Playing, strings: StringPose[]) =>
+  rig?.pick?.origin || rig?.pick?.wrist || rig?.plectrum?.target
+    ? undefined
+    : strings.reduce((sum, { saddle }) => sum + saddle[2], 0) / strings.length -
+      attackDistance(spec.id, 'pick', rig?.plectrum?.distance)
 
 // The IK target constrains the wrist but leaves one rotational DOF around
 // the shoulder-to-wrist axis. Use its remaining freedom for the weight of
@@ -80,7 +101,8 @@ function armLoad(right: boolean, playing?: Playing) {
 }
 
 // The picking forearm rests on the edge of the body, so its elbow stays at one
-// height above the strings wherever the hand plays. A sweep lifts it.
+// height above the strings wherever the hand plays. A sweep lifts it, and the wrist
+// stays as straight as it would if the shoulder came along.
 function overEdge(
   wrist: T.Vector3,
   axis: T.Vector3,
@@ -92,7 +114,7 @@ function overEdge(
   const slope = up.length() || 1
   const level = wrist.y - axis.y * along
   const height = Math.tanh(
-    (restingElbow + 3.5 * sweep - level) / Math.max(1, ring * slope),
+    (restingElbow + 6 * sweep - level) / Math.max(1, ring * slope),
   )
   return up.multiplyScalar(height / slope).addScaledVector(
     axis
@@ -113,14 +135,14 @@ export function armPose(
   arm?: Point,
   sweep = 0,
   playing?: Playing,
-  // How much of what it plays are strums. The shoulder comes forward for them, so
-  // that the wrist bends as far one way as the other.
-  strummed = 0,
   // How far the hand is open, without a pick.
   bare = 0,
+  // Where along the strings the hand plays. Each stroke swings the wrist 25 mm there
+  // and back, and a shoulder that went by the wrist would shake with it.
+  played?: number,
 ) {
   const origin = new T.Vector3(...(body.origin ?? shoulderOrigin))
-  const axis = v(-0.3608, 0.2392, 0.9014).normalize()
+  const axis = shoulderLine
   const width = body.shoulderWidth ?? 418
   const shoulder = origin.addScaledVector(axis, ((right ? 1 : -1) * width) / 2)
   const high = right || arm ? 0 : T.MathUtils.smoothstep(wrist.z, 300, 375)
@@ -128,11 +150,12 @@ export function armPose(
   if (right && !arm) {
     // It swings about the other shoulder, so the body keeps its width.
     const other = shoulder.clone().addScaledVector(axis, -width)
+    const along =
+      played === undefined
+        ? wrist.z
+        : played + T.MathUtils.lerp(fromStrings.pick, fromStrings.bare, bare)
     shoulder
-      .addScaledVector(
-        drawn,
-        0.75 - 0.1 * strummed - T.MathUtils.smoothstep(wrist.z, 575, 650),
-      )
+      .addScaledVector(drawn, 0.75 - T.MathUtils.smoothstep(along, 575, 650))
       .addScaledVector(higher, bare)
       .sub(other)
       .setLength(width)
@@ -217,40 +240,10 @@ export function armPose(
   }
 }
 
-// Optional dress form. It shares its shoulder, elbow and cuff transforms
-// with the hand solver. All geometry is generated in guitar coordinates.
-type Profile = [number, number, number?][]
-// The outline runs smoothly through its points. Folds need a ring every few
-// millimetres, or their edge turns jagged.
-// Optional dress form. It shares its shoulders, elbows and wrists with the hand
-// solver. All geometry is generated in guitar coordinates.
-function playerHead(material: T.Material) {
-  const g = new T.BufferGeometry()
-  g.setAttribute(
-    'position',
-    new T.Float32BufferAttribute(
-      head.points.map((v) => v * 0.01),
-      3,
-    ),
-  )
-  const rgb = new Float32Array(head.colors.length)
-  for (let i = 0; i < rgb.length; i += 3)
-    new T.Color()
-      .setRGB(
-        head.colors[i] / 255,
-        head.colors[i + 1] / 255,
-        head.colors[i + 2] / 255,
-        T.SRGBColorSpace,
-      )
-      .toArray(rgb, i)
-  g.setAttribute('color', new T.BufferAttribute(rgb, 3))
-  g.setIndex(head.indices)
-  g.computeVertexNormals()
-  const mesh = new T.Mesh(g, material)
-  mesh.name = 'player.head'
-  mesh.castShadow = mesh.receiveShadow = true
-  return mesh
-}
+// The player, if a host asks for one. The arms are dressed and lit like the hands. The
+// rest only says where they come from and how the player moves. It has no face and
+// nothing to look at. It shares its shoulders, elbows and wrists with the hand solver.
+// All geometry is generated in guitar coordinates.
 // How long the arms are when the cloth is cut. It stretches a little with them.
 const upperArm = 308,
   forearm = 254
@@ -368,12 +361,7 @@ const sleeveCut = (
     return (1 - 0.4 * crook) * lining
   },
 })
-const legCut = (
-  thigh: number,
-  shin: number,
-  seam: number,
-  seed: number,
-): Cut => ({
+const legCut = (thigh: number, shin: number): Cut => ({
   rings: [
     [-thigh, 40],
     [-0.88 * thigh, 84],
@@ -386,120 +374,72 @@ const legCut = (
     [0.12 * shin, 67],
     [0.3 * shin, 69],
     [0.5 * shin, 66],
-    [0.7 * shin, 60],
-    [0.88 * shin, 57],
-    [0.99 * shin, 58],
-    [shin, 56],
-    [0.985 * shin, 54],
-    [0.9 * shin, 50],
-    [0.88 * shin, 1],
+    [0.8 * shin, 58],
   ],
-  step: 5,
-  sections: 84,
-  seam,
-  folds: [
-    // Sitting folds the lap and the back of the knee, and pulls the knee flat.
-    folds({
-      from: -thigh,
-      to: -0.5 * thigh,
-      pitch: 40,
-      size: 8,
-      seed,
-      slant: 34,
-      side: 2.6,
-      rest: 0.3,
-    }),
-    folds({
-      from: -95,
-      to: 80,
-      pitch: 30,
-      size: 10,
-      seed: seed + 1,
-      slant: 8,
-      rest: 0.06,
-    }),
-    folds({
-      from: -0.95 * thigh,
-      to: -20,
-      pitch: 105,
-      size: 6,
-      seed: seed + 2,
-      slant: 60,
-      turns: 1,
-    }),
-    folds({
-      from: 40,
-      to: shin,
-      pitch: 74,
-      size: 7,
-      seed: seed + 3,
-      slant: 40,
-      turns: -1,
-    }),
-    folds({
-      from: 0.7 * shin,
-      to: 0.97 * shin,
-      pitch: 26,
-      size: 7,
-      seed: seed + 4,
-      slant: 9,
-    }),
-  ],
-  // Worn pale over the top of the thigh and the knee.
-  tone: (along, round) =>
-    0.92 +
-    0.22 *
-      Math.max(0, -Math.cos(round)) *
-      (1 - T.MathUtils.smoothstep(along, 0, 0.3 * shin)),
+  step: 14,
+  sections: 40,
 })
+// Where the shoulders are on the trunk, and how far they reach round the joint. The
+// sleeves come out of them.
+const joint = v(209, 0, 44)
+const deltoid = 65
+const blend = 90
+/** Pulls the trunk out round the shoulders, in one piece with them. */
+const shoulders: Fold = (_, round, point) => {
+  const [x, z] = [Math.cos(round), Math.sin(round)]
+  const at = v(0, point.y, 0)
+  // Below zero inside the trunk or a shoulder, and a little beyond where they meet.
+  const outside = (off: number) => {
+    at.x = Math.abs(point.x + off * x)
+    at.z = point.z + off * z
+    const far = at.distanceTo(joint) - deltoid
+    const near = Math.max(0, 1 - Math.abs(off - far) / blend)
+    return Math.min(off, far) - (near * near * blend) / 4
+  }
+  let [low, high] = [0, 170]
+  while (high > 0 && outside(high) > 0) high -= 4
+  if (high <= 0) return 0
+  low = high
+  high += 4
+  for (let i = 0; i < 6; i++) {
+    const mid = (low + high) / 2
+    if (outside(mid) > 0) high = mid
+    else low = mid
+  }
+  return low
+}
 const chestCut: Cut = {
   rings: [
-    [-54, 1, 1],
-    [-48, 105, 92],
-    [-33, 176, 104],
+    [-190, 50, 54, 0, 34],
+    [-150, 53, 57, 0, 26],
+    [-128, 63, 64, 0, 20],
+    [-110, 88, 73, 0, 14],
+    [-90, 130, 82, 0, 9],
+    [-70, 176, 90, 0, 5],
+    [-38, 200, 102],
     [-10, 207, 110],
     [50, 216, 118],
     [117, 214, 126],
     [190, 192, 121],
     [304, 174, 110],
-    [367, 176, 115],
-    [391, 173, 113],
     [402, 165, 108],
     [406, 1, 1],
   ],
-  step: 7,
-  sections: 144,
-  // Sewn together at the side of the fretting arm, a little to the front.
-  seam: 2.95,
-  rib: (along) => T.MathUtils.smoothstep(along, 352, 355),
+  step: 9,
+  sections: 112,
   folds: [
-    // Pulled from under the arms, and slack over the belly.
-    folds({ from: -10, to: 300, pitch: 96, size: 10, seed: 21, slant: 110 }),
+    shoulders,
+    // The arms pull it into a few long soft folds, as they do the sleeves.
     folds({
-      from: 170,
-      to: 372,
-      pitch: 54,
-      size: 11,
-      seed: 22,
-      slant: 44,
-      side: Math.PI / 2,
-      rest: 0.5,
+      from: -80,
+      to: 330,
+      pitch: 62,
+      size: 5,
+      seed: 21,
+      slant: 46,
+      ridge: 0.72,
     }),
-    folds({ from: -20, to: 372, pitch: 44, size: 2.5, seed: 23, slant: 60 }),
   ],
-}
-const collarCut: Cut = {
-  rings: [
-    [-54, 58, 61],
-    [-58, 59, 63],
-    [-59, 64, 68],
-    [-56, 73, 74],
-    [-50, 75, 78],
-    [-45, 77, 79],
-  ],
-  step: 3,
-  sections: 96,
-  rib: () => 1,
 }
 const hipsCut: Cut = {
   rings: [
@@ -507,47 +447,62 @@ const hipsCut: Cut = {
     [366, 160, 108],
     [410, 180, 115],
     [473, 182, 123],
-    [514, 154, 99],
-    [537, 1, 1],
+    [508, 162, 106],
+    [532, 118, 76],
+    [546, 60, 38],
+    [549, 0.1, 0.1],
   ],
-  step: 7,
-  sections: 112,
-  seam: -Math.PI / 2,
-  folds: [
-    folds({
-      from: 340,
-      to: 520,
-      pitch: 34,
-      size: 9,
-      seed: 31,
-      slant: 40,
-      side: Math.PI / 2,
-    }),
-  ],
+  step: 14,
+  sections: 48,
 }
+// The frame of a trunk: along its shoulders, down its spine and out of its chest.
+function trunk(shoulders: T.Vector3, spine: T.Vector3) {
+  const across = shoulders.clone().normalize()
+  const down = spine.clone().addScaledVector(across, -spine.dot(across))
+  return new T.Matrix4().makeBasis(
+    across,
+    down.normalize(),
+    across.clone().cross(down).normalize(),
+  )
+}
+const jersey = 0x4e4c49
 export class DressForm extends T.Group {
   private wardrobe = wardrobe()
-  private fabric = this.wardrobe.cloth(0x6a6865, 'jersey', 0.92)
-  // The stool and the shoes keep their shape.
-  private leather = this.wardrobe.cloth(0x3a332d, 'plain', 0.72)
-  private stool = this.wardrobe.cloth(0xb9b2a7, 'plain', 0.7)
-  private denim = this.wardrobe.cloth(0x4d5865, 'denim', 0.94)
-  private complexion = new T.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.74,
-  })
+  private shade = this.wardrobe.shade(0x252422, jersey)
   private wear(cut: Cut, material: T.Material) {
     const mesh = new T.Mesh(sew(cut), material)
     mesh.castShadow = mesh.receiveShadow = true
     return mesh
   }
-  private chest = this.wear(chestCut, this.fabric)
-  private head = playerHead(this.complexion)
-  private collar = this.wear(collarCut, this.fabric)
-  private trousers = new T.Group()
+  /** A piece of the body, and how much of it there is along its length. */
+  private shape(cut: Cut, there: (along: number) => number = () => 1) {
+    const geometry = sew(cut)
+    const { thread } = geometry.attributes
+    geometry.deleteAttribute('color')
+    geometry.setAttribute(
+      'there',
+      new T.Float32BufferAttribute(
+        Array.from({ length: thread.count }, (_, i) => there(thread.getY(i))),
+        1,
+      ),
+    )
+    // Before anything else that shows what is behind it.
+    const [near, mesh] = this.shade.map((material, i) => {
+      const mesh = new T.Mesh(geometry, material)
+      mesh.renderOrder = i - 2
+      return mesh
+    })
+    mesh.castShadow = mesh.receiveShadow = true
+    return mesh.add(near)
+  }
+  // There is no head. The neck is lost before it comes to one.
+  private chest = this.shape(chestCut, (y) =>
+    T.MathUtils.smoothstep(y, -135, -34),
+  )
+  private legs = new T.Group()
   private limbs = [0, 1].map((i) => {
     const arm = alongLimb(upperArm, forearm, 42)
-    const cloth = this.wardrobe.cloth(0x6a6865, 'jersey', 0.92)
+    const cloth = this.wardrobe.cloth(jersey, 0.92)
     cloth.positionNode = arm.position
     const cuff = forearm * (1 - (i ? bare.pick : bare.fret))
     // Pushed up to the elbow the band bunches, and ends short of the bend.
@@ -561,39 +516,13 @@ export class DressForm extends T.Group {
   constructor(acoustic = true) {
     super()
     this.name = 'posture'
-    this.add(this.chest, this.head, this.collar, this.trousers)
-    this.trousers.add(this.wear(hipsCut, this.denim))
-    const seat = this.wear(
-      {
-        rings: [
-          [-40, 1],
-          [-37, 150],
-          [-27, 171],
-          [-14, 180],
-          [1, 173],
-          [10, 152],
-          [12, 36],
-          [29, 28],
-          [38, 20],
-          [388, 20],
-          [409, 31],
-          [428, 181],
-          [437, 217],
-          [441, 1],
-        ],
-        step: 14,
-        sections: 80,
-      },
-      this.stool,
-    )
-    seat.position.set(0, 546, 0)
-    seat.rotation.z = 0.303
-    seat.name = 'player.seat'
-    this.trousers.add(seat)
+    this.chest.name = 'player.chest'
+    this.legs.name = 'player.legs'
+    this.add(this.chest, this.legs)
+    this.legs.add(this.shape(hipsCut))
     for (const side of [-1, 1]) {
       const raised = side > 0
-      // Seat the deeper body above the supporting thigh. Keep both
-      // feet at the same height as the picking-side knee drops.
+      // Seat the deeper body above the supporting thigh.
       const hip = v(side * 86, 438 + (raised ? (acoustic ? 72 : 14) : 0), 0)
       const knee = v(
         181 * side,
@@ -605,40 +534,20 @@ export class DressForm extends T.Group {
         shin = knee.distanceTo(foot)
       const leg = alongLimb(thigh, shin, 62)
       leg.set(hip, knee, foot)
-      // The side seam runs along the outside, where one looks down on it.
-      const seam = leg.facing(v(side, -0.45, 0))
-      const trouser = this.wear(
-        legCut(thigh, shin, seam, raised ? 41 : 51),
-        this.denim,
+      const trouser = this.shape(
+        legCut(thigh, shin),
+        (y) => 1 - T.MathUtils.smoothstep(y, 75, 0.78 * shin),
       )
       leg.bake(trouser.geometry)
-      const shoe = this.wear(
-        {
-          rings: [
-            [0, 1],
-            [19, 41, 51],
-            [51, 56, 58],
-            [85, 52, 52],
-            [135, 52, 34],
-            [171, 47, 30],
-            [186, 35, 20],
-            [190, 1],
-          ],
-          step: 8,
-          sections: 48,
-        },
-        this.leather,
-      )
-      const heel = foot.clone().add(v(0, 28, -63))
-      const toe = foot.clone().add(v(side * 45, 60, 181))
-      shoe.position.copy(heel)
-      shoe.scale.y = toe.distanceTo(heel) / 190
-      shoe.quaternion.setFromUnitVectors(v(0, 1, 0), toe.sub(heel).normalize())
-      this.trousers.add(trouser, shoe)
+      this.legs.add(trouser)
     }
     for (const { mesh } of this.limbs) this.add(mesh)
   }
-  update(fret: HandReport | undefined, pick: HandReport | undefined) {
+  update(
+    fret: HandReport | undefined,
+    pick: HandReport | undefined,
+    body: BodyControls = {},
+  ) {
     this.wardrobe.place(this.localToWorld(v(0, 0, 330)))
     for (const [i, h] of [fret, pick].entries()) {
       const { mesh, set } = this.limbs[i]
@@ -650,53 +559,31 @@ export class DressForm extends T.Group {
       set(shoulder, elbow, wrist)
       mesh.geometry.boundingSphere!.set(elbow, shoulder.distanceTo(elbow) + 90)
     }
-    this.trousers.visible =
-      this.chest.visible =
-      this.head.visible =
-      this.collar.visible =
-        !!fret && !!pick
+    this.legs.visible = this.chest.visible = !!fret && !!pick
     if (!fret || !pick) return
+    // Hips and legs stay where they are.
+    const seated = trunk(shoulderLine, v(shoulderLine.z, 0, -shoulderLine.x))
+    this.legs.quaternion.setFromRotationMatrix(seated)
+    this.legs.position
+      .set(...(body.origin ?? shoulderOrigin))
+      .add(v(0, 0, -44).applyMatrix4(seated))
+    // The trunk leans between them and the shoulders.
     const l = v(...fret.shoulder),
       r = v(...pick.shoulder),
       center = l.clone().lerp(r, 0.5)
-    const lateral = r.clone().sub(l).normalize(),
-      down = v(lateral.z, 0, -lateral.x).normalize()
-    const front = lateral.clone().cross(down).normalize()
-    const basis = new T.Matrix4().makeBasis(lateral, down, front)
-    for (const o of [this.chest, this.head, this.collar, this.trousers]) {
-      o.position.copy(center).addScaledVector(front, -44)
-      o.quaternion.setFromRotationMatrix(basis)
-    }
+    const hips = v(0, 410, 0)
+      .applyMatrix4(seated)
+      .add(v(...(body.origin ?? shoulderOrigin)))
+    const upright = trunk(r.clone().sub(l), hips.sub(center))
+    this.chest.position.copy(center).add(v(0, 0, -44).applyMatrix4(upright))
+    this.chest.quaternion.setFromRotationMatrix(upright)
     this.chest.scale.x = l.distanceTo(r) / 418
-    // Follow the fret hand while preserving a continuous collar line.
-    const attention = T.MathUtils.clamp((fret.wrist[2] - 120) / 550, -0.2, 0.6)
-    this.head.rotateX(-0.34 + attention * 0.08)
-    this.head.rotateY(-0.18 + attention * 0.28)
-    this.head.rotateZ(-0.115)
-  }
-  /** Hide the head from a camera that looks at the guitar as the player does. */
-  seenFrom(eye: T.Vector3, target: T.Vector3) {
-    if (!this.chest.visible) return
-    const { geometry, position, quaternion } = this.head
-    if (!geometry.boundingSphere) geometry.computeBoundingSphere()
-    const face = geometry
-      .boundingSphere!.center.clone()
-      .applyQuaternion(quaternion)
-      .add(position)
-    this.head.visible = eye.clone().sub(target).angleTo(face.sub(target)) > 1.8
   }
   dispose() {
     this.traverse((o) => {
       if ((o as T.Mesh).isMesh) (o as T.Mesh).geometry.dispose()
     })
-    for (const m of [
-      this.fabric,
-      this.leather,
-      this.stool,
-      this.complexion,
-      this.denim,
-    ])
-      m.dispose()
+    for (const material of this.shade) material.dispose()
     for (const { cloth } of this.limbs) cloth.dispose()
     this.wardrobe.dispose()
   }

@@ -41,7 +41,6 @@ def bone(name,head,tail,parent=None,connected=False):
 center = (v(pose["fret"]["shoulder"]) + v(pose["pick"]["shoulder"])) / 2
 up = Vector((-.96,.29,0)).normalized()
 spine = bone("chest",center-up*.39,center)
-bone("head",center,center+up*.26,spine,True)
 sides = ["fret","pick"]
 digits = ["thumb","index","middle","ring","pinky"]
 for side in sides:
@@ -115,8 +114,6 @@ for part in data["parts"]:
         driver = name
         if ".sleeve." in name:
             driver = name.split(".")[0] + (".upper" if name.endswith(".upper") else ".arm")
-        if name=="collar":
-            driver = "chest"
         assert driver in rig.pose.bones, driver
         ob.vertex_groups.new(name=driver).add(list(range(len(mesh.vertices))),1,"REPLACE")
     mod = ob.modifiers.new("Linked to player","ARMATURE")

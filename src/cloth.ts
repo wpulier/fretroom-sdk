@@ -1,19 +1,19 @@
 import * as T from 'three/webgpu'
 import {
+  Discard,
   Fn,
   attribute,
   cameraPosition,
   cameraViewMatrix,
   dot,
-  exp,
   float,
   mix,
   normalWorld,
   normalize,
   output,
+  positionLocal,
   positionView,
   positionWorld,
-  sin,
   smoothstep,
   uniform,
   vec2,
@@ -21,10 +21,8 @@ import {
 } from 'three/tsl'
 import { sample } from './sample.ts'
 
-export type Weave = 'jersey' | 'denim' | 'plain'
-
-// One tile of every cloth, a picture of how far each thread stands up: a plain
-// knit, denim, ribbing, and the uneven colour of yarn. All repeat.
+// One tile of the sleeves, a picture of how far each thread stands up: a plain knit,
+// ribbing, and the uneven colour of yarn. All repeat.
 const size = 256
 function weaveTile() {
   const tile = new Uint8Array(size * size * 4)
@@ -64,13 +62,8 @@ function weaveTile() {
       // Two columns stand up, two lie behind them.
       const rib = Math.sin(u * 4 * 2 * Math.PI)
       const ridge = 0.5 + 0.5 * Math.max(-1, Math.min(1, rib * 1.8))
-      // The dark warp floats over the pale weft in steps. No thread is even.
-      const line = u * 16 + v * 16
-      const float = Math.abs(line - Math.floor(line) - 0.5) * 2
-      const warp = even[Math.floor(u * 64)] * 0.5 + grain(x, y, 64, 8) * 0.5
       const at = 4 * (y * size + x)
       tile[at] = 255 * (0.2 + 0.75 * knit)
-      tile[at + 1] = 255 * (0.12 + 0.42 * (1 - float * float) + 0.4 * warp)
       tile[at + 2] = 255 * (0.08 + ridge * (0.3 + 0.55 * knit))
       tile[at + 3] =
         255 *
@@ -102,58 +95,75 @@ export function wardrobe() {
   const near = float(1).sub(smoothstep(330, 1050, behind).mul(0.86))
   const eye = normalize(cameraPosition.sub(positionWorld))
   const edge = float(1).sub(dot(eye, normalWorld).clamp(0, 1))
+  // Far below the guitar, light comes in under it from all sides.
+  const underneath = Fn(([shadow]: [T.Node<'float'>]) =>
+    float(shadow).mul(0.55).add(0.45),
+  ) as unknown as T.MeshStandardNodeMaterial['receivedShadowNode']
+  // How bright each stitch is.
+  const knit = () => {
+    const thread = attribute<'vec3'>('thread', 'vec3')
+    const uneven = sample(tile, thread.xy.div(vec2(97, 131))).a.sub(0.5)
+    const stitches = sample(tile, thread.xy.div(vec2(27, 21)))
+    return mix(stitches.r, stitches.b, thread.z)
+      .sub(0.52)
+      .mul(0.85)
+      .add(uneven.mul(0.28))
+      .add(1)
+  }
   return {
-    cloth(color: number, weave: Weave, roughness: number) {
+    cloth(color: number, roughness: number) {
       const mat = new T.MeshStandardNodeMaterial({
         color,
         roughness,
-        vertexColors: weave !== 'plain',
+        vertexColors: true,
         // The page behind shows through at once, not the other clothes first.
         blending: T.NoBlending,
       })
-      mat.userData.cloth = weave
-      // Far below the guitar, light comes in under it from all sides.
-      mat.receivedShadowNode = Fn(([shadow]: [T.Node<'float'>]) =>
-        float(shadow).mul(0.55).add(0.45),
-      ) as unknown as typeof mat.receivedShadowNode
-      let shade: T.Node<'float'> = float(1)
-      if (weave !== 'plain') {
-        const thread = attribute<'vec3'>('thread', 'vec3')
-        const uneven = sample(tile, thread.xy.div(vec2(97, 131))).a.sub(0.5)
-        if (weave === 'denim') {
-          const { g } = sample(tile, thread.xy.div(vec2(15, 15)))
-          // The side seam: two layers folded over and sewn down twice.
-          const from = (at: number, wide: number) =>
-            exp(thread.x.sub(at).div(wide).pow2().negate())
-          const sewn = smoothstep(
-            -0.2,
-            0.5,
-            sin(thread.y.mul((2 * Math.PI) / 3.4)),
-          )
-          shade = g
-            .sub(0.5)
-            .mul(0.85)
-            .add(uneven.mul(0.5))
-            .add(1)
-            .sub(from(0.4, 0.9).mul(0.5))
-            .sub(from(11.6, 1).mul(0.35))
-            .add(from(2.6, 0.45).add(from(9.6, 0.45)).mul(sewn).mul(0.9))
-        } else {
-          const stitches = sample(tile, thread.xy.div(vec2(27, 21)))
-          shade = mix(stitches.r, stitches.b, thread.z)
-            .sub(0.52)
-            .mul(0.85)
-            .add(uneven.mul(0.28))
-            .add(1)
-        }
-      }
+      mat.userData.cloth = true
+      mat.receivedShadowNode = underneath
       // Loose fibres stand off the cloth and catch the light at its edges.
-      // The stool and the shoes only frame the picture. Far off they drop out.
-      const seen =
-        weave === 'plain' ? float(1).sub(smoothstep(380, 620, behind)) : near
-      const fuzz = weave === 'plain' ? float(1) : edge.pow(3).mul(0.4).add(1)
-      mat.outputNode = vec4(output.rgb.mul(shade).mul(fuzz).mul(seen), seen)
+      const fuzz = edge.pow(3).mul(0.4).add(1)
+      mat.outputNode = vec4(output.rgb.mul(knit()).mul(fuzz).mul(near), near)
       return mat
+    },
+    /**
+     * Everything of the player but the arms: a plain shape, whole between the shoulders
+     * and the knees and lost beyond them. Across the shoulders it is one garment with
+     * the sleeves. Further down it is dark.
+     */
+    shade(color: number, sleeves: number) {
+      const mat = new T.MeshStandardNodeMaterial({
+        color,
+        roughness: 0.92,
+        transparent: true,
+        premultipliedAlpha: true,
+      })
+      mat.userData.cloth = true
+      mat.receivedShadowNode = underneath
+      // In millimetres down the spine from between the shoulders.
+      const lit = float(1).sub(smoothstep(0, 220, positionLocal.y))
+      mat.colorNode = mix(
+        uniform(new T.Color(color)),
+        uniform(new T.Color(sleeves)),
+        lit,
+      ).mul(mix(float(1), knit(), lit))
+      const seen = attribute<'float'>('there', 'float')
+      mat.outputNode = Fn(() => {
+        Discard(seen.lessThan(0.004))
+        return vec4(output.rgb.mul(seen), seen)
+      })()
+      // Drawn first, it keeps the parts from showing through one another.
+      const near = new T.MeshBasicNodeMaterial({
+        transparent: true,
+        colorWrite: false,
+        // A hair behind, as the two programs round differently.
+        polygonOffset: true,
+        polygonOffsetUnits: 6,
+      })
+      // What nobody sees hides nothing and throws no shadow.
+      near.maskNode = seen.greaterThan(0.004)
+      mat.maskShadowNode = seen.greaterThan(0.5)
+      return [near, mat]
     },
     place(point: T.Vector3) {
       guitar.value.copy(point)

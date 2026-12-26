@@ -50,6 +50,7 @@
     "test:scenarios": "node tools/scenarios.mjs",
     "test:skin": "node --no-warnings --experimental-strip-types tools/skin-test.mjs && node --no-warnings --experimental-strip-types tools/pressed-skin.mjs && node --no-warnings --experimental-strip-types tools/held-skin.mjs && node --no-warnings --experimental-strip-types tools/nail-fold.mjs && node --no-warnings --experimental-strip-types tools/skin-borders.mjs && node --no-warnings --experimental-strip-types tools/finger-width.mjs",
     "test:anatomy": "node --no-warnings --experimental-strip-types tools/joints-test.mjs && node --no-warnings --experimental-strip-types tools/anatomy.mjs",
+    "test:body": "node --no-warnings --experimental-strip-types tools/still-body.mjs",
     "test:posture": "node --no-warnings --experimental-strip-types tools/posture.mjs",
     "test:playing": "node --no-warnings --experimental-strip-types tools/playing-audit.mjs",
     "test:holding": "node --no-warnings --experimental-strip-types tools/living-hand.mjs && node --no-warnings --experimental-strip-types tools/idle-fingers.mjs && node --no-warnings --experimental-strip-types tools/kept-notes.mjs && node --no-warnings --experimental-strip-types tools/quiet-hand.mjs",

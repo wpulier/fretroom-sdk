@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { armPose } from '../posture.ts'
+import { armPose, playedAt } from '../posture.ts'
 import { type Point } from '../music.ts'
 import {
   digits,
@@ -213,8 +213,8 @@ export function posePicking(
     hand.arm,
     hand.origin || hand.wrist ? 0 : armSwing(pick),
     loadSource,
-    pick.brush,
     isPick ? 0 : 1,
+    playedAt(o, pick.strings),
   )
   const arm = transform(wrist, wristAt, axes(armDir.clone().negate(), B, sg))
   const bones = [palm, arm]

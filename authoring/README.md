@@ -43,8 +43,8 @@ Copy the regenerated GLBs, JSON and contact maps from `public/models/` to the re
 
 ### Sources and rights
 
-See [ASSETS.md](../ASSETS.md), [the included MakeHuman notice](art/hand/hand-cc0.txt), the material attribution in [skin.mhmat](art/hand/skin.mhmat) and [the full credits](../public/credits/index.html). Both hands share one mesh adapted from Dan Ulrich’s CC0 male body in Blender Studio’s Human Base Meshes 1.4.1. The player’s head started with MakeHuman HM08 geometry and skin color. The studio environment is the same one used by the SDK. Guitar geometry, material generation, derived meshes and original hand edits use the project's asset terms. Private motion references are excluded.
+See [ASSETS.md](../ASSETS.md), [the included MakeHuman notice](art/hand/hand-cc0.txt), the material attribution in [skin.mhmat](art/hand/skin.mhmat) (both from the head that the player had until 3.8.0, which nothing uses now) and [the full credits](../public/credits/index.html). Both hands share one mesh adapted from Dan Ulrich’s CC0 male body in Blender Studio’s Human Base Meshes 1.4.1. The studio environment is the same one used by the SDK. Guitar geometry, material generation, derived meshes and original hand edits use the project's asset terms. Private motion references are excluded.
 
 [parts.json](parts.json) indexes the supported part IDs, studio replacements and hardware controls by SDK version. Regenerate it after a model rebuild with `node tools/inventory.mjs`. Exact pivots and attachment positions are in each exported model JSON.
 
-The optional player uses a head and neck derived from the included MakeHuman asset. The exporter reads the original mesh and samples its texture through the local sharp dependency. The seated clothing, shoes and support geometry are procedural. The head is attached to the shoulder frame. Facial expressions and additional character proportions are outside this study.
+The optional player is procedural. The sleeves are cut like cloth. The trunk grows out of both shoulders in one piece, the legs are plain shapes, and there is no head.

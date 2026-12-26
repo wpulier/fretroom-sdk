@@ -1319,7 +1319,6 @@ export class Studio {
     }
     if (gpu) {
       if (!ahead) this.pose(o)
-      this.hands?.seenFrom(cam.position, cameraTarget(o))
       if (gpu.domElement.width !== W || gpu.domElement.height !== H)
         gpu.setSize(W, H, false)
       if (this.temporal && !cache) {

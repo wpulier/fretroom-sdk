@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { armPose, shoulderOrigin } from '../posture.ts'
+import { armPose, playedAt, shoulderOrigin } from '../posture.ts'
 import { type Point } from '../music.ts'
 import {
   digits,
@@ -7,13 +7,12 @@ import {
   type Playing,
   type HandReport,
   type StringPose,
-  type Digit,
   type Stroke,
   type PerformanceFrame,
 } from '../performance.ts'
 import { V, vv, pt, type Vec, axes, transform, type Pose } from './math.ts'
 import { anatomy } from './bind.ts'
-import { type Grip, prepared } from './fretting-grip.ts'
+import { prepared } from './fretting-grip.ts'
 import {
   type AttackPose,
   armSwing,
@@ -80,8 +79,8 @@ function regrip(
   t: number,
   lift: number,
   sweep: number,
-  strummed: number,
   bare: number,
+  played: number | undefined,
 ): Pose {
   const { rest } = anatomy()
   const { wrist } = anatomy()
@@ -129,8 +128,8 @@ function regrip(
     o.rig?.pick?.arm,
     sweep,
     o,
-    strummed,
     bare,
+    played,
   )
   const side = V().setFromMatrixColumn(palm, 1)
   bones.push(
@@ -172,6 +171,24 @@ function regrip(
     },
   }
 }
+// Hangs the fretting arm from the shoulders of `o`. The hand stays where it is.
+function hang({ bones, report }: Pose, o: Playing) {
+  const { wrist } = anatomy()
+  const at = V(report.wrist)
+  const { direction, report: arm } = armPose(
+    false,
+    at,
+    o.rig?.body,
+    o.rig?.fret?.arm,
+    0,
+    o,
+  )
+  const beside = V().setFromMatrixColumn(bones[0], 1)
+  bones[1] = transform(wrist, at, axes(direction.clone().negate(), beside, 1))
+  Object.assign(report, arm, {
+    arm: pt(at.addScaledVector(direction, 120)),
+  })
+}
 export function perform(o: Playing, strings: StringPose[], mode?: string) {
   const report: PerformanceFrame = { strings }
   const group = gripChange(o, strings)
@@ -201,39 +218,28 @@ export function perform(o: Playing, strings: StringPose[], mode?: string) {
     if (first.player === 'pick' && last.player === 'pick')
       pick.turning = bladeRotation(o, first).slerp(bladeRotation(o, last), t)
   }
-  const grip =
-    mode === 'both' || mode === 'fret' || o.rig?.body?.follow
-      ? prepared(o, strings)
-      : new Map<Digit, Grip>()
-  const still = o
-  const follow = o.rig?.body?.follow ?? 0
-  if (follow) {
-    // Share one shoulder line between both solvers. Derive the postural
-    // adjustment from the score so seeking never depends on frame history.
-    const avg = V(),
-      body = o.rig!.body!
-    let count = 0
-    for (const g of grip.values()) {
-      avg.addScaledVector(g.point, g.amount)
-      count += g.amount
-    }
-    avg.multiplyScalar(1 / Math.max(1, count))
-    const lean = Math.tanh((avg.z - 60) / 56)
-    const stroke = Math.tanh((pick.hold ?? pick.point).x / 40)
-    const shift = vv(
-      0.7 * stroke - 1.6 * lean,
-      1.6 * stroke - 4 * lean,
-      11 * lean - 1.2 * stroke,
-    )
-    const origin = pt(
-      V(body.origin ?? shoulderOrigin).addScaledVector(shift, follow),
-    )
-    o = { ...o, rig: { ...o.rig, body: { ...body, origin } } }
-  }
   const fret =
     mode === 'both' || mode === 'fret'
-      ? poseFretting(o, grip, strings, still)
+      ? poseFretting(o, prepared(o, strings), strings)
       : undefined
+  const follow = o.rig?.body?.follow ?? 0
+  if (follow) {
+    // Derive the postural adjustment from the score, so that seeking never depends
+    // on frame history. Both shoulders give a little with a stroke. The fretting one
+    // goes after its palm, as the fingers would not do: between two chords none is
+    // down. The picking arm rests on the guitar and stays there.
+    const body = o.rig!.body!
+    const lean = fret ? Math.tanh((fret.report.origin[2] - 90) / 150) : 0
+    const stroke = Math.tanh((pick.hold ?? pick.point).x / 40)
+    const give = vv(0.25, 0.55, -0.4).multiplyScalar(stroke * follow)
+    const after = vv(-1.6, -4, 11).multiplyScalar(lean * follow)
+    const leaning = (by: Vec) => {
+      const origin = pt(by.add(V(body.origin ?? shoulderOrigin)))
+      return { ...o, rig: { ...o.rig, body: { ...body, origin } } }
+    }
+    if (fret) hang(fret, leaning(after.add(give)))
+    o = leaning(give)
+  }
   let right: Pose | undefined
   if (mode === 'both' || mode === 'pick') {
     right = posePicking(group ? { ...o, strokes: group.strokes } : o, first, o)
@@ -248,12 +254,12 @@ export function perform(o: Playing, strings: StringPose[], mode?: string) {
         t,
         lift,
         T.MathUtils.lerp(armSwing(first), armSwing(b.attack), t),
-        T.MathUtils.lerp(first.brush ?? 0, b.attack.brush ?? 0, t),
         T.MathUtils.lerp(
           +(first.player !== 'pick'),
           +(b.attack.player !== 'pick'),
           t,
         ),
+        playedAt(o, strings),
       )
       if (pick.player !== 'pick') {
         // The pads stay compressed for the first part of the opening.

@@ -36,10 +36,6 @@ export class Hands extends T.Group {
     this.pick.receiveShadow = this.pick.castShadow = true
     this.add(this.left, this.right, this.pick, this.capo)
   }
-  /** Where the camera is and what it looks at, in the guitar's millimetres. */
-  seenFrom(eye: T.Vector3, target: T.Vector3) {
-    this.form?.seenFrom(eye, target)
-  }
   /** The player who holds this guitar, not yet in the picture. */
   player(o: Playing) {
     if (!o.rig?.body?.visible) return
@@ -63,13 +59,19 @@ export class Hands extends T.Group {
     if (this.form) this.form.visible = false
     this.form = form
   }
-  update(o: Playing & { hands?: string }, strings: StringPose[]) {
-    const { fret, right, pick, report } = perform(o, strings, o.hands)
+  /** Works out where everything goes and moves the player there, without the skin. */
+  pose(o: Playing & { hands?: string }, strings: StringPose[]) {
+    const pose = perform(o, strings, o.hands)
     this.dress(o)
     if (this.form) {
       this.form.visible = !!o.rig?.body?.visible
-      if (this.form.visible) this.form.update(report.fret, report.pick)
+      const { fret, pick } = pose.report
+      if (this.form.visible) this.form.update(fret, pick, o.rig?.body)
     }
+    return pose
+  }
+  update(o: Playing & { hands?: string }, strings: StringPose[]) {
+    const { fret, right, pick, report } = this.pose(o, strings)
     this.left.visible = !!fret
     this.right.visible = !!right
     // Only a picture that is told to last no time at all stands still.

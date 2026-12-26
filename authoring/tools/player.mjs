@@ -4,7 +4,6 @@ import { writeFileSync, mkdirSync } from 'node:fs'
 import { Vector3 } from 'three/webgpu'
 const { anatomy } = await import('../../src/hands/bind.ts')
 const hands = new Hands()
-const names = ['chest', 'collar']
 const out = new URL('../evidence/', import.meta.url)
 mkdirSync(out, { recursive: true })
 for (const spec of Object.values(specs)) {
@@ -12,7 +11,6 @@ for (const spec of Object.values(specs)) {
   const pose = hands.update(o, rows)
   hands.updateMatrixWorld()
   const parts = []
-  let unlabelled = 0
   hands.traverseVisible((m) => {
     if (!m.isMesh) return
     // These files are upper-body studies. Leave the seat and legs out.
@@ -24,9 +22,7 @@ for (const spec of Object.values(specs)) {
           ? 'pick.skin'
           : m === hands.pick
             ? 'blade'
-            : m.name === 'player.head'
-              ? 'head'
-              : m.name || names[unlabelled++]
+            : m.name.replace('player.', '')
     if (!id) throw Error('Unknown body component')
     const g = m.geometry,
       p = g.attributes.position

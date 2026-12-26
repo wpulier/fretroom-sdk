@@ -238,6 +238,18 @@ Now the palm has a slightly different place and angle for every note (`answers` 
 
 **It is as fast as 3.7.1 or faster.** A finger that stays on its string used to shape all six strings again. Now it shapes the one. Milliseconds a picture to pose both hands, the second time through, two runs in turns: C major 0.82 and 0.81 before, 0.74 and 0.75 now. F 7 arpeggio 0.92, now 0.79 and 0.80. Chords 0.62, now 0.58. Whiskey 0.56, now 0.53. The longest wait the first time through C major is 99 ms, against 347 to 350.
 
+### Done after 3.8.0: the body
+
+The body shook while chords were strummed with a pick. The picking shoulder followed the wrist, which a strum swings by 25 mm, and the chest and the legs hung from the shoulders. In a held chord the chest went 13.6 mm at up to 184 mm a second. Now it goes 1.2 mm at 9, and the legs stay still.
+
+- **The shoulder goes by where the player chose to play, never by the wrist.** `playedAt` in `src/posture.ts` says where that is.
+- **A still shoulder bends the wrist more.** Every bone of palm and fingers was identical, and `test:pick-motion` still failed, because the forearm met the hand at another angle. Compare the forearms too, and run that check after any change to a shoulder.
+- **Only the fretting shoulder goes after its hand.** When both did, the chest moved twice as far and the strumming wrist bent up to 10.6°, against 6.2° in 3.8.0. Now it is 8.4°.
+- **The head is gone.** The rest of the player is a plain shape that fades out at the neck and the shins. A dark head looked like an empty face, a cut neck like a dummy, and a body that you could see through showed the elbow behind it.
+- **The sweater is charcoal and the legs are nearly black.** The darker the body, the more the hands stand out. The neck has to be whole again 34 mm above the shoulders, or the top of the sleeve shows as a seam. Legs that fade from the knee look like glass from the side.
+
+`test:body` guards how still the body is.
+
 ## How to work on it
 
 - **Look first, then test.** Compare large pictures from the front, the player's view and close to each hand with real players. Green tests don't mean it looks right.

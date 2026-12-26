@@ -284,10 +284,6 @@ export function softboxShadow(lamp: T.DirectionalLight, guitar: T.Object3D) {
       .div(depth)
     const lift = Number(userData.lift ?? 0)
     const { cloth } = userData
-    // The guitar and the hands are far above the stool, and nothing on it hides
-    // the steps between the samples.
-    if (cloth === 'plain')
-      return light(o, cone, edge(o.shadow).mul(12), z, slope, float(0))
     // The guitar throws a wide soft shadow on the legs far below it, and a sleeve a
     // narrower one on the shirt behind it.
     if (cloth) {
