@@ -359,6 +359,29 @@ const checks = {
     p.errors.length = 0
     return p
   },
+  async 'a sound that comes when nobody waits for it any more'() {
+    const p = await open('play=romance')
+    await p.click('#play')
+    await p.waitForFunction(() => player.time() > 300)
+    let late = 0
+    await p.route(/audio\//, async (route) => {
+      late++
+      await new Promise((done) => setTimeout(done, 1500))
+      await route.continue().catch(() => {})
+    })
+    // The next song is there and its notes are not, when somebody goes back.
+    await p.evaluate(async () => {
+      const play = document.querySelector('#play')
+      for (const song of ['greensleeves', 'romance']) {
+        document.querySelector(`[data-piece=${song}]`).click()
+        while (play.disabled) await new Promise(requestAnimationFrame)
+      }
+    })
+    assert.ok(late, 'every note was there already')
+    await p.waitForFunction(() => player.time() > 700)
+    assert.ok(await p.isHidden('#waiting'), 'it says that it still waits')
+    return p
+  },
   async 'the cues of a diagram follow it'() {
     const p = await open('program=free')
     await p.click('#tools')

@@ -531,7 +531,9 @@ let latest = 0,
   // have fingers in them.
   since = {},
   covered = false,
-  handless = false
+  handless = false,
+  // What waits for its sound says so, unless something else has started since.
+  starts = 0
 /**
  * Plays `value`, or what the fields ask for. `keep` stays at the same moment, `fresh`
  * is another piece, `fingers` holds the ones that somebody has asked for, `typed` is what
@@ -556,6 +558,7 @@ async function load({
     stood = state.view
   playOn ||= !!program?.snapshot().playing
   program?.pause()
+  ++starts
   quiet()
   // Until then Play would start the song before.
   $('play').disabled = true
@@ -846,14 +849,16 @@ let audible = true
 function start(at) {
   // On a first visit the song waits for the hands.
   $('waiting').textContent = 'Tuning up…'
-  const slow = setTimeout(() => ($('waiting').hidden = false), 300)
-  const now = program
+  const turn = ++starts
+  const slow = setTimeout(() => {
+    if (turn === starts) $('waiting').hidden = false
+  }, 300)
   const settle = () => {
     clearTimeout(slow)
-    if (now === program) $('waiting').hidden = true
+    if (turn === starts) $('waiting').hidden = true
   }
   tab.close()
-  now.play(at).then(settle, (e) => {
+  program.play(at).then(settle, (e) => {
     settle()
     fail(e)
   })
