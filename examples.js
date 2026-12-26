@@ -1,4 +1,4 @@
-import { labPrograms, motionPrograms, playgroundURL } from './workspace.js?v=28d77e62b936'
+import { labPrograms, motionPrograms, playgroundURL } from './workspace.js?v=7c3bb6e53915'
 for (const [group, entries] of [
   ['guitar', labPrograms],
   ['motion', motionPrograms],

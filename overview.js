@@ -1,6 +1,6 @@
-import { createGuitar, createMidiInput } from './sdk/guitar.js?v=28d77e62b936'
-import { motionFrame, pickingPattern } from './motion.js?v=28d77e62b936'
-import { playgroundURL, roomToSpare } from './workspace.js?v=28d77e62b936'
+import { createGuitar, createMidiInput } from './sdk/guitar.js?v=7c3bb6e53915'
+import { motionFrame, pickingPattern } from './motion.js?v=7c3bb6e53915'
+import { playgroundURL, roomToSpare } from './workspace.js?v=7c3bb6e53915'
 
 const $ = (id) => document.getElementById(id)
 const clips = [...document.querySelectorAll('[data-clip]')]
