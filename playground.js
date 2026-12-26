@@ -1,11 +1,11 @@
-import { createGuitar, createMidiInput, version } from './sdk/guitar.js?v=7d145fbf42f1'
-import { handPath, songs } from './songs.js?v=7d145fbf42f1'
-import { roots } from './scores.js?v=7d145fbf42f1'
-import { carry } from './fingering.js?v=7d145fbf42f1'
-import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=7d145fbf42f1'
-import { layers, shown, toggled, wear } from './layers.js?v=7d145fbf42f1'
-import { turning } from './turning.js?v=7d145fbf42f1'
-import { roomToSpare } from './workspace.js?v=7d145fbf42f1'
+import { createGuitar, createMidiInput, version } from './sdk/guitar.js?v=119e95d1fa68'
+import { handPath, songs } from './songs.js?v=119e95d1fa68'
+import { roots } from './scores.js?v=119e95d1fa68'
+import { carry } from './fingering.js?v=119e95d1fa68'
+import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=119e95d1fa68'
+import { layers, shown, toggled, wear } from './layers.js?v=119e95d1fa68'
+import { turning } from './turning.js?v=119e95d1fa68'
+import { roomToSpare } from './workspace.js?v=119e95d1fa68'
 import {
   address,
   boards,
@@ -20,9 +20,9 @@ import {
   songOf,
   styles,
   techniques,
-} from './pieces.js?v=7d145fbf42f1'
-import { createTab } from './tab.js?v=7d145fbf42f1'
-import { createEditor } from './editor.js?v=7d145fbf42f1'
+} from './pieces.js?v=119e95d1fa68'
+import { createTab } from './tab.js?v=119e95d1fa68'
+import { createEditor } from './editor.js?v=119e95d1fa68'
 
 const $ = (id) => document.getElementById(id)
 const query = new URLSearchParams(location.search)
@@ -531,7 +531,9 @@ let latest = 0,
   // have fingers in them.
   since = {},
   covered = false,
-  handless = false
+  handless = false,
+  // What waits for its sound says so, unless something else has started since.
+  starts = 0
 /**
  * Plays `value`, or what the fields ask for. `keep` stays at the same moment, `fresh`
  * is another piece, `fingers` holds the ones that somebody has asked for, `typed` is what
@@ -556,6 +558,7 @@ async function load({
     stood = state.view
   playOn ||= !!program?.snapshot().playing
   program?.pause()
+  ++starts
   quiet()
   // Until then Play would start the song before.
   $('play').disabled = true
@@ -846,14 +849,16 @@ let audible = true
 function start(at) {
   // On a first visit the song waits for the hands.
   $('waiting').textContent = 'Tuning up…'
-  const slow = setTimeout(() => ($('waiting').hidden = false), 300)
-  const now = program
+  const turn = ++starts
+  const slow = setTimeout(() => {
+    if (turn === starts) $('waiting').hidden = false
+  }, 300)
   const settle = () => {
     clearTimeout(slow)
-    if (now === program) $('waiting').hidden = true
+    if (turn === starts) $('waiting').hidden = true
   }
   tab.close()
-  now.play(at).then(settle, (e) => {
+  program.play(at).then(settle, (e) => {
     settle()
     fail(e)
   })

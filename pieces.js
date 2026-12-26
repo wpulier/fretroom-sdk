@@ -1,10 +1,10 @@
 // Everything the Playground can show. A song, an exercise, a technique and a diagram are
 // all the same kind of thing here: something with a title and with cues for the guitar.
-import { fromCell, planFingerings, planPicking } from './sdk/guitar.js?v=7d145fbf42f1'
-import { songs, styles } from './songs.js?v=7d145fbf42f1'
-import { roots } from './scores.js?v=7d145fbf42f1'
-import { arpeggios, chords, line, progressions, scales } from './practice.js?v=7d145fbf42f1'
-import { lessonFor } from './example.js?v=7d145fbf42f1'
+import { fromCell, planFingerings, planPicking } from './sdk/guitar.js?v=119e95d1fa68'
+import { songs, styles } from './songs.js?v=119e95d1fa68'
+import { roots } from './scores.js?v=119e95d1fa68'
+import { arpeggios, chords, line, progressions, scales } from './practice.js?v=119e95d1fa68'
+import { lessonFor } from './example.js?v=119e95d1fa68'
 
 export { songs, styles, progressions }
 const sdk = { planFingerings, planPicking }
