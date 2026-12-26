@@ -84,6 +84,8 @@ export type GuitarState = {
     quality: 'study' | 'studio';
     fingers: Record<number, Finger>;
     hands: 'off' | 'fret' | 'pick' | 'both';
+    /** 'strings', 'frets', 'guitar', 'notes', 'markers', 'guides', 'callouts' or a name of
+     * your own. The hands are in `hands` and the player is in `rig.body`. */
     hiddenLayers: string[];
     callouts: Callout[];
     vibrato: Record<number, Vibrato>;

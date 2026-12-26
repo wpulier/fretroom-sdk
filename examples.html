@@ -9,81 +9,13 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>Examples · Fretroom</title>
+    <title>Playground · Fretroom</title>
     <link rel="stylesheet" href="base.css?v=836b7a755d6d" />
-    <style>
-      main {
-        padding-block: clamp(32px, 5.5vh, 68px);
-      }
-      main > p {
-        margin-top: 10px;
-        font-size: 16px;
-      }
-      section {
-        margin-top: 34px;
-      }
-      h2 {
-        font-size: 18px;
-        letter-spacing: -0.02em;
-        padding-bottom: 10px;
-      }
-      section a {
-        display: grid;
-        grid-template-columns: minmax(185px, 23%) 1fr 24px;
-        gap: 14px;
-        align-items: center;
-        border-top: 1px solid var(--rule);
-        padding: 15px 0;
-      }
-      section a:last-child {
-        border-bottom: 1px solid var(--rule);
-      }
-      strong {
-        font-weight: 550;
-      }
-      section a:hover {
-        background: var(--soft);
-        text-decoration: none;
-      }
-      section a:hover strong {
-        text-decoration: underline;
-        text-underline-offset: 3px;
-      }
-      section span {
-        color: var(--muted);
-      }
-      section a::after {
-        content: '→';
-        text-align: center;
-        color: var(--muted);
-      }
-      @media (max-width: 700px) {
-        section a {
-          grid-template-columns: 1fr 20px;
-          gap: 3px 10px;
-        }
-        section span {
-          grid-row: 2;
-          font-size: 14px;
-        }
-        section a::after {
-          grid-column: 2;
-          grid-row: 1 / 3;
-        }
-      }
-    </style>
+    <script src="./moved.js?v=7d145fbf42f1"></script>
   </head>
   <body>
-    <fretroom-nav page="examples"></fretroom-nav>
-    <main class="wrap">
-      <h1>Examples</h1>
-      <p>
-        Open an example in the Playground to edit its JSON, inspect the guitar
-        or copy the JavaScript.
-      </p>
-      <section id="guitar"><h2>Guitar</h2></section>
-      <section id="motion"><h2>Motion</h2></section>
-    </main>
-    <script type="module" src="./examples.js?v=c4fb34da77d3"></script>
+    <p class="wrap">
+      This page is now part of the <a href="playground.html">Playground</a>.
+    </p>
   </body>
 </html>

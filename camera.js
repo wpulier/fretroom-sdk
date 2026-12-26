@@ -1,34 +1,47 @@
-// Where the camera of the Songs page stands. A pure function of the time, the size of
-// the stage and what somebody has turned or zoomed, so that a paused song, a jump and
+// Where the camera stands that watches the player. A pure function of the time, the size
+// of the stage and what somebody has turned or zoomed, so that a paused song, a jump and
 // a film all show the same picture.
 
-// How each view stands: round the neck, and along it. Turning it further never goes
-// past what the guitar can show.
+// How each view stands: round the neck, and along it.
 export const angles = {
   front: [0.05, 0.08],
   own: [-0.62, -0.16],
   fret: [-0.68, -0.36],
   pick: [-0.38, -0.75],
+  // Close to the picking thumb, and the strings from their end.
+  thumb: [0.14, -0.88],
+  side: [0.11, -1.09],
 }
-export const within = (tilt) => Math.max(-1.42, Math.min(1.42, tilt))
 // How far the knuckles may be from the middle before a finger comes near the edge of the
 // picture, in millimetres. The lens looks along the neck a little, so what lies nearer to
 // it leaves the picture sooner, and the hand, which stands above the neck, leans out
 // further. Seen from the end of the neck a hand that moves only grows, and must not come
-// up to the lens.
-function roomFor(width, height, zoom, tilt) {
+// up to the lens. In a view that somebody has turned the neck runs across the picture at
+// a slant, `roll`, and can leave it at the top as well.
+function roomFor(width, height, zoom, [, tilt], roll) {
   const high = Math.max((172 * height) / width, 81) / zoom / 2,
     away = high / Math.tan(Math.PI / 10),
-    edge = (0.9 * high * width) / height,
+    across = Math.abs(Math.cos(roll)),
+    down = Math.abs(Math.sin(roll)),
+    out = 55,
+    edge = Math.min(
+      Math.max(0, (0.9 * high * width) / height - out * down) /
+        Math.max(across, 1e-6),
+      // Close up the hand is higher than the picture, whatever the camera does.
+      Math.max(0.25 * high, 0.9 * high - out * across) / Math.max(down, 1e-6),
+    ),
     lean = Math.abs(Math.sin(tilt)),
     hand = 56 + 35 * lean
   const side = edge / (Math.cos(tilt) + (edge / away) * lean)
   return Math.max(16, Math.min(side, (0.35 * away) / lean) - hand)
 }
-/** `way` is the path of the fretting hand from `handPath`. */
+/**
+ * `way` is the path of the fretting hand from `handPath`. `tilt` leans a view for good,
+ * and `turn` is how far up and to the right somebody has moved the lens.
+ */
 export function camera(
   { width, height },
-  { view, turn, zoom, kind },
+  { view, tilt = [0, 0], turn = [0, 0], zoom, kind },
   way,
   time,
 ) {
@@ -36,7 +49,7 @@ export function camera(
   // On a phone, look past the player's own chest to the strings.
   const phone = width < 620
   const bridge = kind === 'electric' ? 557 : 517
-  const shot = {
+  const { target, roll, ...first } = {
     front: {
       target: [0, 6, narrow ? 318 : 282],
       roll: Math.PI,
@@ -57,17 +70,119 @@ export function camera(
       roll: Math.PI - 0.16,
       zoom: narrow ? 0.6 : 0.52,
     },
+    thumb: {
+      target: [-10, 15, bridge - 21],
+      roll: Math.PI - 0.26,
+      zoom: narrow ? 1.07 : 0.9,
+    },
+    side: {
+      target: [6, 26, bridge + 6],
+      roll: Math.PI - 0.31,
+      zoom: 0.58,
+    },
   }[view]
-  const orbit = [angles[view][0] + turn[0], within(angles[view][1] + turn[1])]
-  shot.zoom *= zoom
+  const orbit = angles[view].map((a, i) => a + tilt[i])
+  const seen = turned({ orbit, roll }, turn)
+  first.zoom *= zoom
+  if (view === 'fret') {
+    // The picture is wide. Where the neck runs up through it, step back to see the hand.
+    const slant = Math.abs(Math.sin(seen.roll) - Math.sin(roll))
+    first.zoom *= 1 - 0.6 * slant
+  }
   if (view === 'fret' && way)
-    shot.target[2] = way(time, roomFor(width, height, shot.zoom, orbit[1]))
+    target[2] = way(
+      time,
+      roomFor(width, height, first.zoom, seen.orbit, seen.roll),
+    )
+  if (view === 'front') {
+    // From the end of the guitar its body comes close to the lens. Step back from it.
+    const near = Math.max(0, Math.sin(seen.orbit[1]) - Math.sin(orbit[1]))
+    target[2] += 150 * near
+    first.zoom *= 1 - 0.34 * near
+  }
+  // The guitar sees no further than this.
+  first.zoom = Math.max(0.08, first.zoom)
   return {
-    ...shot,
-    orbit,
+    ...first,
+    ...seen,
+    target,
     range: [4, 9],
     horizontal: true,
+    whole: false,
     light: 0.16,
+  }
+}
+/** The neck as a diagram shows it, from the lowest fret that a piece uses to the highest. */
+export function neck(cues) {
+  const used = cues.flatMap(({ set = {} }) =>
+    [
+      ...(set.frets ?? []),
+      ...Object.values(set.slides ?? {}),
+      ...(set.markers ?? []).map((m) => m.fret),
+    ].filter((fret) => fret !== null),
+  )
+  const low = used.length ? Math.min(...used) : 1,
+    high = used.length ? Math.max(...used) : 4
+  return {
+    range: [Math.max(0, low - 1), Math.min(20, Math.max(high + 1, low + 4))],
+    horizontal: true,
+    whole: false,
+    target: null,
+    orbit: [0.3, 0.09],
+    roll: 0,
+    zoom: 1,
+    light: 0,
+  }
+}
+
+/* From one view to the next. However a view is written, the lens stands somewhere, looks at
+   something and sees so many millimetres from top to bottom. */
+function stands({ width, height }, view, scale) {
+  const { range, horizontal, whole, target, orbit, roll, zoom, light } = {
+    zoom: 1,
+    roll: 0,
+    light: 0,
+    ...view,
+  }
+  const fret = (n) => scale * (1 - 2 ** (-n / 12))
+  const from = fret(range[0] - 1),
+    to = fret(range[1])
+  const [long, wide] = whole ? [1100, 428] : [(to - from) * 1.085, 81]
+  const flat = height / width
+  return {
+    span:
+      Math.max(
+        horizontal ? long * flat : long,
+        horizontal ? wide : wide * flat,
+      ) / zoom,
+    target: whole ? [0, 0, 328] : (target ?? [0, 0, (from + to) / 2]),
+    orbit: orbit ?? [0, 0],
+    // A neck that stands up is one that lies, turned by a quarter.
+    roll: roll + (horizontal ? 0 : Math.PI / 2),
+    light,
+  }
+}
+/** Where the lens is on its way from one view to another, with `t` from 0 to 1. */
+export function onTheWay(size, before, after, t, scale) {
+  const a = stands(size, before, scale),
+    b = stands(size, after, scale)
+  const mix = (x, y) => x + (y - x) * t
+  const mixed = (key) => a[key].map((x, i) => mix(x, b[key][i]))
+  const round = 2 * Math.PI,
+    // The shorter way round.
+    turn = ((((b.roll - a.roll + Math.PI) % round) + round) % round) - Math.PI
+  const plain = { range: [4, 9], horizontal: true, whole: false }
+  // A guitar that turns round needs room for its neck.
+  const away = (Math.sin(Math.PI * t) ** 2 * Math.abs(turn)) / Math.PI,
+    straight = a.span * (b.span / a.span) ** t,
+    span = straight * Math.max(1, 1000 / straight) ** away
+  return {
+    ...plain,
+    target: mixed('target'),
+    orbit: mixed('orbit'),
+    roll: a.roll + turn * t,
+    zoom: between(stands(size, plain, scale).span / span, 0.08, 6),
+    light: mix(a.light, b.light),
   }
 }
 

@@ -21,7 +21,7 @@ export const demos = {
     view: 'fret',
     at: 200,
     // Less from above, so that the labels of neighboring strings stand apart.
-    turn: [0.34, 0.12],
+    tilt: [0.34, 0.12],
     closer: 1.3,
     program: 'scale',
     async run({ guitar }) {

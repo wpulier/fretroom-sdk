@@ -40424,10 +40424,12 @@ function $T(e = !1) {
 	}
 	let pr = i4.rgb.mul(Cn).add(ur).add(G(.008, .003, .002).mul(rn).mul(zT.pow(3)).mul(V(1).sub(n8(i4.r, 0, 1))));
 	s.roughnessNode = V(.55).sub(h.mul(.21)).add(me.mul(.21).add(pe.mul(.08)).mul(rn)).add(on.mul(.3)).add(sn.mul(.3));
-	let mr = V(1).sub(xT.dot(cT).clamp()).pow(3), N = a8(.8, .4, i7("color", "vec3").b.div(.19)).mul(T.z), P = G(1).sub(G(.72, .84, .86).mul(mr.mul(N).mul(2.3).min(1))), hr = pr.mul(fr).mul(ar.under).mul(P).toVar(), gr = hr.r.min(hr.g).min(hr.b).max(0);
-	s.outputNode = K(hr.add(gr.mul(.11).sqrt().sub(gr).max(0)), i4.a), UT(s, ar, sr);
-	let _r = new ul(a, s);
-	return _r.userData.guitar = ar, _r.userData.pores = o, _r.userData.thumbFold = dt, _r.userData.bends = Te, _r.userData.lift = ee.value, _r.userData.wires = dr, _r.frustumCulled = !1, _r.castShadow = _r.receiveShadow = !0, _r;
+	let mr = V(1).sub(xT.dot(cT).clamp()).pow(3), N = a8(.8, .4, i7("color", "vec3").b.div(.19)).mul(T.z), P = G(1).sub(G(.72, .84, .86).mul(mr.mul(N).mul(2.3).min(1))), hr = pr.mul(fr).mul(ar.under).mul(P).toVar(), gr = hr.r.min(hr.g).min(hr.b).max(0), _r = q(0), vr = 0;
+	for (let e = 0; e < i.place.length; e += 4) vr = Math.min(vr, i.place[e]);
+	let yr = t8(V(1), a8(vr + 8, vr + 78, A), _r);
+	s.outputNode = K(hr.add(gr.mul(.11).sqrt().sub(gr).max(0)), i4.a.mul(yr)), s.maskShadowNode = yr.greaterThan(.5), UT(s, ar, sr);
+	let br = new ul(a, s);
+	return br.userData.guitar = ar, br.userData.alone = _r, br.userData.pores = o, br.userData.thumbFold = dt, br.userData.bends = Te, br.userData.lift = ee.value, br.userData.wires = dr, br.frustumCulled = !1, br.castShadow = br.receiveShadow = !0, br;
 }
 function DE(e) {
 	let t = e.geometry.index.array, n = e.geometry.attributes.position.array, r = e.geometry.getAttribute("normal");
@@ -40446,7 +40448,9 @@ function DE(e) {
 }
 function OE(e, t) {
 	let n = e.material;
-	e.userData.guitar.set(t), n.color.set(t.rig?.skin ?? "#ffffff"), n.opacity = t.rig?.opacity ?? 1, n.transparent !== n.opacity < 1 && (n.transparent = !n.transparent, n.depthWrite = !n.transparent, n.needsUpdate = !0), e.castShadow = n.opacity > .65;
+	e.userData.guitar.set(t), n.color.set(t.rig?.skin ?? "#ffffff"), n.opacity = t.rig?.opacity ?? 1;
+	let r = !t.rig?.body?.visible, i = n.opacity < 1;
+	e.userData.alone.value = +r, (n.transparent !== (i || r) || n.depthWrite === i) && (n.transparent = i || r, n.depthWrite = !i, n.needsUpdate = !0), e.castShadow = n.opacity > .65;
 }
 var kE = 48, AE = 24, jE = 64, ME = 96 / AE, NE;
 function PE() {
@@ -45617,11 +45621,14 @@ function Lz(e, t) {
 		}
 		return t;
 	}
-	let A = q(1), j = q(new I(1, 1, 1)), M = k(!1), ee = k(!0), te = w6(d6(a6(V(e.scale).div(V(e.scale).sub(s.z))).mul(12).add(.5)).sub(.5)).mul(V(e.scale).sub(s.z)).mul(.057762), ne = n6(fb(0, te.sub(1.08)).mul(-2.5)), re = V(1).sub(ne.mul(.56)), ie = /* @__PURE__ */ new Map(), ae = q(1).onObjectUpdate(({ material: e }) => e.userData.winding), oe = sb(s.z.mul(ae)), se = V(1).sub(a8(.9, 2.3, oe)), ce = V(1).sub(a8(.5, 1.2, oe)), le = qR(v, 7, se), ue = t8(CA, fb(CA, .7), le.half), de = u6(lw.mul(K(AR.mul(hT), 0)).xyz), fe = aT.add(C.mul(1.6));
+	let A = q(1), j = q(new I(1, 1, 1)), M = k(!1), ee = k(!0), te = w6(d6(a6(V(e.scale).div(V(e.scale).sub(s.z))).mul(12).add(.5)).sub(.5)).mul(V(e.scale).sub(s.z)).mul(.057762), ne = n6(fb(0, te.sub(1.08)).mul(-2.5)), re = q(1), ie = V(1).sub(ne.mul(re).mul(.56)), ae = /* @__PURE__ */ new Map(), oe = q(1).onObjectUpdate(({ material: e }) => e.userData.winding), se = sb(s.z.mul(oe)), ce = V(1).sub(a8(.9, 2.3, se)), le = V(1).sub(a8(.5, 1.2, se)), ue = qR(v, 7, ce), de = t8(CA, fb(CA, .7), ue.half), fe = u6(lw.mul(K(AR.mul(hT), 0)).xyz), pe = aT.add(C.mul(1.6));
 	return {
 		picking: d,
 		calm: A,
 		room: j,
+		frets(e) {
+			re.value = +e;
+		},
 		hands(e = {}, t = 1) {
 			let n = t > .1, r = (t) => n ? Object.values(e[t]?.fingers ?? {}) : [], o = [
 				0,
@@ -45650,7 +45657,7 @@ function Lz(e, t) {
 			if (i.userData.stock) {
 				let e = AL(i, x, A, j);
 				if (ZL(e, 9, _), t === "board") {
-					let t = a8(.25, .74, w6(y.x)), n = n6(fb(0, te.sub(.16)).mul(-10)).mul(a8(-4.3, -2.1, s.y)), r = T ? V(.25) : V(1).sub(n.mul(.43)), i = t8(re, r, t);
+					let t = a8(.25, .74, w6(y.x)), n = n6(fb(0, te.sub(.16)).mul(-10)).mul(a8(-4.3, -2.1, s.y)), r = T ? V(.25) : V(1).sub(n.mul(.43)), i = t8(ie, r, t);
 					e.outputNode = K(i4.rgb.mul(M).mul(i).mul(c).mul(g), i4.a);
 				} else e.outputNode = K(i4.rgb.mul(f.open(s, p)), i4.a);
 				return e;
@@ -45660,30 +45667,30 @@ function Lz(e, t) {
 			let u = i.isMeshPhysicalMaterial ? new SX() : new bX();
 			u.copy(QI(i)), ZL(u, 9, o ? h : _);
 			let d = t.startsWith("inlay.") && !t.includes("side"), E = 6 - Number(t.split(".")[1]), O = o && E < (T ? 4 : 3);
-			o && (u.receivedShadowPositionNode = fe, VR(u, le.normal), u.roughnessNode = ue, u.userData.winding = 2 * Math.PI / (e.paths[E].radius * .31 + .097)), a && (u.normalNode = de);
+			o && (u.receivedShadowPositionNode = pe, VR(u, ue.normal), u.roughnessNode = de, u.userData.winding = 2 * Math.PI / (e.paths[E].radius * .31 + .097)), a && (u.normalNode = fe);
 			let k = a ? "fret" : O ? "wound" : o ? "plain" : d ? "inlay" : "other";
-			if (ie.has(k)) return u.outputNode = ie.get(k), u;
+			if (ae.has(k)) return u.outputNode = ae.get(k), u;
 			let ne = i4.rgb;
 			if (a) {
-				let t = f6(s.x.mul(.7).add(s.z.mul(1.1))).mul(.045).add(S.mul(.092)), n = b.z.add(t).sub(C.z.add(.33).mul(.3)), i = a8(.73, .97, v.y), a = a8(-.66, -.44, n).mul(V(1).sub(a8(.44, .6, n))).mul(a8(.83, .98, v.y)), o = kR.mul(1.8), c = (e, t) => {
-					let r = o.mul(t).pow2().div(3).add(1).sqrt();
+				let t = f6(s.x.mul(.7).add(s.z.mul(1.1))).mul(.045).add(S.mul(.092)), n = b.z.add(t).sub(C.z.add(.33).mul(.3)), a = a8(.73, .97, v.y), o = a8(-.66, -.44, n).mul(V(1).sub(a8(.44, .6, n))).mul(a8(.83, .98, v.y)), c = kR.mul(1.8), l = (e, t) => {
+					let r = c.mul(t).pow2().div(3).add(1).sqrt();
 					return n6(n.sub(e).mul(t).div(r).pow2().negate()).div(r);
-				}, l = c(-.3, 36).mul(.72), u = a8(.47, .81, b.y), d = c(.68, 18), f = S.mul(.282).add(.96), p = G(1, .91, .74).mul(a.mul(u).mul(.94).add(d.mul(.17)).add(l)), m = V(0);
+				}, u = l(-.3, 36).mul(.72), d = a8(.47, .81, b.y), f = l(.68, 18), p = S.mul(.282).add(.96), m = G(1, .91, .74).mul(o.mul(d).mul(.94).add(f.mul(.17)).add(u)), h = V(0);
 				for (let { start: e, saddle: t } of r) {
 					let n = t8(e.x, t.x, s.z.div(t.z));
-					m = m.add(n6(s.x.sub(n).mul(1.38).pow2().negate()));
+					h = h.add(n6(s.x.sub(n).mul(1.38).pow2().negate()));
 				}
-				let h = n6(w6(s.x).sub(V(e.width[0] / 2 - .85).add(s.z.mul((e.width[1] - e.width[0]) / e.scale))).mul(2).pow2().negate()), g = ne.mul(G(.6, .57, .535)).mul(i.mul(.47).add(.51)).add(p.mul(f).mul(.7)), _ = v.add(C), x = y.z.mul(_.y).sub(y.y.mul(_.z)).div(_.yz.length()), w = (e) => {
-					let t = o.mul(e).pow2().div(3).add(1).sqrt();
-					return n6(x.mul(e).div(t).pow2().negate()).div(t);
-				}, E = y.yz.length().pow2();
-				ne = t8(g, t8(T ? G(.035, .022, .014) : G(.13, .075, .024), G(1, .965, .9).mul(w(7).mul(1.2).add(w(1.9).mul(.5)).mul(E).add(.18)).add(G(.3, .285, .255).mul(E.oneMinus())).mul(S.mul(.2).add(1)), a8(.38, .72, y.y).max(E.oneMinus())), D).mul(V(1).sub(m.mul(.18))).mul(ee).add(h.mul(T ? .28 : .24).mul(a8(0, .6, y.y)));
+				let g = n6(w6(s.x).sub(V(e.width[0] / 2 - .85).add(s.z.mul((e.width[1] - e.width[0]) / e.scale))).mul(2).pow2().negate()), _ = ne.mul(G(.6, .57, .535)).mul(a.mul(.47).add(.51)).add(m.mul(p).mul(.7)), x = v.add(C), w = y.z.mul(x.y).sub(y.y.mul(x.z)).div(x.yz.length()), E = (e) => {
+					let t = c.mul(e).pow2().div(3).add(1).sqrt();
+					return n6(w.mul(e).div(t).pow2().negate()).div(t);
+				}, O = y.yz.length().pow2();
+				ne = t8(_, t8(T ? G(.035, .022, .014) : G(.13, .075, .024), G(1, .965, .9).mul(E(7).mul(1.2).add(E(1.9).mul(.5)).mul(O).add(.18)).add(G(.3, .285, .255).mul(O.oneMinus())).mul(S.mul(.2).add(1)), a8(.38, .72, y.y).max(O.oneMinus())).mul(i.map ? 1 : mA.div(G(...i.color.toArray()))).add(gA.mul(.8)), D).mul(V(1).sub(h.mul(.18))).mul(ee).add(g.mul(T ? .28 : .24).mul(a8(0, .6, y.y)));
 			} else if (o) {
-				let e = T && O ? G(1, .699, .389) : G(.99, .955, .885), t = s.z.mul(ae), n = n6(_b(u6(v.add(C)), RR).div(.07).pow2().negate()), r = t8(V(1), n.mul(1.5).add(.5), D), i = le.around(y).map((n) => {
+				let e = T && O ? G(1, .699, .389) : G(.99, .955, .885), t = s.z.mul(oe), n = n6(_b(u6(v.add(C)), RR).div(.07).pow2().negate()), r = t8(V(1), n.mul(1.5).add(.5), D), i = ue.around(y).map((n) => {
 					let i = n.mul(_b(n, v).mul(2)).sub(v), a = i.div(t8(1, i.xy.length().max(.3), O ? .9 : .6)), o = a.x.sub(C.x.add(.48).mul(.33)), s = n6(o.mul(O ? 3.1 : 3.6).pow2().negate()).mul(a8(.15, .75, a.y)).mul(r).mul(O ? .72 : 1.15).add(a8(-.2, .95, a.y).mul(O ? .1 : .17)).add(a8(.75, .98, _b(a, C)).mul(O ? .2 : .4)), c = ne.mul(a8(-.3, .6, a.y).mul(.55).add(.13)).add(e.mul(s)).mul(a8(.5, 1, v.y).mul(.58).add(.61));
 					if (O) {
 						let e = t.add(n.x.mul(1.4));
-						c = c.mul(V(1).add(se.mul(m6(e)).mul(.62)).sub(ce.mul(m6(e.mul(2))).mul(.16)));
+						c = c.mul(V(1).add(ce.mul(m6(e)).mul(.62)).sub(le.mul(m6(e.mul(2))).mul(.16)));
 					}
 					let l = n6(o.add(.72).mul(5.4).pow2().negate()).mul(a8(0, .49, a.y));
 					return (c = c.add(l.mul(.21)).mul(S.mul(.24).add(1))).div(c.mul(O ? .14 : .37).add(1));
@@ -45698,8 +45705,8 @@ function Lz(e, t) {
 				let t = a8(T ? 1.65 : 2.9, T ? 2.04 : 3.18, e);
 				ne = ne.mul(M).mul(S.mul(.26).add(1.08)).mul(V(1).sub(t.mul(.76)));
 			} else ne = ne.mul(M).mul(S.mul(.38).add(1.04));
-			let oe = K(ne.mul(c).mul(g), i4.a);
-			return ie.set(k, u.outputNode = oe), u;
+			let re = K(ne.mul(c).mul(g), i4.a);
+			return ae.set(k, u.outputNode = re), u;
 		}
 	};
 }
@@ -47468,18 +47475,23 @@ function QH(e) {
 	for (let e = 0; e < t.count; e++) r.fromBufferAttribute(t, e), r.addScaledVector(i.fromBufferAttribute(n, e), 18e-5), t.setXYZ(e, ...r.toArray());
 	t.needsUpdate = !0;
 }
-function $H(e, t, n, r) {
+function $H(e, t = []) {
+	if (!t.length) return !0;
+	let n = (e) => !t.includes(e);
+	return e.startsWith("string.") ? n("strings") : e.startsWith("fret.") ? n("frets") : e === "nut" ? n("frets") || n("guitar") : n("guitar") && (n("strings") || !/^(leader|afterlength|wind)\./.test(e));
+}
+function DU(e, t, n, r) {
 	let i = qH(t).project(e);
 	return [(i.x + 1) * n / 2, (1 - i.y) * r / 2];
 }
-function DU(e) {
+function OU(e) {
 	if (e.whole) return new I(0, 0, 328);
 	if (e.target) return qH(e.target);
 	let [t, n] = e.range;
 	return new I(0, 0, (a(e.spec.scale, t - 1) + a(e.spec.scale, n)) / 2);
 }
-function OU(e, t, n) {
-	let [r, i] = e.range, o = a(e.spec.scale, r - 1), s = (a(e.spec.scale, i) - o) * 1.085, c = DU(e), l = Math.max(e.horizontal ? s * n / t : s, e.horizontal ? 81 : 80 * n / t) / (e.zoom || 1);
+function kU(e, t, n) {
+	let [r, i] = e.range, o = a(e.spec.scale, r - 1), s = (a(e.spec.scale, i) - o) * 1.085, c = OU(e), l = Math.max(e.horizontal ? s * n / t : s, e.horizontal ? 81 : 80 * n / t) / (e.zoom || 1);
 	e.ref && (!e.whole && !e.target && (c.z = e.ref === "angle" ? a(e.spec.scale, 5) : e.ref === "12" ? (a(e.spec.scale, 11) + a(e.spec.scale, 15)) / 2 : (a(e.spec.scale, 3) + a(e.spec.scale, 6)) / 2), l = e.ref === "angle" ? 92 : e.ref === "12" ? 104 : 112), e.whole && (l = Math.max(e.horizontal ? 1100 * n / t : 1100, e.horizontal ? 428 : 428 * n / t) / (e.zoom || 1)), e.gallery && (l = e.gallery.span);
 	let u = e.horizontal ? new I(1, 0, 0) : new I(0, 0, -1), d;
 	if (e.orbit) {
@@ -47492,7 +47504,7 @@ function OU(e, t, n) {
 	let f = e.gallery?.roll ?? e.roll;
 	return f && d.up.applyAxisAngle(d.position.clone().sub(c).normalize(), f), d.lookAt(c), d.updateMatrixWorld(), d;
 }
-var kU = class {
+var AU = class {
 	assets;
 	args;
 	constructor(e = "", t = new URLSearchParams()) {
@@ -47596,7 +47608,7 @@ var kU = class {
 	setLights(e) {
 		let t = this.light, n = e.hands && e.hands !== "off" && !e.gallery;
 		this.scene.environmentIntensity = n ? .36 : .81, t.intensity = n ? 4.2 : 1.32;
-		let r = e.gallery, i = r ? DU(e) : e.hands && e.hands !== "off" && e.target ? qH(e.target) : new I(0, 0, 205), a = r ? Math.min(680, Math.max(135, r.span * 1.36)) : 0, o = r?.light ?? e.light ?? 0;
+		let r = e.gallery, i = r ? OU(e) : e.hands && e.hands !== "off" && e.target ? qH(e.target) : new I(0, 0, 205), a = r ? Math.min(680, Math.max(135, r.span * 1.36)) : 0, o = r?.light ?? e.light ?? 0;
 		if (this.scene.environmentRotation.y = XH / 2 + .84 * o, r) {
 			let n = e.orbit?.[0] ?? 0, r = Math.atan2(Math.sin(n), Math.cos(n)), a = -Math.sign(r) * XH * ii.smoothstep(Math.abs(r), .89, 2.8);
 			t.position.set(-.56 + .87 * o, 1, -.334 + 1.42 * o).applyAxisAngle(new I(0, 0, 1), a).setLength(1350).add(i);
@@ -47655,7 +47667,7 @@ var kU = class {
 	}
 	async warmUp(e, t) {
 		let n = this.ahead, r = () => {
-			let t = OU(e, 4, 3);
+			let t = kU(e, 4, 3);
 			n?.make(n.lacking(this.crew(e), t), t, () => !this.closed && this.ahead === n).ready.catch(() => {});
 		}, i = this.each(e).map((t) => () => void this.play({
 			...e,
@@ -47946,47 +47958,50 @@ var kU = class {
 		let { spec: n, solo: r } = e, i = this.rigs.get(n.id);
 		i !== this.active && (this.active && this.root.remove(this.active.model), this.active = i, this.root.add(i.model)), this.setLights(e), !this.hands && !this.bare && (e.capo || e.hands && e.hands !== "off") && (this.hands = new MP(), this.root.add(this.hands)), this.hands && (this.hands.visible = !r && !e.gallery && !this.bare), this.arrange(i, e);
 		let a = this.performanceStrings(e), o = this.hands?.visible ? this.play(e, a, t) : void 0;
-		i.illumination.hands(o, e.rig?.opacity);
+		i.illumination.hands(o, e.rig?.opacity), i.illumination.frets(!e.without?.includes("frets"));
 		for (let t of a) {
 			let r = t.string, a = n.paths[6 - r], o = i.components.get("string." + r).object;
-			i.illumination.pose(6 - r, qH(t.pad), qH(t.wire), qH(t.saddle), o.visible), o.visible && (i.blurs.get(r)?.update(t, a.radius, e.physics?.strings?.[r]?.polarization), Yz(o.geometry, t, a.radius));
+			if (i.illumination.pose(6 - r, qH(t.pad), qH(t.wire), qH(t.saddle), o.visible), !o.visible) {
+				let e = i.blurs.get(r);
+				e && (e.mesh.visible = !1);
+			} else i.blurs.get(r)?.update(t, a.radius, e.physics?.strings?.[r]?.polarization), Yz(o.geometry, t, a.radius);
 		}
 		return i.model.updateMatrixWorld(), o ?? { strings: a };
 	}
 	arrange(e, t) {
-		let { spec: n, edits: r = {}, relative: i, solo: a } = t, o = e.detail, s = !!(o && (t.gallery || t.detailed));
-		o && (o.group.visible = s);
-		let c = (r.bridge?.value || 0) * XH / 180, l = qH(s && o?.parts.bridge ? o.parts.bridge.pivot : n.parts.bridge.pivot), u = new I(1, 0, 0), d = (e) => e.sub(l).applyAxisAngle(u, c).add(l);
-		for (let [t, { object: o, original: l, pos: f, q: p }] of e.components) {
-			let m = r[t], h = n.parts[t];
-			o.visible = !(s && e.detail?.out.has(t)) && (!a || t === a) && !m?.hidden && (!i || !t.startsWith("inlay"));
-			let g = o.material;
-			g.color.copy(l.color), g.emissive.copy(l.emissive), m?.tint && g.color.set(m.tint), m?.lit && g.emissive.setHex(835248).multiplyScalar(.58), g.roughness = m?.gloss ?? l.roughness;
-			let _ = !!m?.ghost, v = _ || !!g.userData.fine;
-			if ((g.transparent !== v || g.depthWrite === _) && (g.transparent = v, g.depthWrite = !_, g.needsUpdate = !0), g.opacity = _ ? .23 : 1, o.position.copy(f), o.quaternion.copy(p), h.axis) {
-				let e = qH(h.axis), t = m?.value ?? 0;
-				h.unit === "mm" ? o.position.addScaledVector(e, t / 1e3) : o.rotateOnWorldAxis(e, t * XH / 180);
+		let { spec: n, edits: r = {}, relative: i, solo: a, without: o } = t, s = e.detail, c = !!(s && (t.gallery || t.detailed));
+		s && (s.group.visible = c);
+		let l = (r.bridge?.value || 0) * XH / 180, u = qH(c && s?.parts.bridge ? s.parts.bridge.pivot : n.parts.bridge.pivot), d = new I(1, 0, 0), f = (e) => e.sub(u).applyAxisAngle(d, l).add(u);
+		for (let [t, { object: s, original: u, pos: p, q: m }] of e.components) {
+			let h = r[t], g = n.parts[t];
+			s.visible = !(c && e.detail?.out.has(t)) && (!a || t === a) && !h?.hidden && $H(t, o) && (!i || !t.startsWith("inlay"));
+			let _ = s.material;
+			_.color.copy(u.color), _.emissive.copy(u.emissive), h?.tint && _.color.set(h.tint), h?.lit && _.emissive.setHex(835248).multiplyScalar(.58), _.roughness = h?.gloss ?? u.roughness;
+			let v = !!h?.ghost, y = v || !!_.userData.fine;
+			if ((_.transparent !== y || _.depthWrite === v) && (_.transparent = y, _.depthWrite = !v, _.needsUpdate = !0), _.opacity = v ? .23 : 1, s.position.copy(p), s.quaternion.copy(m), g.axis) {
+				let e = qH(g.axis), t = h?.value ?? 0;
+				g.unit === "mm" ? s.position.addScaledVector(e, t / 1e3) : s.rotateOnWorldAxis(e, t * XH / 180);
 			}
-			t.startsWith("saddle.") && c && (d(o.position.multiplyScalar(1e3)).divideScalar(1e3), o.rotateOnWorldAxis(u, c));
+			t.startsWith("saddle.") && l && (f(s.position.multiplyScalar(1e3)).divideScalar(1e3), s.rotateOnWorldAxis(d, l));
 		}
-		if (s && o) for (let [e, { object: t, pos: n, q: i, original: s }] of o.components) {
-			let l = e.match(/^(volume|tone\.\d|pickup\.\d)\./)?.[1] ?? (e === "lever" ? "selector" : e), f = r[e] ?? r[l];
-			if (t.visible = (!a || a === e || a === l) && !f?.hidden, t.position.copy(n), t.quaternion.copy(i), f && t.material === s && (t.material = s.clone()), t.material !== s) {
+		if (c && s) for (let [e, { object: t, pos: n, q: i, original: c }] of s.components) {
+			let u = e.match(/^(volume|tone\.\d|pickup\.\d)\./)?.[1] ?? (e === "lever" ? "selector" : e), p = r[e] ?? r[u];
+			if (t.visible = (!a || a === e || a === u) && !p?.hidden && $H(e, o), t.position.copy(n), t.quaternion.copy(i), p && t.material === c && (t.material = c.clone()), t.material !== c) {
 				let e = t.material;
-				e.color.copy(s.color), e.emissive.copy(s.emissive), f?.tint && e.color.set(f.tint), f?.lit && e.emissive.setHex(835248).multiplyScalar(.58), e.roughness = f?.gloss ?? s.roughness;
-				let n = !!f?.ghost || !!e.userData.fine;
-				e.transparent !== n && (e.transparent = n, e.needsUpdate = !0), e.depthWrite = !f?.ghost, e.opacity = f?.ghost ? .23 : 1;
+				e.color.copy(c.color), e.emissive.copy(c.emissive), p?.tint && e.color.set(p.tint), p?.lit && e.emissive.setHex(835248).multiplyScalar(.58), e.roughness = p?.gloss ?? c.roughness;
+				let n = !!p?.ghost || !!e.userData.fine;
+				e.transparent !== n && (e.transparent = n, e.needsUpdate = !0), e.depthWrite = !p?.ghost, e.opacity = p?.ghost ? .23 : 1;
 			}
-			let p = o.parts[l], m = r[l]?.value ?? 0;
-			if (m && p?.axis) {
-				let e = qH(p.axis);
-				if (p.unit === "mm") t.position.addScaledVector(e, m / 1e3);
+			let m = s.parts[u], h = r[u]?.value ?? 0;
+			if (h && m?.axis) {
+				let e = qH(m.axis);
+				if (m.unit === "mm") t.position.addScaledVector(e, h / 1e3);
 				else {
-					let n = l === "selector" ? new I(.076, -.005, .568) : qH(p.pivot).divideScalar(1e3);
-					t.position.sub(n).applyAxisAngle(e, m * XH / 180).add(n), t.rotateOnWorldAxis(e, m * XH / 180);
+					let n = u === "selector" ? new I(.076, -.005, .568) : qH(m.pivot).divideScalar(1e3);
+					t.position.sub(n).applyAxisAngle(e, h * XH / 180).add(n), t.rotateOnWorldAxis(e, h * XH / 180);
 				}
 			}
-			c && /^(arm\.|bridge\.|saddle\.|spring\.)/.test(e) && (d(t.position.multiplyScalar(1e3)).divideScalar(1e3), t.rotateOnWorldAxis(u, c));
+			l && /^(arm\.|bridge\.|saddle\.|spring\.)/.test(e) && (f(t.position.multiplyScalar(1e3)).divideScalar(1e3), t.rotateOnWorldAxis(d, l));
 		}
 	}
 	attachment(e, t) {
@@ -48046,7 +48061,7 @@ var kU = class {
 	draw(e, t, n = !1) {
 		let r = e.clientWidth, i = e.clientHeight;
 		if (!r || !i) return;
-		let o = OU(t, r, i), s = this.renderer, c = s && !n && this.adaptive, l = performance.now();
+		let o = kU(t, r, i), s = this.renderer, c = s && !n && this.adaptive, l = performance.now();
 		c && (this.pace.picture(l, this.spent), this.shadows = this.pace.level < 2);
 		let u = n ? Math.max(2, Math.min(3, devicePixelRatio)) : Math.min(2, Math.max(t.gallery ? 1.65 : 1.25, devicePixelRatio)) * (c ? this.pace.scale : 1), d = Math.round(r * u), f = Math.round(i * u), p = n || !s ? void 0 : this.ahead;
 		if (p) {
@@ -48078,6 +48093,7 @@ var kU = class {
 				t.horizontal,
 				t.range,
 				t.solo,
+				t.without,
 				t.ref,
 				t.relative,
 				t.capo,
@@ -48100,22 +48116,22 @@ var kU = class {
 		} else {
 			m.save(), m.scale(u, u);
 			let e = (e, t, n, a) => {
-				let s = $H(o, e, r, i), c = $H(o, t, r, i);
+				let s = DU(o, e, r, i), c = DU(o, t, r, i);
 				m.strokeStyle = n, m.lineWidth = a, m.beginPath(), m.moveTo(s[0], s[1]), m.lineTo(c[0], c[1]), m.stroke();
-			};
-			for (let n = t.range[0] - 1; n <= t.range[1]; n++) {
-				let r = a(t.spec.scale, n);
+			}, n = (e) => !t.without?.includes(e);
+			for (let r = t.range[0] - 1; n("frets") && r <= t.range[1]; r++) {
+				let n = a(t.spec.scale, r);
 				e([
 					-24,
 					0,
-					r
+					n
 				], [
 					24,
 					0,
-					r
+					n
 				], "#566773", 2);
 			}
-			for (let n of t.spec.paths) e(n.nut, n.saddle, "#6a594b", 1 + n.radius);
+			for (let r of n("strings") ? t.spec.paths : []) e(r.nut, r.saddle, "#6a594b", 1 + r.radius);
 			m.restore();
 		}
 		if (n) {
@@ -48130,7 +48146,7 @@ var kU = class {
 		}
 		return o;
 	}
-}, AU = class {
+}, jU = class {
 	index;
 	failure;
 	assets;
@@ -48354,19 +48370,19 @@ var kU = class {
 		}));
 	}
 };
-function jU(e, t) {
+function MU(e, t) {
 	return {
-		project: (t, n, r) => $H(e, t, n, r),
+		project: (t, n, r) => DU(e, t, n, r),
 		pick: (n, r) => t?.pick(n, r, e)
 	};
 }
-function MU(e, t, n) {
-	return jU(OU(e, t, n));
+function NU(e, t, n) {
+	return MU(kU(e, t, n));
 }
-function NU(e, t, n, r) {
+function PU(e, t, n, r) {
 	return e.project(t, n, r);
 }
-async function PU(e = {}) {
+async function FU(e = {}) {
 	let t = new URL(e.assets ?? ".", e.assets ? document.baseURI : import.meta.url).href.replace(/\/$/, ""), n = async (e) => {
 		let n = await fetch(t + "/" + e + ".json");
 		if (!n.ok) throw Error("Could not load " + e);
@@ -48380,7 +48396,7 @@ async function PU(e = {}) {
 		electric: i
 	}, s = new URLSearchParams();
 	e.renderer === "2d" && s.set("flat", ""), e.renderer === "webgl2" && s.set("gl", ""), e.temporal && s.set("traa", "");
-	let c = new kU(t, s), l = new AU(a, e.onAudioError ?? (() => {}), t), u = !1;
+	let c = new AU(t, s), l = new jU(a, e.onAudioError ?? (() => {}), t), u = !1;
 	function d(t) {
 		u || (c.dispose(), c.backend = "2D", e.onGraphicsError?.(t));
 	}
@@ -48444,7 +48460,7 @@ async function PU(e = {}) {
 				...t,
 				spec: o[t.spec.id]
 			}, n);
-			return r ? jU(r, c) : void 0;
+			return r ? MU(r, c) : void 0;
 		},
 		visibleParts: () => Array.from(c.active?.components ?? []).filter(([, e]) => e.object.visible).map(([e]) => e),
 		fallback: d,
@@ -48453,7 +48469,7 @@ async function PU(e = {}) {
 		}
 	};
 }
-function FU(e, t = {}) {
+function IU(e, t = {}) {
 	let n = { ...t.channelStrings }, r = t.position ?? 3, i = (e, t) => Number.isInteger(e) && e >= 0 && e <= t;
 	if (!i(r, 22) || Object.entries(n).some(([e, t]) => !i(e - 1, 15) || !i(t - 1, 5))) throw RangeError("Invalid MIDI channel, string or position");
 	let a = /* @__PURE__ */ new Map(), o = (n) => {
@@ -48509,19 +48525,19 @@ function FU(e, t = {}) {
 		reset: s
 	};
 }
-var IU = "3.9.0", LU = "http://www.w3.org/2000/svg";
-function RU(e, t) {
-	let n = document.createElementNS(LU, e);
+var LU = "3.10.0", RU = "http://www.w3.org/2000/svg";
+function zU(e, t) {
+	let n = document.createElementNS(RU, e);
 	for (let [e, r] of Object.entries(t)) n.setAttribute(e, String(r));
 	return n;
 }
-var zU = {
+var BU = {
 	1: "#006f68",
 	3: "#7146a3",
 	5: "#3159b0",
 	7: "#b04316"
 };
-async function BU(e, t = {}) {
+async function VU(e, t = {}) {
 	if (!e || typeof e.append != "function") throw TypeError("Expected a mount element");
 	if (!["auto", "eager"].includes(t.loading ?? "eager")) throw TypeError("Invalid loading mode");
 	if (![
@@ -48541,7 +48557,7 @@ async function BU(e, t = {}) {
 	]), c = {
 		acoustic: i,
 		electric: a
-	}, l = h(o, Math.min(i.frets, a.frets)), u = I4(Q2(), t.initial ?? {}, c), d = new kU(n, new URLSearchParams(t.renderer === "webgl2" ? "gl" : t.renderer === "2d" ? "flat" : "")), f = t.loading === "auto";
+	}, l = h(o, Math.min(i.frets, a.frets)), u = I4(Q2(), t.initial ?? {}, c), d = new AU(n, new URLSearchParams(t.renderer === "webgl2" ? "gl" : t.renderer === "2d" ? "flat" : "")), f = t.loading === "auto";
 	d.adaptive = t.adaptive ?? f, d.reusePose = t.reusePose !== !1, d.compute = t.gpuHands ?? f, d.background = !0;
 	let p = () => c[u.instrument], m = 1e3 / 60, g = /* @__PURE__ */ new Map(), _ = [], v = {}, y = /* @__PURE__ */ new Map(), b = /* @__PURE__ */ new Map();
 	try {
@@ -48553,7 +48569,7 @@ async function BU(e, t = {}) {
 	x.style.cssText = "width:100%;height:100%;position:relative;overflow:hidden;isolation:isolate;";
 	let S = document.createElement("canvas");
 	S.style.cssText = "display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;touch-action:manipulation", S.setAttribute("aria-label", "Guitar fretboard");
-	let C = RU("svg", {
+	let C = zU("svg", {
 		role: "group",
 		"aria-label": "Guitar notes",
 		width: "100%",
@@ -48567,7 +48583,7 @@ async function BU(e, t = {}) {
 		} catch (e) {
 			console.error(e);
 		}
-	}, E = s ? new AU(s, () => T({
+	}, E = s ? new jU(s, () => T({
 		type: "error",
 		message: "Sample playback failed"
 	}), n) : void 0, D = !1, O = 0, k = 0, A, j = {}, M, ee = t.input ?? "play";
@@ -48674,16 +48690,21 @@ async function BU(e, t = {}) {
 				bend: u.bends[e.s] ?? 0
 			})),
 			edits: u.parts,
-			solo: u.solo ?? void 0
+			solo: u.solo ?? void 0,
+			without: [
+				"strings",
+				"frets",
+				"guitar"
+			].filter((e) => u.hiddenLayers.includes(e))
 		};
 	}
 	function ge() {
 		if (pe(), !S.clientWidth || !S.clientHeight) throw Error("Guitar host needs a nonzero width and height");
-		return OU(he(), S.clientWidth, S.clientHeight);
+		return kU(he(), S.clientWidth, S.clientHeight);
 	}
 	function _e(e, t, n, r = 0) {
 		let i = p().frames[t + ":" + Math.floor(n)].label, a = p().frames[t + ":" + Math.ceil(n)].label, o = i.map((e, t) => e + (a[t] - e) * (n % 1));
-		return o[0] += L1(p(), t, n, r, u.physics, u.capo), $H(e, o, S.clientWidth, S.clientHeight);
+		return o[0] += L1(p(), t, n, r, u.physics, u.capo), DU(e, o, S.clientWidth, S.clientHeight);
 	}
 	function ve() {
 		!O && !D && (O = requestAnimationFrame(tt));
@@ -48721,7 +48742,7 @@ async function BU(e, t = {}) {
 		}
 		if (!d.renderer || !S.clientWidth || !S.clientHeight ? be() : n && ye.size && d.shows(t) && be(!re.has(u.instrument)), !S.clientWidth || !S.clientHeight) return;
 		n && g.size && ve();
-		let r = n ?? OU(t, S.clientWidth, S.clientHeight), i = JSON.stringify([
+		let r = n ?? kU(t, S.clientWidth, S.clientHeight), i = JSON.stringify([
 			u,
 			S.width,
 			S.height
@@ -48744,7 +48765,7 @@ async function BU(e, t = {}) {
 						fret: e.from.fret
 					}
 				];
-				C.append(RU("polygon", {
+				C.append(zU("polygon", {
 					points: t.map((e) => s(e).join(",")).join(" "),
 					stroke: a,
 					"stroke-width": f,
@@ -48755,7 +48776,7 @@ async function BU(e, t = {}) {
 				continue;
 			}
 			let l = Math.hypot(r - t, i - n), d = e.kind !== "arrow" || l < 1 ? 0 : Math.min((f + 3) / l, .4), p = r - (r - t) * d, m = i - (i - n) * d;
-			C.append(RU("line", {
+			C.append(zU("line", {
 				x1: t,
 				y1: n,
 				x2: p,
@@ -48765,7 +48786,7 @@ async function BU(e, t = {}) {
 				"stroke-linecap": "round",
 				opacity: e.ghost ? .4 : c ? .8 : 1,
 				"stroke-dasharray": e.ghost ? "4 4" : "none"
-			})), e.kind === "arrow" && C.append(RU("path", {
+			})), e.kind === "arrow" && C.append(zU("path", {
 				d: "M-12 -7L0 0L-12 7Z",
 				fill: a,
 				transform: `translate(${p} ${m}) rotate(${Math.atan2(m - n, p - t) * 180 / Math.PI})`
@@ -48775,20 +48796,20 @@ async function BU(e, t = {}) {
 			let l = c, d = a(e[0], e[1], l);
 			if (!d) return;
 			let { x: p, y: m } = d;
-			(e[0] !== p || e[1] !== m) && (C.prepend(RU("line", {
+			(e[0] !== p || e[1] !== m) && (C.prepend(zU("line", {
 				x1: e[0],
 				y1: e[1],
 				x2: p,
 				y2: m,
 				stroke: r,
 				"stroke-width": 1.4
-			})), C.prepend(RU("path", {
+			})), C.prepend(zU("path", {
 				d: "M" + e[0] + " " + e[1] + " h.1",
 				stroke: r,
 				"stroke-width": 4,
 				"stroke-linecap": "round"
 			})));
-			let h = o === void 0 ? void 0 : u.markers[o], g = !h || h.follow ? t.notes.find((e) => e.s === i) : void 0, _ = g ? Math.round(g.actual) : h.fret, v = RU("g", {
+			let h = o === void 0 ? void 0 : u.markers[o], g = !h || h.follow ? t.notes.find((e) => e.s === i) : void 0, _ = g ? Math.round(g.actual) : h.fret, v = zU("g", {
 				"data-string": i,
 				"data-fret": _,
 				"data-midi": g ? Math.round(g.midi + g.cents / 100) : u.tuning[6 - i] + (_ || u.capo),
@@ -48799,7 +48820,7 @@ async function BU(e, t = {}) {
 				opacity: s ? .52 : 1,
 				"aria-label": n + ", string " + i + ", fret " + _
 			});
-			o !== void 0 && (v.setAttribute("data-marker", String(o)), v.setAttribute("data-text", n)), v.append(RU("circle", {
+			o !== void 0 && (v.setAttribute("data-marker", String(o)), v.setAttribute("data-text", n)), v.append(zU("circle", {
 				cx: p,
 				cy: m,
 				r: l,
@@ -48807,7 +48828,7 @@ async function BU(e, t = {}) {
 				stroke: "white",
 				"stroke-width": 1.7
 			}));
-			let y = RU("text", {
+			let y = zU("text", {
 				x: p,
 				y: m,
 				fill: "white",
@@ -48818,7 +48839,7 @@ async function BU(e, t = {}) {
 				"font-weight": 650
 			}), b = n.split("\n");
 			b.length === 1 ? y.textContent = n : (y.setAttribute("font-size", String(l * .59)), b.forEach((e, t) => {
-				let n = RU("tspan", {
+				let n = zU("tspan", {
 					x: p,
 					y: m + (t - (b.length - 1) / 2) * l * .64,
 					"font-size": Math.min(.59, 2.55 / e.length) * l
@@ -48830,12 +48851,12 @@ async function BU(e, t = {}) {
 			e.role,
 			e.note,
 			u.fingers[e.s] ? "F" + u.fingers[e.s] : ""
-		].filter(Boolean).join("\n") : u.labels === "finger" ? String(u.fingers[e.s] ?? (e.f === u.capo ? "O" : "·")) : u.labels === "note" ? e.note : e.role, zU[e.role.slice(-1)] ?? "#006f68", e.s, void 0, !1, u.labels === "all" ? Math.max(f, 20) : f);
+		].filter(Boolean).join("\n") : u.labels === "finger" ? String(u.fingers[e.s] ?? (e.f === u.capo ? "O" : "·")) : u.labels === "note" ? e.note : e.role, BU[e.role.slice(-1)] ?? "#006f68", e.s, void 0, !1, u.labels === "all" ? Math.max(f, 20) : f);
 		let m = u.markers.filter((e) => !o(e.layer ?? "markers")), h, _ = S.clientWidth, v = S.clientHeight;
 		if (!u.solo && m.length >= 5 && u.labels === "none" && Math.hypot(c[0] - l[0], c[1] - l[1]) < 86 && !m.some((e) => e.follow)) {
 			let e = Math.min(...m.map((e) => e.fret)), t = Math.max(...m.map((e) => e.fret)), n = t - e + 1, r = u.camera.horizontal, i = Math.min(32, Math.floor(((r ? v : _) / 2 - 40) / 6), Math.floor(((r ? _ : v) - 40) / n));
 			if (i >= 21 && n <= 10) {
-				let a = r ? _ / 2 : _ - 18 - 3 * i, o = r ? v - 18 - 3 * i : v / 2, s = (r ? n : 6) * i, c = (r ? 6 : n) * i, l = RU("rect", {
+				let a = r ? _ / 2 : _ - 18 - 3 * i, o = r ? v - 18 - 3 * i : v / 2, s = (r ? n : 6) * i, c = (r ? 6 : n) * i, l = zU("rect", {
 					x: a - s / 2 - 4,
 					y: o - c / 2 - 4,
 					width: s + 8,
@@ -48846,7 +48867,7 @@ async function BU(e, t = {}) {
 				});
 				C.append(l), h = (n, s) => r ? [a + (s - (e + t) / 2) * i, o + (n - 3.5) * i] : [a + (3.5 - n) * i, o + (s - (e + t) / 2) * i];
 				function u(e, t, n) {
-					C.append(RU("line", {
+					C.append(zU("line", {
 						x1: e[0],
 						y1: e[1],
 						x2: t[0],
@@ -48862,7 +48883,7 @@ async function BU(e, t = {}) {
 		u.solo || u.markers.forEach((e, n) => {
 			if (o(e.layer ?? "markers") || e.hideOnNote && !o("notes") && u.labels !== "none" && !u.parts["string." + e.string]?.hidden && t.notes.some((t) => t.s === e.string && t.actual === (e.fret || u.capo))) return;
 			let i = e.follow && t.notes.find((t) => t.s === e.string), a = i ? _e(r, i.s, i.actual, u.bends[i.s]) : s(e);
-			h && (C.append(RU("path", {
+			h && (C.append(zU("path", {
 				d: "M" + a[0] + " " + a[1] + " h.1",
 				stroke: e.color ?? "#143a32",
 				"stroke-width": 4,
@@ -48875,15 +48896,15 @@ async function BU(e, t = {}) {
 			if (!t) continue;
 			let n = Math.min(S.clientWidth - 4, Math.max(54, 14 + e.text.length * 7.5)), i = a(t[0], t[1], Math.max(n / 2, 16));
 			if (!i) continue;
-			let s = i.x, c = i.y, l = e.color ?? "#153d35", u = RU("g", { opacity: e.ghost ? .5 : 1 });
-			u.append(RU("line", {
+			let s = i.x, c = i.y, l = e.color ?? "#153d35", u = zU("g", { opacity: e.ghost ? .5 : 1 });
+			u.append(zU("line", {
 				x1: t[0],
 				y1: t[1],
 				x2: s,
 				y2: c,
 				stroke: l,
 				"stroke-width": 1.5
-			}), RU("rect", {
+			}), zU("rect", {
 				x: s - n / 2,
 				y: c - 12,
 				width: n,
@@ -48891,7 +48912,7 @@ async function BU(e, t = {}) {
 				rx: 6,
 				fill: l
 			}));
-			let d = RU("text", {
+			let d = zU("text", {
 				x: s,
 				y: c + 4,
 				"font-size": 12,
@@ -49121,10 +49142,10 @@ async function BU(e, t = {}) {
 			let r = Number(e.split(".")[1]), i = u.slides[r] ?? (u.frets[6 - r] || u.capo);
 			if (!p().parts[e] || u.parts[e]?.hidden) return null;
 			let a = p().frames[r + ":" + Math.floor(i)].contact, o = p().frames[r + ":" + Math.ceil(i)].contact, s = a.map((e, n) => e + (o[n] - e) * (i % 1) + t[n]);
-			return s[0] += L1(p(), r, i, u.bends[r] ?? 0, u.physics, u.capo), $H(n, s, S.clientWidth, S.clientHeight);
+			return s[0] += L1(p(), r, i, u.bends[r] ?? 0, u.physics, u.capo), DU(n, s, S.clientWidth, S.clientHeight);
 		}
 		let r = d.attachment(e, t);
-		return r ? $H(n, r, S.clientWidth, S.clientHeight) : null;
+		return r ? DU(n, r, S.clientWidth, S.clientHeight) : null;
 	}
 	function pt(e, t) {
 		let n = ge();
@@ -49439,7 +49460,7 @@ async function BU(e, t = {}) {
 		async enableAudio() {
 			if (pe(), !E) {
 				let e = await r("/audio/index.json");
-				pe(), E ??= new AU(e, () => T({
+				pe(), E ??= new jU(e, () => T({
 					type: "error",
 					message: "Sample playback failed"
 				}), n);
@@ -49458,4 +49479,4 @@ async function BU(e, t = {}) {
 	};
 	return await Ee({ anew: !0 }), Tt;
 }
-export { v as adaptCell, MU as boardFrame, c as checkLesson, h as compileSheet, PU as createBoards, BU as createGuitar, XI as createLesson, FU as createMidiInput, u as crossed, l as cueState, a as distance, Qh as excitation, $2 as fromCell, r as name, t as names, HF as parseTextTab, n as pitch, d as pitchClass, $P as planFingerings, Wh as planPicking, NU as project, QF as resolveMusic, f as resolvePosition, o as rootAt, z4 as sounding, i as spell, Jh as sweepAt, g as tonicName, e as tuning, R4 as tuningOffset, IU as version, Dg as voiceTone };
+export { v as adaptCell, NU as boardFrame, c as checkLesson, h as compileSheet, FU as createBoards, VU as createGuitar, XI as createLesson, IU as createMidiInput, u as crossed, l as cueState, a as distance, Qh as excitation, $2 as fromCell, r as name, t as names, HF as parseTextTab, n as pitch, d as pitchClass, $P as planFingerings, Wh as planPicking, PU as project, QF as resolveMusic, f as resolvePosition, o as rootAt, z4 as sounding, i as spell, Jh as sweepAt, g as tonicName, e as tuning, R4 as tuningOffset, LU as version, Dg as voiceTone };
