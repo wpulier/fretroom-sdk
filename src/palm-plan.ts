@@ -263,13 +263,14 @@ function differ(grips: Pick<Hold, 'motions' | 'fingers'>[]) {
   )
   return full.length
 }
-// It speeds up over the first part of the time, `ramp`, slows down over the last, and goes
-// at the same pace between them.
-function evenly(u: number, ramp = 1 / 14) {
+// It speeds up over the first part of the time, `start`, slows down over the last, `stop`,
+// and goes at the same pace between them.
+function evenly(u: number, start = 1 / 14, stop = start) {
   if (u <= 0 || u >= 1) return u <= 0 ? 0 : 1
-  if (u < ramp) return (u * u) / (2 * ramp * (1 - ramp))
-  if (u > 1 - ramp) return 1 - (1 - u) ** 2 / (2 * ramp * (1 - ramp))
-  return (u - ramp / 2) / (1 - ramp)
+  const pace = 1 / (1 - (start + stop) / 2)
+  if (u < start) return (pace * u * u) / (2 * start)
+  if (u > 1 - stop) return 1 - (pace * (1 - u) ** 2) / (2 * stop)
+  return pace * (u - start / 2)
 }
 // A palm on its arm is never at rest while the fingers play. It has a slightly different
 // place for every note, sets off for it a little before the note, goes past it and settles.
@@ -984,14 +985,24 @@ export function planPalm(
     ) {
       // From a stretch the hand comes along with the finger that lands.
       const gap = stage.from - last.from
+      // It takes a quarter of the way to get up to speed. It sets off earlier for that,
+      // because the thumb cannot follow a faster palm.
+      const lead = Math.min(140, 0.5 * gap),
+        rest = Math.min(20, 0.1 * gap),
+        way = lead + rest
       const start = Math.max(
         last.start + 1,
-        stage.from - Math.min(140, 0.5 * gap),
+        stage.from - lead - way * (1 / 8 - 1 / 28),
       )
-      const end = Math.max(last.end + 1, stage.from + Math.min(20, 0.1 * gap))
+      const end = Math.max(last.end + 1, stage.from + rest)
       stage.start = start
       stage.end = end
-      stage.arrive = (t) => evenly((t - start) / (end - start))
+      stage.arrive = (t) =>
+        evenly(
+          (t - start) / (end - start),
+          way / 4 / (end - start),
+          way / 14 / (end - start),
+        )
     }
   }
   // Grips that follow each other in one position are offered to one hand. It
