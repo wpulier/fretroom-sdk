@@ -306,7 +306,10 @@ function thumbShape(
     loaded = 0
   const along = vv(0, 0, sum)
   const lies = (row: StringPose, share: number) =>
-    along.addScaledVector(unit(V(row.saddle).sub(V(row.wire))), share)
+    along.addScaledVector(
+      unit(V(row.saddle).sub(V(row.stop ?? row.wire))),
+      share,
+    )
   const saddle = base.clone().applyMatrix4(palm)
   const visit = (row: StringPose, wire: Vec, far: number, angle = 0) => {
     const at = wire.clone()

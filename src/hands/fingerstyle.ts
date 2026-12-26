@@ -156,8 +156,9 @@ export function plantPoint(
     crowded,
     level ? undefined : row.string,
   )
-  const k = (row.saddle[2] - lane - row.wire[2]) / (row.saddle[2] - row.wire[2])
-  const p = V(row.wire).lerp(V(row.saddle), T.MathUtils.clamp(k, 0.04, 0.96))
+  const { saddle, stop = row.wire } = row
+  const k = (saddle[2] - lane - stop[2]) / (saddle[2] - stop[2])
+  const p = V(stop).lerp(V(saddle), T.MathUtils.clamp(k, 0.04, 0.96))
   p.y += row.radius
   return p
 }

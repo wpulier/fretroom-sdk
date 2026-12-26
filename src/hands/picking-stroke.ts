@@ -350,10 +350,11 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
       player === 'pick' &&
       (hybrid || Math.abs(row.saddle[2] - point.z - d) > 0.01)
     ) {
+      const { saddle, stop = row.wire } = row
       point.lerpVectors(
-        V(row.wire),
-        V(row.saddle),
-        T.MathUtils.clamp(1 - d / (row.saddle[2] - row.wire[2]), 0.04, 0.96),
+        V(stop),
+        V(saddle),
+        T.MathUtils.clamp(1 - d / (saddle[2] - stop[2]), 0.04, 0.96),
       )
     }
     const sweep = Math.tanh(h.age / 39)

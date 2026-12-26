@@ -55,6 +55,7 @@ export function cachedPluckContacts(
     o.physics,
     o.tuning,
     o.transition,
+    o.legato,
     hits.map((h) => [h.s, h.player]),
   ])
   const cached = results.get(key)

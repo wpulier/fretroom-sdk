@@ -374,6 +374,8 @@ export type StringPose = {
   nut: Point
   pad: Point
   wire: Point
+  /** Where it swings from while a finger still holds it at a higher fret. */
+  stop?: Point
   saddle: Point
   pick: Point
   /** Equilibrium crossing under the blade before transverse displacement. */
@@ -573,22 +575,54 @@ export const pressedBy = (
     saddles,
     string,
   )[0]
+// How high a string is at a place along it. Quick for places in order.
+function heights(points: Point[]) {
+  let k = 1
+  return (z: number) => {
+    if (z < points[k - 1][2]) k = 1
+    while (k < points.length - 1 && points[k][2] < z) k++
+    const [a, b] = [points[k - 1], points[k]]
+    return a[1] + ((b[1] - a[1]) * (z - a[2])) / (b[2] - a[2] || 1)
+  }
+}
 export function stringsAt(o: Playing, saddles?: Point[]): StringPose[] {
   const rows = strung(o, saddles)
+  const lines = new Map<number, Point[]>()
   // A finger that stays down after the next note has come holds its string down too.
   for (const note of o.legato ?? []) {
     const firm = note.kept ? smooth((note.amount - 0.7) / 0.3) : 0
     if (!firm) continue
     const { points: held, ...under } = pressedBy(o, note, saddles)
     const row = rows[6 - note.string]
-    let k = 1
-    const points = row.points.map((p): Point => {
-      while (k < held.length - 1 && held[k][2] < p[2]) k++
-      const [a, b] = [held[k - 1], held[k]]
-      const y = a[1] + ((b[1] - a[1]) * (p[2] - a[2])) / (b[2] - a[2] || 1)
-      return [p[0], p[1] + firm * Math.min(0, y - p[1]), p[2]]
-    })
-    rows[6 - note.string] = { ...row, points }
+    // It holds down the line that the string swings about, and never the swing. A string
+    // that a pick lifts must still go with the pick.
+    const line =
+      lines.get(note.string) ??
+      (o.strokes?.some((x) => x.string === note.string)
+        ? strung({ ...o, strokes: [] }, saddles, note.string)[0].points
+        : row.points)
+    const [low, high] = [heights(held), heights(line)]
+    const lowered = ([x, y, z]: Point): Point => [
+      x,
+      y + firm * Math.min(0, low(z) - high(z)),
+      z,
+    ]
+    // The hand that plucks it finds it there too, and it swings from the higher fret.
+    const { wire, saddle } = row
+    const from = under.wire[2]
+    let { stop } = row
+    if (from > (stop ?? wire)[2]) {
+      const [x] = mix(wire, saddle, (from - wire[2]) / (saddle[2] - wire[2]))
+      stop = [x, high(from), from]
+    }
+    rows[6 - note.string] = {
+      ...row,
+      points: row.points.map(lowered),
+      pick: lowered(row.pick),
+      pickRest: lowered(row.pickRest),
+      ...(stop && { stop: lowered(stop) }),
+    }
+    lines.set(note.string, line.map(lowered))
     // The change to the next note must not lift the finger that still holds this one.
     if (row.finger === under.finger && row.fret === under.fret)
       Object.assign(rows[6 - note.string], {
@@ -609,14 +643,16 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
   // old string unloads first and the destination takes pressure before it.
   if (o.transition) {
     const { amount: u, motions, fingers } = o.transition
-    const current = strung({ ...o, transition: undefined }, saddles)
+    const current = strung({ ...o, transition: undefined }, saddles, only)
     const target = strung(
       { ...o, transition: undefined, motions, fingers },
       saddles,
+      only,
     )
     const free = strung(
       { ...o, transition: undefined, motions: [], fingers: {} },
       saddles,
+      only,
     )
     return current.map((a, i) => {
       const b = target[i]
