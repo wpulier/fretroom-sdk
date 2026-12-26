@@ -29,7 +29,7 @@ The electric recordings come from the clean Stratocaster notes of [EGFxSet](http
 
 ### Player proportion studies
 
-[Acoustic](art/player-acoustic.blend) and [electric](art/player-electric.blend) use the SDK's posed geometry at 1.044 s of the C → Am → C study. The two files are editable posing references. The SDK still calculates motion from the host clock, the selected guitar and the hand controls.
+[Acoustic](art/player-acoustic.blend) and [electric](art/player-electric.blend) use the SDK's posed geometry at 1.044 s of the C → Am → C study. The player ends at the neck and the hips, where the page fades it out. The two files are editable posing references. The SDK still calculates motion from the host clock, the selected guitar and the hand controls.
 
 Enable viewport overlays, select **Player**, and enter Pose Mode. Follow the chest through each clavicle, upper arm, forearm, palm and individual fingers. The pick has its own bone under the picking palm. Wrist and fingertip targets are optional. Raise the corresponding IK constraint influence and move its target to try a different reach. The files start in the measured pose with IK influence at zero. The rest pose here already contains skin compression, so use [the hand master](HANDS.md) for base topology and weight edits. Editing a study does not change the runtime.
 
@@ -43,7 +43,7 @@ Copy the regenerated GLBs, JSON and contact maps from `public/models/` to the re
 
 ### Sources and rights
 
-See [ASSETS.md](../ASSETS.md), [the included MakeHuman notice](art/hand/hand-cc0.txt), the material attribution in [skin.mhmat](art/hand/skin.mhmat) (both from the head that the player had until 3.8.0, which nothing uses now) and [the full credits](../public/credits/index.html). Both hands share one mesh adapted from Dan Ulrich’s CC0 male body in Blender Studio’s Human Base Meshes 1.4.1. The studio environment is the same one used by the SDK. Guitar geometry, material generation, derived meshes and original hand edits use the project's asset terms. Private motion references are excluded.
+See [ASSETS.md](../ASSETS.md), [the included MakeHuman notice](art/hand/hand-cc0.txt), the material attribution in [skin.mhmat](art/hand/skin.mhmat) (both from the head that the player had until 3.8.1, which nothing uses now) and [the full credits](../public/credits/index.html). Both hands share one mesh adapted from Dan Ulrich’s CC0 male body in Blender Studio’s Human Base Meshes 1.4.1. The studio environment is the same one used by the SDK. Guitar geometry, material generation, derived meshes and original hand edits use the project's asset terms. Private motion references are excluded.
 
 [parts.json](parts.json) indexes the supported part IDs, studio replacements and hardware controls by SDK version. Regenerate it after a model rebuild with `node tools/inventory.mjs`. Exact pivots and attachment positions are in each exported model JSON.
 

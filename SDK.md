@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.8.1.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.8.1.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.9.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.9.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -455,4 +455,4 @@ light.shadow.filterNode = softShadow
 
 One hand, made in Blender, serves both sides. The player mirrors it for picking. It is embedded in both SDK entry points. `rig.pick`, `rig.plectrum` and the digit controls drive it. The four reported points still mark the start of each link and the endpoint. For the default grip, leave the thumb and index unassigned and set the other fingers individually. Explicit joint locations or targets can deliberately break the grip. For hybrid picking use middle, ring or pinky alongside the blade.
 
-[Edit or replace the Blender hands](https://github.com/wpulier/fretroom-sdk/blob/v3.8.1/authoring/HANDS.md) or [get the hand and both player scenes](https://github.com/wpulier/fretroom-sdk/releases/download/v3.8.1/fretroom-hands-3.8.1.zip). Personal footage and reference photos are excluded.
+[Edit or replace the Blender hands](https://github.com/wpulier/fretroom-sdk/blob/v3.9.0/authoring/HANDS.md) or [get the hand and both player scenes](https://github.com/wpulier/fretroom-sdk/releases/download/v3.9.0/fretroom-hands-3.9.0.zip). Personal footage and reference photos are excluded.

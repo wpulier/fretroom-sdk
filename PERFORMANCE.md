@@ -1,4 +1,30 @@
-# Fretroom Guitar 3.8.1 performance report
+# Fretroom Guitar 3.9.0 performance report
+
+## What changed in 3.9.0
+
+Version 3.9.0 changes the player's body, not how you use the SDK. [The write-up](authoring/hands-history.md#done-in-390-the-body) has the reasons. The public API and the sound are the same as in 3.8.1, and so are the palms and fingers.
+
+| Measurement | 3.8.1 | 3.9.0 |
+| --- | ---: | ---: |
+| Travel of the chest while a pick strums one chord | 13.6 mm | 1.2 mm |
+| Its fastest moment | 184 mm/s | 9 mm/s |
+| Largest bend of the strumming wrist, acoustic, one chord | 6.2 degrees | 8.4 degrees |
+| `guitar.js`, compressed | 2.05 MB | 1.94 MB |
+| From an empty page to the first picture with the player | 986 ms | 936 ms |
+
+The first picture is the middle of six cold starts each, in turns, on one desktop Mac with the files on the same computer. The whole download shrinks less, by 0.2 of 38 MB, because most of it is models and sound.
+
+Drawing is as fast as in 3.8.1. Both versions played the 77 scenarios one after the other on one desktop Mac, with WebGPU at 60 pictures a second at most. Both drew 60 in the middle and 57.5 in the slowest, with 8.2 ms of work a picture.
+
+The shoulder of the picking arm no longer goes along with a stroke, so the wrist does a little more of it. Both forearms hang a little differently. From far away the player is plainly a figure without a head.
+
+### Checks of 3.9.0
+
+The checks of the hands ran on both guitars in 126 parts, and 116 passed. Nine of the other ten fail in 3.8.1 too and are listed under [Checks that fail in 3.7.0](#checks-that-fail-in-370). Seven of them print the same words and numbers. `test:barres` differs in one speed, 0.011 against 0.013 m/s, and `test:contact` in the places of elbow and shoulder. The tenth compares the packages with the published checksums, and passes in the finished release. The checks of the packages, the pages, the camera and the sound passed on the final build.
+
+`test:body` is new. It wants the chest, the shoulders and the legs to keep still while one chord is strummed, bounds how far they go in the nine songs, and wants nothing to be seen of a head. No limit was loosened.
+
+`test:shade` now says where its camera stands in two pictures, because the camera of the Songs page lets the fretting hand roam. The limits and the readings are the same.
 
 ## What changed in 3.8.1
 

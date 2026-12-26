@@ -43,11 +43,14 @@ const most = 0.72,
 // Skin, in boxes as above. Light has to fall off gradually over it: the steepest
 // change from one pixel to the next, as a share of the light, stays under `edge`.
 // Its darkest twentieth keeps at least the share `dark` of what lit skin shows.
+// The camera of the view `fret` lets the hand roam, so a box there says how many
+// millimetres `along` the neck the camera stands.
 const skin = [
   {
     name: 'web behind the neck',
     frame: ['romance', 'fingers', 19300],
     view: 'fret',
+    along: 232.4,
     box: [0.184, 0.398, 0.324, 0.488],
     edge: 0.16,
   },
@@ -70,6 +73,7 @@ const skin = [
     name: 'finger beside finger',
     frame: ['porch-light', 'pick', 2600],
     view: 'fret',
+    along: 56.2,
     box: [0.494, 0.358, 0.529, 0.438],
     edge: 0.15,
   },
@@ -92,6 +96,7 @@ async function picture(
   hands,
   turn,
   view = 'pick',
+  along,
 ) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 660 } })
   await page.route('**/songs-page.js*', async (route) => {
@@ -103,6 +108,14 @@ async function picture(
       body: code.replaceAll("hands: 'both',", `hands: '${hands}',`),
     })
   })
+  if (along)
+    await page.route('**/camera.js*', async (route) => {
+      const response = await route.fetch()
+      const code = await response.text()
+      const way = 'way(time, roomFor(width, height, shot.zoom, orbit[1]))'
+      assert(code.includes(way))
+      await route.fulfill({ response, body: code.replace(way, String(along)) })
+    })
   const gl = renderer === 'webgl2' ? '&gl' : ''
   const found = await page.goto(
     `${url}songs.html?style=${style}&play=${song}${gl}`,
@@ -279,6 +292,7 @@ try {
               'both',
               turn,
               place.view,
+              place.along,
             ),
             place.box,
             place.dark > 0,

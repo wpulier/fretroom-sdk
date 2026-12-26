@@ -11,6 +11,7 @@ for (const spec of Object.values(specs)) {
   const pose = hands.update(o, rows)
   hands.updateMatrixWorld()
   const parts = []
+  const sleeve = hands.getObjectByName('fret.sleeve')
   hands.traverseVisible((m) => {
     if (!m.isMesh) return
     // These files are upper-body studies. Leave the seat and legs out.
@@ -25,7 +26,8 @@ for (const spec of Object.values(specs)) {
             : m.name.replace('player.', '')
     if (!id) throw Error('Unknown body component')
     const g = m.geometry,
-      p = g.attributes.position
+      p = g.attributes.position,
+      { there } = g.attributes
     // The page lays a sleeve along its bent arm as it draws it.
     const { place } = m.userData
     const vertices = Array.from({ length: p.count }, (_, i) => {
@@ -36,9 +38,13 @@ for (const spec of Object.values(specs)) {
     const ids = g.index?.array
     for (let i = 0; i < (ids?.length ?? p.count); i += 3) {
       const f = ids ? Array.from(ids.slice(i, i + 3)) : [i, i + 1, i + 2]
+      // Nor does it draw what has faded out, such as the end of the neck.
+      if (there && f.some((i) => there.getX(i) < 0.5)) continue
       faces.push(m.matrixWorld.determinant() < 0 ? f.reverse() : f)
     }
-    const rgb = m.material.color.toArray()
+    // Across the shoulders the chest is one garment with the sleeves.
+    const { color } = (there ? sleeve : m).material
+    const rgb = color.toArray()
     if (place) {
       // Either half follows its own bone.
       for (const [half, side] of [

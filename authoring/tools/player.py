@@ -112,6 +112,11 @@ for part in data["parts"]:
                     groups[j].add([i], w / sum(weights), "REPLACE")
     else:
         driver = name
+        mat.use_nodes = True
+        bsdf = mat.node_tree.nodes.get("Principled BSDF")
+        bsdf.inputs["Base Color"].default_value = mat.diffuse_color
+        if name != "blade":
+            bsdf.inputs["Roughness"].default_value = .92
         if ".sleeve." in name:
             driver = name.split(".")[0] + (".upper" if name.endswith(".upper") else ".arm")
         assert driver in rig.pose.bones, driver

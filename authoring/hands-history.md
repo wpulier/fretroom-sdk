@@ -2,7 +2,7 @@
 
 Read this before you change how the hands look or move. It covers the rebuild for 3.7.0, December 22 to 24, 2026. [HANDS.md](HANDS.md) explains how to edit a hand and the [runtime map](../src/hands/README.md) shows where the code is.
 
-**Where it stands:** 3.7.0 shipped with hands accepted at about 7.5 out of 10. 3.7.1 repairs the [bare picking thumb](#done-in-371). 3.7.2 works on the [thumb, the forearm, the skin and the chord changes](#done-in-372). 3.8.0 repairs [scales](#done-in-380-scales). The goal is still 9.
+**Where it stands:** 3.7.0 shipped with hands accepted at about 7.5 out of 10. 3.7.1 repairs the [bare picking thumb](#done-in-371). 3.7.2 works on the [thumb, the forearm, the skin and the chord changes](#done-in-372). 3.8.0 repairs [scales](#done-in-380-scales). 3.9.0 quiets [the body behind the hands](#done-in-390-the-body). The goal is still 9.
 
 The reviewers in this document were AI agents who saw only pictures. No guitarist or animator has scored the hands yet. The helpers were AI agents too.
 
@@ -238,7 +238,7 @@ Now the palm has a slightly different place and angle for every note (`answers` 
 
 **It is as fast as 3.7.1 or faster.** A finger that stays on its string used to shape all six strings again. Now it shapes the one. Milliseconds a picture to pose both hands, the second time through, two runs in turns: C major 0.82 and 0.81 before, 0.74 and 0.75 now. F 7 arpeggio 0.92, now 0.79 and 0.80. Chords 0.62, now 0.58. Whiskey 0.56, now 0.53. The longest wait the first time through C major is 99 ms, against 347 to 350.
 
-### Done after 3.8.0: the body
+### Done in 3.9.0: the body
 
 The body shook while chords were strummed with a pick. The picking shoulder followed the wrist, which a strum swings by 25 mm, and the chest and the legs hung from the shoulders. In a held chord the chest went 13.6 mm at up to 184 mm a second. Now it goes 1.2 mm at 9, and the legs stay still.
 
