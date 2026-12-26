@@ -46,6 +46,7 @@
     "test:songs": "node --no-warnings --experimental-strip-types tools/songs-test.mjs && node --no-warnings --experimental-strip-types tools/song-fingers.mjs",
     "test:sound": "node --no-warnings tools/sound-test.mjs",
     "test:songs-page": "node tools/songs-page.mjs",
+    "test:camera": "node --no-warnings --experimental-strip-types tools/calm-camera.mjs",
     "test:scenarios": "node tools/scenarios.mjs",
     "test:skin": "node --no-warnings --experimental-strip-types tools/skin-test.mjs && node --no-warnings --experimental-strip-types tools/pressed-skin.mjs && node --no-warnings --experimental-strip-types tools/held-skin.mjs && node --no-warnings --experimental-strip-types tools/nail-fold.mjs && node --no-warnings --experimental-strip-types tools/skin-borders.mjs && node --no-warnings --experimental-strip-types tools/finger-width.mjs",
     "test:anatomy": "node --no-warnings --experimental-strip-types tools/joints-test.mjs && node --no-warnings --experimental-strip-types tools/anatomy.mjs",

@@ -225,6 +225,24 @@ try {
     }
   await page.context().close()
 
+  // Close up the picture goes with the hand. Somebody who sees all of the neck that a
+  // piece uses sees a guitar that stands still.
+  page = await open('twang&view=fret')
+  const looks = async () => {
+    const seen = []
+    for (const ms of [500, 3000, 6100, 7600]) {
+      await page.evaluate((t) => player.seek(t), ms)
+      seen.push(await page.evaluate(() => player.looksAt()[2]))
+    }
+    return Math.max(...seen) - Math.min(...seen)
+  }
+  assert((await looks()) > 20, 'close up the camera goes with the hand')
+  await page.mouse.move(middle.x + middle.width / 2, y)
+  await page.mouse.wheel(0, 400)
+  await page.waitForFunction(() => player.state.zoom < 0.6)
+  assert.equal(await looks(), 0, 'zoomed out the camera stands still')
+  await page.context().close()
+
   // The numbers under the TAB are the fingers. One that is clicked can be changed.
   page = await open('scale')
   const cues = async () => JSON.parse(await page.inputValue('#cues'))

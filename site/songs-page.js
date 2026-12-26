@@ -3,6 +3,7 @@ import { handPath, songs, styles } from './songs.js'
 import { arpeggios, chords, line, progressions, scales } from './practice.js'
 import { roots } from './scores.js'
 import { carry, grips, refinger, written } from './fingering.js'
+import { angles, camera as cameraAt, within } from './camera.js'
 import { roomToSpare } from './workspace.js'
 
 const $ = (id) => document.getElementById(id)
@@ -44,53 +45,11 @@ const changed = () => Object.keys(chosen).length > 0
 
 // From the nut to the bridge, in millimetres.
 const scale = { acoustic: 645, electric: 648 }
-// How each view stands: round the neck, and along it. Turning it further never goes
-// past what the guitar can show.
-const angles = {
-  front: [0.05, 0.08],
-  own: [-0.62, -0.16],
-  fret: [-0.68, -0.36],
-  pick: [-0.38, -0.75],
-}
-const within = (tilt) => Math.max(-1.42, Math.min(1.42, tilt))
 function camera(time, way = path) {
-  $('stage').parentElement.dataset.view = state.view
-  const narrow = $('stage').clientWidth / $('stage').clientHeight < 1.15
-  // On a phone, look past the player's own chest to the strings.
-  const phone = $('stage').clientWidth < 620
-  const bridge = state.kind === 'electric' ? 557 : 517
-  const hand = way?.(time) ?? 90
-  const shot = {
-    front: {
-      target: [0, 6, narrow ? 318 : 282],
-      roll: Math.PI,
-      zoom: narrow ? 0.235 : 0.215,
-    },
-    own: {
-      target: phone ? [44, 6, 304] : [0, 6, 322],
-      roll: 0,
-      zoom: 0.2,
-    },
-    fret: {
-      target: [11, 14, hand],
-      roll: 0,
-      zoom: narrow ? 0.8 : 0.62,
-    },
-    pick: {
-      target: [12, 22, bridge - 2],
-      roll: Math.PI - 0.16,
-      zoom: narrow ? 0.6 : 0.52,
-    },
-  }[state.view]
-  const [round, tilt] = angles[state.view]
-  return {
-    ...shot,
-    orbit: [round + state.turn[0], within(tilt + state.turn[1])],
-    zoom: shot.zoom * state.zoom,
-    range: [4, 9],
-    horizontal: true,
-    light: 0.16,
-  }
+  const stage = $('stage')
+  stage.parentElement.dataset.view = state.view
+  const { clientWidth: width, clientHeight: height } = stage
+  return cameraAt({ width, height }, state, way, time)
 }
 
 // Open on the first song, as it will be seen: its guitar, its grip and its view.
@@ -856,6 +815,7 @@ globalThis.player = {
   play: (ms) => start(ms),
   pause: () => program.pause(),
   time: () => program.snapshot().time,
+  looksAt: () => guitar.snapshot().camera.target,
   strings: () => guitar.performance().strings,
   state,
   songs,

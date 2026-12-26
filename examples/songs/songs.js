@@ -761,12 +761,15 @@ export const songs = [
   greensleeves(),
 ]
 
-// Where the knuckles of the fretting hand are through a piece, in millimetres from the
-// nut, for a camera that follows them. It stands still while the hand stays about where
-// it is, and travels with it in a shift. If it went on once the fingers are down, the arm
-// would seem to slide along behind them.
 // How far beyond the middle of the knuckles each finger's fret lies, in every grip here.
 const beside = [0, -24, 18, 30, 48]
+/**
+ * A path along the neck for a camera that watches the fretting hand, in millimetres from
+ * the nut. The knuckles may be up to `room` away from where it looks. While they are, it
+ * stands still, and otherwise it goes no further than it must: of all paths that keep the
+ * hand in sight it is the shortest, like a string pulled tight. The notes are known
+ * beforehand, so it sets off early and drifts. Round and round it ends where it began.
+ */
 export function handPath(cues, duration, scale) {
   let state = { frets: [], fingers: {}, slides: {} }
   const grips = []
@@ -782,29 +785,80 @@ export function handPath(cues, duration, scale) {
       )
     })
     const z = held.reduce((a, b) => a + b, 0) / held.length
-    if (held.length && z !== grips.at(-1)?.z) grips.push({ at, z })
+    const last = grips.at(-1)
+    if (!held.length || z === last?.z) continue
+    if (last?.at === at) last.z = z
+    else grips.push({ at, z })
   }
-  // Grips that are near each other share one place, halfway between the outermost.
-  const stops = []
-  for (const { at, z } of grips) {
-    const last = stops.at(-1)
-    const [low, high] = last
-      ? [Math.min(last.low, z), Math.max(last.high, z)]
-      : [z, z]
-    if (last && high - low < 32) Object.assign(last, { low, high })
-    else stops.push({ at, low: z, high: z })
+  if (!grips.length) return () => 80
+  const places = grips.map(({ z }) => z),
+    low = Math.min(...places),
+    high = Math.max(...places),
+    first = places.indexOf(high),
+    count = grips.length
+  // From the hold nearest the bridge once round to the same place. There the string
+  // touches the edge of its room, however wide that is. A hand leaves for the next
+  // grip a quarter of a second before its notes.
+  const comes = (i) => grips[i % count].at + Math.floor(i / count) * duration
+  const holds = []
+  for (let i = first; i < first + count; i++) {
+    const { z } = grips[i % count],
+      leaves = comes(i + 1) - 240
+    holds.push({ at: comes(i), z })
+    if (leaves > comes(i)) holds.push({ at: leaves, z })
   }
-  const places = stops.map(({ at, low, high }) => ({ at, z: (low + high) / 2 }))
-  const start = places[0]?.z ?? 80
-  // Round and round it comes back to where it began.
-  places.push({ at: duration - 40, z: start })
-  const travel = 320
-  return (time) =>
-    places.reduce((sum, { at, z }, i) => {
-      const u = Math.min(1, Math.max(0, (time - at - 40) / travel + 1))
-      return (
-        sum +
-        (z - (places[i - 1]?.z ?? start)) * u ** 3 * (10 - 15 * u + 6 * u * u)
-      )
-    }, start)
+  let width, knots
+  function pull(room) {
+    width = room
+    const end = high - room
+    knots = [{ at: holds[0].at, z: end }]
+    const gates = [
+      ...holds.map(({ at, z }) => ({ at, from: z - room, to: z + room })),
+      { at: holds[0].at + duration, from: end, to: end },
+    ]
+    // Look on from the last bend for as long as one straight line passes every gate.
+    for (let bend = 0; bend < gates.length - 1; ) {
+      const { at, z } = knots.at(-1)
+      let below = { slope: -Infinity },
+        above = { slope: Infinity },
+        next
+      for (let i = bend + 1; i < gates.length && !next; i++) {
+        const far = gates[i].at - at
+        const least = (gates[i].from - z) / far,
+          most = (gates[i].to - z) / far
+        if (least > above.slope) next = above
+        else if (most < below.slope) next = below
+        else {
+          if (most <= above.slope) above = { slope: most, i, z: gates[i].to }
+          if (least >= below.slope)
+            below = { slope: least, i, z: gates[i].from }
+        }
+      }
+      next ??= below
+      knots.push({ at: gates[next.i].at, z: next.z })
+      bend = next.i
+    }
+  }
+  const line = (time) => {
+    const past = (time - knots[0].at) % duration
+    const t = knots[0].at + (past < 0 ? past + duration : past)
+    const i = knots.findIndex((k) => k.at > t)
+    const a = knots[i - 1],
+      b = knots[i]
+    return a.z + ((b.z - a.z) * (t - a.at)) / (b.at - a.at)
+  }
+  return (time, room = 16) => {
+    if (high - low <= 2 * room) return (low + high) / 2
+    if (room !== width) pull(room)
+    // It gathers way and slows down over a second or so.
+    const ease = 600
+    let sum = 0,
+      all = 0
+    for (let i = -16; i <= 16; i++) {
+      const weight = (1 - (i / 17) ** 2) ** 2
+      sum += weight * line(time + (i / 17) * ease)
+      all += weight
+    }
+    return sum / all
+  }
 }

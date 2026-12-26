@@ -1,11 +1,11 @@
 // A player's hand is quiet. A finger that lifts, a passing note or an open string
 // moves fingers and leaves the palm, wrist and thumb where they are, and in one
-// position the thumb pivots on its spot. In a shift the arm arrives with the fingers, and
-// so does the picture that follows it. MODEL and SHARD=n/m as elsewhere,
+// position the thumb pivots on its spot. In a shift the arm arrives with the fingers.
+// MODEL and SHARD=n/m as elsewhere,
 // ONLY=text picks pieces by name, SHOW=1 prints the worst moments of every piece.
 import assert from 'node:assert/strict'
 import { phrase, models, shard } from './hand-fixture.mjs'
-import { handPath, songs } from '../examples/songs/songs.js'
+import { songs } from '../examples/songs/songs.js'
 import { voicing } from '../examples/performance-lab/scores.js'
 const { perform } = await import('../src/hands.ts')
 
@@ -28,11 +28,6 @@ const limits = {
   // Once the fingers are down after a shift of more than 25 mm, wrist and elbow only
   // settle, over the next half second or until the fingers leave.
   arrives: 4,
-  // The camera of the songs page is there too. One that goes on moving slides the arm
-  // along behind the fingers. Before and after a grip it may be on its way.
-  camera: 3,
-  // And the knuckles stay this near to where it looks, while they are held.
-  middle: 32,
 }
 const names = ['index', 'middle', 'ring', 'pinky']
 // Fingers further apart along the neck than an open hand falls: a finger for each
@@ -134,10 +129,7 @@ for (const spec of models)
       held: [],
       stretched: [],
       arrives: [],
-      camera: [],
-      middle: [],
     }
-    const sees = handPath(cues, end, spec.scale)
     moments.forEach((a, i) => {
       const last = moments[i - 1]
       if (
@@ -165,21 +157,6 @@ for (const spec of models)
               far(a.elbow, m.elbow),
             ]),
           ),
-          what,
-        })
-      // The picture leaves with the hand, a quarter of a second before the next notes.
-      const rest = moments.slice(i + 2, k - 13)
-      const seen = rest.map((m) => sees(m.t))
-      if (rest.length > 1)
-        worst.camera.push({
-          t: a.t,
-          mm: Math.max(...seen) - Math.min(...seen),
-          what,
-        })
-      if (rest.length > 1)
-        worst.middle.push({
-          t: a.t,
-          mm: Math.max(...rest.map((m) => Math.abs(m.along - sees(m.t)))),
           what,
         })
     })

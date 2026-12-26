@@ -43,6 +43,7 @@ try {
     'songs.html',
     'songs.css',
     'songs-page.js',
+    'camera.js',
     'fingering.js',
     'fingering-worker.js',
   ]) {

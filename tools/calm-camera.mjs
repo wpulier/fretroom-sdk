@@ -1,0 +1,174 @@
+// The camera of the Songs page that watches the fretting hand. It stands still for as
+// long as the hand has room in the picture, so somebody who has zoomed out far enough to
+// see all of a piece sees a guitar at rest. Where the hand would leave the picture, the
+// camera drifts, no further than it must and never in a jerk.
+// The hand is the one that is drawn, through the lens that draws it.
+// SHOW=1 prints every piece, ONLY=text picks pieces by name.
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+import { phrase, specs } from './hand-fixture.mjs'
+import { handPath, songs } from '../examples/songs/songs.js'
+import {
+  arpeggios,
+  chords,
+  line,
+  progressions,
+  scales,
+} from '../examples/songs/practice.js'
+import { camera } from '../site/camera.js'
+const { perform } = await import('../src/hands.ts')
+const { planFingerings } = await import('../src/fingering.ts')
+const { planPicking } = await import('../src/touch.ts')
+// The studio is written for a bundler, so let one load it.
+const vite = await createServer({
+  configFile: false,
+  logLevel: 'error',
+  appType: 'custom',
+  server: { middlewareMode: true, hmr: false, watch: null },
+  optimizeDeps: { noDiscovery: true },
+})
+const { frame, project } = await vite.ssrLoadModule('/src/studio.ts')
+await vite.close()
+
+// The stage in a window of 1440 × 900, 1920 × 1080, 1000 × 760, on an upright tablet
+// and on a phone.
+const stages = {
+  laptop: [1172, 546],
+  desktop: [1652, 726],
+  window: [732, 406],
+  tablet: [820, 661],
+  phone: [390, 473],
+}
+const looks = {
+  'as it opens': { zoom: 1, turn: [0, 0] },
+  'a little closer': { zoom: 1.3, turn: [0, 0] },
+  'zoomed out': { zoom: 0.7, turn: [0, 0] },
+  'far out': { zoom: 0.5, turn: [0, 0] },
+  'turned along the neck': { zoom: 1, turn: [0.2, -0.4] },
+  'turned the other way': { zoom: 1, turn: [-0.3, 0.7] },
+}
+const limits = {
+  // Each first for larger screens, then for a phone or for somebody who has gone closer.
+  // From the middle of the picture to its edge. While fingers hold notes the joints of the
+  // whole hand are in the picture. On a phone the outermost may slip out right before a
+  // long jump, and in the jump itself anywhere.
+  holding: [1, 1.2],
+  shifting: [1.12, 1.3],
+  // Widths of the picture in a second, and how quickly that may change in another.
+  speed: [0.5, 1.1],
+  push: [3, 7],
+  // In widths, where the piece starts again and for a hundredth more zoom.
+  seam: 0.002,
+  nudge: 0.012,
+}
+const sdk = { planFingerings, planPicking }
+const drill = (name, made) => ({ name, guitar: 'acoustic', ...made })
+const pieces = [
+  ...songs.map((s) => ({ ...s, name: s.id })),
+  ...['C', 'G', 'Bb'].flatMap((root) => [
+    drill(
+      root + ' major scale',
+      line(sdk, { root, steps: scales.major, style: 'pick' }),
+    ),
+    ...['7', 'm7'].map((kind) =>
+      drill(
+        `${root} ${kind} arpeggio`,
+        line(sdk, { root, steps: arpeggios[kind], style: 'pick' }),
+      ),
+    ),
+  ]),
+  ...progressions.map((names) =>
+    drill(names, chords(sdk, { names, style: 'fingerstyle' })),
+  ),
+].filter((p) => p.name.includes(process.env.ONLY ?? ''))
+
+const step = 20
+const faults = []
+const table = []
+for (const { name, guitar, cues, duration } of pieces) {
+  const spec = specs[guitar]
+  const way = handPath(cues, duration, spec.scale)
+  const sample = phrase(spec, cues)
+  const hand = []
+  for (let t = 0; t < duration; t += 2 * step) {
+    const { o, rows } = sample(t)
+    const { fingers } = perform(o, rows, 'fret').fret.report
+    const points = Object.values(fingers).flat()
+    const holding =
+      !o.transition && rows.some((r) => r.contact === 'pressed') ? points : []
+    hand.push({ t, holding, points })
+  }
+  for (const [stage, [width, height]] of Object.entries(stages))
+    for (const [look, held] of Object.entries(looks)) {
+      const state = { view: 'fret', kind: guitar, ...held }
+      const shot = (t, zoom = held.zoom) =>
+        camera({ width, height }, { ...state, zoom }, way, t)
+      const lens = (t) => frame({ ...shot(t), spec }, width, height)
+      const along = (t, zoom) => shot(t, zoom).target[2]
+      // How many millimetres of the neck one width of the picture shows.
+      const near = lens(0),
+        z = along(0)
+      const [[a], [b]] = [z - 5, z + 5].map((at) =>
+        project(near, [11, 14, at], width, height),
+      )
+      const wide = (10 * width) / Math.abs(b - a)
+      const seen = { holding: 0, shifting: 0, speed: 0, push: 0, way: 0, nudge: 0 }
+      const most = (key, value, t) => {
+        if (value > seen[key]) Object.assign(seen, { [key]: value, [key + 'At']: t })
+      }
+      for (const { t, holding, points } of hand) {
+        const cam = lens(t)
+        const side = (p) =>
+          Math.abs((2 * project(cam, p, width, height)[0]) / width - 1)
+        most('holding', Math.max(0, ...holding.map(side)), t)
+        most('shifting', Math.max(...points.map(side)), t)
+      }
+      for (let t = 0; t < duration; t += step) {
+        const [p, q, r] = [t, t + step, t + 2 * step].map((t) =>
+          along(t % duration),
+        )
+        const crosses = t + 2 * step >= duration
+        seen.way += Math.abs(q - p) / wide
+        if (crosses) continue
+        most('speed', (Math.abs(q - p) / wide / step) * 1000, t)
+        most('push', (Math.abs(r - 2 * q + p) / wide / step ** 2) * 1e6, t)
+        most('nudge', Math.abs(along(t, held.zoom * 1.01) - p) / wide, t)
+      }
+      const seam = Math.abs(along(duration - 0.001) - along(0)) / wide
+      const close = +(stage === 'phone' || held.zoom > 1)
+      const where = `${name}, ${stage}, ${look}`
+      const fault = (what) => faults.push(`${where}: ${what}`)
+      if (held.zoom <= 1)
+        for (const when of ['holding', 'shifting'])
+          if (seen[when] > limits[when][close])
+            fault(
+              `${when}, a finger is at ${(100 * seen[when]).toFixed(0)} % of the way to the edge at ${seen[when + 'At']} ms`,
+            )
+      if (seen.speed > limits.speed[close])
+        fault(
+          `the picture races by at ${seen.speed.toFixed(2)} widths a second at ${seen.speedAt} ms`,
+        )
+      if (seen.push > limits.push[close])
+        fault(`the camera jerks by ${seen.push.toFixed(1)} at ${seen.pushAt} ms`)
+      if (seen.nudge > limits.nudge)
+        fault(`a little zoom moves the picture by ${seen.nudge.toFixed(3)}`)
+      if (seam > limits.seam) fault(`it jumps by ${seam.toFixed(3)} at the end`)
+      if (look === 'far out' && seen.way > 0.001)
+        fault(
+          `the whole piece is in sight, and yet the camera travels ${seen.way.toFixed(2)} widths`,
+        )
+      table.push({ name, stage, look, wide, ...seen })
+    }
+}
+if (process.env.SHOW)
+  for (const { name, stage, look, wide, holding, shifting, speed, push, way, nudge } of table)
+    if (way > 0.001 || shifting > 1)
+      console.log(
+        `${name} | ${stage} | ${look} | sees ${wide.toFixed(0)} mm | holding to ${(100 * holding).toFixed(0)} %, shifting to ${(100 * shifting).toFixed(0)} % | way ${way.toFixed(2)} | speed ${speed.toFixed(2)} | push ${push.toFixed(1)} | nudge ${nudge.toFixed(3)}`,
+      )
+for (const fault of faults.slice(0, process.env.SHOW ? Infinity : 12))
+  console.log('✗ ' + fault)
+console.log(
+  `${pieces.length} pieces, ${table.length} pictures: ${faults.length} faults`,
+)
+assert.equal(faults.length, 0, faults.length + ' faults of the camera')
