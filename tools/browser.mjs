@@ -123,29 +123,85 @@ try {
     await p.locator('#snippet').textContent(),
   )
   await snap('home')
+  // The light model has a body of a few flat sides. It is for close views of the frets
+  // and has no place where all of the guitar can be seen.
+  assert.ok(
+    await p.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .some((e) => e.name.endsWith('/electric-studio.glb')),
+    ),
+    'The home page shows the light guitar',
+  )
+  await p.evaluate(() => scrollTo(0, 0))
   const box = await p.locator('#demoGuitar').boundingBox()
-  await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await p.mouse.down()
-  await p.mouse.move(box.x + box.width / 2 + 75, box.y + box.height / 2 + 20)
-  await p.mouse.up()
+  const drag = async (x, y) => {
+    const from = [box.x + box.width / 2, box.y + box.height / 2]
+    await p.mouse.move(...from)
+    await p.mouse.down()
+    await p.mouse.move(from[0] + x, from[1] + y, { steps: 6 })
+    // Held still, so that the guitar does not run on.
+    await p.waitForTimeout(120)
+    await p.mouse.move(from[0] + x, from[1] + y)
+    await p.mouse.up()
+    await p.waitForTimeout(700)
+    return p.evaluate(() => player.camera().orbit[1])
+  }
+  // It turns as far one way as the other, and one drag after another counts.
+  const along = [await drag(75, 0), await drag(75, 0)]
   await p.locator('#resetView').click()
-  await p.locator('#player').click()
-  await p.locator('[data-kind=electric]').click()
-  await p.locator('#strum').click()
-  await p.locator('#player').click()
+  await p.waitForTimeout(700)
+  along.push(await drag(-75, 0), await drag(-75, 0))
+  assert.ok(along[0] > 0.3 && along[1] > along[0] + 0.3, String(along))
+  assert.ok(along[2] < -0.2 && along[3] < along[2] - 0.3, String(along))
+  await p.locator('#resetView').click()
+  await p.locator('#resetView').waitFor({ state: 'hidden' })
+  // The page scrolls on when the pointer happens to be over the guitar.
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await p.mouse.wheel(0, 200)
+  await p.waitForFunction(() => scrollY > 100)
+  await p.evaluate(() => scrollTo(0, 0))
+  const ready = () => p.locator('#go:enabled').waitFor()
+  for (const clip of ['Scale', 'TAB', 'Bend', 'Chords']) {
+    await p.locator('[data-clip=' + clip + ']').click()
+    await ready()
+    assert.match(await p.locator('#code').textContent(), /player\.play\(\)$/)
+    assert.ok(await p.locator('#waiting').isHidden(), clip)
+    const hidden = await p.evaluate(() => {
+      const code = document.querySelector('.script pre')
+      return [
+        code.scrollWidth - code.clientWidth,
+        code.scrollHeight - code.clientHeight,
+      ]
+    })
+    assert.deepEqual(hidden, [0, 0], clip + ' has code out of sight')
+    if (clip !== 'Scale') continue
+    // The labels lie over the whole picture, whatever the page does to its own icons.
+    await p.waitForFunction(() => {
+      const stage = document.querySelector('#demoGuitar')
+      const layer = stage.querySelector('svg')
+      return (
+        layer.childElementCount > 10 && layer.clientWidth === stage.clientWidth
+      )
+    })
+  }
+  await p.locator('[data-kind=acoustic]').click()
+  await p.waitForTimeout(100)
+  await ready()
   await p.locator('[data-clip=Bend]').click()
+  await ready()
   await p.locator('#audio[aria-pressed=true]').waitFor()
   await p.locator('#audio').click()
+  await p.locator('#audio[aria-pressed=false]').waitFor()
   await p.locator('#go').click()
   await p.waitForFunction(
     () => document.querySelector('#timeline').valueAsNumber > 950,
   )
-  await p.locator('[data-clip=Slide]').click()
-  await p.locator('[data-clip=Fingerstyle]').click()
   console.log('Clipboard matched and download verified', url)
   await p.locator('[data-clip="MIDI"]').click()
-  await p.locator('[data-note="66"]').click()
-  assert.match(await p.locator('#midiLabel').innerText(), /66/)
+  await p.locator('#keys').waitFor()
+  await p.locator('[data-note="67"]').click()
+  assert.match(await p.locator('#midiLabel').innerText(), /67/)
   await p.setViewportSize({ width: 390, height: 844 })
   await p.waitForTimeout(350)
   await snap('phone')
@@ -162,6 +218,21 @@ try {
   assert.equal(await p.locator('#prompt').inputValue(), prompt)
   assert.equal((await copyButton.textContent()).trim(), idleLabel)
   await p.setViewportSize({ width: 1380, height: 920 })
+  // The code of the quick start, run as somebody would who copies it.
+  const quick = await p.locator('#snippet').textContent()
+  await p.route('**/quick-start.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><div id="guitar" style="height:420px"></div>
+        <button id="play">Play</button>
+        <script type="module">${quick}
+        window.lesson = player</script>`,
+    }),
+  )
+  await get('quick-start.html')
+  await p.waitForFunction(() => window.lesson)
+  await p.locator('#play').click()
+  await p.waitForFunction(() => lesson.snapshot().time > 700)
   await get('editor.html?program=lesson')
   await p.locator('#tools:enabled').waitFor()
   await snap('editor')

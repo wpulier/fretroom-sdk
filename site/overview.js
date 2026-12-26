@@ -1,401 +1,376 @@
 import { createGuitar, createMidiInput } from './sdk/guitar.js'
-import { motionFrame, pickingPattern } from './motion.js'
+import { demos, opening, print } from './demos.js'
+import { camera as cameraAt, reach, turned } from './camera.js'
 import { playgroundURL, roomToSpare } from './workspace.js'
 
 const $ = (id) => document.getElementById(id)
+const stage = $('demoGuitar'),
+  play = $('go'),
+  timeline = $('timeline'),
+  sound = $('audio')
 const clips = [...document.querySelectorAll('[data-clip]')]
 const instruments = [...document.querySelectorAll('[data-kind]')]
-const stage = $('demoGuitar')
-const keys = [...document.querySelectorAll('[data-note]')]
-const play = $('go'),
-  timeline = $('timeline'),
-  sound = $('audio'),
-  player = $('player')
+const notes = [...document.querySelectorAll('[data-note]')]
 const fail = (e) => {
   $('waiting').hidden = false
   $('waiting').textContent = e.message
 }
 try {
-  const library = await fetch(
-    new URL('./sdk/lessons/movement.json', import.meta.url),
-  ).then((r) => r.json())
-  const requested = new URLSearchParams(location.search).get('demo')
+  // The electric is less than half the size to fetch.
+  const state = { demo: opening, kind: 'electric', turn: [0, 0], zoom: 1 }
+  // What the keys under the guitar send goes the way of a real MIDI input.
+  const keys = { onmidimessage: null }
+  const send = (...data) => keys.onmidimessage?.({ data })
+  let player,
+    audible = true
+
+  /* ---------------------------------------------------------- the camera */
+
+  // Where the lens stands before anybody turns the guitar.
+  function shot() {
+    const {
+      view,
+      at,
+      turn = [0, 0],
+      // Bridge and headstock both fit in the front view here.
+      closer = view === 'front' ? 0.87 : 1,
+    } = demos[state.demo]
+    const size = { width: stage.clientWidth, height: stage.clientHeight }
+    return cameraAt(
+      size,
+      { view, turn, kind: state.kind, zoom: state.zoom * closer },
+      () => at,
+      0,
+    )
+  }
   let flat = false
-  let program,
-    enabled = true,
-    timer,
-    kind = 'acoustic',
-    visible = requested !== 'Guitar',
-    clip = clips.some((b) => b.dataset.clip === requested) ? requested : 'Bend',
-    camera,
-    orbit,
-    drag
-  const cuesOf = (clip) =>
-    clip === 'Fingerstyle'
-      ? pickingPattern('Travis')
-      : structuredClone(library.find((x) => x.name === clip)?.cues ?? [])
-  // Open on the view and the grip the page starts with. Another lens or a
-  // different hold would mean making everything a second time.
-  const plain = {
-    instrument: kind,
-    labels: 'none',
-    quality: 'study',
-    hands: visible ? 'both' : 'off',
+  function camera() {
+    // Without 3D there are no hands to watch. Show the frets themselves.
+    if (flat)
+      return {
+        range: demos[state.demo].view === 'front' ? [0, 4] : [4, 9],
+        horizontal: true,
+        whole: false,
+        zoom: 1,
+        orbit: null,
+        target: null,
+        roll: Math.PI,
+      }
+    const seen = turned(shot(), state.turn)
+    // From the end of the guitar its body comes close to the lens. Step back from it.
+    if (demos[state.demo].view === 'front') {
+      const near = Math.max(0, Math.sin(seen.orbit[1]))
+      seen.target = [
+        seen.target[0],
+        seen.target[1],
+        seen.target[2] + 150 * near,
+      ]
+      seen.zoom *= 1 - 0.34 * near
+    }
+    // A lesson frames the whole player unless it is told otherwise.
+    return { ...seen, whole: false }
   }
-  const standard = {
-    range: [3, 7],
-    horizontal: false,
-    zoom: 1,
-    orbit: null,
-    roll: 0,
-    target: null,
-    light: 0,
-    whole: false,
-  }
-  const {
-    frets,
-    fingers = {},
-    bends = {},
-    rig = {},
-  } = (visible && cuesOf(clip)[0]?.set) || {}
   const g = await createGuitar(stage, {
     input: 'select',
     audio: true,
     loading: 'auto',
     initial: {
-      ...plain,
-      ...(frets && { frets, fingers, bends, rig }),
-      camera: framing(),
+      instrument: state.kind,
+      labels: 'none',
+      // The light model is made for a close look at the frets. Here all of the guitar
+      // can be seen.
+      quality: 'studio',
+      hands: 'both',
+      rig: { body: { visible: true, follow: 1 } },
+      camera: camera(),
     },
   })
   flat = g.backend === '2D'
-  const midi = createMidiInput(g, { channelStrings: { 1: 2 } })
-  const { tonic, ...opened } = g.snapshot()
-  const defaults = {
-    ...opened,
-    frets: Array(6).fill(null),
-    fingers: {},
-    bends: {},
-    rig: {},
-    camera: { ...standard, autoFit: true },
+  // For the checks that turn the guitar.
+  globalThis.player = { camera: () => g.snapshot().camera }
+  const { tonic, ...blank } = g.snapshot()
+  if (flat) blank.labels = 'note'
+  const look = () => {
+    $('resetView').hidden =
+      Math.hypot(...state.turn) < 0.01 && Math.abs(state.zoom - 1) < 0.01
+    g.set({ camera: camera() })
   }
-  function setOrbit(value) {
-    orbit = value
-    $('resetView').hidden = orbit === camera.orbit && zoomFactor === 1
-    g.set({ camera: { orbit } })
+
+  // The guitar follows the pointer, runs on a little when it is let go and slows down
+  // before it reaches the end of what can be seen.
+  let goal = [0, 0],
+    rolling,
+    before
+  function roll(now) {
+    const step = 1 - Math.exp(-Math.min(50, now - before) / 55)
+    before = now
+    const left = goal.map((to, i) => to - state.turn[i])
+    const there = Math.hypot(...left) < 0.002
+    state.turn = there ? goal : state.turn.map((t, i) => t + left[i] * step)
+    look()
+    rolling = there ? undefined : requestAnimationFrame(roll)
   }
-  let zoomFactor = 1
-  function setZoom(factor) {
-    zoomFactor = Math.min(4, Math.max(0.5, factor))
-    g.set({ camera: { zoom: camera.zoom * zoomFactor } })
-    $('resetView').hidden = orbit === camera.orbit && zoomFactor === 1
+  function turnTo(next) {
+    goal = reach(shot(), next)
+    $('hint').hidden = true
+    if (rolling) return
+    before = performance.now()
+    rolling = requestAnimationFrame(roll)
+  }
+  function zoomTo(zoom) {
+    state.zoom = Math.min(4, Math.max(0.6, zoom))
+    look()
+  }
+  function straight() {
+    cancelAnimationFrame(rolling)
+    rolling = undefined
+    goal = [0, 0]
+    Object.assign(state, { turn: [0, 0], zoom: 1 })
+  }
+  const fingers = new Map()
+  let hold
+  const apart = ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1])
+  function grasp() {
+    const places = [...fingers.values()]
+    hold = {
+      from: places[0],
+      apart: places[1] && apart(places),
+      turn: goal,
+      zoom: state.zoom,
+      trail: [],
+    }
+  }
+  if (!flat) {
+    stage.onpointerdown = (e) => {
+      if (e.button) return
+      stage.setPointerCapture(e.pointerId)
+      fingers.set(e.pointerId, [e.clientX, e.clientY])
+      grasp()
+    }
+    stage.onpointermove = (e) => {
+      if (!fingers.has(e.pointerId)) return
+      fingers.set(e.pointerId, [e.clientX, e.clientY])
+      const places = [...fingers.values()],
+        [[x, y]] = places
+      if (hold.apart) return zoomTo((hold.zoom * apart(places)) / hold.apart)
+      if (!hold.moved && Math.hypot(x - hold.from[0], y - hold.from[1]) < 4)
+        return
+      hold.moved = true
+      hold.trail = [...hold.trail.slice(-4), [e.timeStamp, x, y]]
+      turnTo([
+        hold.turn[0] + (y - hold.from[1]) * 0.006,
+        hold.turn[1] - (x - hold.from[0]) * 0.006,
+      ])
+    }
+    // The finger turned out to scroll the page. Nobody meant to turn the guitar.
+    stage.onpointercancel = () => {
+      hold.trail = []
+      if (hold.moved) turnTo(hold.turn)
+    }
+    stage.onlostpointercapture = (e) => {
+      const [first] = hold.trail,
+        last = hold.trail.at(-1)
+      fingers.delete(e.pointerId)
+      if (!fingers.size && last && last[0] > first[0]) {
+        const speed =
+          e.timeStamp - last[0] < 60 ? 110 / (last[0] - first[0]) : 0
+        turnTo([
+          goal[0] + (last[2] - first[2]) * 0.006 * speed,
+          goal[1] - (last[1] - first[1]) * 0.006 * speed,
+        ])
+      }
+      grasp()
+    }
+    // A wheel scrolls the page. Only a pinch on a trackpad comes closer.
+    stage.addEventListener(
+      'wheel',
+      (e) => {
+        if (!e.ctrlKey) return
+        e.preventDefault()
+        zoomTo(state.zoom * Math.exp(-e.deltaY * 0.012))
+      },
+      { passive: false },
+    )
+    stage.onkeydown = (e) => {
+      const step = {
+        ArrowLeft: [0, -0.2],
+        ArrowRight: [0, 0.2],
+        ArrowUp: [0.2, 0],
+        ArrowDown: [-0.2, 0],
+      }[e.key]
+      if (!step || e.target !== stage) return
+      e.preventDefault()
+      turnTo(goal.map((t, i) => t + step[i]))
+    }
+    $('hint').hidden = false
   }
   $('resetView').onclick = () => {
-    setOrbit(camera.orbit)
-    setZoom(1)
+    state.zoom = 1
+    turnTo([0, 0])
   }
-  stage.addEventListener(
-    'wheel',
-    (e) => {
-      if (flat || !camera || e.ctrlKey) return
-      e.preventDefault()
-      setZoom(zoomFactor * Math.exp(-e.deltaY * 0.0015))
-    },
-    { passive: false },
-  )
-  const touches = new Map()
-  const distance = () => {
-    const [a, b] = [...touches.values()]
-    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
-  }
-  stage.onpointerdown = (e) => {
-    if (flat) return
-    stage.setPointerCapture(e.pointerId)
-    touches.set(e.pointerId, e)
-    drag = [e.clientX, e.clientY, ...orbit]
-  }
-  stage.onpointermove = (e) => {
-    if (!touches.has(e.pointerId)) return
-    const span = touches.size === 2 ? distance() : 0
-    touches.set(e.pointerId, e)
-    if (span) {
-      setZoom((zoomFactor * distance()) / span)
-      drag = null
-      return
-    }
-    if (!drag) return
-    const [x, y, az, el] = drag
-    if (Math.hypot(x - e.clientX, y - e.clientY) < 4) return
-    setOrbit([
-      az + (y - e.clientY) * 0.01,
-      Math.max(-1.25, Math.min(1.25, el + (x - e.clientX) * 0.006)),
-    ])
-  }
-  stage.onlostpointercapture = (e) => {
-    touches.delete(e.pointerId)
-    drag = null
-  }
-  $('strum').onclick = () => g.strum('down', 45)
 
+  /* -------------------------------------------------------- the examples */
+
+  const icon = { true: 'M5 4h5v16H5zM14 4h5v16h-5z', false: 'M6 3v18l15-9z' }
+  let shown
   function label(playing, time) {
-    const text = playing ? 'Pause' : 'Play'
-    if (play.querySelector('span').textContent !== text) {
-      play.querySelector('span').textContent = text
-      play
-        .querySelector('path')
-        .setAttribute(
-          'd',
-          playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3v18l15-9z',
-        )
+    if (shown !== playing) {
+      shown = playing
+      play.querySelector('span').textContent = playing ? 'Pause' : 'Play'
+      play.querySelector('path').setAttribute('d', icon[playing])
     }
     timeline.value = time
     timeline.style.setProperty('--played', (100 * time) / timeline.max + '%')
     const elapsed = (time / 1000).toFixed(1) + 's'
-    if ($('seconds').textContent !== elapsed) {
-      $('seconds').textContent = elapsed
-      timeline.setAttribute('aria-valuetext', elapsed)
-    }
+    if ($('seconds').textContent === elapsed) return
+    $('seconds').textContent = elapsed
+    timeline.setAttribute('aria-valuetext', elapsed)
   }
   g.subscribe((e) => {
     if (e.type === 'time') label(e.clock.playing, e.clock.time)
     if (e.type === 'error') fail(Error(e.message))
   })
-  // The label stays until guitar and hands are in the picture.
-  const reveal = () =>
-    g.shown().then(() => {
-      if ($('waiting').textContent.endsWith('…')) $('waiting').hidden = true
-    }, fail)
-  function start(ms) {
-    if (!$('waiting').textContent.endsWith('…')) $('waiting').hidden = true
-    program.play(ms).catch(fail)
+  // The picture stays until the detailed guitar and both hands have been drawn, so the
+  // light model is never seen in between.
+  const uncover = () => {
+    $('previewFrame')?.remove()
+    if ($('waiting').textContent.endsWith('…')) $('waiting').hidden = true
   }
-
-  function framing() {
-    if (!visible)
-      return {
-        horizontal: true,
-        whole: !flat,
-        zoom: kind === 'acoustic' ? 0.9 : 1,
-        orbit: [0.22, 0.06],
-      }
-    if (clip === 'Fingerstyle')
-      return motionFrame({
-        view: 'thumb',
-        kind,
-        narrow: stage.clientWidth < 520,
-      })
-    // Look down the neck so the picking hand and the moving string can
-    // both stay in view. A phone needs a closer crop around the frets.
-    const ratio = stage.clientWidth / Math.max(1, stage.clientHeight)
-    const wide = Math.min(1, Math.max(0, (ratio - 1.2) / 1.05))
-    const z = clip === 'Slide' ? 192 : 213
-    return {
-      range: [4, 9],
-      horizontal: true,
-      light: 0.16,
-      target: [12, 16, z + 25 * wide],
-      orbit: [-0.38, kind === 'electric' ? -0.89 : -0.82],
-      roll: -0.08,
-      zoom: 0.98 - 0.39 * wide,
+  function start(ms) {
+    uncover()
+    player.play(ms).catch(fail)
+  }
+  function release() {
+    for (const b of notes) {
+      if (b.getAttribute('aria-pressed') !== 'true') continue
+      b.setAttribute('aria-pressed', 'false')
+      send(0x80, +b.dataset.note, 0)
     }
   }
-  function reframe(keep) {
-    if (!keep) zoomFactor = 1
-    const previous = keep && orbit !== camera?.orbit ? orbit : null
-    camera = framing()
-    orbit = previous ?? camera.orbit
-    $('resetView').hidden = orbit === camera.orbit && zoomFactor === 1
+  // Choosing quickly is fine. The newest choice wins.
+  let latest = 0
+  async function open({ keep = false } = {}) {
+    const request = ++latest,
+      { demo, kind } = state,
+      was = player?.snapshot()
+    player?.pause()
+    release()
+    keys.onmidimessage = null
+    play.disabled = timeline.disabled = true
+    stage.setAttribute('aria-busy', 'true')
+    try {
+      await g.prepareInstrument(kind)
+      if (request !== latest) return
+      // The hand keeps its grip until it is given the next one.
+      const { frets, fingers } = demo === 'MIDI' ? blank : g.snapshot()
+      g.stop()
+      player = undefined
+      g.set({
+        ...blank,
+        frets,
+        fingers,
+        instrument: kind,
+        camera: { ...blank.camera, ...camera() },
+      })
+      const next = await demos[demo].run({ guitar: g, createMidiInput, keys })
+      if (request !== latest) return next?.destroy?.()
+      player = next
+      document.querySelector('.playline').hidden = !player
+      $('keys').hidden = !!player
+      if (player) {
+        timeline.max = player.duration
+        player.seek(keep && was ? Math.min(was.time, player.duration - 1) : 0)
+        play.disabled = timeline.disabled = false
+        if (was?.playing) start(player.snapshot().time)
+      }
+      look()
+      g.shown().then(uncover, fail)
+    } catch (e) {
+      if (request === latest) fail(e)
+    } finally {
+      if (request === latest) stage.removeAttribute('aria-busy')
+    }
   }
-  function linkExample() {
-    const picking = clip === 'Fingerstyle'
-    const url = !visible
-      ? playgroundURL('chord')
-      : clip === 'MIDI'
-        ? playgroundURL('midi')
-        : playgroundURL(picking ? 'Pattern' : clip, true)
-    if (picking && visible) url.searchParams.set('style', 'travis')
-    url.searchParams.set('instrument', kind)
+  function link() {
+    const { program } = demos[state.demo]
+    const url = playgroundURL(program, program === 'Bend')
+    url.searchParams.set('instrument', state.kind)
     $('openDemo').href = url
   }
-  // Change the player and guitar independently. Switching instruments keeps
-  // the playhead and the user's camera angle within the current demonstration.
-  function show(keepPosition = false) {
-    const previous = program?.snapshot()
-    clearTimeout(timer)
-    midi.reset()
-    g.stop()
-    drag = program = null
-    const notes = visible && clip === 'MIDI'
-    if (!$('waiting').textContent.endsWith('…')) $('waiting').hidden = true
-    // Once everything below has said what the picture is to show.
-    queueMicrotask(reveal)
-    $('strum').hidden = visible
-    $('hint').hidden = visible
-    player.setAttribute('aria-checked', String(visible))
-    document.querySelector('.modes').hidden = !visible
-    document.querySelector('.playline').hidden = notes || !visible
-    $('keys').hidden = !notes
-    for (const b of clips)
-      b.setAttribute('aria-pressed', String(b.dataset.clip === clip))
-    for (const b of instruments)
-      b.setAttribute('aria-pressed', String(b.dataset.kind === kind))
-    for (const b of keys) b.setAttribute('aria-pressed', 'false')
-
-    g.set({ ...defaults, instrument: kind, quality: 'study' })
-    linkExample()
-    reframe(keepPosition)
-    if (!visible) {
-      g.show(g.chart.chord('C', 'maj7', 5))
-      g.set({
-        labels: flat ? 'interval' : 'none',
-        hands: 'off',
-        camera: { ...camera, orbit, zoom: camera.zoom * zoomFactor },
-      })
-      return
-    }
-    const picking = clip === 'Fingerstyle'
-    if (notes) {
-      g.set({
-        frets: [null, null, null, null, null, null],
-        rig: {},
-        camera: { ...camera, orbit, zoom: camera.zoom * zoomFactor },
-        labels: 'note',
-        hands: 'both',
-      })
-      $('midiLabel').textContent = 'MIDI input'
-      return
-    }
-
-    const cues = cuesOf(clip)
-    const first = cues[0].set
-    cues[0].set = {
-      ...first,
-      camera,
-      labels: flat ? 'note' : 'none',
-      hands: 'both',
-      physics: { ...first.physics, timeScale: picking ? 1 : 1 / 80 },
-    }
-    program = g.program(cues, () => ({
-      camera: { ...camera, orbit, zoom: camera.zoom * zoomFactor },
-    }))
-    program.loop(picking)
-    timeline.max = program.duration
-    // Start before the first attack, even if the library's study pose is mid-bend.
-    const time = keepPosition && previous ? previous.time : 0
-    program.seek(time)
-    if (previous?.playing) start(time)
-  }
-
-  for (const b of keys)
+  for (const b of clips)
     b.onclick = () => {
-      clearTimeout(timer)
-      midi.reset()
-      const note = +b.dataset.note
-      midi.send([0x90, note, 94])
-      g.set({ fingers: { 2: 1 } })
-      $('midiLabel').textContent = 'Note ' + note
-      for (const key of keys)
-        key.setAttribute('aria-pressed', String(key === b))
-      timer = setTimeout(() => {
-        midi.send([0x80, note, 0])
-        b.setAttribute('aria-pressed', 'false')
-      }, 850)
+      if (state.demo === b.dataset.clip) return
+      state.demo = b.dataset.clip
+      straight()
+      print(state.demo)
+      link()
+      open()
     }
-  for (const b of clips) {
+  for (const b of instruments)
     b.onclick = () => {
-      if (clip === b.dataset.clip) return
-      clip = b.dataset.clip
-      show()
+      if (state.kind === b.dataset.kind) return
+      state.kind = b.dataset.kind
+      for (const x of instruments)
+        x.setAttribute('aria-pressed', String(x === b))
+      link()
+      open({ keep: true })
     }
-  }
-  let switching = 0
-  for (const b of instruments) {
-    b.onclick = async () => {
-      const next = b.dataset.kind,
-        token = ++switching
-      stage.removeAttribute('aria-busy')
-      if (kind === next) return
-      stage.setAttribute('aria-busy', 'true')
-      try {
-        await g.prepareInstrument(next)
-        if (token !== switching) return
-        kind = next
-        show(true)
-      } catch (e) {
-        if (token === switching) fail(e)
-      } finally {
-        if (token === switching) stage.removeAttribute('aria-busy')
-      }
+  let ringing
+  for (const b of notes)
+    b.onclick = () => {
+      clearTimeout(ringing)
+      release()
+      b.setAttribute('aria-pressed', 'true')
+      send(0x90, +b.dataset.note, 94)
+      $('midiLabel').textContent = 'Note ' + b.dataset.note
+      ringing = setTimeout(release, 850)
     }
-  }
-  player.onclick = () => {
-    visible = !visible
-    show()
-  }
   play.onclick = () => {
-    if (program.snapshot().playing) program.pause()
-    else start()
+    const { playing, time } = player.snapshot()
+    if (playing) player.pause()
+    else start(time >= player.duration - 1 ? 0 : time)
   }
-  timeline.oninput = () => program.seek(+timeline.value)
+  timeline.oninput = () => player.seek(+timeline.value)
   sound.onclick = async () => {
     sound.disabled = true
-    const current = program
-    const position = current?.snapshot()
-    current?.pause()
+    const current = player,
+      at = player?.snapshot()
+    player?.pause()
     try {
-      if (enabled) g.disableAudio()
+      if (audible) g.disableAudio()
       else await g.enableAudio()
-      enabled = !enabled
-      sound.setAttribute('aria-pressed', String(enabled))
-      sound.title = enabled ? 'Mute' : 'Unmute'
-      sound.querySelector('span').textContent = enabled
+      audible = !audible
+      sound.setAttribute('aria-pressed', String(audible))
+      sound.title = audible ? 'Mute' : 'Unmute'
+      sound.querySelector('span').textContent = audible
         ? 'Sound on'
         : 'Sound off'
-      if (program === current && position?.playing && !document.hidden)
-        start(position.time)
+      if (player === current && at?.playing && !document.hidden) start(at.time)
     } catch (e) {
       fail(e)
     } finally {
       sound.disabled = false
     }
   }
-  show()
-  const resize = new ResizeObserver(() => {
-    reframe(true)
-    g.set({ camera: { ...camera, orbit, zoom: camera.zoom * zoomFactor } })
-  })
+
+  link()
+  await open()
+  const resize = new ResizeObserver(look)
   resize.observe(stage)
-  // Keep the first frame in place until the SDK has painted the live scene.
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => $('previewFrame').remove()),
-  )
-  if (flat) {
-    $('hint').textContent = '2D fretboard'
-    player.firstChild.textContent = '2D demo'
-  }
-  for (const b of [
-    ...clips,
-    ...instruments,
-    player,
-    play,
-    timeline,
-    sound,
-    $('strum'),
-  ])
+  for (const b of [...clips, ...instruments, ...notes, sound])
     b.disabled = false
-  const onVisibility = () => {
-    if (document.hidden) {
-      program?.pause()
-      midi.reset()
-    }
+  const conceal = () => {
+    if (!document.hidden) return
+    player?.pause()
+    release()
   }
-  document.addEventListener('visibilitychange', onVisibility)
+  document.addEventListener('visibilitychange', conceal)
   // The other guitar follows while nobody plays, so that changing to it is quick.
   const fetchOther = () => {
-    if (program?.snapshot().playing) return setTimeout(fetchOther, 3000)
-    g.prepareInstrument(kind === 'acoustic' ? 'electric' : 'acoustic').catch(
-      () => {},
-    )
+    if (player?.snapshot().playing) return setTimeout(fetchOther, 3000)
+    g.prepareInstrument(
+      state.kind === 'acoustic' ? 'electric' : 'acoustic',
+    ).catch(() => {})
   }
   if (roomToSpare())
     g.shown().then(
@@ -403,13 +378,11 @@ try {
       () => {},
     )
   window.addEventListener('pagehide', (e) => {
-    if (!e.persisted) {
-      document.removeEventListener('visibilitychange', onVisibility)
-      clearTimeout(timer)
-      midi.reset()
-      resize.disconnect()
-      g.destroy()
-    }
+    if (e.persisted) return
+    document.removeEventListener('visibilitychange', conceal)
+    clearTimeout(ringing)
+    resize.disconnect()
+    g.destroy()
   })
 } catch (e) {
   fail(e)

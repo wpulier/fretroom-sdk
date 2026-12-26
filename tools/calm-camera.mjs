@@ -15,7 +15,7 @@ import {
   progressions,
   scales,
 } from '../examples/songs/practice.js'
-import { camera } from '../site/camera.js'
+import { angles, camera, reach, turned } from '../site/camera.js'
 const { perform } = await import('../src/hands.ts')
 const { planFingerings } = await import('../src/fingering.ts')
 const { planPicking } = await import('../src/touch.ts')
@@ -29,6 +29,42 @@ const vite = await createServer({
 })
 const { frame, project } = await vite.ssrLoadModule('/src/studio.ts')
 await vite.close()
+
+// The home page lets somebody turn the guitar by hand. Whichever way they pull, the
+// floor stays as level as it was, the lens goes where it is pulled, and it never gets
+// behind the player.
+for (const view of Object.keys(angles)) {
+  const size = { width: 702, height: 490 }
+  const start = { view, turn: [0, 0], zoom: 1, kind: 'acoustic' }
+  const shot = camera(size, start, () => 200, 0)
+  const lens = (turn) => {
+    const o = { ...turned(shot, turn), spec: specs.acoustic, zoom: shot.zoom }
+    const { matrixWorld, position } = frame(o, size.width, size.height)
+    const [ax, ay, az, , ux, uy, uz] = matrixWorld.elements
+    const at = position.toArray().map((x, i) => x - shot.target[i])
+    const away = Math.hypot(...at)
+    return {
+      right: [ax, ay, az],
+      up: [ux, uy, uz],
+      at: at.map((x) => x / away),
+    }
+  }
+  const before = lens([0, 0])
+  const moved = (turn, way) =>
+    lens(turn).at.reduce(
+      (d, x, i) => d + (x - before.at[i]) * before[way][i],
+      0,
+    )
+  assert.ok(moved([0.02, 0], 'up') > 0.015, view + ' does not go up')
+  assert.ok(moved([0, 0.02], 'right') > 0.012, view + ' does not go right')
+  for (let higher = -2; higher <= 2; higher += 0.25)
+    for (let right = -2; right <= 2; right += 0.25) {
+      const now = lens(reach(shot, [higher, right]))
+      const name = `${view} turned by ${higher}, ${right}`
+      assert.ok(Math.abs(now.right[0] - before.right[0]) < 1e-6, name + ' tips')
+      assert.ok(now.at[1] > 0.1, name + ' is behind the player')
+    }
+}
 
 // The stage in a window of 1440 × 900, 1920 × 1080, 1000 × 760, on an upright tablet
 // and on a phone.
@@ -112,9 +148,17 @@ for (const { name, guitar, cues, duration } of pieces) {
         project(near, [11, 14, at], width, height),
       )
       const wide = (10 * width) / Math.abs(b - a)
-      const seen = { holding: 0, shifting: 0, speed: 0, push: 0, way: 0, nudge: 0 }
+      const seen = {
+        holding: 0,
+        shifting: 0,
+        speed: 0,
+        push: 0,
+        way: 0,
+        nudge: 0,
+      }
       const most = (key, value, t) => {
-        if (value > seen[key]) Object.assign(seen, { [key]: value, [key + 'At']: t })
+        if (value > seen[key])
+          Object.assign(seen, { [key]: value, [key + 'At']: t })
       }
       for (const { t, holding, points } of hand) {
         const cam = lens(t)
@@ -149,7 +193,9 @@ for (const { name, guitar, cues, duration } of pieces) {
           `the picture races by at ${seen.speed.toFixed(2)} widths a second at ${seen.speedAt} ms`,
         )
       if (seen.push > limits.push[close])
-        fault(`the camera jerks by ${seen.push.toFixed(1)} at ${seen.pushAt} ms`)
+        fault(
+          `the camera jerks by ${seen.push.toFixed(1)} at ${seen.pushAt} ms`,
+        )
       if (seen.nudge > limits.nudge)
         fault(`a little zoom moves the picture by ${seen.nudge.toFixed(3)}`)
       if (seam > limits.seam) fault(`it jumps by ${seam.toFixed(3)} at the end`)
@@ -161,7 +207,18 @@ for (const { name, guitar, cues, duration } of pieces) {
     }
 }
 if (process.env.SHOW)
-  for (const { name, stage, look, wide, holding, shifting, speed, push, way, nudge } of table)
+  for (const {
+    name,
+    stage,
+    look,
+    wide,
+    holding,
+    shifting,
+    speed,
+    push,
+    way,
+    nudge,
+  } of table)
     if (way > 0.001 || shifting > 1)
       console.log(
         `${name} | ${stage} | ${look} | sees ${wide.toFixed(0)} mm | holding to ${(100 * holding).toFixed(0)} %, shifting to ${(100 * shifting).toFixed(0)} % | way ${way.toFixed(2)} | speed ${speed.toFixed(2)} | push ${push.toFixed(1)} | nudge ${nudge.toFixed(3)}`,

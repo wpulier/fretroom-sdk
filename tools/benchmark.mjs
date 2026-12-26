@@ -65,13 +65,15 @@ async function run(root, gl) {
         data = Buffer.from(
           data
             .toString()
+            // Loading is measured as the page is. The drawing alone can also be
+            // measured with the light guitar, as in the tables of earlier releases.
             .replaceAll(
-              "quality: 'study'",
-              studio ? "quality: 'studio'" : "quality: 'study'",
+              "quality: 'studio'",
+              studio || network ? "quality: 'studio'" : "quality: 'study'",
             )
             .replace(
-              'const midi = createMidiInput',
-              'window.g = g; const midi = createMidiInput',
+              "flat = g.backend === '2D'",
+              "window.g = g; flat = g.backend === '2D'",
             )
             .replace(
               "input: 'select',",
@@ -261,6 +263,11 @@ async function run(root, gl) {
             }
             const bend = document.querySelector('[data-clip=Bend]')
             bend.click()
+            const until = performance.now() + 30000
+            do {
+              if (performance.now() > until) throw Error('No example')
+              await next()
+            } while (document.getElementById('go').disabled)
             const slider = document.getElementById('timeline')
             slider.value = 0
             slider.dispatchEvent(new Event('input'))
@@ -272,6 +279,7 @@ async function run(root, gl) {
               await next()
               await next()
             }
+            await g.shown()
             const start = g.snapshot()
             if (
               start.instrument !== model ||
@@ -330,11 +338,13 @@ async function run(root, gl) {
           { model, studio },
         )
         for (const row of out) results({ trial, backend, model, ...row })
-        for (const clip of ['Bend', 'Slide', 'Fingerstyle']) {
+        for (const clip of ['Bend', 'TAB', 'Chords']) {
           await page.evaluate(async (clip) => {
             const btn = document.querySelector('[data-clip=' + clip + ']')
             const a = performance.now()
             btn.click()
+            do await next()
+            while (document.getElementById('go').disabled)
             stat.clipMs = performance.now() - a
             await next()
             await next()

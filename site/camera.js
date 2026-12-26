@@ -70,3 +70,67 @@ export function camera(
     light: 0.16,
   }
 }
+
+/* Turning a view by hand. The two angles of an orbit go round the neck and along it, so
+   turning one after the other would tip the room over. This goes round the player and up
+   or down instead, and the floor stays level. */
+
+// Up in the room. The player sits upright, and the treble strings are the lower ones.
+const up = [-1, 0, 0]
+const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0)
+const cross = ([a, b, c], [x, y, z]) => [
+  b * z - c * y,
+  c * x - a * z,
+  a * y - b * x,
+]
+// `v` turned round `axis`.
+function spin(v, axis, angle) {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)],
+    side = cross(axis, v),
+    along = dot(axis, v) * (1 - c)
+  return v.map((x, i) => x * c + side[i] * s + axis[i] * along)
+}
+// Which way the lens lies from what it looks at, and which way is up in the picture.
+function pose({ orbit: [round, along], roll }) {
+  const lens = [
+    Math.sin(round) * Math.cos(along),
+    Math.cos(round) * Math.cos(along),
+    Math.sin(along),
+  ]
+  const top = [Math.cos(round), -Math.sin(round), 0]
+  // Seen by the player the picture stands on its head in the room.
+  return { lens, top: spin(top, lens, roll) }
+}
+const between = (x, low, high) => Math.max(low, Math.min(high, x))
+const facing = (top) => (dot(top, up) < 0 ? -1 : 1)
+/** How far the lens may go up and to the right from a shot: never behind the player. */
+export function reach(shot, [higher, right]) {
+  const { lens, top } = pose(shot),
+    way = facing(top)
+  const height = Math.asin(dot(lens, up)),
+    side = Math.atan2(lens[2], lens[1])
+  // From higher up one would look into the collar.
+  const highest = Math.max(0.55, height + 0.2)
+  return [
+    way * (between(height + way * higher, -0.3, highest) - height),
+    way * (side - between(side - way * right, -1.2, 1.2)),
+  ]
+}
+/** The same shot with the lens moved up and to the right in the picture, in radians. */
+export function turned(shot, [higher, right]) {
+  if (!higher && !right) return shot
+  const { lens, top } = pose(shot)
+  const over = cross(top, lens),
+    level = facing(top) * right
+  const move = (v) => spin(spin(v, over, -higher), up, level)
+  const to = move(lens),
+    head = move(top)
+  const round = Math.atan2(to[0], to[1]),
+    along = Math.asin(between(to[2], -1, 1))
+  const plain = [Math.cos(round), -Math.sin(round), 0]
+  return {
+    ...shot,
+    orbit: [round, along],
+    roll: Math.atan2(dot(cross(plain, head), to), dot(plain, head)),
+  }
+}

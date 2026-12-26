@@ -19,17 +19,6 @@ try {
   })
   const loaded = []
   page.on('requestfinished', (r) => loaded.push(new URL(r.url()).pathname))
-  // The home page starts on the light guitar. The picture shows the detailed one.
-  await page.route('**/overview.js*', async (route) => {
-    const answer = await route.fetch()
-    await route.fulfill({
-      response: answer,
-      body: (await answer.text()).replaceAll(
-        "quality: 'study'",
-        "quality: 'studio'",
-      ),
-    })
-  })
   await page.goto('http://127.0.0.1:' + server.httpServer.address().port)
   await page.waitForFunction(
     () => !document.getElementById('previewFrame'),
@@ -38,24 +27,24 @@ try {
   )
   for (
     let i = 0;
-    i < 120 && !loaded.some((p) => p.endsWith('acoustic-studio.glb'));
+    i < 120 && !loaded.some((p) => p.endsWith('electric-studio.glb'));
     i++
   )
     await page.waitForTimeout(250)
-  if (!loaded.some((p) => p.endsWith('acoustic-studio.glb')))
+  if (!loaded.some((p) => p.endsWith('electric-studio.glb')))
     throw Error('The detailed guitar never came')
   await page.waitForTimeout(3000)
   await page.addStyleTag({
     content:
-      '.stage-tools, #resetView, #waiting { visibility: hidden !important }',
+      '.stage-tools, #hint, #resetView, #waiting { visibility: hidden !important }',
   })
   writeFileSync(
-    'site/bend-preview.jpg',
+    'site/home-preview.jpg',
     await page
       .locator('.demo .scene')
       .screenshot({ type: 'jpeg', quality: 82 }),
   )
-  console.log('Wrote site/bend-preview.jpg')
+  console.log('Wrote site/home-preview.jpg')
 } finally {
   await browser.close()
   await server.close()
