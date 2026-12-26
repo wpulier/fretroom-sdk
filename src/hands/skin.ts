@@ -27,6 +27,7 @@ import {
   positionLocal,
   positionView,
   normalize,
+  mix,
   clamp as limit,
 } from 'three/tsl'
 import { sample } from '../sample.ts'
@@ -886,13 +887,21 @@ export function skin(right = false) {
   // Neutral tone mapping takes the weakest colour out of anything dark, which
   // turns skin orange in the shade and nails violet. Put back most of it.
   const weakest = lit.r.min(lit.g).min(lit.b).max(0)
+  // Without a player to belong to, the arm is lost toward the elbow, not cut off.
+  const alone = uniform(0)
+  let elbow = 0
+  for (let i = 0; i < own.place.length; i += 4)
+    elbow = Math.min(elbow, own.place[i])
+  const seen = mix(float(1), smoothstep(elbow + 8, elbow + 78, palmX), alone)
   mat.outputNode = vec4(
     lit.add(weakest.mul(0.11).sqrt().sub(weakest).max(0)),
-    output.a,
+    output.a.mul(seen),
   )
+  mat.maskShadowNode = seen.greaterThan(0.5)
   lightAsSkin(mat, guitar, wet)
   const mesh = new T.Mesh(g, mat)
   mesh.userData.guitar = guitar
+  mesh.userData.alone = alone
   mesh.userData.pores = pores
   mesh.userData.thumbFold = thumbFold
   mesh.userData.bends = bends
@@ -954,9 +963,12 @@ export function finishSkin(mesh: ReturnType<typeof skin>, o: Playing) {
   mesh.userData.guitar.set(o)
   mat.color.set(o.rig?.skin ?? '#ffffff')
   mat.opacity = o.rig?.opacity ?? 1
-  if (mat.transparent !== mat.opacity < 1) {
-    mat.transparent = !mat.transparent
-    mat.depthWrite = !mat.transparent
+  const alone = !o.rig?.body?.visible,
+    faint = mat.opacity < 1
+  mesh.userData.alone.value = +alone
+  if (mat.transparent !== (faint || alone) || mat.depthWrite === faint) {
+    mat.transparent = faint || alone
+    mat.depthWrite = !faint
     mat.needsUpdate = true
   }
   mesh.castShadow = mat.opacity > 0.65

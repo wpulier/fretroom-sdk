@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.9.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.9.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.10.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.10.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -187,6 +187,18 @@ instrument.updateAt(310)
 
 For a flatpick stroke, the thumb and index share the blade. Change the other fingers independently with `instrument.pose('pick', 'middle', { curl: [11, 35, 16] })`. Curl angles are in degrees, starting at the knuckle nearest the palm. The middle and end joints take the angle you give. The knuckle counts from the resting palm, which is not level: with a held pick it opens about 21° less than you ask, and with bare fingers it closes about 20° more. The example poses and collision tests in `tools/picking-rig.mjs` run with `npm run test:picking-rig` in the source checkout.
 
+## From bare strings to a player
+
+A picture is made of layers. `hiddenLayers` hides whole ones by name: `strings`, `frets`, `guitar`, `notes`, `markers`, `guides`, `callouts`, or a layer of your own. The hands are in `hands`, and the player they belong to is in `rig.body`. All of it can change while a program plays.
+
+```js
+guitar.set({ hiddenLayers: ['guitar'], hands: 'off' }) // strings, frets and labels
+guitar.set({ hiddenLayers: [], hands: 'fret' }) // a hand on the neck
+guitar.set({ hands: 'both', rig: { body: { visible: true } } }) // somebody who plays
+```
+
+Fingers are planned when a program is made. To show the hands halfway, make the program with `hands: 'both'` and hide them with `guitar.set({ hands: 'off' })` until then. The flat 2D fretboard has strings, frets and labels only.
+
 ## Fit the player to the guitar
 
 Set `initial: { hands: 'both', rig: { body: { visible: true } } }` to see the player in the Three.js host. The arms are dressed from the shoulders to the cuffs. The rest of the player is a plain shape without a head. It is one sweater with the sleeves across the shoulders, darkens further down and fades out at the neck and the shins, so the hands stay the subject on a light page and on a dark one. The arm solver runs with or without the player. Both hands must be enabled to show the body. Frame the full player using the host camera.
@@ -199,7 +211,7 @@ For pick strokes, `pose.plectrum` is the tip. `pose.blade` supplies the grip poi
 
 ## Play a picking pattern
 
-Open **Playground → Motion → Picking patterns** for a playable score. Enter six frets in bass-to-treble order, using x for a muted string. Each space advances one eighth note. Try `6+1 3 2 3 5+1 3 2 3` over `0 2 2 0 0 0`. Use D and U for a sweep, D432 for a partial sweep and a dash for a rest. Play pattern generates JSON. Edit individual actions there for precise timing, changes of chord or finger overrides. Export lesson saves the applied score.
+Open **Playground → Practice → Picking pattern** for a playable score. Enter six frets in bass-to-treble order, using x for a muted string. Each space advances one eighth note. Try `6+1 3 2 3 5+1 3 2 3` over `0 2 2 0 0 0`. Use D and U for a sweep, D432 for a partial sweep and a dash for a rest. Play pattern generates JSON. Edit individual actions there for precise timing, changes of chord or finger overrides. Export lesson saves the applied score.
 
 The Side camera shows the approach along the strings. Set `camera.roll` in radians to bank a 3D view around its optical axis. Zero preserves the default orientation. A roll of `Math.PI` turns a horizontal neck to face the audience. The picking presets use a slight additional tilt.
 
@@ -455,4 +467,4 @@ light.shadow.filterNode = softShadow
 
 One hand, made in Blender, serves both sides. The player mirrors it for picking. It is embedded in both SDK entry points. `rig.pick`, `rig.plectrum` and the digit controls drive it. The four reported points still mark the start of each link and the endpoint. For the default grip, leave the thumb and index unassigned and set the other fingers individually. Explicit joint locations or targets can deliberately break the grip. For hybrid picking use middle, ring or pinky alongside the blade.
 
-[Edit or replace the Blender hands](https://github.com/wpulier/fretroom-sdk/blob/v3.9.0/authoring/HANDS.md) or [get the hand and both player scenes](https://github.com/wpulier/fretroom-sdk/releases/download/v3.9.0/fretroom-hands-3.9.0.zip). Personal footage and reference photos are excluded.
+[Edit or replace the Blender hands](https://github.com/wpulier/fretroom-sdk/blob/v3.10.0/authoring/HANDS.md) or [get the hand and both player scenes](https://github.com/wpulier/fretroom-sdk/releases/download/v3.10.0/fretroom-hands-3.10.0.zip). Personal footage and reference photos are excluded.

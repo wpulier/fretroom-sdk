@@ -1,4 +1,4 @@
-// The songs page in a browser: its controls, somebody's own cues, a tab that is
+// The Playground in a browser: its controls, somebody's own cues, a tab that is
 // left, fingers on the stage and small screens.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -25,7 +25,7 @@ async function open(song, options = {}) {
   // A machine without a graphics card of its own takes long to draw a new guitar.
   page.setDefaultTimeout(120_000)
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto(url + '/songs.html?play=' + song)
+  await page.goto(url + '/playground.html?play=' + song)
   await page.waitForFunction(
     () => window.player && document.querySelector('#waiting').hidden,
   )
@@ -62,9 +62,7 @@ try {
 
   // Cues that nobody has changed play the same song.
   const before = await page.evaluate(() => player.duration())
-  await page.evaluate(() =>
-    document.querySelector('details').setAttribute('open', ''),
-  )
+  await page.click('#tools')
   const played = () =>
     page.waitForFunction(() =>
       document.querySelector('#note').textContent.startsWith('Playing'),
@@ -188,6 +186,8 @@ try {
     }))
   await touch('touchStart', [300, 200])
   await touch('touchMove', [320, 200])
+  // It follows the finger smoothly.
+  await page.waitForTimeout(700)
   let seen = await view()
   assert(Math.abs(seen.turn[1] + 0.12) < 0.01, 'one finger turns ' + seen.turn)
   await touch('touchStart', [320, 200], [420, 200])
@@ -232,7 +232,7 @@ try {
     const seen = []
     for (const ms of [500, 3000, 6100, 7600]) {
       await page.evaluate((t) => player.seek(t), ms)
-      seen.push(await page.evaluate(() => player.looksAt()[2]))
+      seen.push(await page.evaluate(() => player.camera().target[2]))
     }
     return Math.max(...seen) - Math.min(...seen)
   }
@@ -367,8 +367,9 @@ try {
     deviceScaleFactor: 1.25,
   })
   await page.click('#fingers')
+  await page.click('#tools')
   const cut = await page.$$eval(
-    '.over button, .bar button, .bar select, .bar input, #fingers, #finger *',
+    '.over button, .bar button, .bar select, .bar input, #fingers, #finger *, #fine *, .tabs button, .foot button',
     (all) =>
       all
         .filter(
@@ -377,6 +378,10 @@ try {
         .map((b) => b.textContent || b.id),
   )
   assert.deepEqual(cut, [])
+  assert.ok(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 320),
+    'the page is wider than the phone',
+  )
   await page.evaluate(() => player.seek(3000))
   await page.waitForFunction(() =>
     /^0:03 /.test(

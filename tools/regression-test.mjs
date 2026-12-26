@@ -269,6 +269,75 @@ try {
     assert.equal(restored.physical.note, 'B♭2')
     assert.equal(restored.concert.role, '1')
     assert.equal(restored.concert.note, 'C3')
+    // A picture is made of layers. Each of them can go, and without any there is nothing.
+    await page.evaluate(async () => {
+      const { api, host, mode } = test
+      host.style.background = 'white'
+      test.g = await api.createGuitar(host, {
+        renderer: mode,
+        audio: false,
+        initial: { instrument: 'electric', labels: 'none' },
+      })
+    })
+    const layers = ['strings', 'frets', 'guitar']
+    const inked = async (hiddenLayers, set = {}) => {
+      await page.evaluate(
+        async (set) => {
+          test.g.set(set)
+          await test.g.shown()
+          await test.next()
+        },
+        { hiddenLayers, ...set },
+      )
+      const png = (await page.locator('#neck').screenshot()).toString('base64')
+      return page.evaluate(
+        async ([png, looks]) => {
+          const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0))
+          const image = await createImageBitmap(new Blob([bytes]))
+          const paper = new OffscreenCanvas(image.width, image.height)
+          const context = paper.getContext('2d')
+          context.drawImage(image, 0, 0)
+          const { data } = context.getImageData(0, 0, image.width, image.height)
+          let n = 0,
+            blue = 0
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i] + data[i + 1] + data[i + 2] < 740) n++
+            if (data[i + 2] > data[i] + 24) blue++
+          }
+          const size = image.width * image.height
+          return looks ? blue / size : n / size
+        },
+        [png, !!set.parts],
+      )
+    }
+    const ink = {
+      all: await inked([]),
+      strings: await inked(['frets', 'guitar']),
+      frets: await inked(['strings', 'guitar']),
+      none: await inked(layers),
+      again: await inked([]),
+    }
+    console.log(renderer, 'ink', ink)
+    assert.equal(ink.none, 0)
+    assert.ok(ink.strings > 0.002 && ink.strings < 0.8 * ink.all)
+    assert.ok(ink.frets > 0.002 && ink.frets < 0.8 * ink.all)
+    assert.ok(Math.abs(ink.again - ink.all) < 0.002)
+    // A fret that is lit or has a color of its own keeps it beside a hand, which brings
+    // another lamp.
+    if (renderer !== '2d')
+      for (const look of [{ lit: true }, { tint: '#2040ff' }]) {
+        const some = (style) => ({
+          hands: 'fret',
+          parts: { 'fret.02': style, 'fret.03': style },
+        })
+        const [plain, own] = [
+          await inked(['strings', 'guitar'], some({})),
+          await inked(['strings', 'guitar'], some(look)),
+        ]
+        console.log(renderer, look, plain, own)
+        assert.ok(own > plain + 0.0005, 'a fret has lost its look')
+      }
+    await page.evaluate(() => test.g.destroy())
     const output = await page.evaluate(async (renderer) => {
       const { api, next } = test
       const b = await api.createBoards({ renderer, temporal: true })

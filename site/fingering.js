@@ -66,9 +66,44 @@ export function written(cues, duration, held) {
       for (const s of strings) {
         const fret = grip.frets[6 - s]
         const finger = fret > grip.capo ? grip.fingers[s] : undefined
-        out.push({ at, s, fret, finger, grip: grip.index })
+        const how = { hammer: 'h', pull: 'p' }[a.type]
+        out.push({
+          at,
+          s,
+          fret,
+          finger,
+          grip: grip.index,
+          ...(how && { how }),
+        })
       }
     }
+  }
+  return out
+}
+
+/** Where a string that rings is bent, let go or slid along, as a TAB writes it. */
+export function gestures(cues, duration) {
+  const out = []
+  let frets = [],
+    bends = {},
+    slides = {}
+  for (const { at, set } of cues) {
+    if (at >= duration) break
+    if (!set) continue
+    // Another grip starts straight. Nobody hears the old one let go.
+    const anew = !!set.frets
+    frets = set.frets ?? frets
+    for (const s of [1, 2, 3, 4, 5, 6]) {
+      const fret = frets[6 - s]
+      if (fret == null || anew) continue
+      const [bent, bend] = [bends, set.bends ?? bends].map((b) => b[s] ?? 0)
+      const [from, to] = [slides, set.slides ?? slides].map((m) => m[s] ?? fret)
+      if (to !== from) out.push({ at, s, text: (to > from ? '/' : '\\') + to })
+      if (bend > bent) out.push({ at, s, text: 'b' + (fret + bend) })
+      if (bend < bent) out.push({ at, s, text: 'r' + (fret + bend) })
+    }
+    bends = set.bends ?? (anew ? {} : bends)
+    slides = set.slides ?? (anew ? {} : slides)
   }
   return out
 }

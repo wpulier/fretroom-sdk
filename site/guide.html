@@ -152,8 +152,8 @@
         <h1 id="start">Getting started</h1>
         <p>
           Fretroom renders acoustic and electric guitars in the browser. Use the
-          <a href="editor.html">Playground</a> to edit a live example or start
-          with the files below.
+          <a href="playground.html">Playground</a> to edit a live example or
+          start with the files below.
         </p>
         <h3>Turn music into a lesson</h3>
         <p>Try the starter’s lesson menu for scales, live chord changes and a TAB editor.
@@ -177,7 +177,7 @@ if (lesson.ok) {
         <h3>Run the starter</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-starter-3.9.0.zip" download
+          <a href="downloads/fretroom-starter-3.10.0.zip" download
             >starter ZIP</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -192,7 +192,7 @@ if (lesson.ok) {
         <h3>Add the SDK to an existing site</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.9.0.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.10.0.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -225,34 +225,37 @@ if (lesson.ok) {
         </p>
         <h3>Use the Playground</h3>
         <p>
-          Select the title above the guitar to switch
-          <a href="examples.html">examples</a>. Use the speaker button to mute
-          or unmute. Open <strong>Edit &amp; code</strong>
-          to edit JSON and select Apply. JavaScript shows the code for your app.
-          Inspect reports the current string and hand positions. Export lesson
-          downloads a version 2 lesson document.
+          The list holds songs, exercises, techniques and fretboard diagrams.
+          Everything in it opens the same way. Drag the guitar to turn it.
+          Switch strings, frets, labels, guitar, hands and player on or off
+          under it, from somebody who plays it down to a bare diagram. The
+          camera stays where it is until you choose another view. Open
+          <strong>Edit &amp; code</strong> to change the JSON and play it.
+          JavaScript shows the code for your app. Hands moves a single finger,
+          and Inspect reports the current string and hand positions. Export
+          lesson downloads a version 2 lesson document.
         </p>
         <h2 id="motions">Direct a performance</h2>
         <p>
-          <a href="editor.html?program=motion&amp;clip=Pattern&amp;style=travis"
+          <a
+            href="playground.html?program=motion&amp;clip=Pattern&amp;style=travis"
             >Play Travis picking in E</a
           >. The thumb alternates between the open sixth string (E2) and the
-          fourth string at fret 2 (E3). Choose Bass only to isolate the thumb.
-          Select a string to pause at contact. To hear E7, open Edit &amp; code,
-          select Open D string in Pattern and choose Apply pattern. This lowers
+          fourth string at fret 2 (E3). Choose Thumb only to hear it by itself.
+          To hear E7, change the third number in Frets from 2 to 0. This lowers
           E3 to D3.
         </p>
         <p>
           Open
-          <a href="editor.html?program=motion">Motion in the Playground</a> to
-          see the hand in motion. Open Edit &amp; code and select Hands. Choose
-          a finger and adjust lift, spread and twist. Move the playhead with the
-          arrow keys in 10 ms steps. Save cues downloads the applied JSON. Save
-          pose captures the current frame. Export lesson includes the hand
-          adjustments. The
+          <a href="playground.html?program=motion">a bend in the Playground</a>
+          to see the hand in motion. Open Edit &amp; code and select Hands.
+          Choose a finger and adjust lift, spread and twist. Move the playhead
+          with the arrow keys in 10 ms steps. Save cues downloads the applied
+          JSON. Save pose captures the current frame. Export lesson includes the
+          hand adjustments. The
           <a href="sdk/lessons/movement.json">cue library</a> is plain JSON. The
-          <a href="motion.js">player source</a> uses the same API available to
-          your app. The rig and its skin are included in the browser module.
+          <a href="playground.js">player source</a> uses the same API available
+          to your app. The rig and its skin are included in the browser module.
         </p>
         <pre>
 g.set({
@@ -431,15 +434,15 @@ g.set({physics:{
         </p>
         <h2 id="blender">Edit the hands in Blender</h2>
         <p>
-          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.9.0/fretroom-hands-3.9.0.zip">Download the Blender files</a>
-          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.9.0/authoring/HANDS.md">read the editing guide</a>.
+          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.10.0/fretroom-hands-3.10.0.zip">Download the Blender files</a>
+          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.10.0/authoring/HANDS.md">read the editing guide</a>.
           One hand serves both sides, so an edit reaches both. Open either player
           scene to see the grip on an acoustic or electric guitar. Make your
           changes in the hand file.
         </p>
         <dl>
           <dt>Rig</dt>
-          <dd>The bones, in <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.9.0/authoring/art/hand.blend">hand.blend</a>.
+          <dd>The bones, in <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.10.0/authoring/art/hand.blend">hand.blend</a>.
             Rotate one in Pose Mode to see how far a joint goes. The limits are bone constraints.</dd>
           <dt>Cage</dt>
           <dd>The form of the hand, its skin weights, and the shape keys that move the flesh as a joint bends.</dd>
@@ -452,8 +455,8 @@ g.set({physics:{
 npm run hands:export
 npm run test:skin
 npm run dev</code></pre>
-        <p>Choose <a href="editor.html?program=motion&amp;clip=Pattern&amp;style=travis">Travis picking in E</a> to compare the sixth and fourth strings at contact.
-          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.9.0/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
+        <p>Choose <a href="playground.html?program=motion&amp;clip=Pattern&amp;style=travis">Travis picking in E</a> to compare the sixth and fourth strings at contact.
+          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.10.0/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
         <h2 id="shape">Program a shape</h2>
         <pre>
 g.set({
@@ -518,7 +521,7 @@ document.body.append(play)
           Zoom, light, orbit and target coordinates interpolate between numeric
           endpoints. Slides use absolute frets and bends use 0 to 2 semitones.
           Keep the same starting fret during a slide. Press Play to start audio
-          in the Playground. Use the speaker button to mute it.
+          in the Playground. Choose Sound on to mute it.
         </p>
         <dl>
           <dt>Sound and timing</dt>
@@ -566,8 +569,8 @@ document.body.append(play)
         <h2 id="lessons">Build a lesson with questions</h2>
         <p>
           Open a
-          <a href="editor.html?program=lesson">lesson in the Playground</a>. See
-          the <a href="sdk/lessons/phrase.json">two-fret slide</a> and
+          <a href="playground.html?program=lesson">lesson in the Playground</a>.
+          See the <a href="sdk/lessons/phrase.json">two-fret slide</a> and
           <a href="sdk/lesson.d.ts">lesson types</a>.
         </p>
         <pre>
@@ -749,10 +752,23 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
               >callouts: [{part:'bridge',text:'Bridge',offset:[0,3,0]}]</code
             >
             for a label attached in millimetres. Each accepts a six-digit hex
-            color, ghost and layer. Hide whole layers by name with
-            <code>hiddenLayers</code>. The default layer names are notes,
-            markers, guides and callouts. Dense layouts move labels and retain
-            target anchors. A full neck can show a separate scale diagram.
+            color, ghost and layer. Dense layouts move labels and retain target
+            anchors. A full neck can show a separate scale diagram.
+          </dd>
+          <dt>From bare strings to a player</dt>
+          <dd>
+            Hide whole layers by name with <code>hiddenLayers</code>: strings,
+            frets, guitar, notes, markers, guides and callouts, or a layer of
+            your own. Hands are in <code>hands</code>, and the player they
+            belong to is in <code>rig.body</code>.
+            <code
+              >g.set({hiddenLayers:['guitar'],hands:'both',rig:{body:{visible:true}}})</code
+            >
+            shows a player with strings and frets and no guitar. All of it can
+            change while a program plays. Fingers are planned when a program is
+            made, so make it with <code>hands: 'both'</code> and hide them until
+            you need them. Try it with the switches under the guitar in the
+            <a href="playground.html">Playground</a>.
           </dd>
           <dt>g.input(mode) · g.fret(2,5,true) · g.mute(2)</dt>
           <dd>
@@ -811,12 +827,23 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
           <code>renderer: 'webgl2'</code>.
         </p>
         <p>
-          <a href="lab.js">Playground source</a> ·
+          <a href="playground.js">Playground source</a> ·
           <a href="sdk/guitar.d.ts">Type definitions</a> ·
           <a href="sdk/credits/">Asset credits</a>
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.10.0</dt>
+          <dd>
+            Strings, frets and the guitar can be hidden with
+            <code>hiddenLayers</code>, like notes and markers. A lesson can
+            start with bare strings and end with a whole player. Hands without a
+            player have a forearm that fades out instead of ending in a cut.
+            Songs, practice, techniques and the fretboard share one
+            <a href="playground.html">Playground</a>, where every piece has a
+            switch for each layer. A fret that is lit or tinted stays so when
+            hands are on. The hands move and sound as in 3.9.0.
+          </dd>
           <dt>3.9.0</dt>
           <dd>The player's body keeps still while a hand strums. It used to shake
             with every stroke. The player is now a plain dark figure without a
@@ -853,7 +880,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
             their sockets and bend only the way real ones do. The fretting palm plans ahead and the fingers stand close behind
             the fret. The wrist leads the pick, and the free fingers hang loose or
             pluck beside it. A plucked string is pulled aside and lets go, and a ringing
-            string shows as a soft band. The new <a href="songs.html">Songs</a> page
+            string shows as a soft band. The new <a href="playground.html">Songs</a> page
             plays nine pieces and makes exercises in any key, and lets you choose
             the finger for each note. Automatic fingering
             now refuses barres that the body leaves no room for.

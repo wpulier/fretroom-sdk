@@ -3,4 +3,7 @@ import { planFingerings } from './sdk/guitar.js'
 import { refinger } from './fingering.js'
 
 onmessage = ({ data: { id, cues, wish } }) =>
-  postMessage({ id, result: refinger(cues, { ...wish, plan: planFingerings }) })
+  postMessage({
+    id,
+    result: refinger(cues, { ...wish, plan: planFingerings }),
+  })

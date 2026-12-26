@@ -1,4 +1,4 @@
-// The camera of the Songs page that watches the fretting hand. It stands still for as
+// The camera of the Playground that watches the fretting hand. It stands still for as
 // long as the hand has room in the picture, so somebody who has zoomed out far enough to
 // see all of a piece sees a guitar at rest. Where the hand would leave the picture, the
 // camera drifts, no further than it must and never in a jerk.
@@ -15,7 +15,7 @@ import {
   progressions,
   scales,
 } from '../examples/songs/practice.js'
-import { angles, camera, reach, turned } from '../site/camera.js'
+import { angles, camera, neck, onTheWay, reach } from '../site/camera.js'
 const { perform } = await import('../src/hands.ts')
 const { planFingerings } = await import('../src/fingering.ts')
 const { planPicking } = await import('../src/touch.ts')
@@ -30,7 +30,7 @@ const vite = await createServer({
 const { frame, project } = await vite.ssrLoadModule('/src/studio.ts')
 await vite.close()
 
-// The home page lets somebody turn the guitar by hand. Whichever way they pull, the
+// Home and the Playground let somebody turn the guitar by hand. Whichever way they pull, the
 // floor stays as level as it was, the lens goes where it is pulled, and it never gets
 // behind the player.
 for (const view of Object.keys(angles)) {
@@ -38,10 +38,11 @@ for (const view of Object.keys(angles)) {
   const start = { view, turn: [0, 0], zoom: 1, kind: 'acoustic' }
   const shot = camera(size, start, () => 200, 0)
   const lens = (turn) => {
-    const o = { ...turned(shot, turn), spec: specs.acoustic, zoom: shot.zoom }
+    const now = camera(size, { ...start, turn }, () => 200, 0)
+    const o = { ...now, spec: specs.acoustic }
     const { matrixWorld, position } = frame(o, size.width, size.height)
     const [ax, ay, az, , ux, uy, uz] = matrixWorld.elements
-    const at = position.toArray().map((x, i) => x - shot.target[i])
+    const at = position.toArray().map((x, i) => x - now.target[i])
     const away = Math.hypot(...at)
     return {
       right: [ax, ay, az],
@@ -66,14 +67,74 @@ for (const view of Object.keys(angles)) {
     }
 }
 
+// Whatever somebody has turned and zoomed to, the camera knows where to stand.
+for (const size of [
+  { width: 1652, height: 726 },
+  { width: 320, height: 330 },
+  { width: 844, height: 180 },
+])
+  for (const zoom of [0.5, 1, 2, 5])
+    for (let higher = -2; higher <= 2; higher += 0.25)
+      for (let right = -2; right <= 2; right += 0.25) {
+        const state = { view: 'fret', zoom, kind: 'acoustic' }
+        const turn = reach(camera(size, state), [higher, right])
+        let room
+        const shot = camera(size, { ...state, turn }, (_, r) => (room = r), 0)
+        assert.ok(
+          room >= 16 && [room, shot.zoom, ...shot.orbit].every(Number.isFinite),
+          `no place for the camera at ${turn}, ${zoom} times as close`,
+        )
+      }
+
+// From one view to another the camera sets off where it was and arrives where it is going,
+// and it never jumps on the way.
+for (const kind of ['acoustic', 'electric'])
+  for (const [width, height] of [
+    [1172, 518],
+    [390, 406],
+  ]) {
+    const size = { width, height }
+    const views = Object.keys(angles).map((view) =>
+      camera(size, { view, turn: [0, 0], zoom: 1, kind }, () => 200, 0),
+    )
+    views.push(neck([{ set: { frets: [3, 2, 0, 0, 0, 3] } }]))
+    views.push({ ...neck([]), range: [7, 12], horizontal: false, roll: 0.2 })
+    const { scale } = specs[kind]
+    const lens = (now) =>
+      frame({ ...now, spec: specs[kind] }, width, height)
+        .projectionMatrix.clone()
+        .multiply(
+          frame({ ...now, spec: specs[kind] }, width, height)
+            .matrixWorldInverse,
+        ).elements
+    const apart = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]))
+    for (const from of views)
+      for (const to of views) {
+        const at = (t) => lens(onTheWay(size, from, to, t, scale))
+        const [start, end] = [lens(from), lens(to)]
+        assert.ok(apart(at(0), start) < 1e-3 * Math.hypot(...start), 'sets off')
+        assert.ok(apart(at(1), end) < 1e-3 * Math.hypot(...end), 'arrives')
+        if (from === to) continue
+        for (let t = 0; t < 1; t += 0.05) {
+          const step = onTheWay(size, from, to, t, scale)
+          assert.ok(
+            step.zoom >= 0.08 && step.zoom <= 6 && at(t).every(Number.isFinite),
+            'gets lost on the way',
+          )
+          const next = onTheWay(size, from, to, t + 0.05, scale)
+          assert.ok(Math.abs(next.roll - step.roll) < 0.17, 'spins')
+        }
+      }
+  }
+
 // The stage in a window of 1440 × 900, 1920 × 1080, 1000 × 760, on an upright tablet
 // and on a phone.
 const stages = {
-  laptop: [1172, 546],
-  desktop: [1652, 726],
-  window: [732, 406],
+  laptop: [1172, 518],
+  desktop: [1652, 698],
+  window: [732, 378],
   tablet: [820, 661],
-  phone: [390, 473],
+  phone: [390, 406],
 }
 const looks = {
   'as it opens': { zoom: 1, turn: [0, 0] },
@@ -82,6 +143,7 @@ const looks = {
   'far out': { zoom: 0.5, turn: [0, 0] },
   'turned along the neck': { zoom: 1, turn: [0.2, -0.4] },
   'turned the other way': { zoom: 1, turn: [-0.3, 0.7] },
+  'seen from the end': { zoom: 1, turn: [0, -0.75] },
 }
 const limits = {
   // Each first for larger screens, then for a phone or for somebody who has gone closer.
@@ -162,8 +224,14 @@ for (const { name, guitar, cues, duration } of pieces) {
       }
       for (const { t, holding, points } of hand) {
         const cam = lens(t)
-        const side = (p) =>
-          Math.abs((2 * project(cam, p, width, height)[0]) / width - 1)
+        const side = (p) => {
+          const [x, y] = project(cam, p, width, height)
+          return Math.max(
+            Math.abs((2 * x) / width - 1),
+            // A close view cuts the hand off above the neck. A turned one must not.
+            held.turn.some(Boolean) ? Math.abs((2 * y) / height - 1) : 0,
+          )
+        }
         most('holding', Math.max(0, ...holding.map(side)), t)
         most('shifting', Math.max(...points.map(side)), t)
       }

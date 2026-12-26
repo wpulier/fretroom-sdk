@@ -137,7 +137,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.9.0'
+export const version = '3.10.0'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -495,6 +495,9 @@ export async function createGuitar(
       })),
       edits: state.parts,
       solo: state.solo ?? undefined,
+      without: (['strings', 'frets', 'guitar'] as const).filter((layer) =>
+        state.hiddenLayers.includes(layer),
+      ),
     }
   }
   function camera() {

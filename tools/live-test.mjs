@@ -460,9 +460,9 @@ try {
     )
     assert(blocked < limit, renderer + ' holds up the page for too long')
     if (renderer !== '2d') {
-      // The whole songs page, from an empty tab until its first song can play.
+      // The whole Playground, from an empty tab until its first song can play.
       const song =
-        '/songs.html?style=pick&play=whiskey' +
+        '/playground.html?style=pick&play=whiskey' +
         (renderer === 'webgl2' ? '&gl' : '')
       const held = await hold(
         url + song,
@@ -472,10 +472,10 @@ try {
           document.querySelector('#waiting').hidden,
         1.5 * limit,
       )
-      console.log(renderer, 'songs page, longest block', held, 'ms')
+      console.log(renderer, 'Playground, longest block', held, 'ms')
       assert(
         held < 1.5 * limit,
-        renderer + ' holds up the songs page for too long',
+        renderer + ' holds up the Playground for too long',
       )
     }
   }
@@ -515,7 +515,9 @@ try {
       }
       requestAnimationFrame(look)
     })
-    await page.goto(url + '/songs.html?style=fingerstyle&play=romance' + gl)
+    await page.goto(
+      url + '/playground.html?style=fingerstyle&play=romance' + gl,
+    )
     await page.waitForFunction(
       () => window.sounded !== undefined && window.unveiled !== undefined,
     )

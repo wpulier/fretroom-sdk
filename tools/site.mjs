@@ -23,8 +23,15 @@ try {
     'icons/cursor.svg',
     'icons/github.svg',
     'icons/LICENSE.txt',
-    'editor.html',
-    'motion.html',
+    'playground.html',
+    'playground.js',
+    'playground.css',
+    'pieces.js',
+    'tab.js',
+    'editor.js',
+    'turning.js',
+    'layers.js',
+    'moved.js',
     'guide.html',
     'workspace.js',
     'base.css',
@@ -33,24 +40,16 @@ try {
     'overview.js',
     'overview.css',
     'home-preview.jpg',
-    'lab.js',
-    'lab.css',
-    'motion.js',
-    'examples.html',
-    'examples.js',
     'example.js',
     'index-page.js',
     'guide-page.js',
-    'songs.html',
-    'songs.css',
-    'songs-page.js',
     'camera.js',
     'fingering.js',
     'fingering-worker.js',
   ]) {
     cpSync('site/' + name, temp + '/' + name)
   }
-  // The songs page plays the same examples that the motion tests watch.
+  // The Playground plays the same songs that the motion tests watch.
   for (const [from, to] of [
     ['songs/songs.js', 'songs.js'],
     ['songs/practice.js', 'practice.js'],
@@ -63,6 +62,10 @@ try {
         './scores.js',
       ),
     )
+  // Pages that are part of the Playground now. Links to them still arrive there.
+  const moved = readFileSync('site/moved.html', 'utf8')
+  for (const page of ['songs', 'editor', 'examples', 'motion'])
+    writeFileSync(temp + '/' + page + '.html', moved)
   // GitHub Pages can serve new HTML alongside older cached styles and scripts.
   // Version the shared module graph as one unit. All paths to a module
   // must resolve to the same URL, including direct HTML script tags.
@@ -99,15 +102,12 @@ try {
     )
     writeFileSync(file, versioned)
   }
-  // The original motion preview now opens the main Playground.
+  // The original motion preview lived in a folder of its own.
   mkdirSync(temp + '/playing')
   const preview = readFileSync(temp + '/motion.html', 'utf8')
     .replace('href="base.css', 'href="../base.css')
-    .replace('src="./index-page.js', 'src="../index-page.js')
-    .replace(
-      'href="./editor.html?program=motion"',
-      'href="../editor.html?program=motion&amp;clip=Pattern"',
-    )
+    .replace('src="./moved.js', 'src="../moved.js')
+    .replace('href="playground.html"', 'href="../playground.html"')
   for (const page of ['index', 'editor'])
     writeFileSync(temp + '/playing/' + page + '.html', preview)
   cpSync('sdk', temp + '/sdk', { recursive: true })

@@ -2,7 +2,7 @@
 
 Read this before you change how the hands look or move. It covers the rebuild for 3.7.0, December 22 to 24, 2026. [HANDS.md](HANDS.md) explains how to edit a hand and the [runtime map](../src/hands/README.md) shows where the code is.
 
-**Where it stands:** 3.7.0 shipped with hands accepted at about 7.5 out of 10. 3.7.1 repairs the [bare picking thumb](#done-in-371). 3.7.2 works on the [thumb, the forearm, the skin and the chord changes](#done-in-372). 3.8.0 repairs [scales](#done-in-380-scales). 3.9.0 quiets [the body behind the hands](#done-in-390-the-body). The goal is still 9.
+**Where it stands:** 3.7.0 shipped with hands accepted at about 7.5 out of 10. 3.7.1 repairs the [bare picking thumb](#done-in-371). 3.7.2 works on the [thumb, the forearm, the skin and the chord changes](#done-in-372). 3.8.0 repairs [scales](#done-in-380-scales). 3.9.0 quiets [the body behind the hands](#done-in-390-the-body). 3.10.0 leaves the hands as they are and lets a page take the picture apart, from the player down to bare strings. The goal is still 9.
 
 The reviewers in this document were AI agents who saw only pictures. No guitarist or animator has scored the hands yet. The helpers were AI agents too.
 

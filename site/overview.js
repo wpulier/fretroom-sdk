@@ -1,6 +1,7 @@
 import { createGuitar, createMidiInput } from './sdk/guitar.js'
 import { demos, opening, print } from './demos.js'
-import { camera as cameraAt, reach, turned } from './camera.js'
+import { camera as cameraAt, reach } from './camera.js'
+import { turning } from './turning.js'
 import { playgroundURL, roomToSpare } from './workspace.js'
 
 const $ = (id) => document.getElementById(id)
@@ -26,22 +27,21 @@ try {
 
   /* ---------------------------------------------------------- the camera */
 
-  // Where the lens stands before anybody turns the guitar.
-  function shot() {
-    const {
-      view,
-      at,
-      turn = [0, 0],
-      // Bridge and headstock both fit in the front view here.
-      closer = view === 'front' ? 0.87 : 1,
-    } = demos[state.demo]
+  // Where the lens stands once somebody has turned the guitar this far.
+  function shot(turn) {
+    const { view, at, tilt, closer = 1 } = demos[state.demo]
+    const front = view === 'front'
     const size = { width: stage.clientWidth, height: stage.clientHeight }
-    return cameraAt(
+    // Bridge and headstock both fit in the front view here.
+    const zoom = state.zoom * closer * (front ? 0.846 : 1)
+    const seen = cameraAt(
       size,
-      { view, turn, kind: state.kind, zoom: state.zoom * closer },
+      { view, tilt, turn, zoom, kind: state.kind },
       () => at,
       0,
     )
+    if (front) seen.target[2] += 12
+    return seen
   }
   let flat = false
   function camera() {
@@ -56,19 +56,8 @@ try {
         target: null,
         roll: Math.PI,
       }
-    const seen = turned(shot(), state.turn)
-    // From the end of the guitar its body comes close to the lens. Step back from it.
-    if (demos[state.demo].view === 'front') {
-      const near = Math.max(0, Math.sin(seen.orbit[1]))
-      seen.target = [
-        seen.target[0],
-        seen.target[1],
-        seen.target[2] + 150 * near,
-      ]
-      seen.zoom *= 1 - 0.34 * near
-    }
     // A lesson frames the whole player unless it is told otherwise.
-    return { ...seen, whole: false }
+    return { ...shot(state.turn), whole: false }
   }
   const g = await createGuitar(stage, {
     input: 'select',
@@ -90,124 +79,21 @@ try {
   globalThis.player = { camera: () => g.snapshot().camera }
   const { tonic, ...blank } = g.snapshot()
   if (flat) blank.labels = 'note'
+  const hand =
+    !flat &&
+    turning(stage, state, {
+      limit: (next) => reach(shot(), next),
+      changed() {
+        $('hint').hidden = true
+        look()
+      },
+    })
   const look = () => {
-    $('resetView').hidden =
-      Math.hypot(...state.turn) < 0.01 && Math.abs(state.zoom - 1) < 0.01
+    $('resetView').hidden = !hand?.turned
     g.set({ camera: camera() })
   }
-
-  // The guitar follows the pointer, runs on a little when it is let go and slows down
-  // before it reaches the end of what can be seen.
-  let goal = [0, 0],
-    rolling,
-    before
-  function roll(now) {
-    const step = 1 - Math.exp(-Math.min(50, now - before) / 55)
-    before = now
-    const left = goal.map((to, i) => to - state.turn[i])
-    const there = Math.hypot(...left) < 0.002
-    state.turn = there ? goal : state.turn.map((t, i) => t + left[i] * step)
-    look()
-    rolling = there ? undefined : requestAnimationFrame(roll)
-  }
-  function turnTo(next) {
-    goal = reach(shot(), next)
-    $('hint').hidden = true
-    if (rolling) return
-    before = performance.now()
-    rolling = requestAnimationFrame(roll)
-  }
-  function zoomTo(zoom) {
-    state.zoom = Math.min(4, Math.max(0.6, zoom))
-    look()
-  }
-  function straight() {
-    cancelAnimationFrame(rolling)
-    rolling = undefined
-    goal = [0, 0]
-    Object.assign(state, { turn: [0, 0], zoom: 1 })
-  }
-  const fingers = new Map()
-  let hold
-  const apart = ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1])
-  function grasp() {
-    const places = [...fingers.values()]
-    hold = {
-      from: places[0],
-      apart: places[1] && apart(places),
-      turn: goal,
-      zoom: state.zoom,
-      trail: [],
-    }
-  }
-  if (!flat) {
-    stage.onpointerdown = (e) => {
-      if (e.button) return
-      stage.setPointerCapture(e.pointerId)
-      fingers.set(e.pointerId, [e.clientX, e.clientY])
-      grasp()
-    }
-    stage.onpointermove = (e) => {
-      if (!fingers.has(e.pointerId)) return
-      fingers.set(e.pointerId, [e.clientX, e.clientY])
-      const places = [...fingers.values()],
-        [[x, y]] = places
-      if (hold.apart) return zoomTo((hold.zoom * apart(places)) / hold.apart)
-      if (!hold.moved && Math.hypot(x - hold.from[0], y - hold.from[1]) < 4)
-        return
-      hold.moved = true
-      hold.trail = [...hold.trail.slice(-4), [e.timeStamp, x, y]]
-      turnTo([
-        hold.turn[0] + (y - hold.from[1]) * 0.006,
-        hold.turn[1] - (x - hold.from[0]) * 0.006,
-      ])
-    }
-    // The finger turned out to scroll the page. Nobody meant to turn the guitar.
-    stage.onpointercancel = () => {
-      hold.trail = []
-      if (hold.moved) turnTo(hold.turn)
-    }
-    stage.onlostpointercapture = (e) => {
-      const [first] = hold.trail,
-        last = hold.trail.at(-1)
-      fingers.delete(e.pointerId)
-      if (!fingers.size && last && last[0] > first[0]) {
-        const speed =
-          e.timeStamp - last[0] < 60 ? 110 / (last[0] - first[0]) : 0
-        turnTo([
-          goal[0] + (last[2] - first[2]) * 0.006 * speed,
-          goal[1] - (last[1] - first[1]) * 0.006 * speed,
-        ])
-      }
-      grasp()
-    }
-    // A wheel scrolls the page. Only a pinch on a trackpad comes closer.
-    stage.addEventListener(
-      'wheel',
-      (e) => {
-        if (!e.ctrlKey) return
-        e.preventDefault()
-        zoomTo(state.zoom * Math.exp(-e.deltaY * 0.012))
-      },
-      { passive: false },
-    )
-    stage.onkeydown = (e) => {
-      const step = {
-        ArrowLeft: [0, -0.2],
-        ArrowRight: [0, 0.2],
-        ArrowUp: [0.2, 0],
-        ArrowDown: [-0.2, 0],
-      }[e.key]
-      if (!step || e.target !== stage) return
-      e.preventDefault()
-      turnTo(goal.map((t, i) => t + step[i]))
-    }
-    $('hint').hidden = false
-  }
-  $('resetView').onclick = () => {
-    state.zoom = 1
-    turnTo([0, 0])
-  }
+  $('hint').hidden = flat
+  $('resetView').onclick = () => hand.reset()
 
   /* -------------------------------------------------------- the examples */
 
@@ -294,14 +180,14 @@ try {
   function link() {
     const { program } = demos[state.demo]
     const url = playgroundURL(program, program === 'Bend')
-    url.searchParams.set('instrument', state.kind)
+    url.searchParams.set('guitar', state.kind)
     $('openDemo').href = url
   }
   for (const b of clips)
     b.onclick = () => {
       if (state.demo === b.dataset.clip) return
       state.demo = b.dataset.clip
-      straight()
+      if (hand) hand.straighten()
       print(state.demo)
       link()
       open()

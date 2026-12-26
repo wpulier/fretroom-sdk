@@ -26,6 +26,8 @@ import {
   fwidth,
   cameraViewMatrix,
   faceDirection,
+  materialColor,
+  materialEmissive,
   materialRoughness,
 } from 'three/tsl'
 import { sample } from './sample.ts'
@@ -177,7 +179,8 @@ export function neckLight(spec: Spec, root: T.Group) {
     .mul(float(spec.scale).sub(P.z))
     .mul(0.057762)
   const slot = exp(max(0, dist.sub(1.08)).mul(-2.5))
-  const occlusion = float(1).sub(slot.mul(0.56))
+  const fretted = uniform(1)
+  const occlusion = float(1).sub(slot.mul(fretted).mul(0.56))
   // Parts of a kind share one program: twenty frets, not twenty programs.
   const shared = new Map<string, T.Node<'vec4'>>()
   // How closely a string is wound, in radians to the millimetre.
@@ -203,6 +206,9 @@ export function neckLight(spec: Spec, root: T.Group) {
     picking,
     calm,
     room,
+    frets(shown: boolean) {
+      fretted.value = +shown
+    },
     hands(pose: Partial<PerformanceFrame> = {}, opacity = 1) {
       const seen = opacity > 0.1
       const fingers = (hand: 'fret' | 'pick') =>
@@ -372,6 +378,9 @@ export function neckLight(spec: Spec, root: T.Group) {
           metal,
           smoothstep(0.38, 0.72, normal.y).max(crown.oneMinus()),
         )
+          // A color or a glow that somebody gave this fret.
+          .mul(base.map ? 1 : materialColor.div(vec3(...base.color.toArray())))
+          .add(materialEmissive.mul(0.8))
         light = mix(studio, played, player)
           .mul(float(1).sub(wear.mul(0.18)))
           .mul(fretShadows)

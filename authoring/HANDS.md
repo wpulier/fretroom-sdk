@@ -1,6 +1,6 @@
 # Edit a Fretroom hand
 
-[Play the current rig](https://wpulier.github.io/fretroom-sdk/editor.html?program=motion&clip=Pattern&style=travis) · [Get the 3.9.0 Blender files](https://github.com/wpulier/fretroom-sdk/releases/download/v3.9.0/fretroom-hands-3.9.0.zip) · [Runtime map](../src/hands/README.md) · [What went wrong, and the way to 9 of 10](hands-history.md)
+[Play the current rig](https://wpulier.github.io/fretroom-sdk/playground.html?program=motion&clip=Pattern&style=travis) · [Get the 3.10.0 Blender files](https://github.com/wpulier/fretroom-sdk/releases/download/v3.10.0/fretroom-hands-3.10.0.zip) · [Runtime map](../src/hands/README.md) · [What went wrong, and the way to 9 of 10](hands-history.md)
 
 Open the files in Blender 4.5 LTS. One hand serves both sides. The player mirrors it for the picking side, so an edit reaches both. To put an edit into the browser, use a [checkout of the SDK](https://github.com/wpulier/fretroom-sdk) and save the master back to `authoring/art/hand.blend`.
 
@@ -21,7 +21,7 @@ Open the files in Blender 4.5 LTS. One hand serves both sides. The player mirror
 
 Run `npm run hands:review` with Chrome installed. It builds the SDK, renders the same six sheets at fixed camera angles and times, and writes them to `test-results/technique-views/`. It leaves the reference sheets untouched. Look at the new images before copying them over the old ones for a release. The home page also shows a still picture while it loads. `npm run site:poster` takes a new one.
 
-Then watch the hands play. The Songs page (`songs.html` in the built site) has nine pieces and an exercise generator, with a close view of each hand.
+Then watch the hands play. The Playground (`playground.html` in the built site) has nine pieces and an exercise generator, with a close view of each hand.
 
 ## Make a first edit
 
@@ -40,7 +40,7 @@ npm run dev
 
 In PowerShell, set the executable with `$env:BLENDER = 'C:\Program Files\Blender Foundation\Blender 4.5\blender.exe'`. On macOS or Linux, use `export BLENDER="/path/to/blender"`.
 
-5. Open [local Travis picking](http://127.0.0.1:5193/editor.html?program=motion&clip=Pattern&style=travis). Inspect string 6 and string 4 at load, release and recovery. Orbit underneath. Try a wide pinch, flatpick, strum and hybrid grip on both guitars. Inspect finger separation and the contact side of the thumb. For fretting, compare a barre, bend, slide and chord change. After another export run `npm run build` in a second terminal and reload.
+5. Open [local Travis picking](http://127.0.0.1:5193/playground.html?program=motion&clip=Pattern&style=travis). Inspect string 6 and string 4 at load, release and recovery. Orbit underneath. Try a wide pinch, flatpick, strum and hybrid grip on both guitars. Inspect finger separation and the contact side of the thumb. For fretting, compare a barre, bend, slide and chord change. After another export run `npm run build` in a second terminal and reload.
 6. Run the checks below. They need no browser. Set `MODEL=acoustic` or `MODEL=electric` to test one guitar at a time.
 
 | Command | What it proves |

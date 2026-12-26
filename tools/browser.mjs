@@ -111,9 +111,7 @@ try {
   const fits = () =>
     p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
   assert.deepEqual(await p.locator('fretroom-nav nav a').allTextContents(), [
-    'Songs',
     'Playground',
-    'Examples',
     'Docs',
   ])
   assert.equal(await p.locator('fretroom-nav img').count(), 0)
@@ -233,113 +231,225 @@ try {
   await p.waitForFunction(() => window.lesson)
   await p.locator('#play').click()
   await p.waitForFunction(() => lesson.snapshot().time > 700)
+  // One page for the songs, the techniques and the fretboard. An old link opens the same
+  // piece in it.
+  const settled = () =>
+    p.waitForFunction(
+      () =>
+        window.player &&
+        document.querySelector('#waiting').hidden &&
+        ![...document.querySelectorAll('.bar button')].some((b) => b.disabled),
+    )
+  const choose = async (piece) => {
+    await p.locator(`[data-piece="${piece}"]`).click()
+    await settled()
+  }
+  const file = async (button) => {
+    const download = p.waitForEvent('download')
+    await p.click(button)
+    return JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+  }
   await get('editor.html?program=lesson')
-  await p.locator('#tools:enabled').waitFor()
-  await snap('editor')
+  await settled()
+  await snap('playground')
+  const node = await p.locator('#stage canvas').first().elementHandle()
   await p.click('#tools')
-  const download = p.waitForEvent('download')
-  await p.locator('#preview').click()
-  const lesson = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+  const lesson = await file('#export')
   assert.equal(lesson.version, 2)
   assert.ok(lesson.steps[0].cues.length)
-  const node = await p.locator('#neck canvas').first().elementHandle()
-  const assertReady = async () => {
-    assert.equal(
-      await p.locator('.error').count(),
-      0,
-      await p.locator('#result').innerText(),
-    )
-    assert.ok(
-      await node.evaluate((el) => el.isConnected),
-      'Changing examples replaced the renderer',
-    )
-  }
-  await p.locator('#kind').selectOption('electric')
-  await p.selectOption('#preset', 'Bend')
-  await assertReady()
-  assert.equal(await p.inputValue('#kind'), 'electric')
-  assert.equal(await p.inputValue('#preset'), 'Bend')
-  const time = +(await p.inputValue('#progress'))
+  await choose('technique.Bend')
+  assert.match(await p.textContent('#caption'), /Set the ring finger/)
+  const at = () => p.evaluate(() => player.time())
   await p.click('#next')
-  assert.equal(+(await p.inputValue('#progress')), time + 10)
+  assert.equal(await at(), 10)
   await p.click('#back')
-  assert.equal(+(await p.inputValue('#progress')), time)
-  await p.selectOption('#views', 'wide')
-  await p.selectOption('#views', 'fret')
+  assert.equal(await at(), 0)
+  await p.click('[data-view=own]')
+  await p.click('[data-view=fret]')
+  await p.click('#hands')
   await p.fill('#lift', '4.5')
   await p.click('#code')
-  assert.match(await p.innerText('#readout'), /"lift": 4.5/)
-  const exportMotion = p.waitForEvent('download')
-  await p.click('#preview')
-  const exported = JSON.parse(
-    readFileSync(await (await exportMotion).path(), 'utf8'),
-  )
+  assert.match(await p.textContent('#readout'), /lift: 4.5/)
+  const exported = await file('#export')
   assert.equal(exported.steps[0].cues[0].set.rig.fret.fingers.ring.lift, 4.5)
   await p.click('#hands')
-  await p.click('#animate')
-  await p.waitForFunction(
-    (t) => document.getElementById('progress').valueAsNumber > t,
-    time,
-  )
-  await p.click('#animate')
-  await p.selectOption('#preset', 'lesson')
-  await p.selectOption('#preset', 'Bend')
+  await p.click('#play')
+  await p.waitForFunction(() => player.time() > 100)
+  await p.click('#play')
+  await choose('board.lesson')
+  await choose('technique.Bend')
   assert.equal(await p.inputValue('#lift'), '4.5')
   await p.click('#clearHands')
-  await snap('motion')
+  await snap('technique')
   await p.click('#json')
-  const raw = await p.inputValue('textarea')
-  await p.fill('textarea', '[]')
+  const raw = await p.inputValue('#cues')
+  await p.fill('#cues', '[]')
   await p.click('#apply')
-  await p.locator('#result.error').waitFor()
-  await p.fill('textarea', raw.replace('Set the ring finger', 'Test caption'))
+  await p.locator('#note.error').waitFor()
+  await p.fill('#cues', raw.replace('Set the ring finger', 'Test caption'))
   await p.click('#apply')
-  await assertReady()
-  assert.equal(await p.textContent('#status'), 'Test caption')
-  await p.selectOption('#preset', 'lesson')
-  assert.equal(await p.inputValue('#preset'), 'lesson')
-  await p.selectOption('#preset', 'Bend')
-  assert.match(await p.inputValue('textarea'), /Test caption/)
-  await p.click('#json')
-  await p.click('#reset')
-  assert.equal(await p.inputValue('textarea'), raw)
-  for (const [group, count] of [
-    ['Picking patterns', 5],
-    ['Techniques', 6],
-    ['Guitar', 9],
-  ]) {
-    const options = await p
-      .locator('#preset optgroup[label="' + group + '"] option')
-      .evaluateAll((els) => els.map((el) => el.value))
-    assert.equal(options.length, count)
-    for (const key of options) {
-      await p.selectOption('#preset', key)
-      await assertReady()
-      await p.click('#code')
-      assert.match(await p.textContent('#readout'), /createGuitar/)
-      if (key === 'midi') {
-        await p.click('[data-midi="66"]')
-        assert.match(await p.innerText('#status'), /MIDI 66/)
-      }
+  await p.waitForFunction(
+    () => document.querySelector('#caption').textContent === 'Test caption',
+  )
+  // What somebody has made of a piece is there when they come back.
+  await choose('board.lesson')
+  assert.ok(await p.locator('#mine').isHidden())
+  await choose('technique.Bend')
+  assert.match(await p.inputValue('#cues'), /Test caption/)
+  await p.click('#revert')
+  await p.waitForFunction(
+    (raw) => document.querySelector('#cues').value === raw,
+    raw,
+  )
+  await p.click('#code')
+  // Everything in the list opens, and its code runs in a page of its own.
+  const code = {}
+  const read = async (name) => {
+    assert.equal(await p.locator('#note.error').count(), 0, name)
+    assert.ok(
+      await node.evaluate((el) => el.isConnected),
+      name + ' replaced the renderer',
+    )
+    // The code is written with the next picture.
+    await p.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    )
+    code[name] = await p.textContent('#readout')
+    assert.match(code[name], /createGuitar/)
+    if (name === 'board.midi') assert.match(code[name], /createMidiInput/)
+  }
+  const pieces = () =>
+    p
+      .locator('#list [data-piece]')
+      .evaluateAll((all) => all.map((b) => b.dataset.piece))
+  for (const style of ['pick', 'hybrid', 'fingerstyle']) {
+    await p.click(`[data-style=${style}]`)
+    await settled()
+    for (const song of (await pieces()).slice(0, 3)) {
+      await choose(song)
+      await read(song)
     }
   }
+  const others = (await pieces()).slice(3)
+  assert.equal(others.length, 4 + 6 + 9)
+  for (const piece of others) {
+    await choose(piece)
+    await read(piece)
+    if (piece !== 'pattern') continue
+    for (const style of await p
+      .locator('#pattern option')
+      .evaluateAll((all) => all.map((o) => o.value))) {
+      await p.selectOption('#pattern', style)
+      await settled()
+      await read('pattern ' + style)
+    }
+  }
+  const text = () => p.locator('#stage svg text').allTextContents()
+  // The labels of the guitar come with its next picture.
+  const reads = async (...want) => {
+    let now
+    for (let i = 0; i < 40; i++) {
+      now = (await text()).sort()
+      if (String(now) === String(want)) return
+      await p.waitForTimeout(50)
+    }
+    assert.deepEqual(now, want)
+  }
+  await choose('board.midi')
+  await p.click('[data-midi="66"]')
+  await p.getByText('Note 66, string 2').waitFor()
+  await choose('board.chord')
+  await p.selectOption('#root', 'A')
+  await settled()
+  await p.selectOption('#quality', 'm7')
+  await settled()
+  assert.equal(await p.textContent('#title'), 'Am7')
+  await reads('1', '5', '♭3', '♭7')
+  await p.selectOption('#labels', 'note')
+  await reads('A2', 'C4', 'E4', 'G3')
+  // A tap on the fretboard adds a note, and the pose somebody has made is written down.
+  await choose('board.free')
+  await p.click('#json')
+  await reads('C3', 'C4', 'E3', 'E4', 'G3')
+  const neck = await p.locator('#stage').boundingBox()
+  await p.mouse.click(neck.x + neck.width * 0.62, neck.y + neck.height * 0.5)
+  await p.locator('#mine').waitFor()
+  assert.doesNotMatch(await p.inputValue('#cues'), /\[null, 3, 2, 0, 1, 0\]/)
+  await p.click('#clear')
+  await settled()
+  await reads()
+  await p.click('#revert')
+  await settled()
+  await reads('C3', 'C4', 'E3', 'E4', 'G3')
+  const names = Object.keys(code)
+  let ran = 0
+  const run = async () => {
+    for (let name; (name = names.shift()); ran++) {
+      // In a window of its own, because a tab in the background draws too slowly.
+      const page = await browser.newPage()
+      page.setDefaultTimeout(60000)
+      page.on('pageerror', (e) => errors.push(name + ': ' + e.message))
+      await page.route('**/copied.html', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: `<!doctype html><div id="guitar" style="height:420px"></div>
+            <button id="play">Play</button>
+            <script type="module">${code[name]}
+            window.made = typeof player === 'undefined' ? {} : player</script>`,
+        }),
+      )
+      await page.addInitScript(() => {
+        window.keyboard = {}
+        navigator.requestMIDIAccess = async () => ({
+          inputs: new Map([['keyboard', keyboard]]),
+        })
+      })
+      await page.goto(new URL('copied.html', root).href)
+      await page
+        .waitForFunction(() => window.made)
+        .catch(() => {
+          throw Error('The code of ' + name + ' does not run')
+        })
+      await page.click('#play')
+      if (code[name].includes('player.play()'))
+        await page.waitForFunction(() => made.snapshot().time > 200)
+      if (name === 'board.midi') {
+        const plays = () =>
+          keyboard.onmidimessage({ data: new Uint8Array([0x90, 66, 96]) })
+        assert.ok(await page.evaluate(plays), 'A note of the keyboard is lost')
+      }
+      await page.close()
+    }
+  }
+  await Promise.all([run(), run(), run()])
   console.log(
-    'One renderer, all 20 presets, timing, edits, hand export and session drafts passed.',
+    `One renderer and ${ran} pieces: timing, edits, hand export, session drafts and the code of each.`,
   )
-  await get('motion.html?clip=Slide')
-  await p.locator('#tools:enabled').waitFor()
-  assert.equal(await p.inputValue('#preset'), 'Slide')
-  assert.match(p.url(), /editor\.html\?program=motion&clip=Slide/)
+  for (const [old, title] of [
+    ['motion.html?clip=Slide', 'Slide up two frets'],
+    ['playing/', 'Travis picking'],
+    ['playing/editor.html?clip=Legato', 'Hammer-on and pull-off'],
+    ['editor.html?program=chord&instrument=electric', 'Cmaj7'],
+    ['songs.html?style=hybrid&play=twang', 'Redwood Twang'],
+    ['examples.html', 'Porch Light'],
+    ['?program=motion&clip=Bend', 'Whole-step bend'],
+  ]) {
+    await get(old)
+    await p.waitForURL('**/playground.html?*')
+    await settled()
+    if ((await p.textContent('#title')) !== title)
+      errors.push(`${old} opens ${await p.textContent('#title')}`)
+  }
   await p.setViewportSize({ width: 390, height: 844 })
-  await snap('phone-motion')
+  await snap('phone-playground')
   assert.ok(await fits())
-  await p.click('fretroom-nav a[href="examples.html"]')
-  await p.locator('#motion a').first().waitFor()
-  assert.equal(await p.locator('main section a').count(), 16)
-  assert.ok(await fits())
-  await p.locator('#motion a').last().click()
-  await p.locator('#tools:enabled').waitFor()
-  assert.equal(await p.inputValue('#preset'), 'Fingerstyle')
+  // On a phone the list stands under the guitar, which comes back into sight.
+  await p.locator('[data-piece="technique.Slide"]').click()
+  await p.waitForFunction(() => scrollY < 100)
+  await settled()
   await p.click('fretroom-nav a[href="guide.html"]')
   await p.locator('#start').waitFor()
   await p.selectOption('#section-menu', { label: 'MIDI input' })
@@ -351,7 +461,7 @@ try {
   await snap('guide')
   assert.deepEqual(errors, [])
   console.log(
-    'MIDI, manual copy, mobile layout, lesson export, old links, Examples and Docs passed.',
+    'MIDI, manual copy, mobile layout, lesson export, old links and Docs passed.',
   )
 } finally {
   await browser.close()

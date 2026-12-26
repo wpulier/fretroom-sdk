@@ -11,6 +11,8 @@ export type Style = {
 }
 export type Edits = Record<string, Style>
 export type { Motion } from './performance.ts'
+/** What a picture of a guitar can leave out. Hands and labels have settings of their own. */
+export type Layer = 'strings' | 'frets' | 'guitar'
 export type FrameOptions = Playing & {
   spec: Spec
   view: number
@@ -24,6 +26,7 @@ export type FrameOptions = Playing & {
   target?: Point
   edits?: Edits
   solo?: string
+  without?: Layer[]
   motion?: Motion
   motions?: Motion[]
   light?: number

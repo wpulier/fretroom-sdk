@@ -1,5 +1,5 @@
 // The shade a hand throws on the guitar, and the light on its skin, from fixed
-// moments of the songs page. Each picture is divided by one of the same moment
+// moments of the Playground. Each picture is divided by one of the same moment
 // without that hand, which leaves nothing but the shade.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -80,7 +80,7 @@ const skin = [
   {
     name: 'inside of the hand',
     // Left of the guitar: the sides of a cream pickup pass for skin.
-    frame: ['blue-hour', 'hybrid', 10700, [-0.1, -0.75, 2.1]],
+    frame: ['blue-hour', 'hybrid', 10700, [-0.1, -0.67, 2.1]],
     box: [0, 0.17, 0.41, 0.93],
     dark: 0.065,
   },
@@ -99,7 +99,7 @@ async function picture(
   along,
 ) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 660 } })
-  await page.route('**/songs-page.js*', async (route) => {
+  await page.route('**/playground.js*', async (route) => {
     const response = await route.fetch()
     const code = await response.text()
     assert(code.includes("hands: 'both',"))
@@ -112,15 +112,15 @@ async function picture(
     await page.route('**/camera.js*', async (route) => {
       const response = await route.fetch()
       const code = await response.text()
-      const way = 'way(time, roomFor(width, height, shot.zoom, orbit[1]))'
-      assert(code.includes(way))
+      const way = /way\(\s*time,\s*roomFor\([^)]*\),?\s*\)/
+      assert(way.test(code))
       await route.fulfill({ response, body: code.replace(way, String(along)) })
     })
   const gl = renderer === 'webgl2' ? '&gl' : ''
   const found = await page.goto(
-    `${url}songs.html?style=${style}&play=${song}${gl}`,
+    `${url}playground.html?style=${style}&play=${song}${gl}`,
   )
-  assert(found.ok(), 'There is no songs page at ' + url)
+  assert(found.ok(), 'There is no Playground at ' + url)
   await page.waitForFunction(
     () => window.player && !document.querySelector('#play').disabled,
     null,
@@ -128,19 +128,14 @@ async function picture(
   )
   await page.addStyleTag({
     content:
-      'aside,.over,#tab,.bar,.about,details,fretroom-nav,#waiting{display:none!important} main{display:block!important} .scene{height:100vh!important}',
+      '#list,#editor,.over,.score,.bar,#fine,#choices,.about,fretroom-nav,#waiting{display:none!important} main{display:block!important} .scene{height:100vh!important}',
   })
   await page.evaluate(
     ([time, turn, view]) => {
       document.querySelector(`[data-view=${view}]`).click()
       if (turn) {
-        player.state.turn = turn.slice(0, 2)
+        player.state.tilt = turn.slice(0, 2)
         player.state.zoom = turn[2]
-        document
-          .querySelector('#stage')
-          .dispatchEvent(
-            new WheelEvent('wheel', { deltaY: 0.001, cancelable: true }),
-          )
       }
       player.seek(time)
     },

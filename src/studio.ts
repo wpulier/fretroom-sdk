@@ -40,8 +40,14 @@ import {
 } from './music.ts'
 
 export const V = (p: Point) => new T.Vector3(...p)
-import type { FrameOptions, Edits, Style } from './board-types.ts'
-export type { FrameOptions, Edits, Style, Motion } from './board-types.ts'
+import type { FrameOptions, Edits, Layer, Style } from './board-types.ts'
+export type {
+  FrameOptions,
+  Edits,
+  Layer,
+  Style,
+  Motion,
+} from './board-types.ts'
 type Component = {
   object: T.Mesh
   original: T.MeshStandardMaterial
@@ -100,6 +106,18 @@ function proud(g: T.BufferGeometry) {
     p.setXYZ(i, ...at.toArray())
   }
   p.needsUpdate = true
+}
+// Whether a part stays in a picture without some of its layers. What ties the strings to
+// the wood needs both, and the nut is also the first line of a bare diagram.
+function stays(id: string, without: Layer[] = []) {
+  if (!without.length) return true
+  const on = (layer: Layer) => !without.includes(layer)
+  if (id.startsWith('string.')) return on('strings')
+  if (id.startsWith('fret.')) return on('frets')
+  if (id === 'nut') return on('frets') || on('guitar')
+  return (
+    on('guitar') && (on('strings') || !/^(leader|afterlength|wind)\./.test(id))
+  )
 }
 export function project(cam: Cam, p: Point, w: number, h: number) {
   const v = V(p).project(cam)
@@ -977,6 +995,7 @@ export class Studio {
     const strings = this.performanceStrings(o)
     const pose = this.hands?.visible ? this.play(o, strings, key) : undefined
     rig.illumination.hands(pose, o.rig?.opacity)
+    rig.illumination.frets(!o.without?.includes('frets'))
     for (const row of strings) {
       const s = row.string,
         p = spec.paths[6 - s]
@@ -988,7 +1007,11 @@ export class Studio {
         V(row.saddle),
         m.visible,
       )
-      if (!m.visible) continue
+      if (!m.visible) {
+        const blur = rig.blurs.get(s)
+        if (blur) blur.mesh.visible = false
+        continue
+      }
       rig.blurs
         .get(s)
         ?.update(row, p.radius, o.physics?.strings?.[s]?.polarization)
@@ -999,7 +1022,7 @@ export class Studio {
   }
   /** Puts the parts of a guitar where they belong and gives them their looks. */
   private arrange(rig: Rig, o: FrameOptions) {
-    const { spec, edits = {}, relative, solo } = o
+    const { spec, edits = {}, relative, solo, without } = o
     const detail = rig.detail,
       studio = Boolean(detail && (o.gallery || o.detailed))
     if (detail) detail.group.visible = studio
@@ -1019,6 +1042,7 @@ export class Studio {
         !(studio && rig.detail?.out.has(id)) &&
         (!solo || id === solo) &&
         !style?.hidden &&
+        stays(id, without) &&
         (!relative || !id.startsWith('inlay'))
       const mat = m.material as T.MeshStandardMaterial
       mat.color.copy(original.color)
@@ -1053,7 +1077,10 @@ export class Studio {
           id.match(/^(volume|tone\.\d|pickup\.\d)\./)?.[1] ??
           (id === 'lever' ? 'selector' : id)
         const style = edits[id] ?? edits[parent]
-        m.visible = (!solo || solo === id || solo === parent) && !style?.hidden
+        m.visible =
+          (!solo || solo === id || solo === parent) &&
+          !style?.hidden &&
+          stays(id, without)
         m.position.copy(pos)
         m.quaternion.copy(q)
         if (style && m.material === original) m.material = original.clone()
@@ -1337,6 +1364,7 @@ export class Studio {
             o.horizontal,
             o.range,
             o.solo,
+            o.without,
             o.ref,
             o.relative,
             o.capo,
@@ -1392,11 +1420,12 @@ export class Studio {
         ctx.lineTo(q[0], q[1])
         ctx.stroke()
       }
-      for (let n = o.range[0] - 1; n <= o.range[1]; n++) {
+      const drawn = (layer: Layer) => !o.without?.includes(layer)
+      for (let n = o.range[0] - 1; drawn('frets') && n <= o.range[1]; n++) {
         const d = distance(o.spec.scale, n)
         line([-24, 0, d], [24, 0, d], '#566773', 2)
       }
-      for (const s of o.spec.paths)
+      for (const s of drawn('strings') ? o.spec.paths : [])
         line(s.nut, s.saddle, '#6a594b', 1 + s.radius)
       ctx.restore()
     }

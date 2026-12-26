@@ -1,12 +1,12 @@
 # Fretroom Guitar SDK
 
-[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.9.0](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.9.0.tgz)
+[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.10.0](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.10.0.tgz)
 
 Turn chords, note events and timed gestures into a playable guitar in a browser. Drive an acoustic or electric instrument, position fingers, bend and pick strings, overlay intervals and respond to taps or MIDI messages. The SDK provides rendering and playback. Your app decides what to teach, what to score and when to advance.
 
 ## Play it in a minute
 
-[Download the starter ZIP](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-starter-3.9.0.zip). Both 3D guitars, detailed variants, animated hands, textures, lighting and local samples are included. There are no runtime package installs or API keys.
+[Download the starter ZIP](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-starter-3.10.0.zip). Both 3D guitars, detailed variants, animated hands, textures, lighting and local samples are included. There are no runtime package installs or API keys.
 
 1. Verify your download against [SHA256SUMS](SHA256SUMS) before unpacking.
 2. Extract the ZIP and run `python3 -m http.server 8000 --bind 127.0.0.1` inside the extracted Fretroom folder.
@@ -14,7 +14,7 @@ Turn chords, note events and timed gestures into a playable guitar in a browser.
 
 ## Work on the hands
 
-[**Blender workflow**](authoring/HANDS.md) · [Download the four Blender files](https://github.com/wpulier/fretroom-sdk/releases/download/v3.9.0/fretroom-hands-3.9.0.zip) · [Runtime modules](src/hands/)
+[**Blender workflow**](authoring/HANDS.md) · [Download the four Blender files](https://github.com/wpulier/fretroom-sdk/releases/download/v3.10.0/fretroom-hands-3.10.0.zip) · [Runtime modules](src/hands/)
 
 Edit [hand.blend](authoring/art/hand.blend). One hand serves both sides. With Blender 4.5 LTS and the [development dependencies](#develop), run `npm run hands:export` and `npm run dev`. The [acoustic](authoring/art/player-acoustic.blend) and [electric](authoring/art/player-electric.blend) scenes show how the rigs sit on the instruments.
 
@@ -48,11 +48,11 @@ Try [songs, chords, structured events, pasted TAB and live edits](SDK.md#from-a-
 
 ## Start with JavaScript
 
-Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.9.0.tgz), then extract it into your web root.
+Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.10.0.tgz), then extract it into your web root.
 
 ```sh
 mkdir -p public/sdk
-tar -xzf fretroom-guitar-3.9.0.tgz --strip-components=1 -C public/sdk
+tar -xzf fretroom-guitar-3.10.0.tgz --strip-components=1 -C public/sdk
 ```
 
 Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`. Open [the local demo](http://127.0.0.1:8000/).
@@ -75,18 +75,16 @@ Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127
 </script>
 ```
 
-TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.9.0.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
+TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.10.0.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
 
 ## Explore
 
-- [Songs](https://wpulier.github.io/fretroom-sdk/songs.html) plays nine pieces with a pick, with pick and fingers, and with bare fingers. It also makes scales, arpeggios and chord exercises in any key. Click a finger number under the TAB to play that note with another finger. See [how they are written](examples/songs/README.md).
+- The [Playground](https://wpulier.github.io/fretroom-sdk/playground.html) plays nine pieces with a pick, with pick and fingers, and with bare fingers. It also makes scales, arpeggios and chord exercises in any key, and shows single techniques, chord shapes, MIDI and lessons. Every one of them opens with somebody who plays it. Switch the player, the hands, the guitar, labels, frets and strings on or off, down to a bare diagram, while the camera stays where it is. Open **Edit & code** on any of them to change its cues or a finger, copy the JavaScript or export a lesson. Click a finger number under the TAB to play that note with another finger. See [how they are written](examples/songs/README.md).
 
-- [Travis picking in E](https://wpulier.github.io/fretroom-sdk/editor.html?program=motion&clip=Pattern&style=travis) uses the SDK's picking planner, hand rig, wire contact and sample player. Isolate the bass, inspect the thumb on strings 6 and 4, or change the fourth string from E3 to open D3.
+- [Travis picking in E](https://wpulier.github.io/fretroom-sdk/playground.html?program=motion&clip=Pattern&style=travis) uses the SDK's picking planner, hand rig, wire contact and sample player. Play the thumb alone, look at it on strings 6 and 4, or change the fourth string from E3 to open D3.
 
 - [Touch studies](examples/performance-lab/README.md#touch-studies) lets you vary arm weight, finger pressure and attack in six performances. It uses the public Three.js entry point and starts silently.
 
-- [Playground](https://wpulier.github.io/fretroom-sdk/editor.html) edits shapes, hand poses, motion cues and camera angles. Copy the JavaScript or export lesson JSON.
-- [Examples](https://wpulier.github.io/fretroom-sdk/examples.html) opens editable presets for chords, motion, lessons and MIDI.
 - [API guide](https://wpulier.github.io/fretroom-sdk/guide.html) covers playback, chord grids, overlays, input and scoring.
 
 3D hands require WebGPU or WebGL 2. The automatic fallback keeps a playable 2D fretboard. Sound starts after a user gesture. The MIDI adapter accepts note messages. The host application controls hardware access.

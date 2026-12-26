@@ -1,6 +1,6 @@
 # Songs and practice
 
-Nine pieces and an exercise generator, played by the SDK. Open the **Songs** page of the built site (`npm run dev`, then `songs.html`).
+Nine pieces and an exercise generator, played by the SDK. Open the **Playground** of the built site (`npm run dev`, then `playground.html`).
 
 | Way of playing | Pieces |
 | --- | --- |
@@ -31,7 +31,7 @@ A scale or arpeggio covers two octaves in one hand position, up and back down.
 
 ## Choose the fingers
 
-The Songs page shows the finger of every fretted note under the TAB. Click a number, or press **Fingers**, to pick another one. In a chord the other fingers move out of the way, and a finger that no hand could use there is dimmed. **Edit the cues** then holds your version, ready to copy into `guitar.program()`.
+The Playground shows the finger of every fretted note under the TAB. Click a number, or press **Fingers**, to pick another one. In a chord the other fingers move out of the way, and a finger that no hand could use there is dimmed. **Edit & code** then holds your version, ready to copy into `guitar.program()`.
 
 In code, name the fingers of a shape by string, from 1 for the index to 4 for the little finger. The SDK fills in the ones you leave out.
 

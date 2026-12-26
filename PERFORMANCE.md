@@ -1,4 +1,16 @@
-# Fretroom Guitar 3.9.0 performance report
+# Fretroom Guitar 3.10.0 performance report
+
+## What changed in 3.10.0
+
+Version 3.10.0 can hide the strings, the frets and the guitar, and it has one Playground instead of three pages. The hands move and the guitars sound as in 3.9.0. `guitar.js` is as large as before, 1.94 MB compressed.
+
+Hands without a player used to end in a cut below the elbow. Now the forearm fades out. A fret that is lit or tinted used to look like the others when hands were on. Now it keeps its look. Nothing else changes in a picture that hides nothing.
+
+### Checks of 3.10.0
+
+`test:layers` is new. It takes a diagram and a song apart down to nothing and puts them together again. It also makes sure that the camera stays where it is while layers are switched, follows it from view to view, and repeats sixteen faults that a review of the new page had found. `test:regression` measures that each layer draws something and that nothing is left without them, with WebGPU, WebGL 2 and the flat fretboard, and that a lit fret shows beside a hand. `test:camera` also checks every way from one view to another.
+
+The checks of the packages, the pages, the drawing, the skin and the sound passed, and so did `test:thumb`, `test:pick-motion`, `test:body`, `test:posture` and `test:scales`. `tools/quiet-hand.mjs` fails with the same words and numbers as in 3.9.0, and is listed under [Checks that fail in 3.7.0](#checks-that-fail-in-370). The files of the hands' motion are unchanged, so the other checks of playing were not repeated.
 
 ## What changed in 3.9.0
 
