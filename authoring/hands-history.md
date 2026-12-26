@@ -148,7 +148,7 @@ A last reviewer compared film frames of both versions. The picking hand got 7 ou
 
 ### Done in 3.8.0: scales
 
-In 3.7.0 all four fingers moved when one played. The project owner saw it at once, and no check measured it. We compared the hand with motion capture of one professional playing three major scales, 773 notes. The rows from the player's own notes use the same notes and fingers for all three hands.
+In 3.7.0 all four fingers moved when one played. The project owner saw it at once, and no check measured it. We compared the hand with motion capture of one professional playing three major scales, 773 notes, from the [collection by Xu and Wang](https://github.com/xupei0610/guitar/tree/main/dataset). We only measured it. The recordings are under CC BY-NC-ND 4.0, so neither they nor changed copies of them belong in this repository. The rows from the player's own notes use the same notes and fingers for all three hands.
 
 | | Player | 3.7.0 | Now |
 | --- | --- | --- | --- |
@@ -219,9 +219,13 @@ Now the palm has a slightly different place and angle for every note (`answers` 
 - **The palm turns about the finger that plays,** so that finger stays on its string. The root of the index rests on the edge of the board and never sinks below its place. Where the neck sits deep in the hand there is no room, and the palm keeps still. Without these two the index went into the board and the thumb into the palm.
 - **A stretched hand is taut and hardly gives.** Where one note goes to the next across more frets than an open hand has fingers for, the palm moves less than a third as far. Without this rule the little finger rolled past its limit by a tenth of a degree.
 - **The palm makes for the place on the string, never for a finger in the air.** When one finger stepped to the next string at the same fret, the palm followed it up and down again, and the index beside it slid 9 mm in 40 ms. This was there before the step. The check looks every 5 ms and happened to look past it.
+- **A hand does not start at full speed.** Out of a stretch it went from rest to 0.7 mm a millisecond within 11 ms, and a fingertip jerked by 3.8 mm in a G 7 arpeggio. The check looks every 5 ms and saw 2.8, where 3 is the limit. A gentler start inside the same time made the middle of the move faster, and the thumb brushed the palm in F minor for 9 to 17 ms, which a look every 15 ms can miss. Now the palm sets off up to 14 ms earlier and the rest of the move is as it was. Look at every millisecond before you trust a limit that is nearly reached.
+- **What is left of a line ends on the way to the chord.** At first it died out while the chord was already held, and the wrist went on by 4 mm in Romance. `tools/quiet-hand.mjs` saw it, but it fails for older reasons too, so only its report gave it away. Compare the reports of a check that fails, not only that it fails.
 - **A pause is where such a sum goes wrong.** The first version jumped by up to 96 mm at a first note after a pause, and by 3 to 8 after a long note in Romance and Whiskey. All scales were clean, because they begin at once and never wait. `test:scales` now also plays a line after a pause and one with a long note in it.
 
-`test:scales` fails a palm that rests too much: slower than 5 mm a second for more than 20% of the time. The version without this step has 35 to 51%. A fresh reviewer saw unmarked curves of three passages, picked out the professional each time and put the livelier hand closer to them than the one without. Another compared eight unmarked pairs of pictures. The livelier hand was better in three, and there was no difference in five.
+`test:scales` fails a palm that rests too much: slower than 5 mm a second for more than 20% of the time. The version without this step has 35 to 51%. A fresh reviewer saw unmarked curves of four passages, picked out the professional each time and put the hand with this step closer to them than the one without, four times out of four. Still pictures do not show it. Another compared four unmarked sets of twelve and found no clear difference: slightly better without it twice, with it once. Judge movement by curves or film, not by stills.
+
+**A finger that holds must not hold the sound.** To keep its string down after the next note, a finger pinned the whole string to the line that it rests on, swing and all. The string could not go with the pick on the way up, the pick missed it, and the note was silent: 3,474 of 16,878 notes in the test pieces, nearly every upstroke of a scale. The hands looked right, and no check of the hands plays sound. `npm test` found it, which had not run until the release. Now a finger holds down only the line that the string swings about, and every hand that plucks aims at the string where it is (`stop` in [performance.ts](../src/performance.ts)). `test:heard` asks every note of every test piece whether it is heard.
 
 **Still short of the player, measured on the player's own notes:**
 
@@ -229,6 +233,8 @@ Now the palm has a slightly different place and angle for every note (`answers` 
 - The palm goes 9.1 mm where the string changes, against 5.4. This is the next thing to work on, since most of the 11% comes from there.
 - The waiting fingers never go higher than about 17 mm over the board. The player's little finger goes up to 38.
 - Middle and ring finger stand 4 mm further apart, and index and middle finger 24 mm closer.
+- Where the hand changes string and position at once, the palm drops by 10 to 18 mm and comes back within 0.15 seconds, in straight lines with sharp corners. The player goes over later and more slowly, while the new note already sounds.
+- The index makes nearly the same small hump before every change of string. The player's is smaller and differs each time.
 
 **It is as fast as 3.7.1 or faster.** A finger that stays on its string used to shape all six strings again. Now it shapes the one. Milliseconds a picture to pose both hands, the second time through, two runs in turns: C major 0.82 and 0.81 before, 0.74 and 0.75 now. F 7 arpeggio 0.92, now 0.79 and 0.80. Chords 0.62, now 0.58. Whiskey 0.56, now 0.53. The longest wait the first time through C major is 99 ms, against 347 to 350.
 

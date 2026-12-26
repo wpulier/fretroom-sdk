@@ -1,4 +1,23 @@
-# Fretroom Guitar 3.7.2 performance report
+# Fretroom Guitar 3.8.0 performance report
+
+## What changed in 3.8.0
+
+Version 3.8.0 changes how the fretting hand moves in scales, arpeggios and melodies, not how you use the SDK. [The write-up](authoring/hands-history.md#done-in-380-scales) has the reasons and the measurements of a player that it follows. The public API and the motion between chords are the same as in 3.7.2.
+
+| Measurement, on the notes a professional played | 3.7.2 | 3.8.0 | Player |
+| --- | ---: | ---: | ---: |
+| All four fingers move at once, share of the time | 66% | 11% | 4% |
+| Pose of the fretting hand in a scale, the usual picture | 1.00 ms | 0.82 ms | |
+| The same, one picture in twenty | 7.0 ms | 2.6 ms | |
+| Working out a passage before it plays | 1.9 ms | 2.6 ms | |
+
+### Checks of 3.8.0
+
+The final code ran 439 separate checks of the hands on both guitars, then the checks of the packages and the pages, and the 77 scenarios with WebGPU, with WebGL and at phone size. 427 of the 439 passed. The other 12 fail in 3.7.2 too, with the same words and the same numbers to a millionth, and are listed under [Checks that fail in 3.7.0](#checks-that-fail-in-370). No limit was loosened. Everything else passed.
+
+Three checks are new. `test:scales` compares the hand in 31 scales and drills with a player's: how far the waiting fingers and the palm go, how often all fingers move at once, that the palm is never quite still, and that nothing jumps after a pause or a long note. `test:order` draws every piece from the front and from the back and wants the same hand. `test:heard` asks each of 16,878 notes whether it is heard.
+
+One check measures something else than before. In a line of single notes `tools/idle-fingers.mjs` now compares a waiting finger with the finger beside it even while that one is on its way up or down.
 
 ## What changed in 3.7.2
 
