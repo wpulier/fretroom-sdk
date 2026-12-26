@@ -5,6 +5,8 @@ type Sample = {
     midi: number;
     sourceMidi: number;
     cents: number;
+    /** Seconds of hand noise in the file before the string is struck. */
+    lead?: number;
 };
 type Voice = {
     bus: GainNode;
@@ -34,6 +36,10 @@ export declare class Sound {
     }[];
     invalid: number;
     attach(context: AudioContext | OfflineAudioContext, destination: AudioNode): void;
+    private room?;
+    /** An electric guitar alone is as dry as a wire. Its amplifier stands in a small
+     * room, which also carries the end of one note over to the next. */
+    private space;
     private sustain;
     private extended;
     output?: GainNode;
@@ -48,7 +54,9 @@ export declare class Sound {
     warm(k: Kind, s: number, f: number): void;
     load(k: Kind, s: number, f: number): Promise<void>;
     prepare(k: Kind, notes: Spot[]): Promise<void[]>;
-    cut(v: Voice, at?: number): void;
+    cut(v: Voice, at?: number, seconds?: number): void;
+    /** Let a voice die away from `at`. Nothing on a guitar stops like a switch. */
+    damp(v: Voice, at: number, seconds: number): void;
     private covered;
     cover(s: number, on: boolean): void;
     stop(): void;

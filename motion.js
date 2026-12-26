@@ -1,4 +1,4 @@
-import { planPicking, sweepAt } from './sdk/guitar.js?v=93a9e1f1deeb'
+import { planPicking, sweepAt } from './sdk/guitar.js?v=0d0fc9ac7e84'
 const $ = (id) => document.getElementById(id)
 const presets = {
   fret: [-0.68, -0.38],

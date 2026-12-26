@@ -53,6 +53,9 @@ export declare const score: (...args: Parameters<typeof scoring>) => {
     lead(at: number): number;
     gestures: (time: number, loop?: ClockState['loop']) => Pick<Playing, 'strokes' | 'transition' | 'damping' | 'palm' | 'legato' | 'places'>;
     tail: number;
+    /** When a string that is let go for the next grip falls silent. The hand
+     * leaves early to be there in time, but the note is written to last. It rings
+     * until the next grip sounds, or for a moment if the way there is long. */
     releaseAt(s: number, from: number, to: number): number | undefined;
     duration: number;
     voices: Attack[];
@@ -64,6 +67,9 @@ export declare function scoring(base: GuitarState, cues: readonly Cue[], specs: 
     lead(at: number): number;
     gestures: (time: number, loop?: ClockState['loop']) => Pick<Playing, 'strokes' | 'transition' | 'damping' | 'palm' | 'legato' | 'places'>;
     tail: number;
+    /** When a string that is let go for the next grip falls silent. The hand
+     * leaves early to be there in time, but the note is written to last. It rings
+     * until the next grip sounds, or for a moment if the way there is long. */
     releaseAt(s: number, from: number, to: number): number | undefined;
     duration: number;
     voices: Attack[];
