@@ -1,7 +1,7 @@
 // Scales, arpeggios and chord patterns in any key, played with a pick, with
 // pick and fingers, or with bare fingers. Notes go in and ordinary Fretroom
 // cues come out. The SDK chooses the fingering and the stroke for each note.
-import { roots, tuning, voicing } from './scores.js?v=0d0fc9ac7e84'
+import { roots, tuning, voicing } from './scores.js?v=28d77e62b936'
 
 export const scales = {
   major: [0, 2, 4, 5, 7, 9, 11],
