@@ -1277,6 +1277,7 @@ export function planPalm(
       later = 0,
       all = 0,
       past = 0,
+      lined = 0,
       // How fast the hand goes along the neck, in mm per ms.
       speed = 0
     const rests = resting(time)
@@ -1304,6 +1305,7 @@ export function planPalm(
       if (!weight && !lead && !soon && !idle) return
       past += weight * (stage.past?.(time) ?? 0)
       sum += weight
+      if (stage.line !== undefined) lined += weight
       all += idle
       later += lead
       const { since, still, first = since } = settled(stage, time)
@@ -1328,7 +1330,6 @@ export function planPalm(
         finds: finding(time - since, first, stage).map((v) => v * still * calm),
         nears,
         rests,
-        gives,
         ...(stage.sliding ? {} : { among: stage.among, turn: stage.turn }),
       })
     })
@@ -1341,6 +1342,8 @@ export function planPalm(
       hold.soon /= later
       for (const k of [1, 3, 5, 7]) hold.sways![k] += trails
       hold.sways![9] -= past / (0.75 * sum)
+      // What is left of a line dies out on the way to a chord, not as that is held.
+      hold.gives = gives?.map((v) => (v * lined) / sum)
     }
     const legato: Helping[] = taps.flatMap(({ from, to, landing, ...note }) => {
       const held = landing && time >= to && time < to + 34
