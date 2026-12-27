@@ -121,15 +121,24 @@
             <button data-layer="hands" disabled>Hands</button>
             <button data-layer="player" disabled>Player</button>
           </div>
-          <label id="words" hidden
-            >Label with
-            <select id="labels">
-              <option value="interval">Intervals</option>
-              <option value="note">Notes</option>
-              <option value="finger">Fingers</option>
-              <option value="all">Everything</option>
-            </select>
-          </label>
+          <div class="marks">
+            <label
+              id="shine"
+              title="Labels lie on the neck. Fingers on top of them cover them or let them through."
+              hidden
+              ><input id="through" type="checkbox" /> Show through
+              fingers</label
+            >
+            <label id="words" hidden
+              >Label with
+              <select id="labels">
+                <option value="interval">Intervals</option>
+                <option value="note">Notes</option>
+                <option value="finger">Fingers</option>
+                <option value="all">Everything</option>
+              </select>
+            </label>
+          </div>
         </div>
         <div class="score">
           <canvas id="tab" height="142" aria-hidden="true"></canvas>

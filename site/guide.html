@@ -177,7 +177,7 @@ if (lesson.ok) {
         <h3>Run the starter</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-starter-3.10.0.zip" download
+          <a href="downloads/fretroom-starter-3.11.0.zip" download
             >starter ZIP</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -192,7 +192,7 @@ if (lesson.ok) {
         <h3>Add the SDK to an existing site</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.10.0.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.11.0.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -229,7 +229,8 @@ if (lesson.ok) {
           Everything in it opens the same way. Drag the guitar to turn it.
           Switch strings, frets, labels, guitar, hands and player on or off
           under it, from somebody who plays it down to a bare diagram. The
-          camera stays where it is until you choose another view. Open
+          camera and the light stay as they are until you choose another view.
+          Labels lie on the neck and can show through fingers. Open
           <strong>Edit &amp; code</strong> to change the JSON and play it.
           JavaScript shows the code for your app. Hands moves a single finger,
           and Inspect reports the current string and hand positions. Export
@@ -434,15 +435,15 @@ g.set({physics:{
         </p>
         <h2 id="blender">Edit the hands in Blender</h2>
         <p>
-          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.10.0/fretroom-hands-3.10.0.zip">Download the Blender files</a>
-          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.10.0/authoring/HANDS.md">read the editing guide</a>.
+          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.11.0/fretroom-hands-3.11.0.zip">Download the Blender files</a>
+          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.11.0/authoring/HANDS.md">read the editing guide</a>.
           One hand serves both sides, so an edit reaches both. Open either player
           scene to see the grip on an acoustic or electric guitar. Make your
           changes in the hand file.
         </p>
         <dl>
           <dt>Rig</dt>
-          <dd>The bones, in <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.10.0/authoring/art/hand.blend">hand.blend</a>.
+          <dd>The bones, in <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.11.0/authoring/art/hand.blend">hand.blend</a>.
             Rotate one in Pose Mode to see how far a joint goes. The limits are bone constraints.</dd>
           <dt>Cage</dt>
           <dd>The form of the hand, its skin weights, and the shape keys that move the flesh as a joint bends.</dd>
@@ -456,7 +457,7 @@ npm run hands:export
 npm run test:skin
 npm run dev</code></pre>
         <p>Choose <a href="playground.html?program=motion&amp;clip=Pattern&amp;style=travis">Travis picking in E</a> to compare the sixth and fourth strings at contact.
-          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.10.0/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
+          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.11.0/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
         <h2 id="shape">Program a shape</h2>
         <pre>
 g.set({
@@ -752,8 +753,17 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
               >callouts: [{part:'bridge',text:'Bridge',offset:[0,3,0]}]</code
             >
             for a label attached in millimetres. Each accepts a six-digit hex
-            color, ghost and layer. Dense layouts move labels and retain target
-            anchors. A full neck can show a separate scale diagram.
+            color, ghost and layer. A full neck can show a separate scale
+            diagram.
+          </dd>
+          <dt>Labels on the neck</dt>
+          <dd>
+            Labels are discs on the fretboard, each on its own string and in its
+            own fret. A finger on top of them covers them. Set
+            <code>labelStyle: 'through'</code> for them to show through it, or
+            <code>'flat'</code> to lay them over the picture. With
+            <code>labels: 'all'</code> the note and the finger stand beside the
+            interval, as long as strings are far enough apart to read them.
           </dd>
           <dt>From bare strings to a player</dt>
           <dd>
@@ -767,7 +777,8 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
             shows a player with strings and frets and no guitar. All of it can
             change while a program plays. Fingers are planned when a program is
             made, so make it with <code>hands: 'both'</code> and hide them until
-            you need them. Try it with the switches under the guitar in the
+            you need them. Set <code>lighting: 'player'</code> to keep the
+            player's light when nobody is there. Try it with the switches under the guitar in the
             <a href="playground.html">Playground</a>.
           </dd>
           <dt>g.input(mode) · g.fret(2,5,true) · g.mute(2)</dt>
@@ -833,6 +844,17 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.11.0</dt>
+          <dd>
+            Labels are discs on the neck. Each lies under its string and in its
+            own fret, and tilts and shades with the wood. Fingers on top
+            of them cover them, or let them show through with
+            <code>labelStyle: 'through'</code>. From far away a label is a plain dot,
+            and close by it can carry the note and the finger too. Hands and
+            player come and go in a quarter of a second without a hold-up, and
+            <code>lighting: 'player'</code> keeps their light when they are gone.
+            The hands move and sound as in 3.10.0.
+          </dd>
           <dt>3.10.0</dt>
           <dd>
             Strings, frets and the guitar can be hidden with

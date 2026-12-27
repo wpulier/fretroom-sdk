@@ -89,19 +89,12 @@ h1 {
   height: clamp(320px, calc(100vh - 382px), 760px);
   overflow: hidden;
   isolation: isolate;
-  /* Paper, for wood and strings and labels to read. */
-  background: radial-gradient(110% 95% at 50% 15%, #f7f6f4, #dedbd6);
-}
-/* The room of a player, who is dark. */
-.scene::before {
-  content: '';
-  position: absolute;
-  inset: 0;
+  /* The room of a player, who is dark. It stays whichever layers are on. */
   background: radial-gradient(110% 95% at 50% 15%, #dcd8d2, #a8a29a);
-  transition: opacity 0.6s;
 }
-.scene[data-player='false']::before {
-  opacity: 0;
+/* The flat fretboard is a drawing, on paper. */
+.scene[data-flat='true'] {
+  background: radial-gradient(110% 95% at 50% 15%, #f7f6f4, #dedbd6);
 }
 #stage {
   position: absolute;
@@ -283,11 +276,19 @@ h1 {
 #layers button:hover:enabled {
   background: #ebedf0;
 }
-#words {
+.marks,
+.marks label {
   display: flex;
   align-items: center;
   gap: 8px;
   color: var(--muted);
+}
+.marks {
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+#shine {
+  min-height: 32px;
 }
 #words select {
   min-height: 32px;
@@ -774,7 +775,7 @@ dd {
     font-size: 12px;
     gap: 5px;
   }
-  #words {
+  .marks {
     padding-left: 5px;
   }
   .bar {

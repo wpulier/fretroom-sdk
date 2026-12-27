@@ -347,7 +347,10 @@ try {
       await read('pattern ' + style)
     }
   }
-  const text = () => p.locator('#stage svg text').allTextContents()
+  const text = () =>
+    p
+      .locator('#stage svg [data-text]')
+      .evaluateAll((all) => all.map((e) => e.dataset.text))
   // The labels of the guitar come with its next picture.
   const reads = async (...want) => {
     let now

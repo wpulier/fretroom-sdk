@@ -22,7 +22,7 @@ const browser = await chromium.launch({
   args: ['--mute-audio', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
 })
 const names = ['strings', 'frets', 'labels', 'guitar', 'hands', 'player']
-async function open(query, options = {}) {
+async function open(query, { init, ...options } = {}) {
   const context = await browser.newContext({
     viewport: { width: 1380, height: 900 },
     // The camera is there at once, unless a check is about its way.
@@ -31,6 +31,7 @@ async function open(query, options = {}) {
   })
   const page = await context.newPage()
   page.setDefaultTimeout(20_000)
+  if (init) await page.addInitScript(init)
   page.on('pageerror', (e) => page.errors.push(e.message))
   page.errors = []
   const go = async (query) => {
@@ -121,6 +122,224 @@ const only = (...some) =>
   Object.fromEntries(names.map((name) => [name, some.includes(name)]))
 
 const checks = {
+  async 'the light and the room stay when somebody leaves'() {
+    const p = await open('program=chord')
+    // The left end of the neck, which no hand is near.
+    const look = async () => {
+      await p.waitForTimeout(700)
+      return p.evaluate(() => {
+        const c = document.querySelector('#stage canvas')
+        const paper = new OffscreenCanvas(c.width / 5, c.height)
+        const ctx = paper.getContext('2d')
+        ctx.drawImage(c, 0, 0)
+        const { data } = ctx.getImageData(0, 0, paper.width, paper.height)
+        const { background } = getComputedStyle(
+          document.querySelector('#stage').parentElement,
+        )
+        return { data: [...data.filter((_, i) => i % 32 < 4)], background }
+      })
+    }
+    const before = await look()
+    await p.layer('player')
+    const without = await look()
+    await p.layer('hands')
+    const alone = await look()
+    for (const now of [without, alone]) {
+      assert.equal(now.background, before.background)
+      let sum = 0,
+        wood = 0
+      now.data.forEach((v, i) => {
+        const alpha = i - (i % 4) + 3
+        if (now.data[alpha] < 255 || before.data[alpha] < 255) return
+        sum += Math.abs(v - before.data[i])
+        wood++
+      })
+      assert.ok(wood > 4000, 'there is no neck to look at')
+      assert.ok(sum / wood < 4, 'the light changed by ' + sum / wood)
+    }
+    return p
+  },
+  async 'who comes back is there at once, and comes in softly'() {
+    // Counts the programs the graphics card is asked for.
+    const init = () => {
+      window.made = 0
+      const count = (type, name) => {
+        const plain = type?.prototype[name]
+        if (plain)
+          type.prototype[name] = function (...args) {
+            window.made++
+            return plain.apply(this, args)
+          }
+      }
+      count(globalThis.GPUDevice, 'createShaderModule')
+      count(WebGL2RenderingContext, 'linkProgram')
+    }
+    const p = await open('play=romance', { init })
+    assert.ok((await p.evaluate(() => made)) > 10, 'no program was counted')
+    // Everybody has been here once.
+    for (const name of ['player', 'player', 'hands', 'player'])
+      await p.layer(name)
+    // The other guitar is made in the meantime.
+    for (let known = -1; ;) {
+      const now = await p.evaluate(() => made)
+      if (now === known) break
+      known = now
+      await p.waitForTimeout(2000)
+    }
+    const change = (name) =>
+      p.evaluate(async (name) => {
+        const c = document.querySelector('#stage canvas')
+        const ctx = new OffscreenCanvas(64, 40).getContext('2d', {
+          willReadFrequently: true,
+        })
+        const look = () => {
+          ctx.fillStyle = '#c8c4be'
+          ctx.fillRect(0, 0, 64, 40)
+          ctx.drawImage(c, 0, 0, 64, 40)
+          return ctx.getImageData(0, 0, 64, 40).data
+        }
+        const far = (a, b) =>
+          a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0)
+        const first = look(),
+          known = made,
+          since = performance.now(),
+          seen = []
+        document.querySelector(`[data-layer=${name}]`).click()
+        while (performance.now() - since < 900) {
+          await new Promise(requestAnimationFrame)
+          seen.push(look())
+        }
+        const last = seen.at(-1),
+          all = far(first, last)
+        return {
+          made: made - known,
+          between: seen.filter((now) => {
+            const share = far(first, now) / all
+            return share > 0.08 && share < 0.92
+          }).length,
+        }
+      }, name)
+    for (const name of ['player', 'player', 'hands', 'hands', 'player']) {
+      const { made, between } = await change(name)
+      assert.equal(made, 0, `${name} had ${made} programs made again`)
+      assert.ok(
+        between > 1,
+        `${name} came or went from one picture to the next`,
+      )
+    }
+    return p
+  },
+  async 'labels lie on the neck, and fingers let them through or cover them'() {
+    const p = await open('program=scale&through=1')
+    const picture = () =>
+      p.evaluate(() => {
+        const c = document.querySelector('#stage canvas')
+        window.shots ??= []
+        const ctx = new OffscreenCanvas(c.width, c.height).getContext('2d')
+        ctx.drawImage(c, 0, 0)
+        shots.push(ctx.getImageData(0, 0, c.width, c.height))
+      })
+    // How much of the place of every label two pictures have in common, and how large
+    // everything is that they do not.
+    const compare = (a, b) =>
+      p.evaluate(
+        ([a, b]) => {
+          const c = document
+            .querySelector('#stage canvas')
+            .getBoundingClientRect()
+          const [one, two] = [shots.at(a), shots.at(b)],
+            scale = one.width / c.width
+          const other = (x, y) => {
+            const i = 4 * (Math.round(y) * one.width + Math.round(x))
+            return [0, 1, 2].some(
+              (k) => Math.abs(one.data[i + k] - two.data[i + k]) > 24,
+            )
+          }
+          const spots = [
+            ...document.querySelectorAll('#stage svg [data-string] circle'),
+          ].map((e) => {
+            const r = e.getBoundingClientRect(),
+              n = 12
+            let count = 0
+            for (let i = 0; i < n * n; i++) {
+              const at = [i % n, Math.floor(i / n)].map(
+                (k) => 0.3 + (0.4 * k) / (n - 1),
+              )
+              const x = r.x + at[0] * r.width - c.x,
+                y = r.y + at[1] * r.height - c.y
+              if (other(x * scale, y * scale)) count++
+            }
+            return count / n / n
+          })
+          let area = 0
+          for (let y = 0; y < one.height; y++)
+            for (let x = 0; x < one.width; x++) if (other(x, y)) area++
+          return { spots, area: area / scale ** 2 }
+        },
+        [a, b],
+      )
+    const look = async () => {
+      await p.waitForTimeout(600)
+      await picture()
+    }
+    // Without labels, with labels that shine through, and with covered ones.
+    await p.layer('labels')
+    await look()
+    await p.layer('labels')
+    await look()
+    const through = await compare(0, 1)
+    assert.equal(through.spots.length, 12)
+    assert.ok(
+      through.spots.every((share) => share > 0.5),
+      'a label cannot be seen: ' + through.spots,
+    )
+    assert.equal(await p.locator('#stage svg text').count(), 0)
+    await p.click('#through')
+    await look()
+    const covered = (await compare(0, 2)).spots
+    assert.ok(
+      covered.filter((share) => share < 0.1).length > 3,
+      'no finger covers a label: ' + covered,
+    )
+    assert.ok(
+      covered.some((share) => share > 0.5),
+      'nothing is left of the labels: ' + covered,
+    )
+    await p.click('#through')
+    await look()
+    assert.ok(
+      (await compare(1, 3)).spots.every((share) => share < 0.1),
+      'the labels did not come back as they were',
+    )
+    // The next piece and the address keep it.
+    await p.choose('board.chord')
+    assert.ok(await p.isChecked('#through'))
+    assert.match(p.url(), /through=1/)
+    await p.go(new URL(p.url()).search.slice(1))
+    assert.ok(await p.isChecked('#through'))
+    await p.click('#through')
+    assert.doesNotMatch(p.url(), /through/)
+    // Fingers cover labels until somebody asks for more.
+    await p.go('program=scale')
+    assert.ok(!(await p.isChecked('#through')))
+    // Nothing covers anything where there are no hands.
+    await p.layer('hands')
+    assert.ok(await p.isHidden('#shine'))
+    // From far away a label is a dot, however much there would be to say.
+    await p.go('play=chords&view=front&labels=all')
+    await p.evaluate(() => (window.shots = []))
+    if (!(await p.on()).labels) await p.layer('labels')
+    await look()
+    await p.layer('labels')
+    await look()
+    await p.layer('labels')
+    await p.waitForTimeout(300)
+    const far = await compare(0, 1)
+    assert.ok(far.spots.length > 2)
+    const size = far.area / far.spots.length
+    assert.ok(size > 60 && size < 500, 'a label takes up ' + size)
+    return p
+  },
   async 'a diagram from its player down to nothing'() {
     const p = await open('program=chord')
     const bare = ['strings', 'frets', 'labels']

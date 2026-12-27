@@ -25,7 +25,13 @@ import { cachedPluckContacts } from './hands.ts'
 
 export type MusicView = Pick<
   Patch,
-  'labels' | 'hands' | 'camera' | 'hiddenLayers' | 'quality'
+  | 'labels'
+  | 'hands'
+  | 'camera'
+  | 'hiddenLayers'
+  | 'quality'
+  | 'lighting'
+  | 'labelStyle'
 > & { map?: 'full' | 'current' }
 export type ChangeOptions = { when?: 'nextBeat' | 'now'; correct?: boolean }
 export type Revision = {
@@ -225,6 +231,8 @@ export async function prepareMusic(
       quality: view.quality ?? n.quality,
       labels: view.labels ?? n.labels,
       hands: view.hands ?? n.hands,
+      lighting: view.lighting ?? n.lighting,
+      labelStyle: view.labelStyle ?? n.labelStyle,
       hiddenLayers: view.hiddenLayers ?? n.hiddenLayers,
       camera: { ...n.camera, ...framing(), ...view.camera },
     }))

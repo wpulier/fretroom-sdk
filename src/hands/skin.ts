@@ -963,11 +963,12 @@ export function finishSkin(mesh: ReturnType<typeof skin>, o: Playing) {
   mesh.userData.guitar.set(o)
   mat.color.set(o.rig?.skin ?? '#ffffff')
   mat.opacity = o.rig?.opacity ?? 1
-  const alone = !o.rig?.body?.visible,
-    faint = mat.opacity < 1
-  mesh.userData.alone.value = +alone
-  if (mat.transparent !== (faint || alone) || mat.depthWrite === faint) {
-    mat.transparent = faint || alone
+  mesh.userData.alone.value = +!o.rig?.body?.visible
+  // The arm of a hand without a player fades out. With one the skin is as solid as
+  // cloth, but it stays the same material, which would take a while to make again.
+  const faint = mat.opacity < 1
+  if (!mat.transparent || mat.depthWrite === faint) {
+    mat.transparent = true
     mat.depthWrite = !faint
     mat.needsUpdate = true
   }

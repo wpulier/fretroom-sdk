@@ -19,6 +19,7 @@ import { traa } from 'three/addons/tsl/display/TRAANode.js'
 import * as T from 'three/webgpu'
 import { Pace } from './pace.ts'
 import { again } from './again.ts'
+import { Badges } from './badges.ts'
 import {
   amount,
   leisure,
@@ -349,13 +350,15 @@ export class Studio {
   }
   private setLights(o: FrameOptions) {
     const key = this.light
-    const performing = o.hands && o.hands !== 'off' && !o.gallery
+    const performing =
+      !o.gallery &&
+      (o.lighting === 'player' || (!!o.hands && o.hands !== 'off'))
     this.scene.environmentIntensity = performing ? 0.36 : 0.81
     key.intensity = performing ? 4.2 : 1.32
     const spec = o.gallery
     const focus = spec
       ? cameraTarget(o)
-      : o.hands && o.hands !== 'off' && o.target
+      : performing && o.target
         ? V(o.target)
         : new T.Vector3(0, 0, 205)
     const span = spec ? Math.min(680, Math.max(135, spec.span * 1.36)) : 0
@@ -386,7 +389,7 @@ export class Studio {
     for (const part of this.active!.low) part.castShadow = !performing
     this.active!.illumination.direction(
       key.position.clone().sub(focus),
-      !!performing,
+      performing,
       this.shadows,
     )
     key.shadow.intensity = spec ? 0.78 : 0.92
@@ -413,7 +416,7 @@ export class Studio {
     this.softbox.follow(
       key.position.clone().sub(focus),
       key.shadow.camera,
-      !!performing,
+      performing,
     )
   }
   dispose() {
@@ -436,6 +439,7 @@ export class Studio {
           materials.add(c.original)
     }
     this.hands?.dispose()
+    this.badges?.dispose()
     this.rigs.clear()
     this.root.removeFromParent()
     this.root.clear()
@@ -583,34 +587,50 @@ export class Studio {
     const loaded = await Promise.allSettled([lit, this.loadModels(specs)])
     for (const part of loaded) if (part.status === 'rejected') throw part.reason
   }
-  // The guitar shows before the hands have found their hold. They come in over
-  // a few pictures then, instead of from one to the next.
-  private alone?: HTMLCanvasElement
-  private lens = ''
-  private entered?: number
-  /** Whether the hands are still coming in. */
+  // Whoever comes into the picture or leaves it does so over a few pictures, as long
+  // as the camera stands still. Until then the last picture without them lies under it.
+  private last?: { cast: string; lens: number[] }
+  private under?: HTMLCanvasElement
+  private changed?: number
+  /** Whether somebody or something is still coming in or going out. */
   get entering() {
-    return !!this.alone && performance.now() - this.entered! < 1000
+    return this.changed !== undefined && performance.now() - this.changed < 1000
   }
-  /** How much of the hands this picture shows, up to one. */
-  private entrance(canvas: HTMLCanvasElement, cam: Cam) {
-    if (this.entered !== undefined && !this.alone) return 1
-    const lens = cam.matrixWorld.elements.join()
-    if (this.bare) {
-      this.lens = lens
-      return 1
+  /** How much of the new picture shows over the last one, up to one. */
+  private entrance(canvas: HTMLCanvasElement, o: FrameOptions, cam: Cam) {
+    const cast = JSON.stringify([
+        o.spec.id,
+        !this.bare && o.hands,
+        !this.bare && !!o.capo,
+        !!o.rig?.body?.visible,
+        o.without,
+        o.solo,
+        !!o.badges,
+      ]),
+      // Millimeters, and everything else in thousandths.
+      lens = [
+        ...cam.position,
+        ...[...cam.quaternion.toArray(), ...cam.projectionMatrix.elements].map(
+          (v) => v * 1000,
+        ),
+      ]
+    const now = performance.now(),
+      { last } = this
+    // A player who moves on takes the camera along by a hair.
+    const still = last?.lens.every((v, i) => Math.abs(v - lens[i]) < 1.5)
+    if (last && still && last.cast !== cast) {
+      const under = (this.under ??= document.createElement('canvas'))
+      under.width = canvas.width
+      under.height = canvas.height
+      under.getContext('2d')!.drawImage(canvas, 0, 0)
+      this.changed = now
     }
-    const now = performance.now()
-    if (this.lens === lens && this.entered === undefined) {
-      this.alone = document.createElement('canvas')
-      this.alone.width = canvas.width
-      this.alone.height = canvas.height
-      this.alone.getContext('2d')!.drawImage(canvas, 0, 0)
-    }
-    this.entered ??= now
-    const share = (now - this.entered + 16) / 140
-    if (share < 1 && this.lens === lens) return smooth(share)
-    this.alone = undefined
+    if (!still) this.changed = undefined
+    this.last = { cast, lens }
+    if (this.changed === undefined) return 1
+    const share = (now - this.changed + 16) / 240
+    if (share < 1) return smooth(share)
+    this.changed = undefined
     return 1
   }
   // What decides which pipelines a picture needs, as far as the caller knows.
@@ -622,6 +642,7 @@ export class Studio {
       o.hands ?? 'off',
       !!o.capo,
       !!o.rig?.body?.visible,
+      !!(o.badges?.length || o.bars?.length),
       o.solo,
       !!o.orbit,
       o.edits,
@@ -701,8 +722,8 @@ export class Studio {
   /** The players worked out so far, and whether one is being worked out now. */
   private known = new Set<string>()
   private practising = false
-  private player = (o: FrameOptions) =>
-    [o.spec.id, o.hands, !!o.rig?.body?.visible].join()
+  private player = (o: FrameOptions, body = !!o.rig?.body?.visible) =>
+    [o.spec.id, o.hands, body].join()
   // A lesson can seat a player whose hold, clothes and skin are all new, and another
   // song has holds of its own. Worked out in one picture they would hold up the
   // page, so each gets its own turn.
@@ -751,6 +772,8 @@ export class Studio {
       this.tidying = true
       try {
         await make(() => this.cast())
+        // Labels, for when somebody switches them on.
+        await make(() => shown(this.makeBadges(), true))
         for (const rig of this.rigs.values()) {
           if (rig === this.active || !quiet()) continue
           const next = { ...o, spec: rig.spec, edits: {} }
@@ -1208,6 +1231,24 @@ export class Studio {
       },
     }
   }
+  private badges?: Badges
+  private labelled = ''
+  private label(o: FrameOptions) {
+    const none = o.solo || o.gallery,
+      { badges = [], bars = [] } = none ? {} : o
+    if (!this.badges && !badges.length && !bars.length) return
+    const key = JSON.stringify([badges, bars, o.through])
+    if (key !== this.labelled) this.makeBadges().show(badges, bars, !!o.through)
+    this.labelled = key
+  }
+  private makeBadges() {
+    if (!this.badges) {
+      this.badges = new Badges()
+      this.badges.visible = false
+      this.root.add(this.badges)
+    }
+    return this.badges
+  }
   private lastPoseKey?: string
   private pose(o: FrameOptions) {
     // The gallery rotates its key light during an orbit. In ordinary views
@@ -1223,6 +1264,9 @@ export class Studio {
       whole,
       horizontal,
       range,
+      badges,
+      bars,
+      through,
       ...pose
     } = o
     const detailed =
@@ -1236,6 +1280,7 @@ export class Studio {
       this.lastPoseKey = poseKey
       this.moved = true
     } else this.setLights(o)
+    this.label(o)
   }
   private prepared(o: FrameOptions, cam: Cam) {
     const hands = (o.capo || (o.hands && o.hands !== 'off')) && !o.solo
@@ -1247,7 +1292,9 @@ export class Studio {
       !this.bare &&
       !this.busy &&
       !o.shutter &&
-      !this.known.has(this.player(o))
+      // Hands whose player has left hold on as before.
+      !this.known.has(this.player(o)) &&
+      !this.known.has(this.player(o, true))
     ) {
       void this.practise(o, this.rehearsal(o))
       return false
@@ -1389,7 +1436,7 @@ export class Studio {
         void late.then(() => this.awake())
         return
       }
-      const share = ahead ? this.entrance(canvas, cam) : 1
+      const share = ahead ? this.entrance(canvas, o, cam) : 1
       if (ahead) {
         clear()
         if (!this.bare) this.seen.add(this.look(o))
@@ -1397,7 +1444,7 @@ export class Studio {
       }
       if (share < 1) {
         ctx.globalAlpha = 1 - share
-        ctx.drawImage(this.alone!, 0, 0, W, H)
+        ctx.drawImage(this.under!, 0, 0, W, H)
         ctx.globalAlpha = share
         ctx.globalCompositeOperation = 'lighter'
         this.awake()

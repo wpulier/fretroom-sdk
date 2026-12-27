@@ -60,7 +60,8 @@ import {
   type Program,
   type ClockState,
 } from './score.ts'
-import { labels } from './layout.ts'
+import { lay, layBar, readable, roomy } from './badges.ts'
+import { beside, labels, seat, settle as spread, type Seat } from './layout.ts'
 import { Studio, frame, project } from './studio.ts'
 import { Sound } from './sound.ts'
 import { compileSheet, type Cell, type Kind, type Part } from './chart.ts'
@@ -137,7 +138,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.10.0'
+export const version = '3.11.0'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -487,6 +488,7 @@ export async function createGuitar(
       target: c.target ?? undefined,
       zoom: c.zoom,
       light: c.light,
+      lighting: state.lighting,
       motions: notes.map((n) => ({
         s: n.s,
         fret: n.actual,
@@ -519,6 +521,123 @@ export async function createGuitar(
     return project(cam, point, canvas.clientWidth, canvas.clientHeight) as [
       number,
       number,
+    ]
+  }
+  const off = (layer: string) => state.hiddenLayers.includes(layer)
+  /** Everybody who gets a label, and where it goes. */
+  function labelled(o: ReturnType<typeof opts>, cam: ReturnType<typeof frame>) {
+    const sit = (s: number, fret: number, bend = 0) => {
+      const on = (s: number, bend: number) => (f: number) =>
+        coords(cam, s, Math.max(0, Math.min(spec().frets, f)), bend)
+      const next = on(s === 6 ? 5 : s + 1, 0)
+      return seat(on(s, bend), next, s, fret, state.capo)
+    }
+    const named = o.notes.filter(
+      (n) =>
+        !state.solo &&
+        !off('notes') &&
+        state.labels !== 'none' &&
+        !state.parts['string.' + n.s]?.hidden,
+    )
+    const marked = state.markers.filter(
+      (m) =>
+        !state.solo &&
+        !off(m.layer ?? 'markers') &&
+        !(
+          m.hideOnNote &&
+          named.some(
+            (n) => n.s === m.string && n.actual === (m.fret || state.capo),
+          )
+        ),
+    )
+    const followed = (m: (typeof marked)[number]) =>
+      m.follow ? o.notes.find((n) => n.s === m.string) : undefined
+    const seats = new Map<object, Seat>()
+    for (const n of named) seats.set(n, sit(n.s, n.actual, state.bends[n.s]))
+    for (const m of marked) {
+      const n = followed(m)
+      // Longer words do not fit on a string.
+      if (m.text.length < 4)
+        seats.set(
+          m,
+          n ? sit(n.s, n.actual, state.bends[n.s]) : sit(m.string, m.fret),
+        )
+    }
+    const taken = [...seats.values()]
+    spread(taken)
+    return { named, marked, followed, seats, taken, sit }
+  }
+  /** A barre lies on the wood, across the strings of one fret. */
+  const lies = (g: GuitarState['guides'][number]) =>
+    g.kind === 'barre' &&
+    g.from.fret === g.to.fret &&
+    !state.solo &&
+    !off(g.layer ?? 'guides')
+  type Named = ReturnType<typeof labelled>['named'][number]
+  const colorOf = (n: Named) => palette[n.role.slice(-1)] ?? '#006f68'
+  const wordOf = (n: Named) =>
+    state.labels === 'finger'
+      ? String(state.fingers[n.s] ?? (n.f === state.capo ? 'O' : '·'))
+      : state.labels === 'note'
+        ? n.note
+        : n.role
+  // What a label says beside that, where there is room.
+  const besides = (n: Named) => {
+    const finger = state.fingers[n.s]
+    if (state.labels !== 'all') return []
+    return [n.note, ...(finger ? [String(finger)] : [])]
+  }
+  /** The same labels as discs on the wood. */
+  function discs({
+    named,
+    marked,
+    followed,
+    seats,
+  }: ReturnType<typeof labelled>) {
+    const put = (
+      label: object,
+      s: number,
+      bent: boolean,
+      words: Parameters<typeof lay>[4],
+    ) => {
+      const p = seats.get(label)
+      if (!p) return []
+      const aside = (f: number) =>
+        bent
+          ? offsetForBend(
+              spec(),
+              s,
+              f,
+              state.bends[s],
+              state.physics,
+              state.capo,
+            )
+          : 0
+      return [lay(spec(), p, state.capo, aside, words)]
+    }
+    const all =
+      state.labels === 'all' &&
+      roomy(
+        spec(),
+        named.map((n) => seats.get(n)!),
+        state.capo,
+      )
+    return [
+      ...marked.flatMap((m) =>
+        put(m, m.string, !!followed(m), {
+          text: m.text,
+          more: '',
+          fill: m.color ?? '#143a32',
+          ghost: m.ghost,
+        }),
+      ),
+      ...named.flatMap((n) =>
+        put(n, n.s, true, {
+          text: wordOf(n),
+          more: all ? besides(n).join(' · ') : '',
+          fill: colorOf(n),
+        }),
+      ),
     ]
   }
   function schedule() {
@@ -583,8 +702,34 @@ export async function createGuitar(
     unseen = false
     const o = opts()
     for (const [s, start] of waves) if (t - start > 1080) waves.delete(s)
+    const width = canvas.clientWidth,
+      height = canvas.clientHeight
+    const about = width && height ? labelled(o, frame(o, width, height)) : null
+    const inside3d = !!engine.renderer && state.labelStyle !== 'flat'
     let drawn: ReturnType<typeof engine.draw>
     try {
+      if (about && inside3d)
+        Object.assign(o, {
+          // Even without a note there is a layer for them, which comes and goes softly.
+          ...(((state.labels !== 'none' && !off('notes')) ||
+            about.marked.length) && { badges: discs(about) }),
+          bars: state.guides
+            .filter((g) => lies(g))
+            .map((g) => {
+              const { string, fret } = g.from
+              const p = about.sit(string, fret)
+              const ends: [number, number] = [string, g.to.string]
+              return layBar(
+                spec(),
+                fret,
+                ends,
+                p,
+                g.color ?? '#00746a',
+                g.ghost,
+              )
+            }),
+          through: state.labelStyle === 'through',
+        })
       drawn = coming() ? undefined : engine.draw(canvas, o)
     } catch (error) {
       // There will be no picture to wait for.
@@ -595,7 +740,8 @@ export async function createGuitar(
       release()
     else if (drawn && watching.size && engine.shows(o))
       release(!pending.has(state.instrument))
-    if (!canvas.clientWidth || !canvas.clientHeight) return
+    if (!about) return
+    const { named, marked, followed, seats, taken } = about
     if (drawn && waves.size) schedule()
     // Labels and markers follow the state at once, as a tap on the neck does, even
     // while parts of the picture are still being made.
@@ -605,9 +751,10 @@ export async function createGuitar(
     painted = key
     overlay.replaceChildren()
     if (state.camera.orbit && Math.cos(state.camera.orbit[0]) <= 0) return
-    const place = labels(canvas.clientWidth, canvas.clientHeight)
+    const { place, take } = labels(canvas.clientWidth, canvas.clientHeight)
     const hidden = (layer: string) => state.hiddenLayers.includes(layer)
     const xy = (a: Address) => coords(cam, a.string, a.fret)
+    const strips: Parameters<typeof beside>[4] = []
     const start = coords(cam, 1, o.range[0]),
       end = coords(cam, 6, o.range[0])
     const r = Math.max(
@@ -616,8 +763,14 @@ export async function createGuitar(
     )
     for (const g of state.guides) {
       if (state.solo || hidden(g.layer ?? 'guides')) continue
-      const [x, y] = xy(g.from),
-        [endX, endY] = xy(g.to)
+      if (inside3d && lies(g)) continue
+      const ends = [g.from, g.to].map((a) => {
+        const p =
+          g.kind === 'arrow' &&
+          taken.find((p) => p.string === a.string && p.fret === a.fret)
+        return p ? [p.x, p.y] : xy(a)
+      })
+      const [[x, y], [endX, endY]] = ends
       const color = g.color ?? '#00746a',
         bar = g.kind === 'barre'
       if (g.kind === 'region') {
@@ -675,12 +828,22 @@ export async function createGuitar(
       index?: number,
       ghost = false,
       badgeRadius = r,
+      own?: Seat,
+      more: string[] = [],
     ) => {
-      const r = badgeRadius
-      const point = place(p[0], p[1], r)
+      const inside =
+        p[0] >= 0 &&
+        p[0] <= canvas.clientWidth &&
+        p[1] >= 0 &&
+        p[1] <= canvas.clientHeight
+      if (own && !inside) return
+      const point = own
+        ? take(own.x, own.y, own.r)
+        : place(p[0], p[1], badgeRadius)
       if (!point) return
-      const { x: cx, y: cy } = point
-      if (p[0] !== cx || p[1] !== cy) {
+      const { x: cx, y: cy, r } = point
+      // Only what is too long for a badge on its string leaves it, on a lead.
+      if (!own && (p[0] !== cx || p[1] !== cy)) {
         overlay.prepend(
           svg('line', {
             x1: p[0],
@@ -713,25 +876,68 @@ export async function createGuitar(
         'data-string': s,
         'data-fret': fret,
         'data-midi': midi,
+        'data-text': text,
         'pointer-events': 'auto',
         style: 'cursor:pointer',
         role: 'button',
         tabindex: 0,
         opacity: ghost ? 0.52 : 1,
-        'aria-label': text + ', string ' + s + ', fret ' + fret,
+        'aria-label': [text, ...more, 'string ' + s, 'fret ' + fret]
+          .filter(Boolean)
+          .join(', '),
       })
-      if (index !== undefined) {
-        group.setAttribute('data-marker', String(index))
-        group.setAttribute('data-text', text)
+      if (index !== undefined) group.setAttribute('data-marker', String(index))
+      const height = own && Math.min(2 * r, Math.max(12, own.apart - 1)),
+        size = height && Math.min(10.5, height * 0.82)
+      // The disc is in the picture itself, and this is where to tap it.
+      if (own && inside3d) {
+        group.append(svg('circle', { cx, cy, r, fill: 'transparent' }))
+        overlay.append(group)
+        return
+      }
+      // As much as there is room for, and nothing but the badge from far away.
+      const said = own && readable(own) ? [...more] : []
+      let strip: ReturnType<typeof beside>
+      while (own && said.length && !strip) {
+        const width = r + 10 + said.join(' · ').length * size! * 0.56
+        strip = beside(own, width, height!, taken, strips)
+        if (!strip) said.pop()
+      }
+      if (strip) {
+        strips.push(strip)
+        const { side, ...box } = strip
+        const words = svg('text', {
+          x: cx + (side * (r + box.width - 1)) / 2,
+          y: cy,
+          fill,
+          'dominant-baseline': 'central',
+          'text-anchor': 'middle',
+          'font-size': size!,
+          'font-family': 'system-ui,sans-serif',
+          'font-weight': 650,
+        })
+        words.textContent = said.join(' · ')
+        group.append(
+          svg('rect', { ...box, rx: height! / 2, fill: 'white' }),
+          words,
+        )
       }
       group.append(
+        // A soft edge, for the white ring to show on pale wood.
+        svg('ellipse', {
+          cx,
+          cy: cy + 0.5,
+          rx: r + 1.6,
+          ry: r + 1.6,
+          fill: '#0003',
+        }),
         svg('circle', {
           cx,
           cy,
           r,
           fill,
           stroke: 'white',
-          'stroke-width': 1.7,
+          'stroke-width': Math.min(1.7, r * 0.16),
         }),
       )
       const title = svg('text', {
@@ -740,7 +946,7 @@ export async function createGuitar(
         fill: 'white',
         'dominant-baseline': 'central',
         'text-anchor': 'middle',
-        'font-size': Math.min(1.1, 2.6 / text.length) * r,
+        'font-size': Math.min(1.25, 2.3 / text.length) * r,
         'font-family': 'system-ui,sans-serif',
         'font-weight': 650,
       })
@@ -761,37 +967,33 @@ export async function createGuitar(
       group.append(title)
       overlay.append(group)
     }
-    if (!state.solo && !hidden('notes') && state.labels !== 'none')
-      for (const n of o.notes) {
-        if (state.parts['string.' + n.s]?.hidden) continue
-        dot(
-          coords(cam, n.s, n.actual, state.bends[n.s]),
-          state.labels === 'all'
-            ? [
-                n.role,
-                n.note,
-                state.fingers[n.s] ? 'F' + state.fingers[n.s] : '',
-              ]
-                .filter(Boolean)
-                .join('\n')
-            : state.labels === 'finger'
-              ? String(state.fingers[n.s] ?? (n.f === state.capo ? 'O' : '·'))
-              : state.labels === 'note'
-                ? n.note
-                : n.role,
-          palette[n.role.slice(-1)] ?? '#006f68',
-          n.s,
-          undefined,
-          false,
-          state.labels === 'all' ? Math.max(r, 20) : r,
-        )
-      }
+    for (const n of named) {
+      const at = coords(cam, n.s, n.actual, state.bends[n.s]),
+        own = seats.get(n)!,
+        finger = state.fingers[n.s]
+      // All in one badge where that is large, or the rest beside it on the string.
+      const all =
+        state.labels === 'all' &&
+        !inside3d &&
+        !(own.r < 15 && Math.abs(own.ux) >= 0.7)
+      dot(
+        at,
+        all
+          ? [n.role, n.note, finger && 'F' + finger].filter(Boolean).join('\n')
+          : wordOf(n),
+        colorOf(n),
+        n.s,
+        undefined,
+        false,
+        all ? Math.max(r, 20) : r,
+        all && own.r < 15 ? undefined : own,
+        all ? [] : besides(n),
+      )
+    }
     // At full-neck scale, show the true positions on the model and a readable
     // enlarged diagram in the surrounding space. Both use the same addresses.
     const group = state.markers.filter((m) => !hidden(m.layer ?? 'markers'))
     let magnify: ((s: number, f: number) => number[]) | undefined
-    const width = canvas.clientWidth,
-      height = canvas.clientHeight
     if (
       !state.solo &&
       group.length >= 5 &&
@@ -845,42 +1047,31 @@ export async function createGuitar(
           wire(magnify(1, f), magnify(6, f), 1.3)
       }
     }
-    if (!state.solo)
-      state.markers.forEach((m, i) => {
-        if (hidden(m.layer ?? 'markers')) return
-        if (
-          m.hideOnNote &&
-          !hidden('notes') &&
-          state.labels !== 'none' &&
-          !state.parts['string.' + m.string]?.hidden &&
-          o.notes.some(
-            (n) => n.s === m.string && n.actual === (m.fret || state.capo),
-          )
+    for (const m of marked) {
+      const n = followed(m)
+      let point = n ? coords(cam, n.s, n.actual, state.bends[n.s]) : xy(m)
+      if (magnify) {
+        overlay.append(
+          svg('path', {
+            d: 'M' + point[0] + ' ' + point[1] + ' h.1',
+            stroke: m.color ?? '#143a32',
+            'stroke-width': 4,
+            'stroke-linecap': 'round',
+          }),
         )
-          return
-        const n = m.follow && o.notes.find((x) => x.s === m.string)
-        let point = n ? coords(cam, n.s, n.actual, state.bends[n.s]) : xy(m)
-        if (magnify) {
-          overlay.append(
-            svg('path', {
-              d: 'M' + point[0] + ' ' + point[1] + ' h.1',
-              stroke: m.color ?? '#143a32',
-              'stroke-width': 4,
-              'stroke-linecap': 'round',
-            }),
-          )
-          point = magnify(m.string, m.fret) as [number, number]
-        }
-        dot(
-          point,
-          m.text,
-          m.color ?? '#143a32',
-          m.string,
-          i,
-          m.ghost,
-          Math.max(r, Math.min(42, m.text.length * 3.6)),
-        )
-      })
+        point = magnify(m.string, m.fret) as [number, number]
+      }
+      dot(
+        point,
+        m.text,
+        m.color ?? '#143a32',
+        m.string,
+        state.markers.indexOf(m),
+        m.ghost,
+        Math.max(r, Math.min(42, m.text.length * 3.6)),
+        magnify ? undefined : seats.get(m),
+      )
+    }
     for (const c of state.callouts) {
       if (hidden(c.layer ?? 'callouts')) continue
       const p = partPoint(c.part, c.offset, cam)
@@ -1135,6 +1326,8 @@ export async function createGuitar(
         [
           'camera',
           'hands',
+          'lighting',
+          'labelStyle',
           'labels',
           'quality',
           'hiddenLayers',

@@ -1,4 +1,20 @@
-# Fretroom Guitar 3.10.0 performance report
+# Fretroom Guitar 3.11.0 performance report
+
+## What changed in 3.11.0
+
+Version 3.11.0 lays the labels on the neck and makes hands and player come and go faster. The hands move and the guitars sound as in 3.10.0.
+
+| Switching hands or player on or off | 3.10.0 | 3.11.0 |
+| --- | ---: | ---: |
+| First change in the picture after a click | 100 to 200 ms | 20 to 60 ms |
+| Picture complete | up to 600 ms, with a hard cut | 200 to 250 ms, faded |
+| Longest pause of the page | up to 180 ms | mostly 18 to 45 ms |
+
+Measured on one desktop Mac in Chrome. The first time the player leaves a chord, the page can still pause for 110 ms. The skin used to be prepared again each time the player came or went, and now it stays ready. The labels are drawn in at most two calls. Playing "Greensleeves" with all labels on was as smooth as without them.
+
+### Checks of 3.11.0
+
+`test:labels` is new and makes sure that every label stays on its own string and in its own fret. `test:layers` now also checks that the light stays when somebody leaves, that whoever comes back fades in without anything being prepared again, and that fingers cover labels or let them through.
 
 ## What changed in 3.10.0
 
