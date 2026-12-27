@@ -152,11 +152,12 @@
         <h1 id="start">Getting started</h1>
         <p>
           Fretroom renders acoustic and electric guitars in the browser. Use the
-          <a href="playground.html">Playground</a> to edit a live example or
-          start with the files below.
+          <a href="playground.html">Playground</a> to play the examples and
+          make lessons, or start with the files below.
         </p>
         <h3>Turn music into a lesson</h3>
-        <p>Try the starter’s lesson menu for scales, live chord changes and a TAB editor.
+        <p>The small app in <a href="#space">the lesson space</a> has a menu for scales,
+          live chord changes and a TAB editor.
           Pass a musical definition to <code>prepare</code>. Check the result before
           enabling Play and show the first issue if preparation fails.</p>
         <pre>const lesson = await guitar.prepare({
@@ -174,25 +175,28 @@ if (lesson.ok) {
         <p>Set <code>loading: 'auto'</code> when you create the guitar to start with
           the selected model. For more examples see the <a href="sdk/README.md">package guide</a>,
           <a href="sdk/authoring.d.ts">musical definitions</a> and <a href="sdk/live.d.ts">player controls</a>.</p>
-        <h3>Run the starter</h3>
+        <h3 id="space">Get the lesson space</h3>
         <p>
-          Download the
-          <a href="downloads/fretroom-starter-3.11.0.zip" download
-            >starter ZIP</a
+          The Playground also runs on your own computer, where every lesson is a
+          file that you or your agent can write. Download the
+          <a href="downloads/fretroom-lessons-3.12.0.zip" download
+            >lesson space</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
-          Extract the ZIP and run this command inside the Fretroom folder.
+          Extract the ZIP and run this command inside the Fretroom-lessons folder.
         </p>
-        <pre>python3 -m http.server 8000 --bind 127.0.0.1</pre>
+        <pre>python3 start.py</pre>
         <p>
-          Visit <code>http://127.0.0.1:8000/</code>. Edit <code>app.js</code> to
-          change the demo. The starter includes the 3D models, hands, textures
-          and sound samples.
+          It prints the address of the page. It needs Python 3.9 or newer and
+          nothing else. <code>lessons/README.md</code> says how a lesson is
+          written. For an app of your own, start from the small one in
+          <code>example/</code>, which the same address shows at
+          <code>/example/</code>.
         </p>
         <h3>Add the SDK to an existing site</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.11.0.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.12.0.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -225,16 +229,34 @@ if (lesson.ok) {
         </p>
         <h3>Use the Playground</h3>
         <p>
-          The list holds songs, exercises, techniques and fretboard diagrams.
-          Everything in it opens the same way. Drag the guitar to turn it.
-          Switch strings, frets, labels, guitar, hands and player on or off
-          under it, from somebody who plays it down to a bare diagram. The
-          camera and the light stay as they are until you choose another view.
-          Labels lie on the neck and can show through fingers. Open
-          <strong>Edit &amp; code</strong> to change the JSON and play it.
+          <strong>Examples</strong> holds songs, chords, scales, arpeggios and
+          techniques. Each plays with a pick, with pick and fingers, or with
+          bare fingers. Every other tab is a lesson of your own. Press
+          <strong>New lesson</strong> and click its name to change it. A lesson
+          is a list of steps. <strong>Add a step</strong> offers the examples,
+          your own TAB, chords with lyrics, a chord that you tap on the neck,
+          or a text to copy for your agent. On this website your browser keeps
+          your lessons. In
+          <a href="#space">the lesson space</a> they are files, and what your
+          agent writes appears within two seconds.
+        </p>
+        <p>
+          Under the guitar you read the TAB, with finger numbers if you like, or
+          the chords with their diagrams and lyrics, or the notes of a lesson.
+          Drag its edge to give it more room. To write TAB, click a string and
+          type a fret number. Where you put it is when it plays, and the beats
+          are counted under the strings. Drag the guitar to turn it. Switch
+          strings, frets, labels, guitar, hands and player on or off, from
+          somebody who plays down to a bare diagram. The camera and the light
+          stay as they are until you choose another view.
+        </p>
+        <p>
+          Open <strong>Code</strong> to change the JSON and play it.
           JavaScript shows the code for your app. Hands moves a single finger,
           and Inspect reports the current string and hand positions. Export
-          lesson downloads a version 2 lesson document.
+          lesson downloads a version 2 lesson document for
+          <a href="#lessons">createLesson</a>, which is not the file of a lesson
+          in the lesson space.
         </p>
         <h2 id="motions">Direct a performance</h2>
         <p>
@@ -249,7 +271,10 @@ if (lesson.ok) {
         <p>
           Open
           <a href="playground.html?program=motion">a bend in the Playground</a>
-          to see the hand in motion. Open Edit &amp; code and select Hands.
+          to see the hand in motion, or
+          <a href="playground.html?program=motion&amp;clip=fingerstyle"
+            >the thumb and three fingers</a
+          >. Open Code and select Hands.
           Choose a finger and adjust lift, spread and twist. Move the playhead
           with the arrow keys in 10 ms steps. Save cues downloads the applied
           JSON. Save pose captures the current frame. Export lesson includes the
@@ -435,15 +460,15 @@ g.set({physics:{
         </p>
         <h2 id="blender">Edit the hands in Blender</h2>
         <p>
-          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.11.0/fretroom-hands-3.11.0.zip">Download the Blender files</a>
-          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.11.0/authoring/HANDS.md">read the editing guide</a>.
+          <a href="https://github.com/wpulier/fretroom-sdk/releases/download/v3.12.0/fretroom-hands-3.12.0.zip">Download the Blender files</a>
+          or <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.12.0/authoring/HANDS.md">read the editing guide</a>.
           One hand serves both sides, so an edit reaches both. Open either player
           scene to see the grip on an acoustic or electric guitar. Make your
           changes in the hand file.
         </p>
         <dl>
           <dt>Rig</dt>
-          <dd>The bones, in <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.11.0/authoring/art/hand.blend">hand.blend</a>.
+          <dd>The bones, in <a href="https://github.com/wpulier/fretroom-sdk/blob/v3.12.0/authoring/art/hand.blend">hand.blend</a>.
             Rotate one in Pose Mode to see how far a joint goes. The limits are bone constraints.</dd>
           <dt>Cage</dt>
           <dd>The form of the hand, its skin weights, and the shape keys that move the flesh as a joint bends.</dd>
@@ -457,8 +482,13 @@ npm run hands:export
 npm run test:skin
 npm run dev</code></pre>
         <p>Choose <a href="playground.html?program=motion&amp;clip=Pattern&amp;style=travis">Travis picking in E</a> to compare the sixth and fourth strings at contact.
-          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.11.0/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
+          The <a href="https://github.com/wpulier/fretroom-sdk/tree/v3.12.0/src/hands">hand modules</a> control motion, grip and string contact during playback.</p>
         <h2 id="shape">Program a shape</h2>
+        <p>
+          See <a href="playground.html?program=barre">a barre</a> and
+          <a href="playground.html?program=scale">a minor pentatonic box</a> made
+          this way.
+        </p>
         <pre>
 g.set({
   instrument: 'electric',
@@ -499,6 +529,10 @@ const voicing = adaptCell(g.chart.chord('D', 'maj7', 6), tuning, 2)
 g.set({ frets: [null,null,null,null,null,null], tuning, capo: 2 })
 g.show(voicing)</pre>
         <h2 id="movement">Teach movement</h2>
+        <p>
+          <a href="playground.html?program=bend">This moving diagram</a> has a
+          bend, an arrow, a slide and a camera that moves along.
+        </p>
         <pre>
 await g.enableAudio()
 const lesson = g.program([
@@ -522,7 +556,7 @@ document.body.append(play)
           Zoom, light, orbit and target coordinates interpolate between numeric
           endpoints. Slides use absolute frets and bends use 0 to 2 semitones.
           Keep the same starting fret during a slide. Press Play to start audio
-          in the Playground. Choose Sound on to mute it.
+          in the Playground. Press Sound on to mute it.
         </p>
         <dl>
           <dt>Sound and timing</dt>
@@ -681,7 +715,8 @@ g.show(first)</pre>
           channelStrings to route one-based channels to fixed strings. Other
           channels use available strings near the requested position. It returns
           false on unsupported messages or unplayable pitches. Use the host to
-          request device access after a user gesture.
+          request device access after a user gesture. Try it with
+          <a href="playground.html?program=midi">four keys on the page</a>.
         </p>
         <pre>
 import { createMidiInput } from './sdk/guitar.js'
@@ -724,6 +759,11 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
           seconds. Version 2 cue times use milliseconds.
         </p>
         <h2 id="api">Controls and events</h2>
+        <p>
+          Try <a href="playground.html?program=free">tapping notes on the neck</a>,
+          <a href="playground.html?program=parts">the parts of the guitar</a> and
+          <a href="playground.html?program=studio">a camera close to the bridge</a>.
+        </p>
         <dl>
           <dt>g.set(patch) · g.snapshot() · g.show(cell)</dt>
           <dd>
@@ -761,7 +801,9 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
             Labels are discs on the fretboard, each on its own string and in its
             own fret. A finger on top of them covers them. Set
             <code>labelStyle: 'through'</code> for them to show through it, or
-            <code>'flat'</code> to lay them over the picture. With
+            <code>'flat'</code> to lay them over the picture.
+            <code>labels: 'note'</code> writes the name of a note, such as G,
+            and <code>octaves: true</code> makes that G3. With
             <code>labels: 'all'</code> the note and the finger stand beside the
             interval, as long as strings are far enough apart to read them.
           </dd>
@@ -844,6 +886,22 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.12.0</dt>
+          <dd>
+            The <a href="playground.html">Playground</a> is a place for lessons.
+            Its examples are one tab, and every other tab is a lesson that you make
+            and name, step by step. Under the guitar you read the TAB with its
+            rhythm, or the chords with their diagrams and lyrics, or the notes of the
+            lesson. You write TAB on the strings themselves.
+            <a href="#space">The lesson space</a> runs the same page on your
+            computer, where every lesson is a file that your agent can write and
+            check. It takes the place of the starter, which is in its
+            <code>example</code> folder now. Copy for your agent is a short text that
+            sets all of this up. Old links still open what they did. The demos for
+            developers have left the list and are linked in these Docs. Labels write
+            G instead of G3, and <code>octaves: true</code> brings the number back.
+            The hands move and sound as in 3.11.0.
+          </dd>
           <dt>3.11.0</dt>
           <dd>
             Labels are discs on the neck. Each lies under its string and in its

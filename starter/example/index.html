@@ -6,10 +6,10 @@
     <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Guitar lessons · Fretroom</title>
-    <link rel="icon" href="./sdk/mark.svg">
+    <link rel="icon" href="../sdk/mark.svg">
     <style>
-      @font-face { font-family: DM; src: url('./sdk/dm-sans.woff2'); font-weight:100 1000; font-display:swap }
-      @font-face { font-family: Fraunces; src: url('./sdk/fraunces.woff2'); font-weight:100 900; font-display:swap }
+      @font-face { font-family: DM; src: url('../sdk/dm-sans.woff2'); font-weight:100 1000; font-display:swap }
+      @font-face { font-family: Fraunces; src: url('../sdk/fraunces.woff2'); font-weight:100 900; font-display:swap }
       * { box-sizing: border-box }
       body { margin:0; background:#fbfaf5; font:16px/1.4 DM,system-ui,sans-serif; color:#183a32 }
       main { width:min(1024px,92%); margin:clamp(22px,7vh,68px) auto }
@@ -37,7 +37,7 @@
   <body>
     <main>
       <header>
-        <div class="brand"><img src="./sdk/mark.svg" alt="" width="32" height="32">Fretroom</div>
+        <div class="brand"><img src="../sdk/mark.svg" alt="" width="32" height="32">Fretroom</div>
         <select disabled id="instrument" aria-label="Guitar"><option value="acoustic">Acoustic</option><option value="electric">Electric</option></select>
       </header>
       <h1 id="name">Your first chord</h1>
@@ -78,8 +78,8 @@ A|------------|
 E|------------|</textarea>
       </div>
       <footer>
-        <output id="status" aria-live="polite">Loading the guitar… Open this folder with a local HTTP server.</output>
-        <a href="./sdk/credits/index.html">Asset credits</a>
+        <output id="status" aria-live="polite">Loading the guitar… Run start.py in the folder above and open /example/.</output>
+        <a href="../sdk/credits/index.html">Asset credits</a>
       </footer>
     </main>
   </body>

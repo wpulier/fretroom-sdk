@@ -26,6 +26,7 @@ import { cachedPluckContacts } from './hands.ts'
 export type MusicView = Pick<
   Patch,
   | 'labels'
+  | 'octaves'
   | 'hands'
   | 'camera'
   | 'hiddenLayers'
@@ -230,6 +231,7 @@ export async function prepareMusic(
       markers,
       quality: view.quality ?? n.quality,
       labels: view.labels ?? n.labels,
+      octaves: view.octaves ?? n.octaves,
       hands: view.hands ?? n.hands,
       lighting: view.lighting ?? n.lighting,
       labelStyle: view.labelStyle ?? n.labelStyle,

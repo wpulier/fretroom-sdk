@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { choose, settled } from './on-page.mjs'
 
 const server = await preview({
   configFile: false,
@@ -31,17 +32,12 @@ async function open(song, options = {}) {
   )
   return page
 }
-const settled = (page) =>
-  page.waitForFunction(
-    () =>
-      !document.querySelector('#play').disabled &&
-      document.querySelector('#waiting').hidden,
-  )
 try {
   let page = await open('whiskey')
   const time = () => page.evaluate(() => player.time())
 
-  // Every speed on offer is played at.
+  // Every speed of slow motion is played at. It is put away with the code.
+  await page.click('#tools')
   const speeds = await page.$$eval('#speed option', (all) =>
     all.map((o) => o.value),
   )
@@ -58,7 +54,8 @@ try {
     )
   }
   await page.evaluate(() => player.pause())
-  await page.selectOption('#speed', '1')
+  await page.click('#tools')
+  assert.equal(await page.inputValue('#speed'), '1')
 
   // Cues that nobody has changed play the same song.
   const before = await page.evaluate(() => player.duration())
@@ -134,7 +131,7 @@ try {
   await page.evaluate(() => player.play(0))
   await page.waitForFunction(() => player.time() > 50)
   await page.evaluate(async () => {
-    document.querySelector('#pieces button[aria-pressed=false]').click()
+    document.querySelector('#list [data-row][aria-pressed=false]').click()
     await new Promise((done) => setTimeout(done, 30))
     Object.defineProperty(document, 'hidden', {
       get: () => true,
@@ -245,15 +242,30 @@ try {
 
   // The numbers under the TAB are the fingers. One that is clicked can be changed.
   page = await open('scale')
+  assert.equal(await page.locator('#tab [data-mark]').count(), 0)
+  await page.check('#numbered')
   const cues = async () => JSON.parse(await page.inputValue('#cues'))
   const begun = await cues()
   const sevens = (list) => list.filter((c) => c.set?.frets[2] === 7)
   const late = sevens(begun)[1].at
-  const pick = async (at, up = 0) => {
+  // The number under the line that shows where the music is.
+  const pick = async (at) => {
     await page.evaluate((at) => player.seek(at), at)
-    const tab = await page.locator('#tab').boundingBox()
-    const now = Math.min(240, tab.width * 0.28)
-    await page.mouse.click(tab.x + now, tab.y + tab.height - 18 - up)
+    const mark = await page.evaluate(() => {
+      const [x, top] = document
+        .querySelector('#tab .cursor')
+        .getAttribute('transform')
+        .match(/[\d.]+/g)
+        .map(Number)
+      const at = (el, name) => +el.querySelector('text').getAttribute(name)
+      return [...document.querySelectorAll('#tab [data-mark]')].find(
+        (el) =>
+          Math.abs(at(el, 'x') - x) < 1 &&
+          at(el, 'y') > top &&
+          at(el, 'y') < top + 90,
+      ).dataset.mark
+    })
+    await page.click(`#tab [data-mark="${mark}"]`)
     await page.waitForSelector('#finger:not([hidden])')
   }
   const finger = () =>
@@ -289,7 +301,7 @@ try {
     [{ 4: 3 }, { 4: 2 }],
   )
 
-  // Another tempo and another guitar keep them. A click on the TAB works as well.
+  // Another tempo and another guitar keep them.
   await page.$eval('#bpm', (b) => {
     b.value = 120
     b.dispatchEvent(new Event('change'))
@@ -302,7 +314,7 @@ try {
     sevens(kept).map((c) => c.set.fingers),
     [{ 4: 3 }, { 4: 2 }],
   )
-  await pick(sevens(kept)[0].at, 57)
+  await pick(sevens(kept)[0].at)
   assert.equal(await page.textContent('#which'), 'String 4, fret 7')
   assert.equal(await finger(), 3)
 
@@ -313,6 +325,16 @@ try {
     (await cues()).map((c) => c.set?.fingers),
     begun.map((c) => c.set?.fingers),
   )
+
+  // A note of the TAB is where to go.
+  const away = await page.evaluate(() => {
+    const notes = [...document.querySelectorAll('#tab g:not([data-mark])')]
+    const { x, y, width, height } = notes[3].getBoundingClientRect()
+    return [x + width / 2, y + height / 2]
+  })
+  await page.mouse.click(...away)
+  assert.equal(await time(), (await cues()).filter((c) => c.actions)[3].at)
+  await pick(sevens(kept)[0].at)
 
   // What somebody is still writing is not taken from them.
   await page.evaluate(() => (document.querySelector('#cues').value = '[{'))
@@ -348,28 +370,30 @@ try {
 
   // A finger that cannot do it says so before anybody tries.
   await page.evaluate(() => player.pause())
-  await page.click('#drills [data-piece=chords]')
-  await page.fill('#names', 'F C')
-  await page.press('#names', 'Enter')
+  await choose(page, 'changes')
+  await page.fill('#chords', 'F C')
+  await page.press('#chords', 'Enter')
   await page.waitForFunction(
     () => document.querySelector('#title').textContent === 'F C',
   )
   await settled(page)
+  await page.click('#parts [data-part=tab]')
   await pick(0)
   await page.waitForSelector('#digits [data-finger="2"]:disabled')
   assert.match(await page.textContent('#advice'), /dimmed/)
   await page.context().close()
 
   // Nothing is cut off on the smallest phone, the slider says where it stands, and
-  // the TAB keeps its canvas at any scale of the display.
+  // the TAB is written once for as long as nothing changes it.
   page = await open('romance', {
     viewport: { width: 320, height: 640 },
     deviceScaleFactor: 1.25,
   })
+  await page.check('#numbered')
   await page.click('#fingers')
   await page.click('#tools')
   const cut = await page.$$eval(
-    '.over button, .bar button, .bar select, .bar input, #fingers, #finger *, #fine *, .tabs button, .foot button',
+    'button, select, input, #finger *, #fine *',
     (all) =>
       all
         .filter(
@@ -388,25 +412,18 @@ try {
       document.querySelector('#time').getAttribute('aria-valuetext') ?? '',
     ),
   )
-  const rebuilt = await page.evaluate(async () => {
-    const tab = document.querySelector('#tab')
+  const rewritten = await page.evaluate(async () => {
     let n = 0
-    for (const side of ['width', 'height']) {
-      const { get, set } = Object.getOwnPropertyDescriptor(
-        HTMLCanvasElement.prototype,
-        side,
-      )
-      Object.defineProperty(tab, side, {
-        get,
-        set: (v) => (n++, set.call(tab, v)),
-      })
-    }
+    new MutationObserver((all) => (n += all.length)).observe(
+      document.querySelector('#tab'),
+      { childList: true },
+    )
     player.play(0)
     await new Promise((done) => setTimeout(done, 1200))
     player.pause()
     return n
   })
-  assert(rebuilt <= 2, `the TAB made its canvas anew ${rebuilt} times`)
+  assert.equal(rewritten, 0, 'the TAB is written again while it plays')
   assert.deepEqual(errors, [])
   console.log(
     'PASS',

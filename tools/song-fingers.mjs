@@ -4,7 +4,14 @@ import assert from 'node:assert/strict'
 import { models, phrase } from './hand-fixture.mjs'
 import { songs } from '../examples/songs/songs.js'
 import { chords, line, scales } from '../examples/songs/practice.js'
-import { carry, crossed, grips, refinger, written } from '../site/fingering.js'
+import {
+  choicesOf,
+  crossed,
+  grips,
+  refinger,
+  withChoices,
+  written,
+} from '../site/fingering.js'
 const { planFingerings } = await import('../src/fingering.ts')
 const { planPicking } = await import('../src/touch.ts')
 const sdk = { planFingerings, planPicking }
@@ -65,12 +72,8 @@ for (const spec of models) {
     })
   const fingers = (cues) => cues.map((c) => c.set?.fingers)
   const differs = (a, b) =>
-    a.flatMap((c, i) =>
-      JSON.stringify(c) === JSON.stringify(b[i]) ? [] : [i],
-    )
-  const seven = scale.cues.flatMap((c, i) =>
-    c.set?.frets[2] === 7 ? [i] : [],
-  )
+    a.flatMap((c, i) => (JSON.stringify(c) === JSON.stringify(b[i]) ? [] : [i]))
+  const seven = scale.cues.flatMap((c, i) => (c.set?.frets[2] === 7 ? [i] : []))
   assert.equal(seven.length, 2)
   const before = JSON.stringify(scale.cues)
   const both = change({ index: seven[1], strings: [4], finger: 3 })
@@ -132,7 +135,11 @@ for (const spec of models) {
   const reach = (finger) =>
     chord({
       cues: [
-        { at: 0, set: { frets: shape }, actions: [{ type: 'pluck', string: 2 }] },
+        {
+          at: 0,
+          set: { frets: shape },
+          actions: [{ type: 'pluck', string: 2 }],
+        },
         { at: 2000 },
       ],
       strings: [2],
@@ -160,13 +167,18 @@ for (const spec of models) {
       instrument,
       ...o,
     })
+  const choices = choicesOf(both.cues, both.chosen, make({}).duration)
+  const again = ({ cues, duration }) =>
+    withChoices(cues, choices, { duration, instrument, plan: planFingerings })
   for (const o of [{ bpm: 140 }, { style: 'pick' }]) {
-    const kept = carry(both, make(o).cues)
+    const kept = again(make(o))
     assert.deepEqual(fingers(kept.cues), fingers(both.cues))
     assert.deepEqual(kept.chosen, both.chosen)
     assert.equal(kept.cues[1].at, make(o).cues[1].at)
   }
-  assert.equal(carry(both, make({ root: 'B' }).cues), null)
+  // Other notes have fingers of their own.
+  const other = make({ root: 'B' })
+  assert.deepEqual(again(other), { cues: other.cues, chosen: {} })
 
   // Nobody reaches this one, so nothing changes.
   const [s, fret, finger] = instrument === 'acoustic' ? [6, 19, 1] : [6, 22, 4]
@@ -183,7 +195,10 @@ for (const spec of models) {
      also where a chord is ready before its first note. */
   const grip = (at, tune, finger, string) => ({
     at,
-    set: { frets: [null, 3, null, null, tune, null], fingers: { 5: 2, 2: finger } },
+    set: {
+      frets: [null, 3, null, null, tune, null],
+      fingers: { 5: 2, 2: finger },
+    },
     actions: [{ type: 'pluck', string }],
   })
   const tune = [

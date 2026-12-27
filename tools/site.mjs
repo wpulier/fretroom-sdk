@@ -28,6 +28,19 @@ try {
     'playground.css',
     'pieces.js',
     'tab.js',
+    'harmony.js',
+    'panes.js',
+    'paper.js',
+    'space.js',
+    'keep.js',
+    'rhythm.js',
+    'grid.js',
+    'writer.js',
+    'lesson-file.js',
+    'format.json',
+    'space.json',
+    'links.js',
+    'demos-list.js',
     'editor.js',
     'turning.js',
     'layers.js',
@@ -36,6 +49,7 @@ try {
     'workspace.js',
     'base.css',
     'agent.js',
+    'ask.js',
     'demos.js',
     'overview.js',
     'overview.css',
@@ -47,6 +61,9 @@ try {
     'fingering.js',
     'fingering-worker.js',
   ]) {
+    // A script with a slip in it would leave the page empty.
+    if (name.endsWith('.js'))
+      execFileSync(process.execPath, ['--check', 'site/' + name])
     cpSync('site/' + name, temp + '/' + name)
   }
   // The Playground plays the same songs that the motion tests watch.

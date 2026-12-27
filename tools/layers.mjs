@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import * as on from './on-page.mjs'
 
 const server =
   !process.env.SITE &&
@@ -42,23 +43,14 @@ async function open(query, { init, ...options } = {}) {
     await page.waitForFunction(() => window.player)
     await settled()
   }
-  const settled = () =>
-    page.waitForFunction(
-      () =>
-        !document.querySelector('#play').disabled &&
-        document.querySelector('#waiting').hidden &&
-        !player.moving(),
-    )
-  const on = () => page.evaluate(() => player.layers())
+  const settled = () => on.settled(page)
+  const layers = () => page.evaluate(() => player.layers())
   const view = () => page.evaluate(() => player.state.view)
   const layer = async (name) => {
     await page.click(`[data-layer=${name}]`)
     await settled()
   }
-  const choose = async (piece) => {
-    await page.click(`[data-piece="${piece}"]`)
-    await settled()
-  }
+  const choose = (piece) => on.choose(page, piece)
   const cues = async () => JSON.parse(await page.inputValue('#cues'))
   const write = async (text) => {
     await page.fill('#cues', JSON.stringify(text))
@@ -89,9 +81,10 @@ async function open(query, { init, ...options } = {}) {
       const { data } = paper.getImageData(0, 0, width, height)
       let edges = 0
       // The background changes slowly. Whatever has an edge is something else. The menus
-      // on top of the picture and the text under it do not count.
+      // on top of the picture, the text under it and the handle of the list on its left do
+      // not count.
       for (let y = 60; y < height - 60; y++)
-        for (let x = 1; x < width; x++) {
+        for (let x = 12; x < width; x++) {
           const i = 4 * (y * width + x)
           if (
             Math.abs(data[i] - data[i - 4]) +
@@ -108,7 +101,7 @@ async function open(query, { init, ...options } = {}) {
   return Object.assign(page, {
     go,
     settled,
-    on,
+    on: layers,
     view,
     layer,
     choose,
@@ -312,7 +305,7 @@ const checks = {
       'the labels did not come back as they were',
     )
     // The next piece and the address keep it.
-    await p.choose('board.chord')
+    await p.choose('shape')
     assert.ok(await p.isChecked('#through'))
     assert.match(p.url(), /through=1/)
     await p.go(new URL(p.url()).search.slice(1))
@@ -371,7 +364,7 @@ const checks = {
     for (const name of ['strings', 'frets', 'guitar', 'hands'])
       await p.layer(name)
     // Another chord is seen and played in the same way, and so is a link to it.
-    await p.selectOption('#root', 'E')
+    await p.selectOption('#chord', 'E')
     await p.settled()
     await p.reload()
     await p.waitForFunction(() => window.player)
@@ -384,14 +377,10 @@ const checks = {
     const p = await open('program=chord')
     const stands = () => p.evaluate(() => [player.state.view, player.camera()])
     for (const piece of [
-      'board.chord',
-      'board.free',
-      'board.parts',
-      'board.bend',
-      'romance',
-      'technique.Bend',
+      ...['shape', 'romance', 'technique.Bend'],
+      ...['program=free', 'program=parts', 'program=bend'],
     ]) {
-      await p.choose(piece)
+      await (piece.includes('=') ? p.go(piece) : p.choose(piece))
       const on = await p.on()
       assert.ok(on.hands && on.player, piece + ' has no player')
       const before = await stands()
@@ -406,14 +395,11 @@ const checks = {
   },
   async 'a song down to its strings'() {
     const p = await open('play=romance')
-    assert.deepEqual(
-      await p.on(),
-      only('strings', 'frets', 'guitar', 'hands', 'player'),
-    )
+    assert.deepEqual(await p.on(), only(...names))
     await p.evaluate(() => player.play(2000))
     await p.waitForFunction(() => player.time() > 2100)
     // The music goes on.
-    for (const name of ['labels', 'player', 'hands', 'guitar']) {
+    for (const name of ['player', 'hands', 'guitar']) {
       const before = await p.evaluate(() => player.time())
       await p.click(`[data-layer=${name}]`)
       await p.waitForFunction((t) => player.time() > t + 150, before)
@@ -423,7 +409,7 @@ const checks = {
     await p.waitForFunction(
       () => document.querySelector('#stage svg [data-midi]') !== null,
     )
-    // A link opens what is on, and a piece from another shelf has layers of its own.
+    // A link opens what is on, and so does the next example.
     const link = p.url().split('?')[1]
     await p.go(link)
     assert.deepEqual(await p.on(), only('strings', 'frets', 'labels'))
@@ -437,13 +423,13 @@ const checks = {
       ),
       'nobody holds the notes',
     )
-    await p.choose('board.chord')
-    assert.deepEqual(await p.on(), only(...names))
-    await p.choose('romance')
-    assert.deepEqual(
-      await p.on(),
-      only('strings', 'frets', 'labels', 'hands', 'player'),
-    )
+    for (const piece of ['shape', 'romance']) {
+      await p.choose(piece)
+      assert.deepEqual(
+        await p.on(),
+        only('strings', 'frets', 'labels', 'hands', 'player'),
+      )
+    }
     return p
   },
   async 'the way of the camera'() {
@@ -451,7 +437,11 @@ const checks = {
     const watch = (sel) =>
       p.evaluate(async (sel) => {
         const seen = []
-        document.querySelector(sel).click()
+        const el = document.querySelector(sel)
+        if (el.tagName === 'SELECT') {
+          el.value = 'Eb'
+          el.dispatchEvent(new Event('change'))
+        } else el.click()
         const until = performance.now() + 6000
         do {
           await new Promise(requestAnimationFrame)
@@ -468,8 +458,8 @@ const checks = {
       const moved = new Set(seen.map(String)).size
       assert.ok(moved > 8, `${sel} is a cut, ${moved} pictures`)
     }
-    await p.choose('board.chord')
-    const seen = await watch('[data-piece="board.barre"]')
+    await p.choose('shape')
+    const seen = await watch('#chord')
     assert.ok(
       new Set(seen.map(String)).size > 8,
       'from one diagram to the next is a cut',
@@ -478,8 +468,6 @@ const checks = {
   },
   async 'a scale shows where it goes'() {
     const p = await open('play=scale')
-    assert.equal(await p.labels(), 0)
-    await p.layer('labels')
     const all = await p.labels()
     assert.ok(all > 12, all + ' places')
     // One of them sounds, and is not there twice.
@@ -493,7 +481,7 @@ const checks = {
     await p.waitForFunction(() =>
       /labels: 'note'/.test(document.querySelector('#readout').textContent),
     )
-    await p.choose('board.scale')
+    await p.go('program=scale')
     assert.ok((await p.labels()) >= 12)
     await p.layer('hands')
     await p.layer('player')
@@ -515,9 +503,9 @@ const checks = {
     await p.selectOption('#labels', 'note')
     const list = [await p.cues()].flat()
     const first = list[0].set ?? list[0]
-    first.labels = 'finger'
+    first.labels = 'interval'
     await p.write((await p.cues()).length ? list : list[0])
-    assert.equal(await p.inputValue('#labels'), 'finger')
+    assert.equal(await p.inputValue('#labels'), 'interval')
     // What they do not say stays as it was switched.
     await p.layer('guitar')
     first.labels = 'none'
@@ -546,17 +534,17 @@ const checks = {
     await p.write(own)
     await p.evaluate(() => player.pause())
     await p.choose('greensleeves')
-    await quick('[data-piece=romance]', '#kinds [aria-pressed=false]')
+    await quick('[data-row=romance]', '#kinds [aria-pressed=false]')
     assert.equal(await p.evaluate(() => player.duration()), 3000, 'own cues')
     assert.equal(await p.evaluate(() => player.time()), 0)
     // The view goes with the song that is on its way.
-    await quick('[data-piece=greensleeves]', '[data-view=pick]')
+    await quick('[data-row=greensleeves]', '[data-view=pick]')
     assert.equal(await p.view(), 'pick')
     assert.match(await p.textContent('#title'), /Greensleeves/)
     // Their cues are not played on another piece.
-    await quick('[data-piece=romance]', '#apply')
+    await quick('[data-row=romance]', '#apply')
     assert.equal(await p.evaluate(() => player.duration()), 3000)
-    await quick('[data-piece=greensleeves]', '#apply')
+    await quick('[data-row=greensleeves]', '#apply')
     assert.notEqual(await p.evaluate(() => player.duration()), 3000)
     return p
   },
@@ -592,7 +580,7 @@ const checks = {
     await p.evaluate(async () => {
       const play = document.querySelector('#play')
       for (const song of ['greensleeves', 'romance']) {
-        document.querySelector(`[data-piece=${song}]`).click()
+        document.querySelector(`[data-row=${song}]`).click()
         while (play.disabled) await new Promise(requestAnimationFrame)
       }
     })
@@ -661,21 +649,21 @@ const checks = {
       await p.settled()
     }
     const mine = '6 3 2 1 5 3 2 1'
-    await p.fill('#rhythm', mine)
-    await p.press('#rhythm', 'Enter')
+    await p.fill('#strings', mine)
+    await p.press('#strings', 'Enter')
     await p.settled()
     await tempo(61)
     await p.click('#tools')
     await p.uncheck('#loop')
     await tempo(63)
     assert.equal(await p.isChecked('#loop'), false, 'it loops again')
-    await p.choose('scale')
+    await p.choose('scale.major')
     assert.equal(await most(), '160')
     assert.notEqual(await p.inputValue('#bpm'), '63')
     await tempo(120)
     await p.choose('pattern')
     assert.equal(await p.inputValue('#bpm'), '63')
-    assert.equal(await p.inputValue('#rhythm'), mine)
+    assert.equal(await p.inputValue('#strings'), mine)
     // A hand that somebody has moved belongs to its piece.
     await p.click('#hands')
     await p.fill('#lift', '5')
@@ -714,7 +702,7 @@ const checks = {
       if (!play) await p.evaluate(() => player.seek(3000))
       assert.equal(String((await p.on()).strings), pressed)
     }
-    await p.choose('board.chord')
+    await p.choose('shape')
     // Space on a note plays the note.
     await p.locator('#stage svg [data-midi]').first().focus()
     const sound = await says()
@@ -732,7 +720,7 @@ const checks = {
     const [first] = lesson.steps
     const cues = [{ at: 0, set: { frets: [3, 2, 0, 0, 0, 3] } }, { at: 1957 }]
     lesson.steps.push({ ...first, id: 'then', title: 'A chord', cues })
-    await p.choose('board.chord')
+    await p.choose('shape')
     assert.ok(await p.isHidden('#step'))
     await p.write(lesson)
     assert.ok(await p.isVisible('#step'), 'only its first step can be seen')
@@ -772,6 +760,7 @@ const checks = {
       assert.deepEqual(await place(), before, name)
     }
     await p.choose('romance')
+    await p.check('#numbered')
     await p.click('#fingers')
     const box = await p.locator('#stage').boundingBox()
     await p.mouse.move(box.x + 200, box.y + 200)
@@ -865,6 +854,8 @@ const run = async () => {
     try {
       const page = await check()
       assert.deepEqual(page.errors, [])
+      // A dozen guitars at once are more than a busy computer can draw.
+      await page.context().close()
     } catch (e) {
       faults.push(`${name}: ${e.stack.split('\n').slice(0, 14).join('\n')}`)
     }
@@ -872,7 +863,8 @@ const run = async () => {
   }
 }
 try {
-  await Promise.all([run(), run(), run(), run()])
+  // Four pages at once, or fewer on a busy computer.
+  await Promise.all(Array.from({ length: +process.env.JOBS || 4 }, run))
   if (faults.length) throw Error(faults.join('\n\n'))
   console.log(`PASS ${all} checks of the layers, the camera and the page`)
 } finally {

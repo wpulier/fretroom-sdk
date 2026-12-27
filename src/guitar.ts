@@ -138,7 +138,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.11.0'
+export const version = '3.12.0'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -575,17 +575,19 @@ export async function createGuitar(
     !off(g.layer ?? 'guides')
   type Named = ReturnType<typeof labelled>['named'][number]
   const colorOf = (n: Named) => palette[n.role.slice(-1)] ?? '#006f68'
+  const nameOf = ({ note }: Named) =>
+    state.octaves ? note : note.replace(/-?\d+$/, '')
   const wordOf = (n: Named) =>
     state.labels === 'finger'
       ? String(state.fingers[n.s] ?? (n.f === state.capo ? 'O' : '·'))
       : state.labels === 'note'
-        ? n.note
+        ? nameOf(n)
         : n.role
   // What a label says beside that, where there is room.
   const besides = (n: Named) => {
     const finger = state.fingers[n.s]
     if (state.labels !== 'all') return []
-    return [n.note, ...(finger ? [String(finger)] : [])]
+    return [nameOf(n), ...(finger ? [String(finger)] : [])]
   }
   /** The same labels as discs on the wood. */
   function discs({
@@ -979,7 +981,9 @@ export async function createGuitar(
       dot(
         at,
         all
-          ? [n.role, n.note, finger && 'F' + finger].filter(Boolean).join('\n')
+          ? [n.role, nameOf(n), finger && 'F' + finger]
+              .filter(Boolean)
+              .join('\n')
           : wordOf(n),
         colorOf(n),
         n.s,
@@ -1329,6 +1333,7 @@ export async function createGuitar(
           'lighting',
           'labelStyle',
           'labels',
+          'octaves',
           'quality',
           'hiddenLayers',
           'markers',

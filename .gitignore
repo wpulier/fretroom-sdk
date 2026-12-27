@@ -12,3 +12,7 @@ coverage/
 test-results/
 playwright-report/
 .build-*/
+# What start.py makes here
+/starter/lessons/*
+!/starter/lessons/README.md
+/starter/Open Fretroom.*

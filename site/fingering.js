@@ -74,6 +74,7 @@ export function written(cues, duration, held) {
           finger,
           grip: grip.index,
           ...(how && { how }),
+          ...(a.type === 'dead' && { dead: true }),
         })
       }
     }
@@ -81,15 +82,21 @@ export function written(cues, duration, held) {
   return out
 }
 
-/** Where a string that rings is bent, let go or slid along, as a TAB writes it. */
+/** Where a string that rings is bent, let go, slid along or shaken, as a TAB writes it. */
 export function gestures(cues, duration) {
   const out = []
   let frets = [],
     bends = {},
-    slides = {}
+    slides = {},
+    shaken = {}
   for (const { at, set } of cues) {
     if (at >= duration) break
     if (!set) continue
+    if (set.vibrato) {
+      for (const s of Object.keys(set.vibrato).map(Number))
+        if (!shaken[s]) out.push({ at, s, shake: true })
+      shaken = set.vibrato
+    }
     // Another grip starts straight. Nobody hears the old one let go.
     const anew = !!set.frets
     frets = set.frets ?? frets
@@ -178,21 +185,69 @@ export function refinger(
   return { cues: next, chosen: asked }
 }
 
-/** The chosen fingers on `cues`, or null when these are other shapes. */
-export function carry({ cues: old, chosen }, cues) {
-  const [from, to] = [old, cues].map((list) => list.filter((c) => c.set?.frets))
-  if (
-    from.length !== to.length ||
-    !to.every((c, i) => sameShape(c.set, from[i].set))
-  )
-    return null
-  const next = structuredClone(cues),
-    asked = {}
-  for (const [i, c] of to.entries()) {
-    const index = cues.indexOf(c),
-      mine = chosen[old.indexOf(from[i])]
-    next[index].set.fingers = { ...from[i].set.fingers }
-    if (mine) asked[index] = mine
+// The moments at which something is struck, which are the columns of a TAB, with what the
+// left hand holds then.
+function columns(cues, duration = Infinity) {
+  const out = []
+  let grip, frets
+  for (const [index, { at, set, actions = [] }] of cues.entries()) {
+    if (at >= duration) break
+    if (set?.frets || set?.fingers) grip = index
+    frets = set?.frets ?? frets
+    const strings = new Set(actions.flatMap(reached))
+    if (frets && strings.size) out.push({ grip, frets, strings })
   }
-  return { cues: next, chosen: asked }
+  return out
+}
+/**
+ * What somebody has chosen, as it stands in a file: the column in which the note is first
+ * struck, counted from 1, its string, its fret and the finger.
+ */
+export function choicesOf(cues, chosen, duration) {
+  const out = [],
+    said = new Set()
+  for (const [i, { grip, frets, strings }] of columns(cues, duration).entries())
+    for (const string of [...strings].sort()) {
+      const finger = chosen[grip]?.[string],
+        note = grip + ':' + string
+      if (finger === undefined || said.has(note)) continue
+      said.add(note)
+      out.push({ column: i + 1, string, fret: frets[6 - string], finger })
+    }
+  return out
+}
+/**
+ * The cues with these fingers on them. A choice is left out when the hand no longer holds
+ * that fret on that string in its column, and when no hand can do it. The string need not be
+ * struck there: a strumming pattern may begin with the bass note alone.
+ */
+export function withChoices(cues, choices, { duration, instrument, plan }) {
+  const all = columns(cues, duration),
+    wishes = new Map()
+  for (const choice of choices) {
+    const { column, string, fret, finger } = choice ?? {},
+      here = all[column - 1]
+    if (!fret || here?.frets[6 - string] !== fret) continue
+    // One finger over several strings is one choice.
+    const id = here.grip + ':' + finger
+    if (!wishes.has(id))
+      wishes.set(id, { index: here.grip, finger, strings: [] })
+    wishes.get(id).strings.push(string)
+  }
+  let made = { cues, chosen: {} }
+  const give = (wish) => {
+    const { chosen } = made
+    const more = {
+      ...{ everywhere: false, duration, instrument },
+      plan,
+      chosen,
+    }
+    const next = refinger(made.cues, { ...wish, ...more })
+    made = next ?? made
+    return !!next
+  }
+  for (const wish of wishes.values())
+    if (!give(wish) && wish.strings.length > 1)
+      for (const s of wish.strings) give({ ...wish, strings: [s] })
+  return made
 }

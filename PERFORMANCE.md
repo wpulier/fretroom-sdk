@@ -1,4 +1,14 @@
-# Fretroom Guitar 3.11.0 performance report
+# Fretroom Guitar 3.12.0 performance report
+
+## What changed in 3.12.0
+
+Version 3.12.0 makes the Playground a place for lessons, on the website and as a folder on your own computer. The hands move and the guitars sound as in 3.11.0. In the SDK only the labels have changed: they write G instead of G3 unless a cue has `octaves: true`.
+
+### Checks of 3.12.0
+
+`test:space` is new and uses the page as a person would: examples, lessons, writing TAB on the strings, chord sheets, a phone, and an agent that writes the same lesson at the same moment. `test:rhythm`, `test:lesson`, `test:keep`, `test:links`, `test:ask` and `test:server` check its parts without a browser.
+
+The checks of the packages, the pages, the drawing, the layers and live playing passed in Chrome on a Mac. `test:live` allows a page to stand still for half a second at most, and goes over that when the computer is busy with something else. The files that move the hands are unchanged, so the checks of playing were not all repeated. Those that failed before are listed under [Checks that fail in 3.7.0](#checks-that-fail-in-370).
 
 ## What changed in 3.11.0
 

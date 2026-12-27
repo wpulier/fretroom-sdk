@@ -9,6 +9,10 @@ import zipfile
 from pathlib import Path
 
 
+SITE = "https://wpulier.github.io/fretroom-sdk/"
+FOLDER = "Fretroom-lessons/"
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -67,32 +71,54 @@ def check_package(archive, source):
     require(seen == set(source), "Incomplete package")
 
 
-def starter_files(source):
-    items = {"sdk/"+key: value for key, value in source.items()}
-    for key in ("index.html", "app.js", "README.md"):
+def page_files(out):
+    """The Playground as the site has it, without what only the site needs."""
+    page = (out / "playground.html").read_text("utf-8")
+    docs = 'href="guide.html"'
+    require(page.count(docs) == 1, "The page has one link to the Docs")
+    page = page.replace(docs, f'href="{SITE}guide.html"')
+    items = {"index.html": page.encode(), "format.json": (out / "format.json").read_bytes()}
+    # Every script that the page loads, and those that they load.
+    waiting = re.findall(r'(?:href|src)="(?:\./)?([\w-]+\.(?:css|js))', page)
+    while waiting:
+        name = waiting.pop()
+        if name in items:
+            continue
+        items[name] = (out / name).read_bytes()
+        if name.endswith(".js"):
+            code = items[name].decode()
+            waiting += re.findall(r"""(?:from|import|URL\()\s*\(?'\./([\w-]+\.js)""", code)
+    return items
+
+
+def folder_files(out, source):
+    """What somebody unpacks: the page, what starts it, and the guitar."""
+    items = {"sdk/"+key: path.read_bytes() for key, path in source.items()}
+    items.update(page_files(out))
+    for key in ("start.py", "check.py", "README.md", "lessons/README.md",
+                "example/index.html", "example/app.js"):
         path = Path("starter") / key
         require(path.is_file() and not path.is_symlink(), key)
-        items[key] = path
+        items[key] = path.read_bytes()
     return items
 
 
 def build_zip(target, items):
     with zipfile.ZipFile(target, "w") as archive:
-        for key, path in sorted(items.items()):
-            entry = zipfile.ZipInfo("Fretroom/"+key, (2026, 1, 1, 0, 0, 0))
+        for key, data in sorted(items.items()):
+            entry = zipfile.ZipInfo(FOLDER+key, (2026, 1, 1, 0, 0, 0))
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, path.read_bytes(), compress_type=zipfile.ZIP_STORED)
+            archive.writestr(entry, data, compress_type=zipfile.ZIP_STORED)
 
 
 def check_zip(target, items):
     with zipfile.ZipFile(target) as archive:
         require(len(archive.infolist()) == len(items), "Unexpected ZIP size")
-        for key, path in items.items():
-            meta = archive.getinfo("Fretroom/"+key)
+        for key, data in items.items():
+            meta = archive.getinfo(FOLDER+key)
             require(meta.external_attr >> 16 == 0o100644, key)
-            require(meta.file_size == path.stat().st_size, key)
-            require(archive.read(meta) == path.read_bytes(), key)
+            require(archive.read(meta) == data, key)
 
 
 def main(out, build):
@@ -104,20 +130,24 @@ def main(out, build):
     downloads = out / "downloads"
     version = manifest["version"]
     archive = downloads / f"fretroom-guitar-{version}.tgz"
-    starter = downloads / f"fretroom-starter-{version}.zip"
+    folder = downloads / f"fretroom-lessons-{version}.zip"
     check_package(archive, source)
-    items = starter_files(source)
+    items = folder_files(out, source)
     if build:
-        build_zip(starter, items)
-    check_zip(starter, items)
-    checks = "".join(f"{digest(f)}  {f.name}\n" for f in (archive, starter))
+        build_zip(folder, items)
+    check_zip(folder, items)
+    checks = "".join(f"{digest(f)}  {f.name}\n" for f in (archive, folder))
+    # Where the page on the site finds the folder, for the text that somebody copies.
+    space = out / "space.json"
+    offer = {"files": False, "version": version, "zip": "downloads/"+folder.name,
+             "sha256": digest(folder)}
+    if build:
+        space.write_text(json.dumps(offer))
+    require(json.loads(space.read_text()) == offer, "The page offers another folder")
     checksums = downloads / "SHA256SUMS"
-    home = out / "index.html"
     if build:
         checksums.write_text(checks)
-        home.write_text(home.read_text().replace("SDK_DIGEST",digest(archive)))
     require(checksums.read_text() == checks, "Integrity mismatch")
-    require(digest(archive) in home.read_text(), "Agent checksum mismatch")
     print("Verified models, recordings, install metadata and both archives.")
 
 

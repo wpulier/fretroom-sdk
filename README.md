@@ -1,26 +1,30 @@
 # Fretroom Guitar SDK
 
-[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.11.0](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.11.0.tgz)
+[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.12.0](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.12.0.tgz)
 
 Turn chords, note events and timed gestures into a playable guitar in a browser. Drive an acoustic or electric instrument, position fingers, bend and pick strings, overlay intervals and respond to taps or MIDI messages. The SDK provides rendering and playback. Your app decides what to teach, what to score and when to advance.
 
 ## Play it in a minute
 
-[Download the starter ZIP](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-starter-3.11.0.zip). Both 3D guitars, detailed variants, animated hands, textures, lighting and local samples are included. There are no runtime package installs or API keys.
+[Download the lesson space](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.12.0.zip). It is the [Playground](https://wpulier.github.io/fretroom-sdk/playground.html) on your own computer, where every lesson is a file that you or your coding agent can write. Both 3D guitars, hands, lighting and sounds are included. It needs Python 3.9 or newer, and no package, account or API key.
 
 1. Verify your download against [SHA256SUMS](SHA256SUMS) before unpacking.
-2. Extract the ZIP and run `python3 -m http.server 8000 --bind 127.0.0.1` inside the extracted Fretroom folder.
-3. Visit [the starter](http://127.0.0.1:8000/). Strum a chord, switch instruments or zoom out to see the full guitar. To customize the app, edit `app.js`.
+2. Extract the ZIP and run `python3 start.py` inside the Fretroom-lessons folder.
+3. Open the address that it prints. Play an example, or press **New lesson**.
+
+For an app of your own, start from the small one in `example/`. The same address shows it at `/example/`.
 
 ## Work on the hands
 
-[**Blender workflow**](authoring/HANDS.md) · [Download the four Blender files](https://github.com/wpulier/fretroom-sdk/releases/download/v3.11.0/fretroom-hands-3.11.0.zip) · [Runtime modules](src/hands/)
+[**Blender workflow**](authoring/HANDS.md) · [Download the four Blender files](https://github.com/wpulier/fretroom-sdk/releases/download/v3.12.0/fretroom-hands-3.12.0.zip) · [Runtime modules](src/hands/)
 
 Edit [hand.blend](authoring/art/hand.blend). One hand serves both sides. With Blender 4.5 LTS and the [development dependencies](#develop), run `npm run hands:export` and `npm run dev`. The [acoustic](authoring/art/player-acoustic.blend) and [electric](authoring/art/player-electric.blend) scenes show how the rigs sit on the instruments.
 
 ## Build with an agent
 
-Open [Copy for your agent](https://wpulier.github.io/fretroom-sdk/#agent), press **Copy for your agent** and paste into your coding assistant. Add a short request such as “Show me a slide, then have me tap the two notes back in order.” The instructions include the public package, an HTML starter and input and playback examples.
+Open [Copy for your agent](https://wpulier.github.io/fretroom-sdk/#agent), press **Copy for your agent**, paste it into your coding agent and say what you want to learn, such as “Teach me a blues lick in A.” It sets up the lesson space on your computer and writes the lesson. The page shows it within two seconds. [How a lesson is written](starter/lessons/README.md) fits on one page, and `python3 start.py check` says what is wrong with one.
+
+For an app with the guitar in it, give your agent the [integration notes](SDK.md) instead. They come with the package as `sdk/README.md`.
 
 [Local performance results and reproducible benchmarks](PERFORMANCE.md) cover launch time, camera control, contact planning and playback.
 
@@ -44,15 +48,15 @@ if (lesson.ok) {
 }
 ```
 
-Try [songs, chords, structured events, pasted TAB and live edits](SDK.md#from-a-musical-idea-to-a-playable-lesson). The starter includes a lesson menu and a TAB editor. Everything runs locally.
+Try [songs, chords, structured events, pasted TAB and live edits](SDK.md#from-a-musical-idea-to-a-playable-lesson). The small app in `example/` of the lesson space has a lesson menu and a TAB editor. Everything runs locally.
 
 ## Start with JavaScript
 
-Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.11.0.tgz), then extract it into your web root.
+Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.12.0.tgz), then extract it into your web root.
 
 ```sh
 mkdir -p public/sdk
-tar -xzf fretroom-guitar-3.11.0.tgz --strip-components=1 -C public/sdk
+tar -xzf fretroom-guitar-3.12.0.tgz --strip-components=1 -C public/sdk
 ```
 
 Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`. Open [the local demo](http://127.0.0.1:8000/).
@@ -75,11 +79,11 @@ Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127
 </script>
 ```
 
-TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.11.0.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
+TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.12.0.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
 
 ## Explore
 
-- The [Playground](https://wpulier.github.io/fretroom-sdk/playground.html) plays nine pieces with a pick, with pick and fingers, and with bare fingers. It also makes scales, arpeggios and chord exercises in any key, and shows single techniques, chord shapes, MIDI and lessons. Every one of them opens with somebody who plays it. Switch the player, the hands, the guitar, labels, frets and strings on or off, down to a bare diagram, while the camera stays where it is. Open **Edit & code** on any of them to change its cues or a finger, copy the JavaScript or export a lesson. Click a finger number under the TAB to play that note with another finger. See [how they are written](examples/songs/README.md).
+- The [Playground](https://wpulier.github.io/fretroom-sdk/playground.html) plays nine pieces with a pick, with pick and fingers, and with bare fingers. It also makes scales, arpeggios and chord exercises in any key, and shows single techniques and chord shapes. Every other tab is a lesson of your own, with TAB, chord sheets and notes beside the guitar. Everything opens with somebody who plays it. Switch the player, the hands, the guitar, labels, frets and strings on or off, down to a bare diagram, while the camera stays where it is. Open **Code** on any of them to change its cues or a finger, copy the JavaScript or export a lesson. Click a finger number under the TAB to play that note with another finger. See [how they are written](examples/songs/README.md).
 
 - [Travis picking in E](https://wpulier.github.io/fretroom-sdk/playground.html?program=motion&clip=Pattern&style=travis) uses the SDK's picking planner, hand rig, wire contact and sample player. Play the thumb alone, look at it on strings 6 and 4, or change the fourth string from E3 to open D3.
 

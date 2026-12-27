@@ -1,0 +1,20 @@
+# The local server on Windows, which nobody here has. Started by hand.
+name: Lessons on Windows
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - run: node tools/server-test.mjs

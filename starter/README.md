@@ -1,21 +1,24 @@
-# Fretroom starter
+# Fretroom lessons
 
-This folder contains a complete static guitar app. No package install, API key, account, or remote asset service is required. It includes the acoustic and electric guitars, detailed models, rigged hands, lighting, fonts, sound samples and SDK.
+A guitar that plays lessons in your browser. It runs on this computer, without an account and
+without the internet. You need Python 3.9 or newer.
 
-## Run
+**Open it:** run `python3 start.py` in this folder (`py start.py` on Windows) and open the
+address it prints. From then on you can double-click **Open Fretroom** here.
 
-Open a terminal in this folder. With Python 3 installed, run the following command.
+**Make a lesson:** press _New lesson_ in the page, or ask your coding agent for one. It finds
+everything it has to know in [lessons/README.md](lessons/README.md).
 
-    python3 -m http.server 8000 --bind 127.0.0.1
+**Your lessons** are the files in `lessons/`. Copy that folder to keep them safe. A lesson that you
+delete goes to `lessons/deleted/`.
 
-Open [the starter](http://127.0.0.1:8000/). A local web server is necessary because browsers restrict module imports and asset requests from file URLs. Any static HTTP server can serve this directory.
+**Update:** unpack the newer version somewhere else, then copy your lessons, the `.json` files,
+into its `lessons/`. Do not drag it over this folder: that can replace your lessons. Your agent can
+unpack it over this one with `unzip -o`, and then they stay. `python3 start.py version` says which
+version you have.
 
-Choose a guitar or chord and press **Strum chord**. On a browser with 3D support, try **Full guitar** and **Hide hands**. The 2D fallback preserves notes and sound.
+**Build your own app:** `example/` is a small one with the same guitar. Open `/example/` at the
+address above, and read the [SDK guide](sdk/README.md).
 
-The lesson menu also plays A minor pentatonic, a four-chord progression or a pasted six-line TAB. Change note labels or show the hands while playback continues. Press **Change to Dm** during the progression to replace the next reachable chord. After pasting TAB, choose BPM and a subdivision to adjust the inferred rhythm. A malformed line keeps Play disabled until you fix it.
-
-## Change it
-
-Edit `app.js` to change the chord, instrument or hand pose. Edit `index.html` to change the page. Keep the `sdk/` directory together. The [SDK guide](sdk/README.md) and [type declarations](sdk/guitar.d.ts) document the API.
-
-The starter code and SDK code are MIT licensed. Keep the [license](sdk/LICENSE) and [asset credits](sdk/credits/index.html) with your copy. See the asset credits for separate rights and terms.
+The code is under the [MIT license](sdk/LICENSE). The guitars, sounds and fonts have
+[credits and terms of their own](sdk/credits/index.html).

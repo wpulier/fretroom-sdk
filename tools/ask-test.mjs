@@ -1,0 +1,104 @@
+// The text that somebody copies for their agent, word for word.
+import assert from 'node:assert/strict'
+import { invitation, request } from '../site/ask.js'
+
+const offer = { version: '3.11.0', zip: 'https://x.test/a.zip', sha256: 'abc' }
+const text = `Set up Fretroom for me. It is a guitar that plays lessons in my browser, and you write the lessons.
+
+1. Look for the folder ~/Fretroom-lessons. If it is there, run: python3 ~/Fretroom-lessons/start.py version
+   If it is missing or older than 3.11.0, download https://x.test/a.zip
+   Its SHA-256 must be abc. Stop if it is not.
+   Unpack it in my home folder with unzip -o. That makes or updates the folder, and my lessons stay.
+   If you may not write there, use the folder you are in.
+2. Start it in the background and leave it running: python3 ~/Fretroom-lessons/start.py
+   Give me the address it prints, and tell me to double-click "Open Fretroom" in that folder next time.
+3. Read ~/Fretroom-lessons/lessons/README.md. If I have not said what I want to learn, ask me.
+   Write it as a lesson in that folder. Then run: python3 ~/Fretroom-lessons/start.py check
+   When it says that all is fine, you are done.
+4. The page is finished. Do not change it, and do not build another one.
+
+If I ask for an app of my own with the guitar in it, read ~/Fretroom-lessons/sdk/README.md instead.
+
+`
+const checks = {
+  'the text of the home page'() {
+    assert.equal(invitation(offer), text + 'What I want to learn:')
+  },
+  'a lesson that somebody has begun on the website'() {
+    const lesson = {
+      ...{ id: 'lesson-x1', rev: '7', name: 'Blues', created: 1 },
+      items: [{ play: 'scale', root: 'A', title: 'A “```” scale' }],
+    }
+    const copied = invitation({ ...offer, lesson, words: 'Add a solo.' })
+    const start = `${text}Start with this lesson from the website. Save it as lesson-x1.json, or under another name if that one is taken.\n\n`
+    assert.ok(copied.startsWith(start), copied)
+    const end = '\n\nWhat I want to learn: Add a solo.'
+    assert.ok(copied.endsWith(end))
+    // Only what belongs into the file, and exactly that.
+    assert.deepEqual(JSON.parse(copied.slice(start.length, -end.length)), {
+      ...{ name: 'Blues', created: 1 },
+      items: lesson.items,
+    })
+  },
+  'what the page says about a lesson on the website'() {
+    const copied = invitation({
+      ...{ ...offer, words: 'Repair “Lick”.' },
+      lesson: { id: 'lesson-x1', name: 'Blues', items: [{ play: 'tab' }] },
+      trouble: [{ title: 'Lick', message: 'There is no chord H.' }],
+    })
+    const end =
+      '\n\nThe page says about “Lick”: There is no chord H.\n\nWhat I want to learn: Repair “Lick”.'
+    assert.ok(copied.endsWith(end), copied)
+  },
+  'a lesson without anything in it is only its name'() {
+    const lesson = { id: 'lesson-x1', name: 'Blues', items: [] }
+    assert.equal(
+      invitation({ ...offer, lesson, words: 'Teach me a lick.' }),
+      `${text}Put it into a lesson called “Blues”.\n\nWhat I want to learn: Teach me a lick.`,
+    )
+  },
+  'a lesson on the computer'() {
+    assert.equal(
+      request({
+        words: 'Add a solo.',
+        file: '/Users/sam/Fretroom-lessons/lessons/blues.json',
+      }),
+      'Add a solo.\n\nThe lesson is /Users/sam/Fretroom-lessons/lessons/blues.json. /Users/sam/Fretroom-lessons/lessons/README.md says how a lesson is written. Then run: python3 /Users/sam/Fretroom-lessons/start.py check blues\n',
+    )
+  },
+  'what the page says about it goes along'() {
+    const copied = request({
+      words: 'Repair it.',
+      file: '/a/lessons/blues.json',
+      trouble: [
+        { title: 'Lick', message: 'There is no chord H.' },
+        { title: 'Solo', message: 'Unplayable.' },
+      ],
+    })
+    assert.ok(
+      copied.endsWith(
+        ' check blues\nThe page says about “Lick”: There is no chord H.\nThe page says about “Solo”: Unplayable.\n',
+      ),
+      copied,
+    )
+  },
+  'a folder with a space in its name, and Windows'() {
+    assert.match(
+      request({ words: 'x', file: '/Users/s m/F/lessons/my blues.json' }),
+      /python3 "\/Users\/s m\/F\/start\.py" check "my blues"\n$/,
+    )
+    assert.match(
+      request({ words: 'x', file: 'C:\\Users\\sam\\F\\lessons\\a.json' }),
+      /C:\\Users\\sam\\F\\lessons\\README\.md says .* run: py C:\\Users\\sam\\F\\start\.py check a\n$/,
+    )
+  },
+}
+for (const [name, check] of Object.entries(checks)) {
+  try {
+    check()
+  } catch (e) {
+    e.message = `${name}: ${e.message}`
+    throw e
+  }
+}
+console.log(`PASS ${Object.keys(checks).length} texts for an agent`)

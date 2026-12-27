@@ -1,4 +1,4 @@
-import { createGuitar } from './sdk/guitar.js'
+import { createGuitar } from '../sdk/guitar.js'
 
 const byId = (id) => document.getElementById(id)
 const status = byId('status')
@@ -201,6 +201,6 @@ try {
   })
 } catch (error) {
   status.value =
-    'Could not load the guitar. Serve the whole folder over HTTP and keep sdk/ intact.'
+    'Could not load the guitar. Run start.py in the folder above and keep sdk/ there.'
   console.error(error)
 }

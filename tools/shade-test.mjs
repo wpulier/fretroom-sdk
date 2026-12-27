@@ -117,8 +117,10 @@ async function picture(
       await route.fulfill({ response, body: code.replace(way, String(along)) })
     })
   const gl = renderer === 'webgl2' ? '&gl' : ''
+  // Nothing lies on the neck but the shade.
+  const bare = '&layers=strings,frets,guitar,hands,player'
   const found = await page.goto(
-    `${url}playground.html?style=${style}&play=${song}${gl}`,
+    `${url}playground.html?style=${style}&play=${song}${bare}${gl}`,
   )
   assert(found.ok(), 'There is no Playground at ' + url)
   await page.waitForFunction(
@@ -128,7 +130,7 @@ async function picture(
   )
   await page.addStyleTag({
     content:
-      '#list,#editor,.over,.score,.bar,#fine,#choices,.about,fretroom-nav,#waiting{display:none!important} main{display:block!important} .scene{height:100vh!important}',
+      '.space,#list,.edge,.head,.over,#caption,#paper,.bar,.strip,#fine,#editor,#toast,#waiting{display:none!important} main,.room{display:block!important;height:100vh!important} .scene{height:100vh!important}',
   })
   await page.evaluate(
     ([time, turn, view]) => {

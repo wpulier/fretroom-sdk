@@ -1,0 +1,1119 @@
+[
+  {
+    "name": "a comma is missing",
+    "text": "{\n  \"name\": \"G to C\",\n  \"items\": [\n    {\n      \"play\": \"scale\"\n    }\n  \"more\": 1\n}\n",
+    "says": [
+      "g-to-c.json is not valid JSON. Line 7, column 3: Expecting ',' delimiter."
+    ]
+  },
+  {
+    "name": "not a lesson",
+    "text": "[1, 2]",
+    "says": ["g-to-c.json: A lesson is an object with a list of “items”."]
+  },
+  {
+    "name": "a lesson under other names",
+    "lesson": {
+      "title": "Blues",
+      "item": []
+    },
+    "says": [
+      "g-to-c.json: “name” is missing.",
+      "g-to-c.json: “items” is missing.",
+      "g-to-c.json: “title” is not known. A lesson takes: name, items.",
+      "g-to-c.json: “item” is not known. Did you mean “items”?"
+    ]
+  },
+  {
+    "name": "a play that is none",
+    "lesson": {
+      "name": "G to C",
+      "items": [
+        {
+          "play": "scale",
+          "root": "A",
+          "type": "minor"
+        },
+        {
+          "title": "First lick",
+          "play": "solo"
+        }
+      ]
+    },
+    "says": [
+      "g-to-c.json, piece 2 “First lick”: “solo” is not a “play”. Use one of: tab, chords, chord, scale, arpeggio, strum, pattern, technique, song, notes, cues."
+    ]
+  },
+  {
+    "name": "no TAB",
+    "lesson": {
+      "name": "G to C",
+      "items": [
+        {
+          "play": "scale",
+          "root": "A",
+          "type": "minor"
+        },
+        {
+          "title": "First lick",
+          "play": "tab"
+        }
+      ]
+    },
+    "says": ["g-to-c.json, piece 2 “First lick”: “tab” is missing."]
+  },
+  {
+    "name": "a line that is too short",
+    "lesson": {
+      "name": "G to C",
+      "items": [
+        {
+          "play": "scale",
+          "root": "A",
+          "type": "minor"
+        },
+        {
+          "title": "First lick",
+          "play": "tab",
+          "tab": [
+            "e|-------------------|",
+            "B|-----5---8b10-8----|",
+            "G|-5h7-----7-------|",
+            "D|-7-----------------|",
+            "A|-------------------|",
+            "E|-------------------|"
+          ]
+        }
+      ]
+    },
+    "says": [
+      "g-to-c.json, piece 2 “First lick”: TAB line 3 has 20 characters and line 1 has 22."
+    ]
+  },
+  {
+    "name": "a rhythm that is too short",
+    "lesson": {
+      "name": "G to C",
+      "items": [
+        {
+          "play": "scale",
+          "root": "A",
+          "type": "minor"
+        },
+        {
+          "title": "First lick",
+          "play": "tab",
+          "tab": [
+            "e|--0-1-3-0-1-3-|",
+            "B|--------------|",
+            "G|--------------|",
+            "D|--------------|",
+            "A|--------------|",
+            "E|--------------|"
+          ],
+          "rhythm": "q q q q q"
+        }
+      ]
+    },
+    "says": [
+      "g-to-c.json, piece 2 “First lick”: The rhythm has 5 marks for 6 columns of TAB."
+    ]
+  },
+  {
+    "name": "a note over the end of its bar",
+    "lesson": {
+      "name": "G to C",
+      "items": [
+        {
+          "play": "scale",
+          "root": "A",
+          "type": "minor"
+        },
+        {
+          "title": "First lick",
+          "play": "tab",
+          "tab": [
+            "e|--0-1-3-0-1-3-|",
+            "B|--------------|",
+            "G|--------------|",
+            "D|--------------|",
+            "A|--------------|",
+            "E|--------------|"
+          ],
+          "rhythm": "q q q h q q"
+        }
+      ]
+    },
+    "says": [
+      "g-to-c.json, piece 2 “First lick”: Bar 1 does not add up. A note goes on over its end."
+    ]
+  },
+  {
+    "name": "a way that is none",
+    "lesson": {
+      "name": "G to C",
+      "items": [
+        {
+          "play": "scale",
+          "root": "A",
+          "type": "minor",
+          "way": "slide"
+        }
+      ]
+    },
+    "says": [
+      "g-to-c.json, piece 1: “way” is “slide”. Use one of: pick, hybrid, fingers."
+    ]
+  },
+  {
+    "name": "everything at once",
+    "lesson": {
+      "name": "L",
+      "items": [
+        {
+          "play": "tab",
+          "tab": [
+            "e|-5-7-|",
+            "B|-----|",
+            "G|-----|",
+            "D|-----|",
+            "A|-----|",
+            "E|-----|"
+          ],
+          "rythm": "q q",
+          "bpm": "fast",
+          "id": "a"
+        },
+        {},
+        "tab",
+        {
+          "play": "scale",
+          "root": "A",
+          "type": "minor",
+          "title": "Same",
+          "id": "a"
+        }
+      ]
+    },
+    "says": [
+      "g-to-c.json, piece 1: “rythm” is not known. Did you mean “rhythm”?",
+      "g-to-c.json, piece 1: “bpm” is “fast”. Write a number from 20 to 300.",
+      "g-to-c.json, piece 2: “play” is missing. Use one of: tab, chords, chord, scale, arpeggio, strum, pattern, technique, song, notes, cues.",
+      "g-to-c.json, piece 3: This is not a piece. Write it like { \"play\": \"tab\", … }.",
+      "g-to-c.json, piece 4 “Same”: “id” is “a”, like piece 1. Each needs its own."
+    ]
+  },
+  {
+    "name": "a name with a capital letter",
+    "file": "My Lesson.json",
+    "lesson": {
+      "name": "L",
+      "items": [
+        {
+          "play": "scale",
+          "root": "A",
+          "type": "minor"
+        }
+      ]
+    },
+    "says": [
+      "My Lesson.json: name the file with small letters, numbers and dashes, like my-lesson.json."
+    ]
+  },
+  {
+    "name": "nothing in it yet",
+    "lesson": {
+      "name": "L",
+      "created": 1,
+      "items": []
+    },
+    "says": []
+  },
+  {
+    "name": "hammer-on and pull-off",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-5h7p5---0h2p0-|",
+        "B|---------------|",
+        "G|---------------|",
+        "D|---------------|",
+        "A|---------------|",
+        "E|---------------|"
+      ]
+    },
+    "says": []
+  },
+  {
+    "name": "a bend that is let down",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|--------------|",
+        "B|-8b10r8-8b9-8-|",
+        "G|--------------|",
+        "D|--------------|",
+        "A|--------------|",
+        "E|--------------|"
+      ]
+    },
+    "says": []
+  },
+  {
+    "name": "slides",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-5/7--9\\7-|",
+        "B|----------|",
+        "G|----------|",
+        "D|----------|",
+        "A|----------|",
+        "E|----------|"
+      ]
+    },
+    "says": []
+  },
+  {
+    "name": "vibrato",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-7~--5h7~~-|",
+        "B|-----------|",
+        "G|-----------|",
+        "D|-----------|",
+        "A|-----------|",
+        "E|-----------|"
+      ]
+    },
+    "says": []
+  },
+  {
+    "name": "dead notes",
+    "piece": {
+      "play": "tab",
+      "tab": ["e|---|", "B|-x-|", "G|-x-|", "D|-5-|", "A|---|", "E|---|"]
+    },
+    "says": []
+  },
+  {
+    "name": "a hammer-on over a bass note",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-5h7p5-|",
+        "B|-5-----|",
+        "G|-------|",
+        "D|-------|",
+        "A|-------|",
+        "E|-0-0-0-|"
+      ]
+    },
+    "says": []
+  },
+  {
+    "name": "nothing but dead notes",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-x-x-|",
+        "B|-x-x-|",
+        "G|-x-x-|",
+        "D|-----|",
+        "A|-----|",
+        "E|-----|"
+      ]
+    },
+    "says": []
+  },
+  {
+    "name": "two figures",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-10-12h14-|",
+        "B|-10-------|",
+        "G|----12----|",
+        "D|----------|",
+        "A|----------|",
+        "E|----------|"
+      ]
+    },
+    "says": []
+  },
+  {
+    "name": "two rows, with words between them",
+    "piece": {
+      "play": "tab",
+      "tab": "Bar 1\ne|-5-7-|\nB|-----|\nG|-----|\nD|-----|\nA|-----|\nE|-----|\n\nThen up:\ne|-8-10--|\nB|-------|\nG|-------|\nD|-------|\nA|-------|\nE|-------|"
+    },
+    "says": []
+  },
+  {
+    "name": "no names in front of the lines",
+    "piece": {
+      "play": "tab",
+      "tab": ["|-5-7-|", "|-----|", "|-----|", "|-----|", "|-----|", "|-----|"]
+    },
+    "says": []
+  },
+  {
+    "name": "no dash in a line",
+    "piece": {
+      "play": "tab",
+      "tab": ["e|5h7|", "B|---|", "G|---|", "D|---|", "A|---|", "E|---|"]
+    },
+    "says": []
+  },
+  {
+    "name": "six strings that wait",
+    "piece": {
+      "play": "tab",
+      "tab": ["e|---|", "B|---|", "G|---|", "D|---|", "A|---|", "E|---|"]
+    },
+    "says": []
+  },
+  {
+    "name": "a TAB without a line between name and strings",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e--5--7--",
+        "B--5--7--",
+        "G--5--7--",
+        "D--5--7--",
+        "A--5--7--",
+        "E--5--7--"
+      ]
+    },
+    "says": ["The TAB has no line with a string. Write each like e|--5--|."]
+  },
+  {
+    "name": "a TAB with other dashes",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|––5––7––|",
+        "B|––––––––|",
+        "G|––––––––|",
+        "D|––––––––|",
+        "A|––––––––|",
+        "E|––––––––|"
+      ]
+    },
+    "says": ["The TAB has no line with a string. Write each like e|--5--|."]
+  },
+  {
+    "name": "the highest frets",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-19-20-|",
+        "B|-------|",
+        "G|-------|",
+        "D|-------|",
+        "A|-------|",
+        "E|-------|"
+      ]
+    },
+    "says": []
+  },
+  {
+    "name": "higher ones on an electric guitar",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-21-22-|",
+        "B|-------|",
+        "G|-------|",
+        "D|-------|",
+        "A|-------|",
+        "E|-------|"
+      ],
+      "guitar": "electric"
+    },
+    "says": []
+  },
+  {
+    "name": "6/8",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-0-1-3-5-3-1-0-|",
+        "B|---------------|",
+        "G|---------------|",
+        "D|---------------|",
+        "A|---------------|",
+        "E|---------------|"
+      ],
+      "meter": "6/8",
+      "rhythm": "e e e q. | e e q"
+    },
+    "says": []
+  },
+  {
+    "name": "triplets",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-0-1-3-5-|",
+        "B|---------|",
+        "G|---------|",
+        "D|---------|",
+        "A|---------|",
+        "E|---------|"
+      ],
+      "rhythm": ["et et et", "rq q"]
+    },
+    "says": []
+  },
+  {
+    "name": "a rhythm with dots and rests",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-0-1-3-|",
+        "B|-------|",
+        "G|-------|",
+        "D|-------|",
+        "A|-------|",
+        "E|-------|"
+      ],
+      "rhythm": "q. re h | w",
+      "ring": true
+    },
+    "says": []
+  },
+  {
+    "name": "five strings",
+    "piece": {
+      "play": "tab",
+      "tab": ["e|-5-|", "B|---|", "G|---|", "D|---|", "A|---|"]
+    },
+    "says": [
+      "The TAB has 5 lines with a string. Every row needs six, high e first."
+    ]
+  },
+  {
+    "name": "the low string first",
+    "piece": {
+      "play": "tab",
+      "tab": ["E|---|", "A|---|", "D|---|", "G|---|", "B|---|", "e|-5-|"]
+    },
+    "says": [
+      "TAB line 2 is “A”, and string 2 is B. The high e comes first.",
+      "TAB line 3 is “D”, and string 3 is G. The high e comes first.",
+      "TAB line 4 is “G”, and string 4 is D. The high e comes first.",
+      "TAB line 5 is “B”, and string 5 is A. The high e comes first."
+    ]
+  },
+  {
+    "name": "bars that do not meet",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-5|--7-|",
+        "B|--|----|",
+        "G|---|---|",
+        "D|---|---|",
+        "A|---|---|",
+        "E|---|---|"
+      ]
+    },
+    "says": [
+      "The bars of TAB line 3 do not end where those of line 1 do.",
+      "The bars of TAB line 4 do not end where those of line 1 do.",
+      "The bars of TAB line 5 do not end where those of line 1 do.",
+      "The bars of TAB line 6 do not end where those of line 1 do."
+    ]
+  },
+  {
+    "name": "a sign that TAB does not have",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-(5)-|",
+        "B|-----|",
+        "G|-----|",
+        "D|-----|",
+        "A|-----|",
+        "E|-----|"
+      ]
+    },
+    "says": ["TAB line 1, column 4: “(” does not mean anything here."]
+  },
+  {
+    "name": "a harmonic",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|------|",
+        "B|-<12>-|",
+        "G|------|",
+        "D|------|",
+        "A|------|",
+        "E|------|"
+      ]
+    },
+    "says": ["TAB line 2, column 4: “<” does not mean anything here."]
+  },
+  {
+    "name": "a hammer-on out of nowhere",
+    "piece": {
+      "play": "tab",
+      "tab": ["e|-h7-|", "B|----|", "G|----|", "D|----|", "A|----|", "E|----|"]
+    },
+    "says": [
+      "TAB line 1, column 4: “h7” needs a note right before it, like 5h7."
+    ]
+  },
+  {
+    "name": "a hammer-on that goes down",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-7h5-|",
+        "B|-----|",
+        "G|-----|",
+        "D|-----|",
+        "A|-----|",
+        "E|-----|"
+      ]
+    },
+    "says": [
+      "TAB line 1, column 5: “h5” has to go up, and the note before it is on fret 7."
+    ]
+  },
+  {
+    "name": "a pull-off that goes up",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-5p7-|",
+        "B|-----|",
+        "G|-----|",
+        "D|-----|",
+        "A|-----|",
+        "E|-----|"
+      ]
+    },
+    "says": [
+      "TAB line 1, column 5: “p7” has to go down, and the note before it is on fret 5."
+    ]
+  },
+  {
+    "name": "a note under the h",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-5h7-|",
+        "B|--5--|",
+        "G|-----|",
+        "D|-----|",
+        "A|-----|",
+        "E|-----|"
+      ]
+    },
+    "says": [
+      "TAB line 1, column 5: “h7” has to follow its note directly. Another column is between them."
+    ]
+  },
+  {
+    "name": "a bend to nowhere",
+    "piece": {
+      "play": "tab",
+      "tab": ["e|-7b-|", "B|----|", "G|----|", "D|----|", "A|----|", "E|----|"]
+    },
+    "says": [
+      "TAB line 1, column 4: “7b” needs the fret that it goes to, like 7b9."
+    ]
+  },
+  {
+    "name": "a bend that is too far",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-7b10-|",
+        "B|------|",
+        "G|------|",
+        "D|------|",
+        "A|------|",
+        "E|------|"
+      ]
+    },
+    "says": [
+      "TAB line 1, column 4: “7b10” goes up 3 frets. A bend goes up 1 or 2."
+    ]
+  },
+  {
+    "name": "a slide with the wrong sign",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-7/5-|",
+        "B|-----|",
+        "G|-----|",
+        "D|-----|",
+        "A|-----|",
+        "E|-----|"
+      ]
+    },
+    "says": ["TAB line 1, column 4: “7/5” goes down. Write 7\\5."]
+  },
+  {
+    "name": "a slide from an open string",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-0/5-|",
+        "B|-----|",
+        "G|-----|",
+        "D|-----|",
+        "A|-----|",
+        "E|-----|"
+      ]
+    },
+    "says": [
+      "TAB line 1, column 4: “0/5” starts on an open string. Only a fretted note can slide or bend."
+    ]
+  },
+  {
+    "name": "a fret that is not there",
+    "piece": {
+      "play": "tab",
+      "tab": ["e|-21-|", "B|----|", "G|----|", "D|----|", "A|----|", "E|----|"]
+    },
+    "says": [
+      "TAB line 1, column 4: An acoustic guitar has 20 frets here, not 21."
+    ]
+  },
+  {
+    "name": "a fret that is on no guitar",
+    "piece": {
+      "play": "tab",
+      "tab": ["e|-24-|", "B|----|", "G|----|", "D|----|", "A|----|", "E|----|"],
+      "guitar": "electric"
+    },
+    "says": [
+      "TAB line 1, column 4: An electric guitar has 22 frets here, not 24."
+    ]
+  },
+  {
+    "name": "a hand that is too small",
+    "piece": {
+      "play": "tab",
+      "tab": ["e|-9-|", "B|---|", "G|---|", "D|---|", "A|---|", "E|-3-|"]
+    },
+    "says": [
+      "In column 1 of the TAB, frets 3 and 9 are too far apart for one hand."
+    ]
+  },
+  {
+    "name": "too many fingers",
+    "piece": {
+      "play": "tab",
+      "tab": ["e|-1-|", "B|-2-|", "G|-3-|", "D|-4-|", "A|-5-|", "E|-6-|"]
+    },
+    "says": ["Column 1 of the TAB needs 6 fingers at once."]
+  },
+  {
+    "name": "a mark that is none",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-5-7-|",
+        "B|-----|",
+        "G|-----|",
+        "D|-----|",
+        "A|-----|",
+        "E|-----|"
+      ],
+      "rhythm": "q z"
+    },
+    "says": [
+      "“z” is not a length. Use w, h, q, e or s, with a dot or t after it and r before it."
+    ]
+  },
+  {
+    "name": "a meter that is none",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-5-7-|",
+        "B|-----|",
+        "G|-----|",
+        "D|-----|",
+        "A|-----|",
+        "E|-----|"
+      ],
+      "meter": "4-4"
+    },
+    "says": ["“4-4” is not a meter. Write it like 4/4 or 6/8."]
+  },
+  {
+    "name": "a length that is none",
+    "piece": {
+      "play": "tab",
+      "tab": [
+        "e|-5-7-|",
+        "B|-----|",
+        "G|-----|",
+        "D|-----|",
+        "A|-----|",
+        "E|-----|"
+      ],
+      "each": "triplet"
+    },
+    "plays": true,
+    "says": ["“each” is “triplet”. Use one of: quarter, eighth, sixteenth."]
+  },
+  {
+    "name": "chords with lengths",
+    "piece": {
+      "play": "chords",
+      "chords": "G:2 D:2 | Em C",
+      "way": "fingers"
+    },
+    "says": []
+  },
+  {
+    "name": "signs that a person writes",
+    "piece": {
+      "play": "chords",
+      "chords": "B♭ F♯m"
+    },
+    "says": []
+  },
+  {
+    "name": "shapes of its own",
+    "piece": {
+      "play": "chords",
+      "chords": ["E7#9", "A"],
+      "shapes": {
+        "E7#9": "076780",
+        "A": [null, 0, 2, 2, 2, 0]
+      }
+    },
+    "says": []
+  },
+  {
+    "name": "a sheet with chords in it",
+    "piece": {
+      "play": "chords",
+      "meter": "3/4",
+      "strum": "D - D U D U",
+      "sheet": [
+        "[Verse]",
+        "[G]One bar and [D:2]two beats, [Em:1]one",
+        "",
+        "Chorus:",
+        "C   G/B",
+        "Two over words",
+        "| Am | D7 |"
+      ]
+    },
+    "says": []
+  },
+  {
+    "name": "a sheet beside something else",
+    "piece": {
+      "play": "tab",
+      "tab": ["e|-3-|", "B|---|", "G|---|", "D|---|", "A|---|", "E|---|"],
+      "sheet": "[G6]Any chord may [C13]stand here",
+      "notes": ["Two", "lines"],
+      "show": ["sheet", "tab"]
+    },
+    "says": []
+  },
+  {
+    "name": "no chords",
+    "piece": {
+      "play": "chords"
+    },
+    "plays": true,
+    "says": ["“chords” is missing. Write them there, or into a “sheet”."]
+  },
+  {
+    "name": "a sheet without chords",
+    "piece": {
+      "play": "chords",
+      "sheet": ["[Verse]", "Only words"]
+    },
+    "says": ["The sheet has no chords. Put them into the words, like [G]this."]
+  },
+  {
+    "name": "a chord without a shape",
+    "piece": {
+      "play": "chords",
+      "chords": "G C13"
+    },
+    "says": ["There is no shape for C13 yet. Its six frets in “shapes” add it."]
+  },
+  {
+    "name": "half a bar",
+    "piece": {
+      "play": "chords",
+      "chords": "G:2 D"
+    },
+    "says": ["Bar 1 does not add up. G:2 leaves 2 beats over."]
+  },
+  {
+    "name": "a length of a chord that is none",
+    "piece": {
+      "play": "chords",
+      "chords": "G:two D"
+    },
+    "says": ["“G:two” is not a length. Write G:2 for two beats."]
+  },
+  {
+    "name": "a shape with five frets",
+    "piece": {
+      "play": "chords",
+      "chords": "C13",
+      "shapes": {
+        "C13": "x3233"
+      }
+    },
+    "says": [
+      "“shapes” has “x3233” for C13. Write six frets from the low E string, like x32010."
+    ]
+  },
+  {
+    "name": "a bracket that is no chord",
+    "piece": {
+      "play": "tab",
+      "tab": ["e|-3-|", "B|---|", "G|---|", "D|---|", "A|---|", "E|---|"],
+      "sheet": "[G]Stop [N.C.]here"
+    },
+    "plays": true,
+    "says": ["“N.C.” in the sheet is not a chord, so nobody will see it."]
+  },
+  {
+    "name": "too many strokes",
+    "piece": {
+      "play": "chords",
+      "chords": "G",
+      "meter": "3/4",
+      "strum": "D U D U D U D U"
+    },
+    "says": ["The strumming pattern has 8 eighths. A bar of 3/4 has 6."]
+  },
+  {
+    "name": "a stroke that is none",
+    "piece": {
+      "play": "chords",
+      "chords": "G",
+      "strum": "D x D x D x D x"
+    },
+    "says": ["“x” is not a stroke. Use D for down, U for up and - for a rest."]
+  },
+  {
+    "name": "a chord by its long name",
+    "piece": {
+      "play": "chord",
+      "root": "C",
+      "quality": "major"
+    },
+    "says": [
+      "“quality” is “major”. Use one of: \"\", m, 7, maj7, m7, m7b5, dim7."
+    ]
+  },
+  {
+    "name": "a root with a mistake",
+    "piece": {
+      "play": "scale",
+      "root": "Am",
+      "type": "minor"
+    },
+    "says": [
+      "“root” is “Am”. Use one of: C, Db, D, Eb, E, F, Gb, G, Ab, A, Bb, B, C#, D#, F#, G#, A#."
+    ]
+  },
+  {
+    "name": "a scale that the page does not have",
+    "piece": {
+      "play": "scale",
+      "root": "A",
+      "type": "blues"
+    },
+    "says": [
+      "“type” is “blues”. Use one of: major, minor, major pentatonic, minor pentatonic."
+    ]
+  },
+  {
+    "name": "a pattern for the thumb",
+    "piece": {
+      "play": "pattern",
+      "strings": "6 3 4+1 -",
+      "frets": "3 2 0 0 0 3",
+      "thumb": true,
+      "way": "fingers"
+    },
+    "says": []
+  },
+  {
+    "name": "strokes with strings",
+    "piece": {
+      "play": "strum",
+      "strings": "D U543 - d",
+      "frets": "x32010"
+    },
+    "says": []
+  },
+  {
+    "name": "a string that is not there",
+    "piece": {
+      "play": "pattern",
+      "strings": "6 7",
+      "frets": "022100"
+    },
+    "says": [
+      "“7” in “strings” is not known. Use the numbers of strings, + for two at once, D or U to strum, and - to rest."
+    ]
+  },
+  {
+    "name": "the same string twice",
+    "piece": {
+      "play": "pattern",
+      "strings": "6+6",
+      "frets": "022100"
+    },
+    "says": ["“6+6” has the same string twice."]
+  },
+  {
+    "name": "a string that is silent",
+    "piece": {
+      "play": "pattern",
+      "strings": "6 5",
+      "frets": "x32010"
+    },
+    "says": ["String 6 is silent in this chord. Change its fret."]
+  },
+  {
+    "name": "nothing but rests",
+    "piece": {
+      "play": "strum",
+      "strings": "- -",
+      "frets": "022100"
+    },
+    "says": ["“strings” needs at least one note."]
+  },
+  {
+    "name": "frets for five strings",
+    "piece": {
+      "play": "strum",
+      "strings": "D",
+      "frets": "0 2 2 1 0"
+    },
+    "says": [
+      "“frets” is “0 2 2 1 0”. Write six frets from the low E string, like x32010."
+    ]
+  },
+  {
+    "name": "a song with a tempo",
+    "piece": {
+      "play": "song",
+      "song": "romance",
+      "bpm": 60
+    },
+    "plays": true,
+    "says": []
+  },
+  {
+    "name": "a song that nobody knows",
+    "piece": {
+      "play": "song",
+      "song": "wonderwall"
+    },
+    "says": [
+      "“song” is “wonderwall”. Use one of: moonrise, whiskey, motor, rising-sun, twang, blue-hour, porch-light, romance, greensleeves."
+    ]
+  },
+  {
+    "name": "a field that nobody knows",
+    "piece": {
+      "play": "scale",
+      "root": "A",
+      "type": "minor",
+      "mood": "slow"
+    },
+    "plays": true,
+    "says": [
+      "“mood” is not known. A “scale” takes: root, type, bpm, title, way, guitar, sheet, notes, show, shapes, fingers."
+    ]
+  },
+  {
+    "name": "a title that is a number",
+    "piece": {
+      "play": "scale",
+      "root": "A",
+      "type": "minor",
+      "title": 9
+    },
+    "plays": true,
+    "says": ["“title” has to be text."]
+  },
+  {
+    "name": "a sheet that is a number",
+    "piece": {
+      "play": "scale",
+      "root": "A",
+      "type": "minor",
+      "sheet": 9
+    },
+    "plays": true,
+    "says": ["“sheet” has to be text, or a list of lines."]
+  },
+  {
+    "name": "something to show that is not there",
+    "piece": {
+      "play": "scale",
+      "root": "A",
+      "type": "minor",
+      "show": ["tab", "video"]
+    },
+    "plays": true,
+    "says": [
+      "“show” is “video”. Use one of: tab, chords, fingers, sheet, notes."
+    ]
+  },
+  {
+    "name": "cues that start late",
+    "piece": {
+      "play": "cues",
+      "cues": [
+        {
+          "at": 500
+        }
+      ]
+    },
+    "says": ["The first cue is at 0."]
+  },
+  {
+    "name": "no cues",
+    "piece": {
+      "play": "cues",
+      "cues": []
+    },
+    "says": ["“cues” needs at least one cue."]
+  },
+  {
+    "name": "one pose",
+    "piece": {
+      "play": "cues",
+      "cues": {
+        "frets": [null, 3, 2, 0, 1, 0]
+      }
+    },
+    "says": []
+  },
+  {
+    "name": "notes on the neck",
+    "piece": {
+      "play": "notes",
+      "frets": [null, 3, 2, 0, 1, 0]
+    },
+    "says": []
+  }
+]

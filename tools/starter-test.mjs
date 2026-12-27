@@ -1,31 +1,57 @@
+// The folder that somebody downloads: unpacked, started and used as they would.
 import { strict as assert } from 'node:assert'
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { once } from 'node:events'
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { preview } from 'vite'
 import { chromium } from 'playwright'
+import { choose, settled } from './on-page.mjs'
 const version = JSON.parse(readFileSync('sdk-manifest.json', 'utf8')).version
-const root = mkdtempSync(join(tmpdir(), 'fretroom-starter-'))
+const root = mkdtempSync(join(tmpdir(), 'fretroom-lessons-'))
+const home = join(root, 'Fretroom-lessons')
+const zip = `downloads/fretroom-lessons-${version}.zip`
+const unpack = () =>
+  execFileSync('python3', ['-m', 'zipfile', '-e', 'dist/' + zip, root])
 let server, browser
 try {
   // Verify the paths and contents before extraction.
   execFileSync('python3', ['tools/release.py', 'dist'])
-  execFileSync('python3', [
-    '-m',
-    'zipfile',
-    '-e',
-    'dist/downloads/fretroom-starter-' + version + '.zip',
-    root,
-  ])
-  server = await preview({
-    root,
-    configFile: false,
-    publicDir: false,
-    build: { outDir: 'Fretroom' },
-    preview: { host: '127.0.0.1', port: 0 },
+  assert.deepEqual(JSON.parse(readFileSync('dist/space.json', 'utf8')), {
+    ...{ files: false, version, zip },
+    sha256: createHash('sha256')
+      .update(readFileSync('dist/' + zip))
+      .digest('hex'),
   })
-  const origin = 'http://127.0.0.1:' + server.httpServer.address().port
+  unpack()
+  // Everything that the page needs, and nothing that only the website has.
+  for (const name of ['start.py', 'check.py', 'README.md', 'lessons/README.md'])
+    assert.ok(existsSync(join(home, name)), name)
+  for (const name of [
+    ...['space.json', 'agent.js', 'overview.js', 'playground.html'],
+    ...['guide.html', 'downloads', 'home-preview.jpg'],
+  ])
+    assert.ok(!existsSync(join(home, name)), name)
+  assert.deepEqual(readdirSync(join(home, 'lessons')), ['README.md'])
+  const python = (...asked) =>
+    execFileSync('python3', ['start.py', ...asked], {
+      ...{ cwd: home, encoding: 'utf8' },
+    }).trim()
+  assert.equal(python('version'), version)
+  server = spawn('python3', ['start.py', '--port', '5331'], {
+    ...{ cwd: home, stdio: ['ignore', 'pipe', 'inherit'] },
+  })
+  const [said] = await once(server.stdout.setEncoding('utf8'), 'data')
+  const { origin, pathname } = new URL(said.match(/http:\/\/\S+/)[0])
+  assert.equal(pathname, '/')
   browser = await chromium.launch({
     channel: 'chrome',
     args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
@@ -75,7 +101,10 @@ try {
         }
       }
     }, mode)
-    await page.goto(origin)
+    await lessons(page, mode, origin)
+    assert.deepEqual(failures, [], mode + ' of the lesson space')
+
+    await page.goto(origin + '/example/')
     await page.waitForFunction(
       () => !document.getElementById('controls').disabled,
     )
@@ -164,6 +193,59 @@ try {
   }
 } finally {
   await browser?.close()
-  await server?.close()
+  server?.kill()
   rmSync(root, { recursive: true, force: true })
+}
+
+/** An example, a lesson of one's own, and one that an agent has written. */
+async function lessons(page, mode, origin) {
+  await page.goto(origin)
+  await settled(page)
+  await choose(page, 'technique.Bend')
+  await page.evaluate(() => (window.plucks = 0))
+  await page.click('#play')
+  await page.waitForFunction(() => window.plucks > 0)
+  await page.click('#play')
+  assert.equal(
+    await page.getAttribute('.docs', 'href'),
+    'https://wpulier.github.io/fretroom-sdk/guide.html',
+  )
+  await page.goto(origin + '/?program=barre')
+  await settled(page)
+  assert.equal(
+    await page.getAttribute('#help', 'href'),
+    'https://wpulier.github.io/fretroom-sdk/guide.html#shape',
+  )
+
+  const folder = join(home, 'lessons')
+  const files = () => readdirSync(folder).filter((x) => x.endsWith('.json'))
+  const before = files().length
+  await page.click('#newLesson')
+  await page.keyboard.type('Mine ' + mode)
+  await page.keyboard.press('Enter')
+  for (let i = 0; files().length === before; i++) {
+    assert.ok(i < 40, 'There is no file for the new lesson')
+    await page.waitForTimeout(50)
+  }
+  const text = JSON.stringify({
+    name: 'By an agent ' + mode,
+    items: [{ title: 'A scale', play: 'scale', root: 'A', type: 'minor' }],
+  })
+  const file = join(folder, `agent-${mode}.json`)
+  writeFileSync(file, text)
+  const tab = page.locator('#tabs .label', { hasText: 'By an agent ' + mode })
+  await tab.waitFor({ timeout: 3500 })
+  await tab.click()
+  await settled(page)
+  assert.equal(await page.locator('#list .piece > span').innerText(), 'A scale')
+  // A newer version is unpacked over the old one. The lessons stay.
+  const kept = readFileSync(file, 'utf8')
+  unpack()
+  assert.equal(readFileSync(file, 'utf8'), kept)
+  assert.match(
+    execFileSync('python3', ['start.py', 'check', `agent-${mode}`], {
+      ...{ cwd: home, encoding: 'utf8' },
+    }),
+    /^1 lesson, 1 piece\. All fine\./,
+  )
 }

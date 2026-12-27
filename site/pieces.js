@@ -1,443 +1,818 @@
-// Everything the Playground can show. A song, an exercise, a technique and a diagram are
-// all the same kind of thing here: something with a title and with cues for the guitar.
-import { fromCell, planFingerings, planPicking } from './sdk/guitar.js'
-import { songs, styles } from './songs.js'
-import { roots } from './scores.js'
+// Everything that can be played: the examples, and whatever somebody puts in a lesson. A
+// song, a scale, a chord and a line of TAB are all the same kind of thing here: something
+// with a title and with cues for the guitar.
+import {
+  parseTextTab,
+  planFingerings,
+  planPicking,
+  resolveMusic,
+  spell,
+} from './sdk/guitar.js'
+import { songs } from './songs.js'
+import { roots, voicing } from './scores.js'
 import { arpeggios, chords, line, progressions, scales } from './practice.js'
-import { lessonFor } from './example.js'
+import { fretsOf, known, lengths, plain as inAscii } from './harmony.js'
+import {
+  bentBack,
+  plainTab,
+  quarters,
+  ringing,
+  strokesOf,
+  timed,
+} from './rhythm.js'
+import { demos } from './demos-list.js'
 
-export { songs, styles, progressions }
+export { songs, progressions }
 const sdk = { planFingerings, planPicking }
+export const songOf = (key) => songs.find((s) => s.id === key)
+export const isBoard = (key) => key.startsWith('board.')
 
-/* ------------------------------------------------------------- practice */
+/* ----------------------------------------------------- the three ways to play */
 
-// `needs` names the fields under the guitar that belong to a piece.
-export const drills = {
-  scale: {
-    title: 'Scale',
-    small: 'Two octaves, up and down',
-    needs: ['line', 'tempo'],
-    kinds: scales,
-  },
-  arpeggio: {
-    title: 'Arpeggio',
-    small: 'The notes of a chord, one by one',
-    needs: ['line', 'tempo'],
-    kinds: arpeggios,
-  },
-  chords: {
-    title: 'Chords',
-    small: 'Type any chords',
-    needs: ['chords', 'tempo'],
-  },
-  pattern: {
-    title: 'Picking pattern',
-    small: 'Write your own',
-    needs: ['pattern', 'tempo'],
-  },
-}
+export const ways = { pick: 'Pick', hybrid: 'Hybrid', fingerstyle: 'Fingers' }
+const struck = ({ type }) =>
+  type === 'pluck' || type === 'dead' || type === 'strum'
 
-// Strings in eighth notes, the tempo, and the frets from the low E string.
-export const patterns = {
-  Travis: ['Travis picking', '6 3 4 1 6+2 3 4 2', 92, '0 2 2 1 0 0'],
-  Fingerstyle: ['Fingerstyle', '6+1 3 2 3 5+1 3 2 3', 88, '0 2 2 0 0 0'],
-  Strum: ['Strumming', 'D - D U - U D U', 96, '0 2 2 0 0 0'],
-  Flatpick: ['Flatpicking', '6 5 4 3 2 1 2 3', 112, '0 2 2 0 0 0'],
-  Hybrid: ['Hybrid picking', '6+2 3 4+1 3 5+2 3 4+1 3', 90, '0 2 2 0 0 0'],
-}
-const said = { thumb: 'Thumb', index: 'Index', middle: 'Middle', ring: 'Ring' }
-function pickingPattern(name, { rhythm, bpm, voicing, bassOnly }) {
-  const raw = voicing.trim().split(/\s+/)
-  if (raw.length !== 6 || raw.some((x) => !/^(?:[xX]|\d|1\d|20)$/.test(x)))
-    throw Error('Enter six frets from string 6 to 1. Use x for a muted string.')
-  const frets = raw.map((x) => (/^x$/i.test(x) ? null : Number(x)))
-  const strings = frets.flatMap((f, i) => (f === null ? [] : [6 - i]))
-  const tokens = rhythm.trim().toUpperCase().split(/\s+/)
-  if (tokens.length > 64)
-    throw Error('Use up to 64 eighth notes here, or edit the JSON for more.')
-  const tick = 30000 / bpm
-  const groups = tokens.map((token, i) => {
-    if (token === '-') return []
-    const m = /^([DU])?([1-6](?:\+?[1-6]){0,5})?$/.exec(token)
-    if (!m || !token)
-      throw Error(
-        'Use string numbers, + for a pinch, D or U for a strum, and - to rest.',
-      )
-    const direction = m[1] && (m[1] === 'D' ? 'down' : 'up')
-    const struck = m[2]
-      ? m[2].replaceAll('+', '').split('').map(Number)
-      : strings
-    if (!struck.length || new Set(struck).size !== struck.length)
-      throw Error('Choose distinct sounding strings for each stroke.')
-    const muted = struck.find((s) => !strings.includes(s))
-    if (muted)
-      throw Error(
-        `String ${muted} is muted. Change its fret or take it out of the pattern.`,
-      )
-    const sweeps = direction || (name === 'Strum' && struck.length > 1)
+/**
+ * The same notes at the same time, plucked another way. A pick sweeps the strings that
+ * fingers would take together, and hybrid players give the top strings to two fingers.
+ */
+export function replay(cues, way) {
+  const beats = cues.filter((c) => c.actions?.some(struck))
+  const groups = beats.map(({ actions }) => {
+    const hits = actions.filter(struck),
+      sweep = hits.find((a) => a.type === 'strum')
+    const strings = [
+      ...new Set(hits.flatMap((a) => a.strings ?? [a.string])),
+    ].sort((a, b) => b - a)
     return {
-      strings: struck,
-      direction,
-      velocity: i % 4 === 0 ? 0.84 : i % 2 === 0 ? 0.72 : 0.62,
-      ...(sweeps && {
-        spread: Math.min(
-          direction === 'up' ? 16 : 21,
-          (tick * 0.55) / struck.length,
-        ),
+      strings,
+      velocity: Math.max(...hits.map((a) => a.velocity ?? 0.75)),
+      ...(sweep && {
+        direction: sweep.direction ?? 'down',
+        spread: sweep.spread ?? 20,
       }),
+      // Two strings at once fall under one stroke of the pick, always down.
+      ...(!sweep &&
+        way === 'pick' &&
+        strings.length > 1 && { direction: 'down' }),
     }
   })
-  const how =
-    { Fingerstyle: 'fingerstyle', Travis: 'fingerstyle', Hybrid: 'hybrid' }[
-      name
-    ] ?? 'pick'
-  let strokes = planPicking(groups, how)
-  if (bassOnly && name === 'Travis')
-    strokes = strokes.map((all) =>
-      all.filter((a) => a.player === 'thumb' && a.type === 'pluck'),
-    )
-  if (!strokes.some((all) => all.length))
-    throw Error('Give the pattern at least one note.')
-  const caption = (a) =>
-    a.type === 'strum'
-      ? a.direction === 'up'
-        ? 'Upstroke'
-        : 'Downstroke'
-      : `${said[a.player] ?? (a.direction === 'up' ? 'Up' : 'Down')}, string ${a.string}`
-  return [
-    {
-      at: 0,
-      set: {
-        frets,
-        rig: { plectrum: { openness: name === 'Strum' ? 0.77 : 0 } },
-        physics: { sweep: 0.45 },
-      },
-    },
-    // The loop starts and ends halfway between beats.
-    ...strokes.flatMap((actions, i) =>
-      actions.length
-        ? [
-            {
-              at: Math.round((i + 0.5) * tick),
-              caption: actions.map(caption).join(' and '),
-              actions,
-            },
-          ]
-        : [],
-    ),
-    { at: Math.round(tokens.length * tick) },
-  ]
+  let turn = 0
+  const plan = planPicking(groups, way).map((made, i) => {
+    const { strings, velocity, direction } = groups[i]
+    return way === 'hybrid' &&
+      !direction &&
+      strings.length === 1 &&
+      strings[0] < 3
+      ? [
+          {
+            type: 'pluck',
+            string: strings[0],
+            player: turn++ % 2 ? 'ring' : 'middle',
+            direction: 'up',
+            hybrid: true,
+            velocity,
+          },
+        ]
+      : made
+  })
+  const next = new Map(
+    beats.map((cue, i) => {
+      const was = cue.actions.filter(struck)
+      const actions = plan[i].map((a) => {
+        const old = was.find((b) => b.string && b.string === a.string)
+        return {
+          ...a,
+          ...(old?.duration && { duration: old.duration }),
+          ...(old?.type === 'dead' && { type: 'dead' }),
+        }
+      })
+      return [
+        cue,
+        {
+          ...cue,
+          actions: [...actions, ...cue.actions.filter((a) => !struck(a))],
+        },
+      ]
+    }),
+  )
+  return cues.map((c) => next.get(c) ?? c)
 }
 
-/* ----------------------------------------------------------- techniques */
+/* ------------------------------------------------------------- what there is */
 
-// The cues are the ones that come with the SDK, in lessons/movement.json.
+const names = {
+  major: 'Major',
+  minor: 'Minor',
+  'major pentatonic': 'Major pentatonic',
+  'minor pentatonic': 'Minor pentatonic',
+  maj7: 'Major 7',
+  7: 'Dominant 7',
+  m7: 'Minor 7',
+}
+const kindsOf = (key, kinds) =>
+  kinds.map((type) => ({
+    id: key + '.' + type,
+    title: names[type],
+    key,
+    fields: { type },
+  }))
 export const techniques = {
   Bend: 'Bend',
   Slide: 'Slide',
   Legato: 'Hammer-on and pull-off',
   Fret: 'Press and release',
   Pick: 'Alternate picking',
-  Fingerstyle: 'Thumb and three fingers',
 }
+// Strings in eighth notes, the tempo, and the frets from the low E string.
+export const patterns = {
+  Travis: ['Travis picking', '6 3 4 1 6+2 3 4 2', 92, '0 2 2 1 0 0'],
+  Ballad: ['Ballad', '6+1 3 2 3 5+1 3 2 3', 88, '0 2 2 0 0 0'],
+  Country: ['Country', '6+2 3 4+1 3 5+2 3 4+1 3', 90, '0 2 2 0 0 0'],
+  Roll: ['Across the strings', '6 5 4 3 2 1 2 3', 112, '0 2 2 0 0 0'],
+}
+const strumming = ['Strumming', 'D - D U - U D U', 96, '0 2 2 0 0 0']
+const byPattern = ([, strings, bpm, frets]) => ({ strings, bpm, frets })
+
+export const catalog = [
+  {
+    id: 'songs',
+    title: 'Songs',
+    items: songs.map(({ id, title, credit }) => ({
+      id,
+      key: id,
+      title,
+      note: credit,
+    })),
+  },
+  {
+    id: 'chords',
+    title: 'Chords',
+    items: [
+      {
+        id: 'shape',
+        key: 'board.chord',
+        title: 'Chord shapes',
+        note: 'Any chord, on the neck',
+      },
+      {
+        id: 'changes',
+        key: 'chords',
+        title: 'Chord changes',
+        note: 'Type the chords you want',
+      },
+    ],
+  },
+  {
+    id: 'scales',
+    title: 'Scales',
+    items: kindsOf('scale', Object.keys(scales)),
+  },
+  {
+    id: 'arpeggios',
+    title: 'Arpeggios',
+    items: kindsOf('arpeggio', ['major', 'minor', 'maj7', '7', 'm7']),
+  },
+  {
+    id: 'techniques',
+    title: 'Techniques',
+    items: [
+      ...Object.entries(techniques).map(([name, title]) => ({
+        id: 'technique.' + name,
+        key: 'technique.' + name,
+        title,
+      })),
+      {
+        id: 'strum',
+        key: 'strum',
+        title: 'Strumming',
+        fields: byPattern(strumming),
+      },
+      {
+        id: 'pattern',
+        key: 'pattern',
+        title: 'Picking pattern',
+        fields: { pattern: 'Travis', ...byPattern(patterns.Travis) },
+      },
+    ],
+  },
+]
+/** What a lesson can also hold, made from nothing. */
+export const own = [
+  {
+    id: 'tab',
+    key: 'tab',
+    title: 'Write TAB',
+    note: 'Numbers on the strings, played for you',
+  },
+  {
+    id: 'sheet',
+    key: 'chords',
+    title: 'Write chords and lyrics',
+    note: 'Words with the chords over them',
+    sheet:
+      '[Verse]\n[G]Write your own words [D]here\nand [Em]put a chord where it [C]falls',
+  },
+  {
+    id: 'free',
+    key: 'board.free',
+    title: 'Make a chord',
+    note: 'Tap notes on the neck',
+  },
+]
+
+/** The fields over the guitar that belong to a piece. */
+export const needs = (key) =>
+  ({
+    scale: ['root', 'bpm'],
+    arpeggio: ['root', 'bpm'],
+    chords: ['chords', 'bpm'],
+    strum: ['strings', 'frets', 'bpm'],
+    pattern: ['pattern', 'thumb', 'strings', 'frets', 'bpm'],
+    tab: ['tab', 'each', 'bpm'],
+    'board.chord': ['chord', 'quality', 'place'],
+    'board.free': ['window'],
+    'board.midi': ['midi'],
+  })[key] ?? (songOf(key) ? ['bpm'] : [])
+/** Everything that somebody can say about a piece, also what has no field on the page. */
+export const fieldsOf = (key) => [
+  ...needs(key),
+  ...({
+    scale: ['type'],
+    arpeggio: ['type'],
+    tab: ['rhythm', 'meter', 'ring'],
+    chords: ['strum', 'meter'],
+  }[key] ?? []),
+]
+export const defaults = {
+  root: 'A',
+  type: 'major',
+  chords: 'C Am F G',
+  chord: 'C',
+  quality: '',
+  place: '',
+  each: 'eighth',
+  pattern: 'Travis',
+  ...byPattern(patterns.Travis),
+  tab: [...'eBGDAE'].map((s) => s + '|' + '-'.repeat(40) + '|').join('\n'),
+}
+/** Six strings that wait for the first number, or nothing at all. */
+export const isBlank = (tab) => {
+  const lines = plainTab(tab).split('\n').filter(Boolean)
+  return (
+    (lines.length > 0 || !tab.trim()) &&
+    lines.length % 6 === 0 &&
+    !/[\dx]/i.test(lines.join('\n'))
+  )
+}
+export const tempoOf = (key) =>
+  ({ scale: 96, arpeggio: 96, chords: 92, tab: 84 })[key] ?? songOf(key)?.bpm
+
+const qualityNames = {
+  '': '',
+  m: 'm',
+  7: '7',
+  maj7: 'maj7',
+  m7: 'm7',
+  m7b5: 'm7♭5',
+  dim7: 'dim7',
+}
+export const qualities = [
+  ['', 'Major'],
+  ['m', 'Minor'],
+  ['7', '7'],
+  ['maj7', 'Major 7'],
+  ['m7', 'Minor 7'],
+  ['m7b5', 'Minor 7♭5'],
+  ['dim7', 'Diminished 7'],
+]
+const pretty = (name) => name.replace(/^([A-G])b/, '$1♭')
+const places = {
+  open: 'Open',
+  6: '6th string',
+  5: '5th string',
+  4: '4th string',
+}
+/** Every place on the neck where the SDK knows this chord, the easiest one first. */
+export function shapes(chord, quality) {
+  const name = chord + quality,
+    out = []
+  const attempt = (id, ...how) => {
+    try {
+      out.push([id, places[id], voicing(name, ...how).set])
+    } catch {}
+  }
+  attempt('open', 'open')
+  const style = quality && quality !== 'm' ? 'seventh' : 'barre'
+  for (const s of [6, 5, 4]) attempt(String(s), style, s)
+  const low = ([id, , { frets }]) =>
+    id === 'open' ? -1 : Math.min(...frets.filter((f) => f !== null))
+  return out.sort((a, b) => low(a) - low(b))
+}
+
+/** What lies under the guitar: `tab`, `chords` or `notes`, as somebody wants it or as it fits. */
+export function viewOf({ key, sheet, paper }) {
+  const chords = sheet || ['chords', 'board.chord', 'board.free'].includes(key)
+  return paper?.view ?? (chords ? 'chords' : 'tab')
+}
+
+/** What a piece is called, unless somebody has given it a name. */
+export function titleOf({ key, fields = {}, sheet }) {
+  if (sheet !== undefined && key === 'chords') return 'My song'
+  const set = { ...defaults, ...fields }
+  const song = songOf(key)
+  if (song) return song.title
+  if (demos[key]) return demos[key].title
+  if (key.startsWith('technique.')) return techniques[key.split('.')[1]] ?? key
+  const root = pretty(set.root)
+  switch (key) {
+    case 'scale':
+      return `${root} ${set.type} scale`
+    case 'arpeggio':
+      return `${root} ${names[set.type]?.toLowerCase() ?? set.type} arpeggio`
+    case 'chords':
+      return set.chords
+        .trim()
+        .split(/[\s|,]+/)
+        .map((word) => pretty(word.split(':')[0]))
+        .join(' ')
+    case 'strum':
+      return 'Strumming'
+    case 'pattern':
+      return patterns[set.pattern]?.[0] ?? 'Picking pattern'
+    case 'tab':
+      return 'My TAB'
+    case 'board.chord':
+      return pretty(set.chord) + (qualityNames[set.quality] ?? set.quality)
+    case 'board.free':
+      return 'My chord'
+    case 'board.empty':
+      return 'Empty lesson'
+    case 'unknown':
+      return 'Something unknown'
+  }
+  return 'Something new'
+}
+/** The row of the list that a piece came from. */
+export const rowOf = ({ key, fields = {} }) =>
+  key === 'scale' || key === 'arpeggio'
+    ? key + '.' + (fields.type ?? defaults.type)
+    : ({ 'board.chord': 'shape', chords: 'changes', 'board.free': 'free' }[
+        key
+      ] ?? key)
+
+/* ------------------------------------------------------------------ patterns */
+
+function pickingPattern(
+  { strings: rhythm, bpm, frets: voicing, style, thumb },
+  sweeping,
+) {
+  const frets = fretsOf(voicing)
+  const strings = frets.flatMap((f, i) => (f === null ? [] : [6 - i]))
+  const tokens = rhythm.trim().toUpperCase().split(/\s+/)
+  if (tokens.length > 64) throw Error('Use up to 64 eighth notes.')
+  const tick = 30000 / bpm
+  const groups = tokens.map((token, i) => {
+    if (token === '-') return []
+    const m = /^([DU])?([1-6](?:\+?[1-6]){0,5})?$/.exec(token)
+    if (!m || !token)
+      throw Error(
+        'Use string numbers, + for two at once, D or U to strum, and - to rest.',
+      )
+    const direction = m[1] && (m[1] === 'D' ? 'down' : 'up')
+    const hit = m[2] ? m[2].replaceAll('+', '').split('').map(Number) : strings
+    if (!hit.length || new Set(hit).size !== hit.length)
+      throw Error('Choose different strings for each stroke.')
+    const muted = hit.find((s) => !strings.includes(s))
+    if (muted)
+      throw Error(`String ${muted} is silent in this chord. Change its fret.`)
+    const sweeps = direction || (sweeping && hit.length > 1)
+    return {
+      type: sweeps ? 'strum' : 'pluck',
+      strings: hit,
+      direction,
+      velocity: i % 4 === 0 ? 0.84 : i % 2 === 0 ? 0.72 : 0.62,
+      ...(sweeps && {
+        spread: Math.min(
+          direction === 'up' ? 16 : 21,
+          (tick * 0.55) / hit.length,
+        ),
+      }),
+    }
+  })
+  if (!groups.some((g) => g.strings)) throw Error('Give it at least one note.')
+  // The loop starts and ends halfway between beats.
+  let cues = groups.flatMap((g, i) =>
+    g.strings
+      ? [
+          {
+            at: Math.round((i + 0.5) * tick),
+            actions:
+              g.type === 'strum'
+                ? [g]
+                : g.strings.map((string) => ({
+                    type: 'pluck',
+                    string,
+                    velocity: g.velocity,
+                  })),
+          },
+        ]
+      : [],
+  )
+  cues = replay(cues, style)
+  if (thumb && style === 'fingerstyle')
+    cues = cues.flatMap(({ actions, ...cue }) => {
+      const own = actions.filter((a) => a.player === 'thumb')
+      return own.length ? [{ ...cue, actions: own }] : []
+    })
+  if (!cues.length) throw Error('Give the thumb at least one note.')
+  return [
+    {
+      at: 0,
+      set: {
+        frets,
+        rig: { plectrum: { openness: sweeping ? 0.77 : 0 } },
+        physics: { sweep: 0.45 },
+      },
+    },
+    ...cues,
+    { at: Math.round(tokens.length * tick) },
+  ]
+}
+
+/* ---------------------------------------------------------------------- TAB */
+
+const located = ({ message, location }) =>
+  (location ? `Line ${location.line}, column ${location.column}. ` : '') +
+  message
+function written({ tab, bpm, each, rhythm, meter, ring, style, kind }) {
+  const { text, notes: letDown } = bentBack(plainTab(tab))
+  if (!text.trim())
+    throw Error('The TAB has no line with a string. Write each like e|--5--|.')
+  let columns
+  try {
+    columns = parseTextTab(text)
+  } catch (e) {
+    throw Error(located(e.issue ?? e))
+  }
+  // An x in a chord is a string that stays silent. By itself it is a stroke of its own,
+  // and a whole chord of them is one on the lowest string.
+  const dead = (n) => n.technique === 'dead',
+    silent = columns.map(({ notes }) => {
+      const all = notes.filter(dead).map((n) => n.string)
+      return all.length === notes.length ? all.slice(0, -1) : all
+    })
+  columns = columns.map((column, i) => ({
+    ...column,
+    notes: column.notes.filter((n) => !silent[i].includes(n.string)),
+  }))
+  // A stroke over several strings cannot take a note along that the left hand makes. Then
+  // every string is struck by itself, and `replay` puts together what goes together.
+  const apart = columns.some(
+    ({ notes }) =>
+      notes.length > 1 && notes.some((n) => /hammer|pull/.test(n.technique)),
+  )
+  const { events, beats, written } = timed(columns, { rhythm, each, meter }),
+    beat = 60000 / bpm,
+    muted = events.flatMap(({ at }, i) =>
+      silent[i].map((string) => ({ at: Math.round(at * beat), string })),
+    )
+  // A hand that could not hold what still rings lets go of it.
+  const cuts = new Set()
+  let made
+  while (!made?.ok) {
+    made = resolveMusic({
+      kind: 'events',
+      timebase: 'beats',
+      beatUnit: 4,
+      bpm,
+      instrument: kind,
+      style: apart ? 'fingerstyle' : 'pick',
+      events: ring ? ringing(events, beats, cuts) : events,
+    })
+    if (made.ok) break
+    const [issue] = made.issues,
+      at = Number(issue.eventId?.split('-')[1]) - 1
+    if (!ring || issue.code !== 'GRIP' || cuts.has(at))
+      // Whoever writes on the strings sees which notes they are.
+      throw Object.assign(Error(located(issue)), {
+        event: at,
+        plain:
+          columns[at]?.notes.length > 1
+            ? 'No hand can hold these notes together.'
+            : issue.message,
+      })
+    cuts.add(at)
+  }
+  const { cues, duration } = made.arrangement
+  const bar = quarters(meter)
+  const end = Math.round(Math.ceil(beats / bar - 1e-6) * bar * beat)
+  const plain = cues
+    .filter((c) => c.at < duration)
+    .map(({ at, set, ...cue }) => {
+      const { instrument, tuning, capo, root, roles, ...rest } = set ?? {}
+      return { at: Math.round(at), ...cue, ...(set && { set: rest }) }
+    })
+  const list = replay(letGo(plain, events, letDown, beat), style)
+  // Before the first note the hand is ready for it.
+  if (!list[0].set) list[0] = { ...list[0], set: list.find((c) => c.set).set }
+  if (ring)
+    for (const { actions } of list)
+      for (const a of actions ?? []) if (a.type !== 'dead') delete a.duration
+  list.push(
+    { ...structuredClone(list[0]), actions: [], at: end },
+    { at: end + 200 },
+  )
+  return {
+    value: list,
+    duration: end,
+    ...(muted.length && { muted }),
+    ...(written && {
+      rhythm: written.map(({ at, ...mark }) => ({
+        at: Math.round(at * beat),
+        ...mark,
+      })),
+    }),
+  }
+}
+// The SDK bends until just before the next note. A bend that is let down again gets there
+// halfway, and back in the rest of the time.
+function letGo(cues, events, notes, beat) {
+  if (!notes.size) return cues
+  const out = [...cues]
+  for (const { at, duration, notes: struck } of events)
+    for (const { string, location } of struck) {
+      if (!notes.has(location.line + ':' + location.column)) continue
+      const start = Math.round(at * beat),
+        length = duration * beat
+      const i = out.findIndex((c) => c.at > start && c.set?.bends?.[string])
+      const { bends, ...set } = out[i].set
+      out.splice(
+        i,
+        1,
+        { ...out[i], at: Math.round(start + length * 0.4) },
+        {
+          ...out[i],
+          at: Math.round(start + length * 0.85),
+          set: { ...set, bends: { ...bends, [string]: 0 } },
+        },
+      )
+    }
+  return out
+}
+
+/* --------------------------------------------------------------- techniques */
+
 const clips = fetch(new URL('./sdk/lessons/movement.json', import.meta.url))
   .then((r) => r.json())
   .catch(() => [])
 
-/* ------------------------------------------------------------ fretboard */
+/* ------------------------------------------------------------- the diagrams */
 
-const at = (string, fret) => ({ string, fret })
-// Every place that a scale uses, named by its degree. They are grey, and the root is
-// black. The note that sounds is the one in colour.
+// The hand that rests over the strings holds a pick, or it does not.
+export const resting = {
+  pick: { player: 'pick' },
+  hybrid: { player: 'pick', hybrid: true },
+  fingerstyle: { player: 'thumb' },
+}
+
+/* ---------------------------------------------------------------- the chords */
+
+// Shapes for the chords that the examples do not know: the ones that somebody has written
+// down, and a few that everybody uses.
+function shapesFor(names, own = {}) {
+  const shapes = {}
+  for (const name of new Set(names)) {
+    const shape = own[name] ?? known[name]
+    if (shape) shapes[name] = fretsOf(shape)
+    else if (
+      !qualities.some(([q]) => /^[A-G][b#]?/.exec(name)?.[0] + q === name)
+    )
+      throw Error(
+        `There is no shape for ${name} yet. Its six frets in "shapes" add it.`,
+      )
+  }
+  return shapes
+}
+
+/* -------------------------------------------------------------- in one piece */
+
+// Beats to a bar, where it is not four.
+const meters = { 'rising-sun': 2, romance: 3, greensleeves: 2 }
+/** How long a bar of a piece is. A technique and somebody's own cues have none. */
+function barOf(key, { bpm, meter }) {
+  const song = songOf(key)
+  if (song) return ((meters[song.id] ?? 4) * 60000) / song.bpm
+  if (key.startsWith('technique.') || key === 'cues' || !bpm) return
+  const own = key === 'tab' || key === 'chords'
+  return (quarters(own ? meter : undefined) * 60000) / bpm
+}
+/**
+ * Works out a piece. `set` holds the fields over the guitar, the way and the guitar. A song
+ * comes in its own `tempo`, whatever it is played at, and everything else in the asked one.
+ */
+export const build = async (key, set) => ({
+  ...(await make(key, set)),
+  bar: barOf(key, set),
+  tempo: songOf(key)?.bpm ?? (needs(key).includes('bpm') ? set.bpm : undefined),
+})
+async function make(key, set) {
+  const { style, kind: instrument, bpm } = set
+  const title = titleOf({ key, fields: set })
+  const song = songOf(key)
+  if (song) {
+    if (style === song.style) return { ...song, value: song.cues }
+    // What is said about a song is about the way it was written for.
+    return { ...song, about: undefined, value: replay(song.cues, style) }
+  }
+  if (key.startsWith('technique.')) {
+    const clip = (await clips).find((c) => c.name === key.split('.')[1])
+    if (!clip) throw Error('This technique could not be loaded. Try again.')
+    // One clip is written for the fingers, the others for a pick.
+    const written = demos[key]?.style ?? 'pick'
+    return {
+      title,
+      about: clip.description,
+      guide: demos[key]?.guide,
+      value: style === written ? clip.cues : replay(clip.cues, style),
+      duration: clip.cues.at(-1).at,
+      view: clip.view,
+      captions: true,
+    }
+  }
+  if (demos[key])
+    return { ...demos[key], board: true, value: demos[key].make(set) }
+  const rig = { plectrum: resting[style] }
+  switch (key) {
+    case 'scale':
+    case 'arpeggio': {
+      const steps = (key === 'scale' ? scales : arpeggios)[set.type]
+      if (!steps)
+        throw Error('There is no ' + key + ' called ' + set.type + '.')
+      const { cues, duration } = line(sdk, {
+        root: set.root,
+        steps,
+        style,
+        bpm,
+        instrument,
+      })
+      const about =
+        key === 'scale'
+          ? 'Two octaves in one position, up and down.'
+          : 'The notes of a chord, one by one.'
+      return {
+        title,
+        about,
+        mapped: true,
+        root: set.root,
+        value: cues,
+        duration,
+      }
+    }
+    case 'chords': {
+      const { meter, strum } = set
+      const bar = quarters(meter)
+      if (bar % 0.5)
+        throw Error('Chords go in eighths. Use a meter like 4/4, 3/4 or 6/8.')
+      const names = lengths(inAscii(set.chords), bar)
+      if (!names.length) throw Error('Put a chord in the words, like [G]this.')
+      const { cues, duration } = chords(sdk, {
+        names,
+        style,
+        bpm,
+        instrument,
+        shapes: shapesFor(
+          names.map((c) => c.name),
+          set.shapes,
+        ),
+        meter,
+        strum: strum?.trim() ? strokesOf(strum, meter) : undefined,
+      })
+      return {
+        title,
+        about: names.every((c) => c.beats === bar)
+          ? 'One bar for each chord.'
+          : undefined,
+        value: cues,
+        duration,
+      }
+    }
+    case 'strum':
+    case 'pattern': {
+      const value = pickingPattern(set, key === 'strum')
+      return {
+        title,
+        about:
+          key === 'strum'
+            ? 'D is down, U is up, - is a rest.'
+            : 'Numbers are strings. + plays two at once, - is a rest.',
+        value,
+        duration: value.at(-1).at,
+        view: 'pick',
+      }
+    }
+    case 'tab':
+      // Six empty strings wait for the first number.
+      if (isBlank(set.tab))
+        return {
+          title,
+          about: 'Six strings, waiting for your notes.',
+          board: true,
+          view: 'front',
+          value: { frets: Array(6).fill(null), rig },
+        }
+      return {
+        title,
+        about: 'Written in TAB.',
+        ...written(set),
+      }
+    case 'board.chord': {
+      const all = shapes(set.chord, set.quality)
+      if (!all.length) throw Error('There is no shape for ' + title + ' yet.')
+      const [, , { frets, fingers }] =
+        all.find(([id]) => id === String(set.place)) ?? all[0]
+      const held = frets.filter((f) => f)
+      const low = Math.max(0, Math.min(...held) - 1)
+      return {
+        title,
+        about: 'Tap a string to hear it, or strum.',
+        board: true,
+        value: {
+          root: set.chord,
+          labels: 'note',
+          frets,
+          fingers,
+          rig,
+          camera: { range: [low, Math.max(low + 4, ...held)] },
+        },
+      }
+    }
+    case 'board.free':
+      return {
+        title,
+        about: 'Tap a fret to add a note. Tap its dot to take it away.',
+        board: true,
+        input: 'fret',
+        value: {
+          root: 'C',
+          labels: 'note',
+          frets: Array(6).fill(null),
+          rig,
+          camera: { range: [0, 5], orbit: null },
+        },
+      }
+    case 'board.empty':
+      return {
+        title,
+        board: true,
+        view: 'front',
+        value: { frets: Array(6).fill(null), labels: 'none', rig },
+      }
+    case 'cues':
+      return { title, value: [{ at: 0 }] }
+  }
+  throw Error('This page does not know how to play that yet.')
+}
+
+/* ------------------------------------------------------------------ helpers */
+
 const degrees = '1 ♭2 2 ♭3 3 4 ♭5 5 ♭6 6 ♭7 7'.split(' ')
-export function mapOf(cues, root) {
-  const home = typeof root === 'string' ? roots.indexOf(root) : root
+const homeOf = (root) =>
+  typeof root === 'string' ? roots.indexOf(root) : (root ?? 0)
+const degreeOf = (pitch, home) => degrees[(pitch - home + 12) % 12]
+/** What a pitch is called over this root, as on the guitar: G, or G3 with its octave. */
+export function noteName(pitch, root, octaves) {
+  const home = homeOf(root),
+    name = spell(pitch, roots[home], degreeOf(pitch, home))
+  return octaves ? name : name.replace(/-?\d+$/, '')
+}
+// Every place that a scale uses, with the same words as the note that sounds: its name, its
+// degree or its finger. They are grey, and the root is black. The one that sounds has the
+// colour.
+export function mapOf(cues, root, { words, octaves } = {}) {
+  const home = homeOf(root)
   const places = new Map()
   for (const { set } of cues)
     set?.frets?.forEach((fret, i) => {
       if (fret === null) return
       const pitch = [40, 45, 50, 55, 59, 64][i] + fret
-      const degree = degrees[(pitch - home + 12) % 12]
+      const degree = degreeOf(pitch, home)
       places.set(i + ':' + fret, {
-        ...at(6 - i, fret),
-        text: degree,
+        string: 6 - i,
+        fret,
+        text:
+          words === 'note'
+            ? noteName(pitch, home, octaves)
+            : words === 'finger'
+              ? String(fret ? (set.fingers?.[6 - i] ?? '·') : 'O')
+              : degree,
         color: degree === '1' ? '#15171b' : '#5b616b',
         hideOnNote: true,
       })
     })
   return [...places.values()]
 }
-/** Diagrams. `input` says what a tap on the strings does. */
-export const boards = {
-  chord: {
-    title: 'Chord shapes',
-    about: 'Every shape of a chord, on three root strings. Tap a string.',
-    guide: 'shape',
-    needs: ['chord'],
-    make: ({ shape }) => ({
-      ...fromCell(shape),
-      camera: { range: shape.range },
-    }),
-    name: ({ shape }) => shape.title,
-  },
-  barre: {
-    title: 'Barre',
-    about: 'One guide draws a barre across all six strings.',
-    guide: 'shape',
-    make: () => ({
-      root: 'F',
-      frets: [1, 3, 3, 2, 1, 1],
-      guides: [{ kind: 'barre', from: at(6, 1), to: at(1, 1) }],
-      camera: { range: [1, 4] },
-    }),
-  },
-  scale: {
-    title: 'Minor pentatonic',
-    about: 'Every note in one position, by its degree, up and down.',
-    guide: 'shape',
-    mapped: true,
-    root: 'A',
-    make({ kind }) {
-      const { cues } = line(sdk, {
-        root: 'A',
-        steps: scales['minor pentatonic'],
-        style: 'pick',
-        bpm: 84,
-        instrument: kind,
-      })
-      const [first, ...rest] = cues.slice(0, -1)
-      const set = { ...first.set, camera: { range: [4, 8] } }
-      // The last note rings.
-      return [{ ...first, set }, ...rest, { at: rest.at(-1).at + 1500 }]
-    },
-  },
-  free: {
-    title: 'Free play',
-    about: 'Tap a fret to add a note, tap its dot to mute it, then strum.',
-    guide: 'api',
-    needs: ['free'],
-    input: 'fret',
-    make: () => ({
-      root: 'C',
-      labels: 'note',
-      frets: [null, 3, 2, 0, 1, 0],
-      camera: { range: [0, 5], orbit: null },
-    }),
-  },
-  midi: {
-    title: 'MIDI input',
-    about: 'Notes from a keyboard or an app. These four keys stand in for one.',
-    guide: 'midi',
-    needs: ['midi'],
-    input: 'select',
-    make: () => ({
-      labels: 'note',
-      fingers: { 2: 1 },
-      camera: { range: [4, 11] },
-    }),
-  },
-  parts: {
-    title: 'Guitar parts',
-    about: 'Light up a fret, hide a string or change its color.',
-    guide: 'api',
-    view: 'neck',
-    make: () => ({
-      parts: {
-        'fret.03': { lit: true },
-        'string.3': { hidden: true },
-        'string.6': { tint: '#fb9b5c' },
-      },
-      camera: { orbit: [0.3, 0.14], range: [2, 9] },
-    }),
-  },
-  bend: {
-    title: 'Moving diagram',
-    about: 'A bend, an arrow and a slide, with a camera that moves along.',
-    guide: 'movement',
-    view: 'neck',
-    make: () => [
-      {
-        at: 0,
-        actions: [{ type: 'pluck', string: 2 }],
-        set: {
-          root: 'E',
-          frets: [null, null, null, null, 5, null],
-          fingers: { 2: 3 },
-          labels: 'note',
-          camera: { range: [2, 10], orbit: [0.34, 0.09], light: -0.45 },
-        },
-      },
-      {
-        at: 980,
-        set: { bends: { 2: 2 }, camera: { light: 0.18, zoom: 1.12 } },
-      },
-      { at: 1760, set: { bends: {}, camera: { zoom: 1 } } },
-      {
-        at: 2100,
-        actions: [{ type: 'pluck', string: 2 }],
-        set: {
-          guides: [
-            { kind: 'arrow', from: at(2, 5), to: at(2, 7), color: '#c66c2b' },
-          ],
-        },
-      },
-      {
-        at: 3140,
-        set: { slides: { 2: 7 }, camera: { light: 0.65, orbit: [0.1, -0.16] } },
-      },
-      { at: 3900, set: { slides: {}, camera: { light: 0 } } },
-    ],
-  },
-  studio: {
-    title: 'Camera and bridge',
-    about: 'From the whole guitar to a close look at its bridge.',
-    guide: 'api',
-    view: 'neck',
-    needs: [],
-    make({ kind }) {
-      const bridge = (value) =>
-        kind === 'electric' ? { bridge: { value } } : {}
-      return [
-        {
-          at: 0,
-          set: {
-            camera: { whole: true, orbit: [0.1, 0.04], light: -0.6 },
-            callouts: [{ part: 'bridge', text: 'Bridge', offset: [0, 3, 0] }],
-          },
-        },
-        { at: 1800, set: { camera: { light: 0.6, orbit: [-0.35, 0.06] } } },
-        {
-          at: 1810,
-          set: {
-            camera: { whole: false, target: [0, 0, 624], zoom: 0.3 },
-            parts: bridge(0),
-          },
-        },
-        {
-          at: 3100,
-          set: { parts: bridge(4), camera: { orbit: [0.42, 0.1] } },
-        },
-        { at: 4050, set: { parts: bridge(0), camera: { light: 0 } } },
-      ]
-    },
-  },
-  lesson: {
-    title: 'Short lesson',
-    about: 'Captions, a finger and a slide, in steps that an app can open.',
-    guide: 'lessons',
-    make: () =>
-      lessonFor('Pick and slide', [
-        {
-          at: 0,
-          caption: 'Place your index finger',
-          set: {
-            frets: [null, null, null, null, 5, null],
-            fingers: { 2: 1 },
-            labels: 'interval',
-            root: 'E',
-            camera: { horizontal: true, range: [4, 9] },
-          },
-          actions: [{ type: 'pluck', string: 2 }],
-        },
-        { at: 750, caption: 'Slide up two frets' },
-        { at: 1450, ease: 'smooth', set: { slides: { 2: 7 } } },
-        { at: 2200, actions: [{ type: 'mute' }] },
-      ]),
-  },
-}
-
-/* -------------------------------------------------------- where they live */
-
-// Pieces are named as they stand in an address: `?play=` for what the Songs page had,
-// `?program=` with its `clip` for the rest. Links to the pages before this one work on.
-export function named(query) {
-  const program = query.get('program')
-  if (program === 'motion') {
-    const clip = query.get('clip')?.toLowerCase() ?? 'bend'
-    if (clip === 'pattern') return 'pattern'
-    const name = Object.keys(techniques).find((n) => n.toLowerCase() === clip)
-    return 'technique.' + (name ?? 'Bend')
-  }
-  if (Object.hasOwn(boards, program)) return 'board.' + program
-  const play = query.get('play')
-  if (Object.hasOwn(drills, play) || songs.some((s) => s.id === play))
-    return play
-}
-export function address(key, { style, pattern }) {
-  const [group, name] = key.split('.')
-  if (group === 'board') return { program: name }
-  if (group === 'technique') return { program: 'motion', clip: name }
-  if (key === 'pattern')
-    return { program: 'motion', clip: 'Pattern', style: pattern.toLowerCase() }
-  return { style, play: key }
-}
-export const isBoard = (key) => key.startsWith('board.')
-export const songOf = (key) => songs.find((s) => s.id === key)
-
-/** Works out a piece. `set` holds what stands in the fields under the guitar. */
-export async function build(key, set) {
-  const song = songOf(key)
-  if (song) return { ...song, value: song.cues }
-  const [group, name] = key.split('.')
-  if (group === 'board') {
-    const board = boards[name]
-    const value = board.make(set)
-    return {
-      ...board,
-      title: board.name?.(set) ?? board.title,
-      value,
-      board: true,
-    }
-  }
-  if (group === 'technique') {
-    const clip = (await clips).find((c) => c.name === name)
-    if (!clip) throw Error('This technique could not be loaded. Try again.')
-    return {
-      title: clip.title,
-      about: clip.description,
-      value: clip.cues,
-      duration: clip.cues.at(-1).at,
-      view: clip.view,
-      guide: 'motions',
-      captions: true,
-    }
-  }
-  const { style, bpm, kind: instrument } = set
-  if (key === 'pattern') {
-    const value = pickingPattern(set.pattern, set)
-    return {
-      title: patterns[set.pattern][0],
-      about:
-        'Numbers are strings. Use + for a pinch, D or U to strum, - to rest.',
-      value,
-      duration: value.at(-1).at,
-      view: set.pattern === 'Travis' ? 'thumb' : 'pick',
-      guide: 'motions',
-    }
-  }
-  if (key === 'chords') {
-    const names = set.names.trim()
-    const { cues, duration } = chords(sdk, { names, style, bpm, instrument })
-    return {
-      title: names,
-      about: styles[style] + ', one bar to each chord.',
-      value: cues,
-      duration,
-    }
-  }
-  const { root, type } = set
-  const steps = drills[key].kinds[type]
-  const { cues, duration } = line(sdk, { root, steps, style, bpm, instrument })
-  return {
-    title: `${root} ${type} ${drills[key].title.toLowerCase()}`,
-    mapped: true,
-    root,
-    about: styles[style] + ', two octaves in one position.',
-    value: cues,
-    duration,
-  }
-}
-
 /** The cues in what somebody wrote: a list of cues, one pose, or a lesson. */
 export function cuesOf(value, step) {
   if (value?.version === 2) {
