@@ -158,5 +158,7 @@ export function chainPose(
 export type Pose = {
   bones: T.Matrix4[]
   report: HandReport
+  // Where the elbow of the fretting arm is heading.
+  goal?: Vec
   squeeze?: { point: Vec; normal: Vec; along: Vec; amount: number }
 }

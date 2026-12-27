@@ -110,6 +110,20 @@ type Kept = Pick<Tap, 'string' | 'fret' | 'finger' | 'from'> &
   Record<'up' | 'off', number> & { wide: boolean }
 const reach = 260
 const wait = 130
+// The arm is heavier than the hand and goes at its own pace. In film of five players the
+// elbow sets off, is half way and arrives within some 40 ms of the wrist, and takes as long
+// or a little longer. So it goes by where the hand is in all the moments from a little
+// before now until a little later, most of all by those near `early`, in ms.
+const slow = { early: 0, reach: 105, looks: 13 }
+// Once it has arrived it rests, and begins to wander over this time.
+const rested = 1200
+const looks = Array.from({ length: slow.looks }, (_, i) => {
+  const from = (2 * (i + 1)) / (slow.looks + 1) - 1
+  return {
+    by: slow.early + slow.reach * from,
+    much: 1 + Math.cos(Math.PI * from),
+  }
+})
 // A finger on a fret, from the moment it comes down until it leaves.
 type Note = {
   from: number
@@ -1126,6 +1140,12 @@ export function planPalm(
       )
     })
   }
+  const living = (stage: Stage, time: number) => {
+    const { since, still, first = since } = settled(stage, time)
+    const sways = swaying(time - since, first)
+    const ahead = still < 1 ? swaying(time - final, opening) : sways
+    return sways.map((v, k) => v * still + ahead[k] * (1 - still))
+  }
   // A change takes some effort, and the fingers that wait show it. Once the others are
   // down they let go of it, each in its own time.
   const tensing = (since: number, seed: number) => {
@@ -1280,10 +1300,56 @@ export function planPalm(
     const u = evenly((time - b.from + lead) / (lead + lag), 1 / 8)
     return u + goes * (smooth(u) - u)
   }
+  // The grip of a stage at that moment.
+  const held = (stage: Stage, time: number) => ({
+    by: stage.by,
+    motions: stage.sliding ? at(stage, time).motions : stage.motions,
+    open: stage.open,
+    fingers: stage.fingers,
+    along: alongOf(stage),
+    kept: stage.kept,
+    over: overAt(stage, time),
+    ...(stage.sliding ? {} : { among: stage.among, turn: stage.turn }),
+  })
+  // The grips that the arm is between. It never goes from one guitar to another.
+  const cuts = seq.keys.flatMap((key, i) =>
+    i && seq.keys[i - 1].state.instrument !== key.state.instrument
+      ? [key.at]
+      : [],
+  )
+  function carrying(time: number) {
+    const from = cuts.findLast((at) => at <= time) ?? -Infinity,
+      until = cuts.find((at) => at > time) ?? Infinity
+    const within = (by: number) =>
+      Math.max(from, Math.min(until - 1e-3, time + by))
+    const [first, last] = [looks[0].by, looks.at(-1)!.by].map(within)
+    const arm: Rested[] = []
+    let sum = 0
+    stages.forEach((stage, i) => {
+      const next = stages[i + 1]
+      if ((i && stage.arrive(last) <= 0) || (next && next.arrive(first) >= 1))
+        return
+      const weight = looks.reduce((all, { by, much }) => {
+        const t = within(by)
+        const share = (i ? stage.arrive(t) : 1) - (next ? next.arrive(t) : 0)
+        return all + much * Math.max(0, share)
+      }, 0)
+      if (!weight) return
+      sum += weight
+      // Towards the end it comes to rest again, where the piece may start over.
+      const { since, still } = settled(stage, time)
+      const rest = smooth((time - since) / rested) * still
+      const sways = living(stage, time).map((v) => v * rest)
+      arm.push({ ...held(stage, time), weight, sways })
+    })
+    for (const hold of arm) hold.weight /= sum
+    return arm
+  }
   return function plan(
     time: number,
-  ): Pick<Playing, 'palm' | 'legato' | 'places'> {
+  ): Pick<Playing, 'palm' | 'arm' | 'legato' | 'places'> {
     const palm: (Rested & { soon: number })[] = []
+    const arm = carrying(time)
     let sum = 0,
       later = 0,
       all = 0,
@@ -1321,27 +1387,19 @@ export function planPalm(
       later += lead
       const { since, still, first = since } = settled(stage, time)
       const { nears, calm } = nearing(stage, next, time, rests)
-      const sways = swaying(time - since, first)
-      const ahead = still < 1 ? swaying(time - final, opening) : sways
+      const sways = living(stage, time)
       palm.push({
-        by: stage.by,
-        motions: stage.sliding ? at(stage, time).motions : stage.motions,
-        open: stage.open,
-        fingers: stage.fingers,
-        along: alongOf(stage),
-        kept: stage.kept,
+        ...held(stage, time),
         weight,
         idle,
         soon: lead,
         short: stage.short?.(time),
-        over: overAt(stage, time),
         eased: easing(time - since) * still,
-        sways: sways.map((v, k) => (v * still + ahead[k] * (1 - still)) * calm),
+        sways: sways.map((v) => v * calm),
         tense: tensing(time - since, first).map((v) => 1 - still * (1 - v)),
         finds: finding(time - since, first, stage).map((v) => v * still * calm),
         nears,
         rests,
-        ...(stage.sliding ? {} : { among: stage.among, turn: stage.turn }),
       })
     })
     // The fingers that wait trail behind in a shift, and swing back to their places as the
@@ -1380,6 +1438,7 @@ export function planPalm(
     }
     return {
       palm: palm.length ? palm : undefined,
+      arm: arm.length ? arm : undefined,
       legato,
       places,
     }

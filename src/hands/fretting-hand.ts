@@ -153,7 +153,7 @@ const bouts = {
   },
 }
 // The space over the strings can count as part of the neck too.
-function outside(o: Playing, ceiling = 0.5) {
+export function outside(o: Playing, ceiling = 0.5) {
   const { head: width, wide, posts, top, heel } = bouts[o.spec.id]
   const edge = bodyEdge(o.spec.id)
   const a = neckAt(o, 0),
@@ -2593,6 +2593,79 @@ function neutral(
   }
   return { name, z, hand: remembered(hands, spec, name, make) }
 }
+// Where the elbow of a settled hand is. The wrist leaves it a ring of places. It takes one
+// where the forearm goes on in line with the hand, so the wrist is spared. It gives that up
+// where the forearm would turn too far or touch the guitar, and it is drawn to where it hangs
+// by itself, and further along the neck with the hand. `aside` is how far it wanders from
+// there while the hand holds on.
+const elbows = new WeakMap<Hand, { elbow: Vec; aside: Vec }>()
+// How far it wanders while the hand holds on, in radians. In film it goes 4 to 10 mm from
+// the shoulder in half a second in which the wrist goes 5.
+const wanders = 0.03
+// Hanging by itself it goes half as far along the neck as the wrist, and in film two thirds.
+// It goes this much further, on both sides of the place `from`, in millimetres.
+const follows = { much: 0.35, from: 160 }
+const beyond = [...sleeve, [170, 40], [215, 43]] as const
+function elbowOf(o: Playing, hand: Hand) {
+  const old = elbows.get(hand)
+  if (old) return old
+  const wrist = wristOf(hand)
+  const { report } = armPose(
+    false,
+    wrist,
+    o.rig?.body,
+    o.rig?.fret?.arm,
+    0,
+    atRest(o, { motions: [], fingers: {} }),
+  )
+  const shoulder = V(report.shoulder),
+    hangs = V(report.elbow).sub(shoulder)
+  const drawn = V(report.elbow)
+  drawn.z += follows.much * (wrist.z - follows.from)
+  const about = wrist.clone().sub(shoulder).normalize()
+  const [x, y, z] = [vv(1, 0, 0), vv(0, 1, 0), vv(0, 0, 1)].map((v) =>
+    v.applyQuaternion(hand.turn),
+  )
+  const clear = outside(o)
+  const at = (swing: number) =>
+    hangs.clone().applyAxisAngle(about, swing).add(shoulder)
+  const cost = (swing: number) => {
+    const elbow = at(swing)
+    const off = elbow.distanceTo(drawn) / 50
+    const upper = shoulder.clone().sub(elbow)
+    const way = elbow.sub(wrist).normalize()
+    upper.addScaledVector(way, -upper.dot(way))
+    const turned = Math.atan2(-z.dot(upper), -y.dot(upper))
+    // Near the wrist only the hand decides how much room is left.
+    const tight = beyond.reduce((sum, [t, wide]) => {
+      const { x, y, z } = way.clone().multiplyScalar(t).add(wrist)
+      return (
+        sum + (over(Math.min(7, t / 12) + wide - clear(x, y, z), 2) / 3) ** 2
+      )
+    }, 0)
+    const used = wristUse(way.dot(x), way.dot(y), way.dot(z))
+    return (
+      used ** 2 +
+      off ** 2 +
+      (over(used - 0.8, 0.05) / 0.1) ** 2 +
+      (over(turned - 1.55, 0.04) / 0.04) ** 2 +
+      tight
+    )
+  }
+  const step = 0.06
+  const all = Array.from({ length: 41 }, (_, i) => cost((i - 20) * step))
+  const i = T.MathUtils.clamp(all.indexOf(Math.min(...all)), 1, 39)
+  const [a, b, c] = all.slice(i - 1, i + 2)
+  const curve = Math.max(1e-6, a - 2 * b + c)
+  const between = T.MathUtils.clamp((a - c) / (2 * curve), -1, 1)
+  const elbow = at((i - 20 + between) * step)
+  // Where it is tight it has less room to wander.
+  const free = Math.min(wanders, step * Math.sqrt(0.06 / curve))
+  const aside = about.cross(elbow.clone().sub(shoulder)).multiplyScalar(free)
+  const made = { elbow, aside }
+  elbows.set(hand, made)
+  return made
+}
 // How much of its range the wrist of a hand uses.
 function bent(o: Playing, hand: Hand) {
   const { rig } = o
@@ -3184,7 +3257,8 @@ export function poseFretting(
   const { wrist } = anatomy()
   const hand = o.rig?.fret ?? {}
   const press = presses(o, contact)
-  const arm = (wrist: Vec) => armPose(false, wrist, o.rig?.body, hand.arm, 0, o)
+  const arm = (wrist: Vec, goal?: Vec) =>
+    armPose(false, wrist, o.rig?.body, hand.arm, 0, o, 0, undefined, goal)
   // Under the neck and over the body are two different grips on the same notes.
   // Whatever the change, the palm moves between grips that are each settled,
   // and the fingertips keep to their strings.
@@ -3628,7 +3702,31 @@ export function poseFretting(
   }
   const palm = settle(center, basis)
   const wristAt = wrist.clone().applyMatrix4(palm)
-  const { direction, report: armReport } = arm(wristAt)
+  // The arm goes from grip to grip at its own pace. Weightless, it keeps step with the hand.
+  // So it does for a chord that is only shown.
+  const heading = () => {
+    if (o.arm && !o.arm.length) return
+    if (hand.origin || hand.offset || hand.rotation || hand.wrist) return
+    const own = Math.min(1, o.arm ? (o.physics?.inertia ?? 1) : 0)
+    const goal = V()
+    if (own < 1)
+      for (const { g, w } of used)
+        goal.addScaledVector(elbowOf(o, g).elbow, (1 - own) * w)
+    if (own)
+      for (const hold of o.arm! as Rested[])
+        for (const { motions, round, part } of gripsIn(o, hold)) {
+          const at = begun(still, hold)
+          const g = handFor(at, { ...hold, motions }, round)
+          const { elbow, aside } = elbowOf(at, g),
+            w = own * hold.weight * part
+          goal
+            .addScaledVector(elbow, w)
+            .addScaledVector(aside, w * (hold.sways?.[9] ?? 0))
+        }
+    return goal
+  }
+  const goal = heading()
+  const { direction, report: armReport } = arm(wristAt, goal)
   const beside = V().setFromMatrixColumn(basis, 1)
   const bones = [
     palm,
@@ -3708,7 +3806,7 @@ export function poseFretting(
     bones.push(...placed.bones)
     report.fingers[name] = placed.path.map(pt) as [Point, Point, Point, Point]
   }
-  return { report, bones }
+  return { report, bones, goal }
 
   // The drift takes no finger further from the next one than a hand holds them. The less
   // room the two have left without it, the less of it they get. In a stretch that is wider

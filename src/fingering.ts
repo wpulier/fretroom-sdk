@@ -221,10 +221,11 @@ export function tryGrip(step: FingeringStep, grip: Grip, spec: Spec) {
     f === null ? [] : [{ s: 6 - i, fret: f || capo, bend: 0 }],
   )
   // Where the body leaves a barre no room, it is the reason for whatever else
-  // goes wrong with the hand that is squeezed in there.
+  // goes wrong with the hand that is squeezed in there. The elbow hangs, so how the arm
+  // is drawn has no say in which fingers play a chord.
   return barreTooHigh(spec, motions, grip.fingers)
     ? 'body'
-    : gripIssue({ spec, motions, capo, fingers: grip.fingers }) ||
+    : gripIssue({ spec, motions, capo, fingers: grip.fingers, arm: [] }) ||
         (crossed(grip) ? 'intersection' : '')
 }
 export const keyOf = (step: FingeringStep, { pads }: Grip) =>

@@ -36,13 +36,19 @@ const flex = [
   [-18.2, 73.3, 44, 6.1],
   [-20.3, 61, 35.9, 6.1],
 ]
-// With nothing to play, they lie in a loose fist behind the index, each a little less
-// closed than the one before it. Fingers that pluck beside the pick wait more open.
+// With nothing to play, they lie against each other in a loose fist behind the index.
+// The big knuckles bend about as far as its own and lean the same way, so that the first
+// links lie side by side without a hole between them. From the middle finger to the
+// little one each is a step more open than the one before. Fingers that pluck beside the
+// pick wait more open.
 const loose = [
-  [13, 90, 54, 0.6],
-  [2, 77.5, 41, 5],
-  [-1, 65, 33, 13],
+  [17, 86, 39, -1],
+  [7, 76, 38, -9],
+  [3, 64, 34, -10],
 ]
+// One with a curl of its own is not part of that fist. It has this spread unless it gives
+// another, for a straighter finger that leaned like these would lie on the next.
+const beside = [0.6, 5, 13]
 const ready = [
   [11, 71.1, 37.7, 2.8],
   [5.4, 64.3, 32.2, 5.4],
@@ -97,7 +103,11 @@ export function holdPick(
         if (i === 1) return flex[0][j]
         const value = hybrid
           ? flex[i - 1][j]
-          : (waiting ? ready : loose)[i - 2][j]
+          : waiting
+            ? ready[i - 2][j]
+            : curl && j === 3
+              ? beside[i - 2]
+              : loose[i - 2][j]
         return T.MathUtils.lerp(value, openFingers[i - 2][j], openness)
       }
       const avoid =

@@ -534,7 +534,7 @@ export function* scoring(
     loop: ClockState['loop'] = false,
   ): Pick<
     Playing,
-    'strokes' | 'transition' | 'damping' | 'palm' | 'legato' | 'places'
+    'strokes' | 'transition' | 'damping' | 'palm' | 'arm' | 'legato' | 'places'
   > {
     const plan = palmAt(time)
     const damping = plants.flatMap(({ at, string, player, lead, release }) => {

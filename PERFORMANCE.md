@@ -1,4 +1,26 @@
-# Fretroom Guitar 3.12.1 performance report
+# Fretroom Guitar 3.13.0 performance report
+
+## What changed in 3.13.0
+
+Version 3.13.0 changes how both arms move, and how the waiting fingers of the picking hand lie. The fretting fingers and their notes are those of 3.12.1.
+
+| Even strums, 90 to 220 beats a minute | 3.12.1 | 3.13.0 |
+| --- | ---: | ---: |
+| How far the elbow slides along the body with a stroke | 22 to 27 mm | 5 to 16 mm |
+| Push on the elbow | 5 to 8 g | up to 1.2 g |
+| Push on the wrist | 6 to 9 g | up to 4.3 g |
+
+The faster the strums, the less the elbow slides now. At 60 beats a minute it still slides up to 24 mm on the electric guitar. In film of players the elbow goes 0.1 to 0.2 times as far as the wrist, and ours now does too. That film has two to three strokes a second, and we have none of faster playing.
+
+From chord to chord, the elbow of the fretting arm goes 0.70 to 0.74 times as far as the wrist, where it went 0.48. In film of five players it goes 0.63 to 1.12 times as far. It gets half a g at most, where it got two.
+
+With a pick, the waiting fingers lie together with 2 to 3.5 mm of light between them, where they stood 5 to 8 mm apart.
+
+Fresh reviewers saw the arm before and after without knowing which was which. They gave the fast strums 7.5 of 10, and 5.5 to 6 before. A song that mixes bass notes and strums got 7, and 6.5 before.
+
+### Checks of 3.13.0
+
+`test:arms` and `test:strum` are new. `test:strum` looks at how the forearm swings from 60 to 220 beats a minute, and whether the pick is on each string at the moment it lets go. The checks that fail are those that failed before, listed under [Checks that fail in 3.7.0](#checks-that-fail-in-370).
 
 ## What changed in 3.12.1
 

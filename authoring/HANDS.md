@@ -1,6 +1,6 @@
 # Edit a Fretroom hand
 
-[Play the current rig](https://wpulier.github.io/fretroom-sdk/playground.html?program=motion&clip=Pattern&style=travis) · [Get the 3.12.1 Blender files](https://github.com/wpulier/fretroom-sdk/releases/download/v3.12.1/fretroom-hands-3.12.1.zip) · [Runtime map](../src/hands/README.md) · [What went wrong, and the way to 9 of 10](hands-history.md)
+[Play the current rig](https://wpulier.github.io/fretroom-sdk/playground.html?program=motion&clip=Pattern&style=travis) · [Get the 3.13.0 Blender files](https://github.com/wpulier/fretroom-sdk/releases/download/v3.13.0/fretroom-hands-3.13.0.zip) · [Runtime map](../src/hands/README.md) · [What went wrong, and the way to 9 of 10](hands-history.md)
 
 Open the files in Blender 4.5 LTS. One hand serves both sides. The player mirrors it for the picking side, so an edit reaches both. To put an edit into the browser, use a [checkout of the SDK](https://github.com/wpulier/fretroom-sdk) and save the master back to `authoring/art/hand.blend`.
 
@@ -52,6 +52,7 @@ In PowerShell, set the executable with `$env:BLENDER = 'C:\Program Files\Blender
 | `npm run test:playing` | Both hands through whole pieces. Nothing passes through anything, nothing jumps, every written note sounds |
 | `npm run test:pluck` | A digit gets behind the string, pulls it aside and lets go |
 | `npm run test:pick-motion` | The wrist leads the pick and the free fingers hang half open |
+| `npm run test:strum` | A strumming arm swings from the elbow at any pace. The pick is on each string as it lets go, and clears the ones it does not play |
 | `npm run test:contact`, `test:picking-rig`, `test:thumb` | Contact and grip on fixed phrases. A bare thumb swings and lifts from its middle joint, without folding or rising at the root |
 
    `test:posture` and `test:playing` are long. Split them over several terminals with `SHARD=1/4` to `SHARD=4/4`.

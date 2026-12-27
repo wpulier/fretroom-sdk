@@ -172,7 +172,7 @@ function regrip(
   }
 }
 // Hangs the fretting arm from the shoulders of `o`. The hand stays where it is.
-function hang({ bones, report }: Pose, o: Playing) {
+function hang({ bones, report, goal }: Pose, o: Playing) {
   const { wrist } = anatomy()
   const at = V(report.wrist)
   const { direction, report: arm } = armPose(
@@ -182,6 +182,9 @@ function hang({ bones, report }: Pose, o: Playing) {
     o.rig?.fret?.arm,
     0,
     o,
+    0,
+    undefined,
+    goal,
   )
   const beside = V().setFromMatrixColumn(bones[0], 1)
   bones[1] = transform(wrist, at, axes(direction.clone().negate(), beside, 1))
@@ -225,9 +228,9 @@ export function perform(o: Playing, strings: StringPose[], mode?: string) {
   const follow = o.rig?.body?.follow ?? 0
   if (follow) {
     // Derive the postural adjustment from the score, so that seeking never depends
-    // on frame history. Both shoulders give a little with a stroke. The fretting one
-    // goes after its palm, as the fingers would not do: between two chords none is
-    // down. The picking arm rests on the guitar and stays there.
+    // on frame history. The picking shoulder gives a little with a stroke. The fretting
+    // one goes after its palm, as the fingers would not do: between two chords none is
+    // down. It does not give with the other hand, or that arm shakes to every strum.
     const body = o.rig!.body!
     const lean = fret ? Math.tanh((fret.report.origin[2] - 90) / 150) : 0
     const stroke = Math.tanh((pick.hold ?? pick.point).x / 40)
@@ -237,7 +240,7 @@ export function perform(o: Playing, strings: StringPose[], mode?: string) {
       const origin = pt(by.add(V(body.origin ?? shoulderOrigin)))
       return { ...o, rig: { ...o.rig, body: { ...body, origin } } }
     }
-    if (fret) hang(fret, leaning(after.add(give)))
+    if (fret) hang(fret, leaning(after))
     o = leaning(give)
   }
   let right: Pose | undefined

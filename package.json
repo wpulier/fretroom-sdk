@@ -1,6 +1,6 @@
 {
   "name": "fretroom-sdk",
-  "version": "3.12.1",
+  "version": "3.13.0",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -54,6 +54,8 @@
     "test:scenarios": "node tools/scenarios.mjs",
     "test:skin": "node --no-warnings --experimental-strip-types tools/skin-test.mjs && node --no-warnings --experimental-strip-types tools/pressed-skin.mjs && node --no-warnings --experimental-strip-types tools/held-skin.mjs && node --no-warnings --experimental-strip-types tools/nail-fold.mjs && node --no-warnings --experimental-strip-types tools/skin-borders.mjs && node --no-warnings --experimental-strip-types tools/finger-width.mjs",
     "test:anatomy": "node --no-warnings --experimental-strip-types tools/joints-test.mjs && node --no-warnings --experimental-strip-types tools/anatomy.mjs",
+    "test:arms": "node --no-warnings --experimental-strip-types tools/arm-motion.mjs",
+    "test:strum": "node --no-warnings --experimental-strip-types tools/strum-motion.mjs",
     "test:body": "node --no-warnings --experimental-strip-types tools/still-body.mjs",
     "test:posture": "node --no-warnings --experimental-strip-types tools/posture.mjs",
     "test:playing": "node --no-warnings --experimental-strip-types tools/playing-audit.mjs",

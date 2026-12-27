@@ -3,6 +3,7 @@ import { armPose, playedAt } from '../posture.ts'
 import { type Point } from '../music.ts'
 import {
   digits,
+  single,
   smooth,
   loadTime,
   type Playing,
@@ -251,6 +252,7 @@ export function posePicking(
         sum + (saddle[1] - pickRest[1]) / (saddle[2] - pickRest[2]),
       0,
     ) / pick.strings.length
+  const along = smooth(3 * (pick.brush ?? 0)) * (pick.round ?? 0)
   const held =
     grip &&
     heldHand(
@@ -281,7 +283,20 @@ export function posePicking(
         const moved = !!(hand.rotation || hand.offset)
         const { strings } = pick
         return [
-          { i, o, strings, grip, palm, moved, cfg, passive, motion, fit, rise },
+          {
+            i,
+            o,
+            strings,
+            grip,
+            palm,
+            moved,
+            cfg,
+            passive,
+            motion,
+            fit,
+            rise,
+            along,
+          },
         ]
       }),
     )
@@ -635,7 +650,7 @@ export function posePicking(
       )
       if (air > 0) {
         const floor = Math.max(
-          ...pick.strings.map((row) => row.pickRest[1] + row.radius),
+          ...pick.strings.map((row) => single(row)[1] + row.radius),
         )
         const fingertip = path[3]
         // Recover a slight curl before lifting the entire finger.

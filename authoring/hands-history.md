@@ -2,7 +2,7 @@
 
 Read this before you change how the hands look or move. It covers the rebuild for 3.7.0, December 22 to 24, 2026. [HANDS.md](HANDS.md) explains how to edit a hand and the [runtime map](../src/hands/README.md) shows where the code is.
 
-**Where it stands:** 3.7.0 shipped with hands accepted at about 7.5 out of 10. 3.7.1 repairs the [bare picking thumb](#done-in-371). 3.7.2 works on the [thumb, the forearm, the skin and the chord changes](#done-in-372). 3.8.0 repairs [scales](#done-in-380-scales). 3.9.0 quiets [the body behind the hands](#done-in-390-the-body). 3.10.0 leaves the hands as they are and lets a page take the picture apart, from the player down to bare strings. 3.11.0 leaves them too, and lays the labels on the neck under them. 3.12.0 does not touch them. The goal is still 9.
+**Where it stands:** 3.7.0 shipped with hands accepted at about 7.5 out of 10. 3.7.1 repairs the [bare picking thumb](#done-in-371). 3.7.2 works on the [thumb, the forearm, the skin and the chord changes](#done-in-372). 3.8.0 repairs [scales](#done-in-380-scales). 3.9.0 quiets [the body behind the hands](#done-in-390-the-body). 3.10.0 leaves the hands as they are and lets a page take the picture apart, from the player down to bare strings. 3.11.0 leaves them too, and lays the labels on the neck under them. 3.12.0 does not touch them. 3.13.0 works on [the fretting arm](#done-in-3130-the-fretting-arm), [the waiting fingers](#done-in-3130-the-waiting-fingers-of-the-pick-hand) and [the strumming arm](#done-in-3130-the-strumming-arm). The goal is still 9.
 
 The reviewers in this document were AI agents who saw only pictures. No guitarist or animator has scored the hands yet. The helpers were AI agents too.
 
@@ -249,6 +249,58 @@ The body shook while chords were strummed with a pick. The picking shoulder foll
 - **The sweater is charcoal and the legs are nearly black.** The darker the body, the more the hands stand out. The neck has to be whole again 34 mm above the shoulders, or the top of the sleeve shows as a seam. Legs that fade from the knee look like glass from the side.
 
 `test:body` guards how still the body is.
+
+### Done in 3.13.0: the fretting arm
+
+The arm looked stiff. In film of five players the elbow goes 0.63 to 1.12 times as far as the wrist from grip to grip, seen from the front. Ours went 0.48, always in step with the wrist, and each change of grip gave it a kick of two g from a standstill. Now it goes 0.70 to 0.74 times as far, takes 1.2 times as long and gets at most half a g. No bone of a palm or finger moved in any of the 470 test pieces.
+
+- **The elbow goes by the hand, and not only by the place of the wrist.** Each settled hand has one place for its elbow (`elbowOf` in `src/hands/fretting-hand.ts`), where the forearm is in line with the hand. It gives that up where the forearm would turn too far or touch the guitar.
+- **A straight wrist alone sends the elbow the wrong way.** Between two grips the hand turns too, and the elbow that spares the wrist best often went against the wrist's own way: in 11 % of the longer moves, and in film in 3 %. A viewer who saw only pictures found it. Now the elbow is also drawn along the neck with the hand, and does it in 4 %.
+- **Every limit counts for the drawn arm too.** The first version only took the forearm into line with the hand. The wrists were straighter, and in one song the forearm stood 30 mm inside the guitar.
+- **The arm has a plan of its own.** `plan` in `src/palm-plan.ts` gives it the grips with the weight they have on average from some 100 ms before until 100 ms after, so it swells and never depends on the picture before.
+- **Heavy does not mean late.** The first version set off 160 ms early and landed after the fingers. Real elbows set off, pass half way and arrive within some 40 ms of the wrist. `quiet-hand` had it right with its 4 mm after landing, and film did not excuse us: a trace of one landing, millimetre by millimetre, showed the early start and the wander as the causes.
+- **A real elbow is never still.** Without the body it goes 4 to 10 mm in half a second in which the wrist goes 5. Between two moves ours stood dead still, and no number showed it, only the curves beside a real player's. Now it rests when it lands and then begins to wander, some 6 mm in a second, and less where there is little room.
+- **A grip that is tried out keeps the hanging elbow.** With the new arm 8 of 4,423 verdicts changed, two shapes could suddenly be held, and the open shapes that A5 and F7#9 have now were not even tried any more. How the arm is drawn must not change what the fingers play. `tryGrip` says so with an empty plan. A chord that is only shown, without a score, does get the new arm, or it would jump when the music starts.
+- **Whatever starts over must have faded out.** At the last attack the hand settles for the next round. The wander started over there and the elbow jumped up to 4 mm. `barre-motion` saw it, in a check that fails anyway for another reason, so read the words of a failing check and not only its colour.
+- **The live player picks what it passes on.** `src/guitar.ts` names each part of the plan. The new part was missing there at first: every check passed, and nothing would have changed on the page.
+
+- **The strumming hand shook the other arm.** The project owner felt a jitter from the shoulder to the elbow in a song with strums. We first looked for it in the picking arm, which that view hardly shows. Both shoulders gave a millimetre with every stroke, and as the fretting hand holds still, its upper arm twitched twice a second. Now only the picking shoulder gives, and `test:body` allows the other one half a millimetre while a chord is held. Look first which part a view shows, and only then measure.
+
+`test:arms` guards it.
+
+### Done in 3.13.0: the waiting fingers of the pick hand
+
+With a pick in the hand the middle, ring and little finger stood apart like the prongs of a fork, with 5 to 8 mm of light between them. In the hybrid grip the little finger hung out alone like a hook. In photos of players they lie against each other in a loose fist. Now they do, with 2 to 3.5 mm of light, each a step more open than the one before (`loose` in `src/hands/pick-arch.ts`). A fresh viewer who saw only pictures, mixed up, preferred the new hand in 8 of 8 pairs. The palm, the thumb, the index, the pick and every finger that plucks are where they were.
+
+- **Close together is not enough.** The first version had the least light and scored worse than the released hand from the side of the player: the end of the ring finger stuck out behind the middle one like a loose lump. A hidden finger must hide its tip too. `test:pick-motion` now measures that as a camera sees it.
+- **A finger that waits lets go of its string early, and one that plucks is left alone.** The little finger lies against the ring finger when it has no note near. That blend was 0 only at the note itself. While the finger took its string, almost 1 % of it was left, and that was enough to pull the finger off. `test:pluck` found it. A blend must have ended before the contact begins.
+- **A finger with a bend of its own is not part of the fist.** One that a user sets keeps the spread it always had (`beside`), or the new lean lays it on its neighbour.
+- **A folded finger gets to the switch of the electric with its last joint and not with its tip.** Both are lifted over it now.
+- **The bare hand stays as it was.** A viewer finds its last joints too straight beside the photos. A little more bend there hooks the middle finger back by 21 degrees, and film says 20. What fits below that is not to be seen in a picture. Rounder fingers need a higher palm, and that moves the thumb.
+
+`test:pick-motion` guards it.
+
+### Done in 3.13.0: the strumming arm
+
+The arm jerked in strums, and the faster the music, the more. While the pick went down through the strings, the wrist stood still or ran toward the neck, and then it darted 30 mm to catch up. A real forearm swings about its elbow and carries the hand toward the bridge on the way down. As ours went the other way, the elbow slid 22 to 27 mm along the body with every stroke, at 5 to 8 g. Now it slides 5 to 16 mm in even strums from 90 to 220 beats a minute, less the faster they are, and up to 24 mm at 60. It gets 1.2 g at most, and 2 g at one place in a song. The wrist is thrown at 4.3 g at most, where it was 6 to 9.
+
+- **The elbow only goes where the wrist sends it.** We switched off the lag, the lift and the turn of the hand one by one, and none of them was the cause. When an elbow jerks, look at the path of the wrist.
+- **A strum crosses the strings on a slant.** In film the hand comes down some 15 to 35 degrees off the straight way across, and ours 26 to 35. The film has two to three strokes a second. We have none of faster playing, so fast strums follow the same swing without a player to compare them with. Each string of a strum has its own place for that, nearer to the bridge the further down it is (`slant` and `inStrum` in `src/performance.ts`).
+- **The string and the pick must read that place from the same function.** In the first version only the pick went along the slant. It passed up to 16 mm beside the bend of the string, so hybrid crossings missed and three notes were silent. The checks of the hand's path, its grip and its motion all passed. `test:heard` and `test:techniques` found it, and `test:strum` now looks at every string of a strum at the moment it is let go.
+- **What goes by the strings must not go by those places.** They come and go with each stroke. The arm, the waiting fingers and the lift of a free hand use `single`, the place for a single note. Without that the loop of a pattern had a seam of 0.1 mm.
+- **What waits near a string goes along with the hand.** The middle and ring finger of a hybrid hand wait over their strings. When only the hand went along the slant, the ring finger was left behind and ended up in the middle one. With just a pick nothing of it showed.
+- **A new way through the air meets new things.** At the bottom of a fast strum the ring finger now came over the volume knob of the electric. Only the little finger knew about the knobs. We taught the ring finger, and then the middle one brushed the knob for a moment in one study. What one finger has to clear, its neighbours have to clear too. In a strum all three do now.
+- **Calm is not the goal, a swing is.** In the first calm arm the wrist did so much that the forearm hardly turned. Reviewers of the pictures said so, and so did `test:contact`. We nearly missed that, as this check already failed before, at a later place. Read the words of a known failure every time. With less in the wrist, `test:pick-motion` said that the hand did not turn any more. Both limits come from film, and both are met only with a somewhat longer stroke and a slant that levels off later. In film the hand goes farther than ours in any case.
+- **A flick is no way out.** A wrist that does all of its share in the middle met both limits too, and then it ran backward there. That was the old fault. `test:strum` now asks that the wrist goes the way of the hand all the time.
+- **The hand goes evenly, and the pick makes up the rest.** The pick turns between the pads for it, 13 degrees at most.
+- **Everything goes by how far the pick is from the middle of the strum** (`strummed`), and nothing has a clock of its own. The turn of the hand used to, and at speed it ran ahead of the pick.
+- **Each string of a strum stands for the middle of it.** The arm goes by the average place of the notes near in time. When the first string of a strum left that average before the last one did, the arm lurched at 20 g in songs that mix strums and bass notes.
+- **It rises quickly only where there is a string to pass.** A wide bow is easy on the arm, and the first one brushed ringing strings on the way back, 0.2 to 0.7 mm above them, in seven of eight patterns. A tight bow everywhere doubled the push on the wrist. Now it is tight only with a string further on or on the way back.
+- **Try the end of a pattern, and long gaps.** The arm came to rest with 3 g after the last strum, because the slant ended at once. An even pattern at an even pace shows none of it.
+
+`test:strum` guards it. Where no strum is within half a second, everything is the same as before, to the last bone of both arms and the last point of every string. After a strum the hand comes to rest up to 11 mm from where it used to.
+
+The full round also found a fault in the waiting fingers, from the step before this one. When the ring finger plucked beside the pick, the rule that spreads the waiting fingers pushed the middle one inward, into the index. It may only push outward. Run every check before you call a step done.
 
 ## How to work on it
 

@@ -48,6 +48,72 @@ const order = (fingers, eye) => {
   )
   return [ring - middle, pinky - ring]
 }
+// Half the width of each finger at its knuckle, middle joint, end joint and tip.
+const girth = {
+  index: [10.6, 10, 8.6, 8.5],
+  middle: [10.3, 9.7, 8.4, 8.5],
+  ring: [9.7, 9.1, 8.1, 8],
+  pinky: [9, 8.4, 7.3, 7.1],
+}
+// The light between a finger and the one before it, from the web to its last link: how
+// far its skin stands off on average, in millimetres.
+const light = (fingers, name, before) => {
+  const [own, other] = [fingers[name], fingers[before]]
+  const places = [0.5, 0.75, 1, 1.5, 2, 2.5].map((at) => {
+    const k = Math.min(1, Math.floor(at)) + (at > 2 ? 1 : 0)
+    const part = at - k
+    const spot = own[k].map((v, n) => v + part * (own[k + 1][n] - v))
+    const half = girth[name][k] + part * (girth[name][k + 1] - girth[name][k])
+    const air = [0, 1, 2].map((m) => {
+      const way = other[m + 1].map((v, n) => v - other[m][n])
+      const from = spot.map((v, n) => v - other[m][n])
+      const along = Math.min(1, Math.max(0, dot(from, way) / dot(way, way)))
+      const near = girth[before]
+      return (
+        Math.hypot(...from.map((v, n) => v - along * way[n])) -
+        half -
+        near[m] -
+        along * (near[m + 1] - near[m])
+      )
+    })
+    return Math.max(0, Math.min(...air))
+  })
+  return places.reduce((sum, v) => sum + v, 0) / places.length
+}
+// A fingertip that sticks out behind the others, while the finger it belongs to is hidden
+// by them, looks like a loose lump. How far it does to a camera, in millimetres.
+const pokes = (fingers, name, eye) => {
+  const flat = Math.hypot(eye[0], eye[2])
+  const side = [eye[2] / flat, 0, -eye[0] / flat]
+  const up = [eye[1] * side[2], flat, -eye[1] * side[0]]
+  const seen = (p) => [side, up, eye].map((way) => dot(p, way))
+  const others = Object.keys(girth).filter((d) => d !== name)
+  const outside = ([x, y, near]) => {
+    let least = Infinity
+    for (const d of others)
+      for (const k of [0, 1, 2]) {
+        const [a, b] = [fingers[d][k], fingers[d][k + 1]].map(seen)
+        const [w, h] = [b[0] - a[0], b[1] - a[1]]
+        const part = ((x - a[0]) * w + (y - a[1]) * h) / (w * w + h * h)
+        const along = Math.min(1, Math.max(0, part))
+        if (a[2] + along * (b[2] - a[2]) < near) continue
+        const apart = Math.hypot(a[0] + along * w - x, a[1] + along * h - y)
+        const wide = girth[d][k] + along * (girth[d][k + 1] - girth[d][k])
+        least = Math.min(least, apart - wide)
+      }
+    return least
+  }
+  const [joint, [x, y, near]] = fingers[name].slice(2).map(seen)
+  if (outside(joint) > 0) return 0
+  const round = Array.from({ length: 24 }, (_, n) => (n * Math.PI) / 12)
+  const far = girth[name][3]
+  return Math.max(
+    0,
+    ...round.map((w) =>
+      outside([x + far * Math.cos(w), y + far * Math.sin(w), near]),
+    ),
+  )
+}
 // A passage nobody wrote, for rules that hold whatever is played.
 const passage = (seed, notes, steps = [110, 150, 220, 330]) => {
   let n = seed * 7919 + 13
@@ -183,6 +249,46 @@ for (const spec of models) {
     loosens > 4,
     `${spec.id} idle fingers move ${loosens} mm against the index in half a second`,
   )
+
+  // On pictures of players the waiting fingers lie against each other like a loose
+  // fist, and do not stand apart like the prongs of a fork. The first of them loosens
+  // from the index with every stroke, so there it is a little more. The little finger
+  // goes with the ring finger too while that one waits to pluck beside the pick.
+  // Over the bass strings, for beside the switch of the electric they fold deeper.
+  const lit = (list, name, before) =>
+    middleOf(list.map((f) => light(f.fingers, name, before)))
+  const low = ride.filter((f) => f.blade.x < 0)
+  const bundle = [
+    ['middle', 'index', 4],
+    ['ring', 'middle', 4.5],
+    ['pinky', 'ring', 3],
+  ].map(([name, before, most]) => {
+    const air = lit(low, name, before)
+    assert.ok(
+      air < most,
+      `${spec.id} ${name} hangs ${air} mm off the ${before} finger`,
+    )
+    return air.toFixed(1)
+  })
+  const lumps = ['ring', 'pinky'].map((name) => {
+    const list = ride.map((f) => pokes(f.fingers, name, cameras.above))
+    const most = list.toSorted((a, b) => a - b)[Math.floor(0.9 * list.length)]
+    assert.ok(
+      most < 2,
+      `${spec.id} ${name} fingertip sticks out ${most} mm behind the others`,
+    )
+    return most.toFixed(1)
+  })
+  const pair = tune.map(([{ string }], i) => [
+    pluck(Math.max(4, string), 'pick', true),
+    ...(i % 3 ? [] : [pluck(1, 'ring', true)]),
+  ])
+  const alone = lit(frames(line(pair, 300), 700, 3600, 20), 'pinky', 'ring')
+  assert.ok(
+    alone < 4,
+    `${spec.id} pinky hangs ${alone} mm off a ring finger that plucks`,
+  )
+  bundle.push(alone.toFixed(1))
 
   // The blade leans and goes in ahead of the wire, but it heads for that place all
   // the way down and never backs away from the string that it is about to strike.
@@ -1114,6 +1220,8 @@ for (const spec of models) {
     retreat: Math.max(...retreat).toFixed(1),
     clench: clench.map(Math.round).join('/'),
     loosens: +loosens.toFixed(1),
+    bundle: bundle.join('/'),
+    lumps: lumps.join('/'),
     drags: Object.values(drags).join('/'),
     order: Object.values(tidy)
       .map((v) => +v.toFixed(1))

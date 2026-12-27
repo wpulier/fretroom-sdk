@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {
   clamp,
   digits,
+  single,
   smooth,
   type DigitPose,
   type Playing,
@@ -47,6 +48,8 @@ export type HeldDigit = {
   strings: StringPose[]
   // Strings rise toward the bridge by this much for every millimetre.
   rise: number
+  // How far a strum has the hand along the strings, toward the bridge.
+  along?: number
 }
 const place = (i: number, palm: T.Matrix4, joints: Joints) => {
   const { bones, points } = pose(i, joints)
@@ -129,7 +132,7 @@ function pinch({ i, grip, palm }: HeldDigit, joints: Joints) {
   )
 }
 // A loose middle joint closes no further than this by itself.
-const most = 101.2 * degree
+const most = 100.8 * degree
 const extension = (flex: number) => limitSoft(flex, -0.4, 1.62, 0.26)
 // Where the fingers of a hybrid grip wait: just above the string they play next, a
 // little outside it, or beside the pick once that has moved on to the treble. From
@@ -150,7 +153,7 @@ const wait = {
 // The larger of two numbers, rounded where they meet.
 const larger = (a: number, b: number) => 0.5 * (a + b + Math.hypot(a - b, 6))
 function hover(digit: HeldDigit): Joints<Knuckle> {
-  const { i, o, palm, grip, passive, strings, mate } = digit
+  const { i, o, palm, grip, passive, strings, mate, rise, along = 0 } = digit
   const own = i - 2
   const { tip } = grip
   const over = (n: number) => plantPoint(o, strings[6 - n], digits[i], true)
@@ -177,6 +180,9 @@ function hover(digit: HeldDigit): Joints<Knuckle> {
     if (own) at.z += mate.weight * larger(mate.z - at.z + 9, 0)
     else at.sub(V([6, 7, 0]).multiplyScalar(mate.weight))
   }
+  // It goes along with a hand that strums. Left behind, the ring finger ended up in
+  // the middle one.
+  at.add(V([0, rise * along, along]))
   const joints = reachFinger(i, at.applyMatrix4(palm.clone().invert()), 0.6)
   joints.base.flex += (passive?.mcp ?? 0) * degree
   joints.bend[0] += (passive?.pip ?? 0) * degree
@@ -196,10 +202,10 @@ const knobs = [
   { x: 51, z: 612, half: 13, top: 11 },
   { x: 68, z: 625, half: 12, top: 11 },
 ]
-// The nearer the hand is to it, the deeper the loose fingers tuck. The middle
-// finger is right beside it and leans away, and the other two make room.
-const deep = [95, 83, 70]
-const away = [16, 11, 6]
+// The nearer the hand is to it, the deeper the loose fingers tuck, unless they are
+// folded further already. They lean away from it together.
+const deep = [85, 79, 60]
+const away = [7, 4, 4]
 // Half a fingertip, and the air left around the switch.
 const flesh = 8
 const air = 7
@@ -230,7 +236,7 @@ function float(
   const from = [base.flex, ...bend]
   // A curl that is written down stays as it is. Only the big knuckle makes way then.
   const free = digit.cfg.curl ? 0 : 1
-  const low = strings[0].pickRest[1] + [10, 10.5, 11][i - 2] + extra
+  const low = single(strings[0])[1] + [10, 10.5, 11][i - 2] + extra
   // How a finger rises. An open one swings up from the big knuckle. A curled one
   // hangs under its knuckle, where that would throw the tip outward, so its middle
   // joint closes as the knuckle opens and draws the tip up, by a part of that.
@@ -286,7 +292,7 @@ function float(
     const loose = smooth((bend[0] - 25 * degree) / (25 * degree))
     bend[0] = T.MathUtils.lerp(
       bend[0],
-      deep[i - 2] * degree,
+      Math.max(bend[0], deep[i - 2] * degree),
       near * loose * free,
     )
     base.side -= away[i - 2] * degree * near * loose
@@ -296,9 +302,16 @@ function float(
   if (electric) {
     // Whatever still reaches it goes over the top. Beside it there is room.
     lift((p) => over(p, lever, air))
-    // Curled, the little finger meets the volume knobs with its last joint first.
-    if (i === 4 && !digit.motion)
+    // Curled, the little finger meets the volume knobs with its last joint first. A
+    // strum brings the others there too, on its way down.
+    const down = i < 4 ? smooth((digit.along ?? 0) / 10) : 0
+    const beside = i === 4 && !digit.motion ? 1 : down
+    if (beside) {
+      const [flex, curl] = [base.flex, bend[0]]
       for (const knob of knobs) lift((p) => over(p, knob, 3))
+      base.flex = T.MathUtils.lerp(flex, base.flex, beside)
+      bend[0] = T.MathUtils.lerp(curl, bend[0], beside)
+    }
   }
   // Where the big knuckle stops, the middle joint opens for the rest.
   const short = extension(base.flex) - base.flex
@@ -315,7 +328,8 @@ type Contact = { at: Vec; near: number }
 function heldJoints(digit: HeldDigit & { beside?: Contact }): {
   joints: Joints
   contact?: Contact
-  // How far a plucking finger has turned at its big knuckle from where it waits.
+  // Where a plucking finger waits, and how far it has turned at its big knuckle from there.
+  waits?: Joints<Knuckle>
   turned?: number
 } {
   const { i, grip, palm, cfg, passive, motion, fit = 0 } = digit
@@ -422,6 +436,7 @@ function heldJoints(digit: HeldDigit & { beside?: Contact }): {
   return {
     contact: { at: wire, near: weight },
     joints: joined,
+    waits: rest,
     turned: joined.base.flex - rest.base.flex,
   }
 }
@@ -551,13 +566,28 @@ export function heldHand(list: HeldDigit[]) {
     d.mate = { x, z, weight: (1.1 * more * more) / (more + 0.1) }
   }
   const held = near.map((d) => {
-    const { joints, contact, turned = 0 } = heldJoints({ ...d, beside })
+    const { joints, contact, waits, turned = 0 } = heldJoints({ ...d, beside })
     beside = contact
-    return { ...d, joints, turned }
+    return { ...d, joints, waits, turned }
   })
+  const [ring, little] = [3, 4].map((n) => held.find((d) => d.i === n))
+  // A little finger with no note of its own near does not wait for one. It lies against
+  // the ring finger where that waits, a little more open. From well before it takes its
+  // string until it has let go, nothing of this is left.
+  if (ring?.waits && little && !little.cfg.curl) {
+    const near = (little.o.strokes ?? [])
+      .filter((h) => h.player === 'pinky')
+      .map((h) => smooth((380 - Math.abs(h.age)) / 220))
+    const alone = 1 - Math.max(0, ...near)
+    const { base, bend } = little.joints as Joints<Knuckle>
+    base.flex += alone * (ring.waits.base.flex - base.flex)
+    base.side += alone * (ring.waits.base.side - base.side)
+    for (const k of [0, 1])
+      bend[k] += alone * (0.8 * ring.waits.bend[k] - bend[k])
+    float(little, little.joints as Joints<Knuckle>, alone, -2, 0)
+  }
   // The little finger shares its tendon with the ring finger. It folds with it from
   // the first moment, about two thirds as far.
-  const [ring, little] = [3, 4].map((n) => held.find((d) => d.i === n))
   if (ring?.motion && little && !little.cfg.curl) {
     const { base, bend } = little.joints as Joints<Knuckle>
     const loose = little.motion ? released(little.o, 'pinky') : 1
@@ -617,13 +647,16 @@ export function heldHand(list: HeldDigit[]) {
   }
   // Curled fingers meet at their ends long before their knuckles do. Turn the
   // waiting one aside until there is air between them.
-  const part = (i: number) => {
+  const part = (i: number, outward = false) => {
     const [near, far] = [i, i + 1].map((n) => held.find((d) => d.i === n))
     if (!near || !far) return
-    const [a, b] = waiting(near, far)
+    let [a, b] = waiting(near, far)
+    if (outward) a = 0
     if (!a && !b) return
     const [p, q] = [near, far].map((d) => place(d.i, d.palm, d.joints).path)
-    const turn = Math.min(0.12, clearance(i + 1, q, i, p).turn)
+    let turn = Math.min(0.12, clearance(i + 1, q, i, p).turn)
+    // Not where they only touch.
+    if (outward) turn *= turn / (turn + 0.01)
     ;(near.joints.base as Knuckle).side += turn * a
     ;(far.joints.base as Knuckle).side -= turn * b
   }
@@ -633,6 +666,9 @@ export function heldHand(list: HeldDigit[]) {
     keepOff(held)
     for (const i of [1, 2, 3]) part(i)
   }
+  // Then the finger beside it stays, and what still presses goes on to the next. A folded
+  // fingertip is near its own knuckle and takes a few turns to get clear.
+  for (let pass = 0; pass < 4; pass++) for (const i of [2, 3]) part(i, true)
   return new Map(held.map((d) => [d.i, finish(d)]))
 }
 function finish({
@@ -645,12 +681,16 @@ function finish({
 }: HeldDigit & { joints: Joints }) {
   if (i > 1 && !cfg.curl) {
     const { base } = joints as Joints<Knuckle>
-    // Lift the little finger over the volume knob of the electric.
-    if (i === 4 && o.spec.id === 'electric') {
-      const loose = motion ? released(o, 'pinky', 20, landing) : 1
-      for (const knob of knobs) {
+    // The fingers have moved aside for each other by now. Lift the little one over the
+    // volume knobs of the electric, and the others over the switch. A finger that is
+    // folded far gets there with its last joint before its tip.
+    if (o.spec.id === 'electric') {
+      const loose = motion ? released(o, digits[i], 20, landing) : 1
+      for (const thing of i > 3 ? knobs : [lever]) {
         const { path } = place(i, palm, joints)
-        const lack = over(path[3], knob, 3) - path[3].y
+        const room = (p: Vec, less = 0) =>
+          over(p, thing, (i > 3 ? 3 : air) - less) - p.y
+        const lack = Math.max(room(path[2], 4), room(path[3]))
         base.flex -= (loose * (lack + Math.hypot(lack, 3))) / 2 / 62
       }
     }

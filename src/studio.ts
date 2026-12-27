@@ -41,6 +41,8 @@ import {
 } from './music.ts'
 
 export const V = (p: Point) => new T.Vector3(...p)
+// The grips that the hand is between, and the arm at its own pace.
+const between = ({ palm = [], arm = [] }: FrameOptions) => [...palm, ...arm]
 import type { FrameOptions, Edits, Layer, Style } from './board-types.ts'
 export type {
   FrameOptions,
@@ -702,7 +704,7 @@ export class Studio {
     hands === 'both' ? (['fret', 'pick'] as const) : [hands]
   /** How the hands are held, which is found out once and remembered. */
   private *holds(o: FrameOptions) {
-    for (const hold of (o.hands !== 'pick' && o.palm) || [])
+    for (const hold of o.hands === 'pick' ? [] : between(o))
       for (let done = false; !done;)
         yield () => {
           done = settle(o, hold)
@@ -1304,7 +1306,7 @@ export class Studio {
       hands &&
       o.hands !== 'pick' &&
       !o.shutter &&
-      o.palm?.some((hold) => !settle(o, hold))
+      between(o).some((hold) => !settle(o, hold))
     ) {
       void this.practise(o, this.holds(o))
       return false

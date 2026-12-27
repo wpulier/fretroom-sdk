@@ -33,6 +33,18 @@ export function pluckPlace(
           (player === 'thumb' && string === 6 ? outer : 0),
       )
 }
+// A strumming hand swings about the elbow, so it comes nearer to the bridge the further
+// down it is, and the pick crosses the strings on a slant. This is how much nearer, so
+// many millimetres below the middle of the strum.
+export const slant = (below: number) => 65 * Math.tanh(below / 100)
+// Where a string of a strum lies in it, in millimetres below its middle.
+export const inStrum = ({ sweep, direction }: Stroke) =>
+  sweep?.duration
+    ? (direction === 'up' ? -1 : 1) *
+      (sweep.offset / sweep.duration - 0.5) *
+      (sweep.count - 1) *
+      10.5
+    : 0
 export type Digit = (typeof digits)[number]
 export type DigitPose = {
   target?: Point
@@ -157,6 +169,10 @@ export type Playing = {
   /** The grips the palm is moving between, planned ahead by the score.
       Weights add up to one. Without a plan, the notes decide. */
   palm?: Hold[]
+  /** The same grips with the weight they have for the arm, which goes at its own pace.
+      Without it the arm keeps step with the hand, and with an empty one the elbow hangs
+      where the place of the wrist puts it. */
+  arm?: Hold[]
   /** Fingers on their way to a hammer-on or away from a pull-off, and in a line of single
       notes the ones `kept` on their strings after the next note has come. */
   legato?: Helping[]
@@ -380,6 +396,8 @@ export type StringPose = {
   pick: Point
   /** Equilibrium crossing under the blade before transverse displacement. */
   pickRest: Point
+  /** How much nearer to the bridge than a single note a strum takes it, in millimetres. */
+  nearer?: number
   pickRatio: number
   radius: number
   points: Point[]
@@ -501,6 +519,10 @@ function plucked(
     return v
   }
 }
+// Where a single note would take the string. The places of a strum come and go with its
+// strokes, so a hand that goes by the strings goes by these.
+export const single = ({ pickRest, saddle, nearer }: StringPose) =>
+  nearer ? mix(pickRest, saddle, nearer / (pickRest[2] - saddle[2])) : pickRest
 // Equilibrium-to-release displacement. Keep this value independent of
 // the current frame, including when the string is already ringing.
 export function releaseOffset(
@@ -800,19 +822,39 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
         ? [wire[0], wire[1] - 0.44 * pressure, wire[2] - setback]
         : [...wire]
     const hit = next ?? active
-    const ratio = clamp(
-      1 -
-        pluckPlace(
-          spec.id,
-          hit?.player ?? rig?.plectrum?.player,
-          rig?.plectrum?.distance,
-          rig?.plectrum?.hybrid ?? hit?.hybrid,
-          hit?.crowded,
-          hit?.type === 'strum' ? undefined : s,
-        ) /
-          (saddle[2] - start[2]),
-    )
-    const pickRatio = Math.max(0.04, Math.min(0.96, ratio))
+    // The pick meets the strings of a strum nearer to the bridge the further down.
+    const nearer = (st?: Stroke) =>
+      st && (st.player ?? rig?.plectrum?.player ?? 'pick') === 'pick'
+        ? slant(inStrum(st))
+        : 0
+    const place = (st?: Stroke, hybrid = st?.hybrid) =>
+      Math.max(
+        0.04,
+        Math.min(
+          0.96,
+          1 -
+            (pluckPlace(
+              spec.id,
+              st?.player ?? rig?.plectrum?.player,
+              rig?.plectrum?.distance,
+              hybrid,
+              st?.crowded,
+              st?.type === 'strum' ? undefined : s,
+            ) -
+              nearer(st)) /
+              (saddle[2] - start[2]),
+        ),
+      )
+    // A strum has hardly left a string when the next stroke takes it. The place is the
+    // strum's own as long as that is nearer in time.
+    const mine =
+      active &&
+      next &&
+      active.age < -next.age &&
+      nearer(active) !== nearer(next)
+        ? active
+        : hit
+    const pickRatio = place(mine, rig?.plectrum?.hybrid ?? mine?.hybrid)
     const damp = hit?.type === 'dead' || (!harmonic && a.contact === 'touch')
     const vibration = (st?: Stroke) =>
       plucked(
@@ -829,29 +871,7 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
     // on a wire has stopped it by the time it starts to draw.
     // Keep the old pluck location for its modes until the pad takes the load.
     const earlier = (st: Stroke) =>
-      plucked(
-        st,
-        hz,
-        Math.max(
-          0.04,
-          Math.min(
-            0.96,
-            1 -
-              pluckPlace(
-                spec.id,
-                st.player ?? rig?.plectrum?.player,
-                rig?.plectrum?.distance,
-                st.hybrid,
-                st.crowded,
-                st.type === 'strum' ? undefined : s,
-              ) /
-                (saddle[2] - start[2]),
-          ),
-        ),
-        cfg,
-        physics,
-        rig?.plectrum?.depth,
-      )
+      plucked(st, hz, place(st), cfg, physics, rig?.plectrum?.depth)
     const prior =
       next && active && !damp && active.type !== 'harmonic' && !harmonic
         ? earlier(active)
@@ -963,6 +983,7 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
       pad,
       pick: at(pickRatio),
       pickRest: mix(start, saddle, pickRatio),
+      ...(nearer(mine) && { nearer: nearer(mine) }),
       pickRatio,
       hz,
     }

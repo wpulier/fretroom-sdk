@@ -138,7 +138,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.12.1'
+export const version = '3.13.0'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -292,7 +292,7 @@ export async function createGuitar(
   let posedStrokes: Stroke[] = []
   let travel: Pick<
     Playing,
-    'transition' | 'palm' | 'legato' | 'places' | 'shutter'
+    'transition' | 'palm' | 'arm' | 'legato' | 'places' | 'shutter'
   > = {}
   const dynamics = new Map<number, Omit<Stroke, 'age' | 'string'>>()
   const held = new Map<
@@ -1672,11 +1672,11 @@ export async function createGuitar(
         waves.clear()
         const gestures = seq.gestures(clock.time, clock.loop)
         posedStrokes = gestures.strokes ?? []
-        const { transition, palm, legato, places } = gestures
+        const { transition, palm, arm, legato, places } = gestures
         // A still picture is sharp.
         const shutter =
           clock.playing && !clock.buffering ? clock.speed * picture : 0
-        travel = { transition, palm, legato, places, shutter }
+        travel = { transition, palm, arm, legato, places, shutter }
         // A live visual override must not change pre-scheduled musical events.
         if (direct) {
           try {

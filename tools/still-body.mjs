@@ -33,7 +33,8 @@ const clips = [
 ]
 // In millimetres, and millimetres a second.
 const limits = {
-  held: { chest: [4, 20], shoulder: [3, 20], 'other shoulder': [3, 20] },
+  // The fretting arm holds its chord and does not shake to the strums of the other hand.
+  held: { chest: [4, 20], shoulder: [3, 20], 'other shoulder': [0.5, 3] },
   // To the last frets and back the fretting shoulder goes with its hand.
   piece: { chest: [8, 60], shoulder: [3, 60], 'other shoulder': [20, 110] },
   still: 0.01,

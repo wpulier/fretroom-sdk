@@ -58,6 +58,7 @@ export const playedAt = ({ spec, rig }: Playing, strings: StringPose[]) =>
 // the shoulder-to-wrist axis. Use its remaining freedom for the weight of
 // the limb and a damped torsional response to contact impulses. Analytic
 // evaluation rather than per-frame integration keeps backward seeking exact.
+const swells = 0.08
 function armLoad(right: boolean, playing?: Playing) {
   const gravity = playing?.physics?.gravity ?? 1
   const inertia = playing?.physics?.inertia ?? 1
@@ -80,16 +81,9 @@ function armLoad(right: boolean, playing?: Playing) {
       impulse +=
         ((impulseVelocity * Math.sin(wd * t)) / wd) *
         Math.exp(-decay * t) *
+        // It is heavy, and gives way to the push from rest.
+        T.MathUtils.smoothstep(t, 0, swells) *
         (1 - T.MathUtils.smoothstep(t, 0.26, 0.38))
-    }
-    if (!right && playing.transition) {
-      const u = playing.transition.amount
-      const duration = Math.max(95, playing.transition.duration ?? 180)
-      impulse +=
-        0.018 *
-        (180 / duration) *
-        Math.sin(2 * Math.PI * u) *
-        Math.sin(Math.PI * u)
     }
   }
   return {
@@ -140,6 +134,9 @@ export function armPose(
   // Where along the strings the hand plays. Each stroke swings the wrist 25 mm there
   // and back, and a shoulder that went by the wrist would shake with it.
   played?: number,
+  // Where the fretting elbow is heading. It gets as near as the wrist allows. Without it,
+  // the elbow hangs where the place of the wrist puts it.
+  goal?: T.Vector3,
 ) {
   const origin = new T.Vector3(...(body.origin ?? shoulderOrigin))
   const axis = shoulderLine
@@ -198,10 +195,11 @@ export function armPose(
   // In local coordinates +X points down across the strings, +Z towards
   // the bridge. Holding the elbow against gravity is an active correction.
   const down = v(0.982, -0.08, 0.172).normalize()
-  if (!arm)
-    pole
-      .addScaledVector(down, 0.31 * load.sag)
-      .applyAxisAngle(axisToWrist, load.lag)
+  if (!arm) {
+    if (goal) pole.copy(goal).sub(wrist).addScaledVector(axisToWrist, a)
+    else pole.addScaledVector(down, 0.31 * load.sag)
+    pole.applyAxisAngle(axisToWrist, load.lag)
+  }
   pole.addScaledVector(axisToWrist, -pole.dot(axisToWrist))
   if (pole.lengthSq() < 1e-6)
     pole

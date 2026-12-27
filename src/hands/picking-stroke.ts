@@ -3,7 +3,10 @@ import { attackDistance } from '../touch.ts'
 import {
   digits,
   smooth,
+  inStrum,
   releaseOffset,
+  single,
+  slant,
   loadTime,
   type Playing,
   type StringPose,
@@ -20,9 +23,6 @@ export type AttackPose = {
   point: Vec
   player: Digit | 'pick'
   travel: number
-  sweepArc?: number
-  // The same for the elbow, which is slower.
-  elbowArc?: number
   // How far the pick has moved away from where the arm is, across the strings.
   aside?: number
   // Where the elbow follows it to.
@@ -255,15 +255,23 @@ const wrist = { share: 0.8, reach: 17, lever: 98 }
 // far below. So the hand rocks about the side of the little finger, which hardly
 // moves, and the knuckles go half as far as the tip.
 const rocking = { share: 0.5, lever: 55 }
-// In a strum the forearm does more of it.
-const strummed = { share: 0.58, reach: 20 }
-// The forearm swings about an elbow that rests on the body. So past the strings the
-// hand moves on toward the bridge as it goes down, and back toward the neck as it
-// comes up, by this much for every millimetre.
+// In a strum the hand swings with the pick all the way, and not only over the strings.
+// For every millimetre from the middle of the strum the wrist bends and the forearm turns
+// over by so much, up to a reach, and the arm does the rest. It goes on a slant (`slant`),
+// or the elbow would have to slide along the body with every stroke. In film the hand goes
+// some 15 to 35 degrees off the straight way across, the wrist 0.5 to 0.66 times as far as
+// the knuckles, and the elbow hardly at all. The wrist does most over the strings and the
+// forearm carries on. With much more of a flick the wrist would run back in the middle.
+const strummed = {
+  bends: { by: 0.0055, reach: 30 },
+  turns: { by: 0.0066, reach: 45 },
+}
+const eased = (x: number, reach: number) => reach * Math.tanh(x / reach)
+const swung = ({ by, reach }: { by: number; reach: number }, x = 0) =>
+  by * eased(x, reach)
+// In a rake of single notes only the way past the strings goes round the elbow, by this
+// much for every millimetre.
 const round = 1.6
-// How far the elbow goes along with a strum in millimetres, how long before and
-// after the strings it is on its way, and how long it then takes to relax.
-const elbow = { reach: 40, before: 145, after: 115, rest: 220 }
 // The smaller of two numbers, rounded where they meet.
 const smaller = (a: number, b: number) => (a ** -4 + b ** -4) ** -0.25
 // A pick swings. It crosses the string at its fastest, runs on, turns round and
@@ -272,9 +280,9 @@ const smaller = (a: number, b: number) => (a ** -4 + b ** -4) ** -0.25
 const swing = {
   note: 13,
   hybrid: 9,
-  strum: 32,
   turn: 260,
-  sweep: 150,
+  strum: { reach: 39, turn: 165 },
+  rake: { reach: 32, turn: 150 },
   pace: 0.22,
 }
 type Swing = {
@@ -284,6 +292,7 @@ type Swing = {
   wide?: number
   sink?: number
   part?: number
+  strum?: boolean
 }
 // How far along it is that long after the string: from 0 to 1 where it turns. From
 // there it sinks back a little, which a long rest gives it time for.
@@ -338,25 +347,46 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
     releaseOffset(h, row, o.physics, pick?.depth, !!o.transition)
   const drop = (h: Stroke) =>
     o.physics?.strings?.[h.string]?.polarization ?? 0.23
+  const brushes = (h: Stroke) =>
+    !!h.sweep && h.sweep.count > 1 && playerOf(h) === 'pick'
+  // Where the middle of a strum lies along the strings.
+  const reach = attackDistance(o.spec.id, 'pick', pick?.distance, hybrid)
+  const middle = (strings[2].saddle[2] + strings[3].saddle[2]) / 2 - reach
+  // The place on a string so far from its saddle.
+  const reached = ({ saddle, wire, stop = wire }: StringPose, d: number) =>
+    vv(0, 0, 0).lerpVectors(
+      V(stop),
+      V(saddle),
+      T.MathUtils.clamp(1 - d / (saddle[2] - stop[2]), 0.04, 0.96),
+    )
+  const lanes = strings.map((row) => single(row)[0])
+  // So many millimetres along the wires toward the bridge, at a place across them.
+  function downTheWire(x: number, by: number) {
+    const [first, last] = [lanes[0], lanes[5]]
+    const k = T.MathUtils.clamp((5 * (x - first)) / (last - first), 0, 4.999)
+    const [a, b] = [Math.floor(k), Math.floor(k) + 1].map((i) => {
+      const { saddle, stop = strings[i].wire } = strings[i]
+      const way = V(saddle).sub(V(stop))
+      return way.divideScalar(way.z)
+    })
+    return a.lerp(b, k % 1).multiplyScalar(by)
+  }
+  function placed(h: Stroke, row: StringPose) {
+    const pickRest = V(row.pickRest)
+    if (playerOf(h) !== 'pick') return pickRest
+    // A previous pluck on this wire can have a different attack lane.
+    // Never let a ringing thumb note pull an approaching blade sideways.
+    const d = reach - slant(inStrum(h))
+    return hybrid || Math.abs(row.saddle[2] - pickRest.z - d) > 0.01
+      ? reached(row, d)
+      : pickRest
+  }
   function at(h: Stroke): AttackPose {
     const player = playerOf(h),
       dir = direction(h)
     const row = strings[6 - h.string]
-    const point = V(row.pickRest)
-    // A previous pluck on this wire can have a different attack lane.
-    // Never let a ringing thumb note pull an approaching blade sideways.
-    const d = attackDistance(o.spec.id, 'pick', pick?.distance, hybrid)
-    if (
-      player === 'pick' &&
-      (hybrid || Math.abs(row.saddle[2] - point.z - d) > 0.01)
-    ) {
-      const { saddle, stop = row.wire } = row
-      point.lerpVectors(
-        V(stop),
-        V(saddle),
-        T.MathUtils.clamp(1 - d / (saddle[2] - stop[2]), 0.04, 0.96),
-      )
-    }
+    const point = placed(h, row)
+    const place = point.z
     const sweep = Math.tanh(h.age / 39)
     const approach = dir * sweep
     if (player !== 'pick') {
@@ -381,6 +411,7 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
       player,
       travel: approach,
       stroke: dir,
+      round: brushes(h) ? place - middle : 0,
     }
   }
   const current = at(
@@ -395,11 +426,10 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
   // A stroke ends where the next one starts: about half way to the next string, or further
   // if that one is played from the far side. So a repeated note stays between two
   // strings. A stroke with nothing after it for a while runs on as far as it likes.
-  const lane = Math.abs(strings[5].pickRest[0] - strings[0].pickRest[0]) / 5
+  const lane = Math.abs(lanes[5] - lanes[0]) / 5
   function runOut(h: Stroke, other: Stroke) {
     const after = other.age < h.age ? 1 : -1
-    const across =
-      strings[6 - other.string].pickRest[0] - strings[6 - h.string].pickRest[0]
+    const across = lanes[6 - other.string] - lanes[6 - h.string]
     const start = across - after * direction(other) * 0.55 * lane
     return after * direction(h) * start
   }
@@ -435,7 +465,8 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
         : 1 - smooth((Math.abs(h.age) - 140) / 160)
       : 0
     const mix = T.MathUtils.lerp
-    let turn = smaller(half, mix(swing.turn, swing.sweep, wide))
+    const brush = brushes(h) ? swing.strum : swing.rake
+    let turn = smaller(half, mix(swing.turn, brush.turn, wide))
     const most = (hybrid ? swing.hybrid : swing.note) * effort
     let own = smaller((swing.pace * effort * turn) / 1.6, most)
     let sink = 0.35
@@ -460,9 +491,9 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
       own = short
     }
     const speed = 10 / Math.max(6, crossing)
-    const reach = mix(own, smaller((speed * turn) / 1.6, swing.strum), wide)
+    const reach = mix(own, smaller((speed * turn) / 1.6, brush.reach), wide)
     const pace = mix(struck, speed, wide)
-    return { turn, reach, pace, wide, sink, part }
+    return { turn, reach, pace, wide, sink, part, strum: brushes(h) }
   }
   function clear(p: AttackPose, age: number, h?: Stroke, other?: Stroke) {
     if (p.player !== 'pick') return
@@ -477,6 +508,22 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
     // It is over the next one by the time it gets there.
     const up = Math.tanh(x / 9) ** 2
     p.point.x += p.stroke * x
+    if (h && by.strum) {
+      // It leaves the strings in a wide bow, as a tight one would jolt the arm. Only with
+      // more strings to pass, further on or on its way back, does it rise at once.
+      const beyond = h.string - Math.sign(age) * direction(h)
+      const back = other ? smooth(0.5 - runOut(h, other) / lane) : 0
+      const over = beyond > 0 && beyond < 7 ? 1 : back
+      const [slope, bow] = [0.5 + 0.2 * over, 14 - 8 * over]
+      p.point.y += slope * (Math.hypot(x, bow) - bow)
+      // It goes on along the slant, and back to the middle when nothing follows for long.
+      const was = p.round ?? 0
+      const on = slant(inStrum(h) + p.stroke * x) - slant(inStrum(h))
+      p.round = (was + on) * smooth((400 - Math.abs(age)) / 280)
+      p.point.add(downTheWire(p.point.x, p.round - was))
+      p.travel = 0
+      return
+    }
     p.point.y +=
       6.8 * up +
       (x * x) / 180 +
@@ -488,7 +535,7 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
     const past = Math.sign(x) * (Math.hypot(x, 28) - 28)
     p.round = p.stroke * round * past * (by.wide ?? 0)
     p.point.z += p.stroke * (2.1 * u + 1.45 * lag) + p.round
-    p.point.y += lag * (h?.sweep ? 2.0 : 1.15)
+    p.point.y += lag * 1.15
     p.travel = p.stroke * u
   }
   if (next && prior) {
@@ -543,43 +590,6 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
   } else if (prior) clear(current, prior.age, prior)
   else if (next) clear(current, next.age, next)
   else clear(current, -220)
-  // Carry the wrist through a group of strings. Each hand-off uses
-  // the same angle on both sides of release, even in a very slow brush.
-  if (current.player === 'pick' && !hybrid) {
-    let roll = 0,
-      heavy = 0
-    const continuous = prior && next && sharedSweep(prior, next)
-    const blend =
-      prior && next && !continuous
-        ? smooth(prior.age / (prior.age - next.age))
-        : 0
-    for (const h of [prior, next]) {
-      if (!h?.sweep || playerOf(h) !== 'pick') continue
-      if (h === next && continuous) continue
-      const t = h.age + h.sweep.offset
-      const duration = h.sweep.duration
-      const size = Math.min(1, (h.sweep.count - 1) / 4)
-      const outside = Math.max(0, -t, t - duration)
-      const weight = smooth(1 - outside / (t < 0 ? 126 : 164))
-      const progress = smooth((t + 70) / (duration + 140))
-      const presence =
-        prior && next && !continuous ? (h === prior ? 1 - blend : blend) : 1
-      roll += direction(h) * size * weight * presence * (2 * progress - 1)
-      // The elbow leads. It sets off well before the hand, and slower.
-      const { before, after, rest } = elbow
-      const early = Math.max(0, -before - t, t - duration - after)
-      const way = smooth((t + before) / (duration + before + after))
-      heavy +=
-        direction(h) *
-        size *
-        presence *
-        smooth(1 - early / rest) *
-        (2 * way - 1)
-    }
-    current.sweepArc = roll
-    current.elbowArc = heavy
-    current.travel += 2.3 * roll
-  }
   if (hybrid) {
     // A solo finger cannot plant while the blade is parked over its
     // string. Move the suspended grip with the active finger fan, leaving
@@ -594,11 +604,8 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
       const digit = playerOf(h)
       if (digit !== 'middle' && digit !== 'ring') continue
       const w = smooth(1 - Math.abs(h.age) / 165)
-      const x = strings[6 - h.string].pickRest[0] - apart[digit]
-      ceiling = Math.min(
-        ceiling,
-        strings[6 - h.string].pickRest[0] - 7.8 + (1 - w) * 85,
-      )
+      const x = lanes[6 - h.string] - apart[digit]
+      ceiling = Math.min(ceiling, lanes[6 - h.string] - 7.8 + (1 - w) * 85)
       total += w
       lateral += w * x
     }
@@ -659,23 +666,41 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
     const x = (current.hold ?? current.point).x
     let total = 0.04,
       sum = total * x,
-      brushed = 0
+      brushed = 0,
+      far = 1
     for (const h of attacks) {
       const w = smooth(1 - Math.abs(h.age) / 400)
       const by = apart[playerOf(h) as 'ring'] ?? 0
-      const at = strings[6 - h.string].pickRest[0] - by
+      let at = lanes[6 - h.string] - by
+      if (h.sweep && playerOf(h) === 'pick') {
+        // Each string of a strum stands for the middle of it, or the arm would lurch
+        // when the first one is long enough ago.
+        const { offset, duration, count } = h.sweep
+        at += direction(h) * (0.5 - offset / duration) * (count - 1) * lane
+        far *= 1 - smooth((400 - Math.abs(h.age)) / 280)
+      }
       if (h.sweep || h.type === 'strum') brushed += w
       total += w
       sum += w * at
     }
-    current.aside = x - sum / total
     current.brush = brushed / total
-    // The elbow stays behind in single notes. In a strum it goes along.
+    // With no strum near, the arm comes to lie behind the pick again, in its own time.
+    current.aside = (x - sum / total) * (1 - current.brush * far)
+    // The elbow stays behind in single notes. In a strum it stays where it is.
     current.lead = T.MathUtils.lerp(
       x - wrist.share * current.aside,
-      sum / total + elbow.reach * (current.elbowArc ?? 0),
-      brushed / total,
+      x - current.aside,
+      current.brush,
     )
+    current.travel += (current.brush * eased(current.aside, 60)) / 30
+    // The tip meets each string at its place, and the hand goes evenly along with it. The
+    // pick turns between the pads for that, but not far.
+    const evenly = eased(
+      current.brush * (slant(current.aside) - (current.round ?? 0)),
+      4,
+    )
+    current.hold?.add(downTheWire(current.hold.x, evenly))
+    current.round = (current.round ?? 0) + evenly
   }
   // Along the pick, so that it does not tilt.
   if (current.hold && brushing > 0)
@@ -697,12 +722,14 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
     // they would have to draw back before the stroke. That is a matter of a few
     // millimetres. From the far side of the wire the hand has to travel in any case.
     const lead = Math.min(100, 0.6 * span)
-    const ready = brush ? 0 : smooth((2 * (next.age + load + lead)) / lead)
+    const ready =
+      brush || next.sweep ? 0 : smooth((2 * (next.age + load + lead)) / lead)
     if (w > 0 || ready > 0) {
       const side = direction(next)
       const row = strings[6 - next.string]
       const t = Math.max(0, 1 + next.age / load)
       const bent = drawn(next, row) * smooth(t)
+      const rest = brushes(next) ? placed(next, row) : V(row.pickRest)
       const pace = brush ? 10 / span : swingOf(next, prior).pace
       const free = current.point.clone()
       const held = current.hold?.clone()
@@ -716,8 +743,8 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
         const from = go(smooth(t) - last * t * t * (1 - t))
         // It comes in through the air and strikes, without rubbing along the wire.
         const air = 1.1 * smooth((-next.age - load) / 5)
-        from.x += row.pickRest[0] + bent - side * air
-        from.y += row.pickRest[1] - drop(next) * bent
+        from.x += rest.x + bent - side * air
+        from.y += rest.y - drop(next) * bent
         from.z = free.z
         const ahead = side * (free.x - from.x)
         const back = 3 * ready * Math.tanh((ahead + Math.hypot(ahead, 0.2)) / 6)
@@ -743,12 +770,9 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
 export function wristTurn(pick: AttackPose) {
   // Swing about the proximal wrist on broad strokes. With the grip
   // solved from the blade this keeps the wrist behind the moving edge.
-  const arc = pick.sweepArc ?? 0
   const brush = pick.brush ?? 0
   const { lever } = wrist
-  const reach = T.MathUtils.lerp(wrist.reach, strummed.reach, brush)
-  const share = T.MathUtils.lerp(wrist.share, strummed.share, brush)
-  const aside = share * reach * Math.tanh((pick.aside ?? 0) / reach)
+  const aside = (1 - brush) * wrist.share * eased(pick.aside ?? 0, wrist.reach)
   // The forearm swings about the elbow, so it stands steeper across the strings
   // toward the bridge and over the treble strings. The hand stays in line with it,
   // and leaves the way across the strings to the elbow. It turns no further than
@@ -758,8 +782,12 @@ export function wristTurn(pick: AttackPose) {
   const place = pick.point.x - brush * (pick.aside ?? 0)
   const steeper = 0.08 * (pick.point.z - (pick.round ?? 0) - 540) + 0.02 * place
   const follow = pick.hybrid ? 0.6 * steeper - 0.8 : steeper + 9.8
-  const rolls = rocking.share * (1 - brush) * aside
-  const deviation = -follow * degree - 0.028 - (aside - rolls) / lever
+  const rolls = rocking.share * aside
+  const deviation =
+    -follow * degree -
+    0.028 -
+    (aside - rolls) / lever -
+    brush * swung(strummed.bends, pick.aside)
   // Carry the heel of the palm over the bridge on the treble side.
   const roll =
     0.016 * pick.travel +
@@ -770,7 +798,7 @@ export function wristTurn(pick: AttackPose) {
   // The forearm turns over through a strum, about its own length.
   const over = new T.Quaternion().setFromAxisAngle(
     forearm,
-    0.28 * arc + rolls / rocking.lever,
+    brush * swung(strummed.turns, pick.aside) + rolls / rocking.lever,
   )
   return new T.Quaternion()
     .setFromEuler(new T.Euler(roll, deviation, 0.01 * pick.travel, 'YXZ'))
