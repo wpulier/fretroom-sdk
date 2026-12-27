@@ -6451,6 +6451,7 @@ var ih = () => ({
 	vibrato: {},
 	roles: {},
 	labels: "interval",
+	octaves: !1,
 	bends: {},
 	slides: {},
 	markers: [],
@@ -6542,7 +6543,7 @@ function mh(e, t, n, r) {
 		"none",
 		"finger",
 		"all"
-	].includes(a.labels), "labels"), "rig" in i && mu("rig", a.rig), "physics" in i && mu("physics", a.physics), sh(a.fingers, "fingers", ah);
+	].includes(a.labels), "labels"), oh(typeof a.octaves == "boolean", "octaves"), "rig" in i && mu("rig", a.rig), "physics" in i && mu("physics", a.physics), sh(a.fingers, "fingers", ah);
 	for (let e of Object.values(a.fingers)) oh([
 		1,
 		2,

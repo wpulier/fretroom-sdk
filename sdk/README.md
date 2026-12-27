@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.11.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.11.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.12.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.12.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -52,7 +52,7 @@ if (!result.ok) {
 
 By default a two-hand lesson frames the player and highlights the current attack. Use `player.view({ camera: { whole: false }, map: 'full' })` to inspect the scale box. An explicit camera target or range takes priority. The generated map hides each background badge while the active note occupies the same string and fret. Custom markers stay visible unless you set `hideOnNote: true`.
 
-This plays A3, C4, D4, E4, G4 and A4 from 0 to 1,875 ms and ends at 2,250 ms. A full map includes other positions in the box. Only the selected route sounds. Use `map: 'current'` to follow just the active shape. The host supplies the elements in this example and handles disposal on both result paths. See the starter for a complete working app.
+This plays A3, C4, D4, E4, G4 and A4 from 0 to 1,875 ms and ends at 2,250 ms. A full map includes other positions in the box. Only the selected route sounds. Use `map: 'current'` to follow just the active shape. The host supplies the elements in this example and handles disposal on both result paths. See `example/` in the [lesson space](https://wpulier.github.io/fretroom-sdk/guide.html#space) for a complete working app.
 
 ### Other inputs
 
@@ -209,6 +209,8 @@ guitar.set({ labelStyle: 'through' }) // they show through it
 guitar.set({ labelStyle: 'flat' }) // labels lie over the picture, as in 2D
 ```
 
+`labels: 'note'` writes the name of a note, such as G. Add `octaves: true` for G3.
+
 With `labels: 'all'` a disc shows the interval, and a plate beside it the note and the finger. Where strings are too close together on the screen for that, only the disc is left. Marker texts of four or more characters stand beside the neck on a line. Every label keeps a button for touch and keyboard, with its text in `data-text`.
 
 ## Fit the player to the guitar
@@ -223,9 +225,9 @@ For pick strokes, `pose.plectrum` is the tip. `pose.blade` supplies the grip poi
 
 ## Play a picking pattern
 
-Open **Playground → Practice → Picking pattern** for a playable score. Enter six frets in bass-to-treble order, using x for a muted string. Each space advances one eighth note. Try `6+1 3 2 3 5+1 3 2 3` over `0 2 2 0 0 0`. Use D and U for a sweep, D432 for a partial sweep and a dash for a rest. Play pattern generates JSON. Edit individual actions there for precise timing, changes of chord or finger overrides. Export lesson saves the applied score.
+Open **Playground → Techniques → Picking pattern** for a playable score. Enter six frets in bass-to-treble order, using x for a muted string. Each space advances one eighth note. Try `6+1 3 2 3 5+1 3 2 3` over `0 2 2 0 0 0`. Use D and U for a sweep, D432 for a partial sweep and a dash for a rest. Open **Code** for its JSON and edit individual actions there for precise timing, changes of chord or finger overrides. Export lesson saves the applied score.
 
-The Side camera shows the approach along the strings. Set `camera.roll` in radians to bank a 3D view around its optical axis. Zero preserves the default orientation. A roll of `Math.PI` turns a horizontal neck to face the audience. The picking presets use a slight additional tilt.
+[This side view](https://wpulier.github.io/fretroom-sdk/playground.html?program=motion&clip=Pattern&style=travis&view=side) shows the approach along the strings. Set `camera.roll` in radians to bank a 3D view around its optical axis. Zero preserves the default orientation. A roll of `Math.PI` turns a horizontal neck to face the audience. The picking presets use a slight additional tilt.
 
 Both entry points export `planPicking`. Give it one group per onset, with conventional string numbers from 6 (bass) to 1 (treble). The result is an array of ordinary editable action arrays. Your cues determine tempo and chord changes.
 
@@ -479,4 +481,4 @@ light.shadow.filterNode = softShadow
 
 One hand, made in Blender, serves both sides. The player mirrors it for picking. It is embedded in both SDK entry points. `rig.pick`, `rig.plectrum` and the digit controls drive it. The four reported points still mark the start of each link and the endpoint. For the default grip, leave the thumb and index unassigned and set the other fingers individually. Explicit joint locations or targets can deliberately break the grip. For hybrid picking use middle, ring or pinky alongside the blade.
 
-[Edit or replace the Blender hands](https://github.com/wpulier/fretroom-sdk/blob/v3.11.0/authoring/HANDS.md) or [get the hand and both player scenes](https://github.com/wpulier/fretroom-sdk/releases/download/v3.11.0/fretroom-hands-3.11.0.zip). Personal footage and reference photos are excluded.
+[Edit or replace the Blender hands](https://github.com/wpulier/fretroom-sdk/blob/v3.12.0/authoring/HANDS.md) or [get the hand and both player scenes](https://github.com/wpulier/fretroom-sdk/releases/download/v3.12.0/fretroom-hands-3.12.0.zip). Personal footage and reference photos are excluded.

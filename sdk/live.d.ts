@@ -4,7 +4,7 @@ import type { Guitar } from './guitar.js';
 import type { Patch, GuitarState } from './program.js';
 import type { Sound } from './sound.js';
 import type { Kind, Spec } from './music.js';
-export type MusicView = Pick<Patch, 'labels' | 'hands' | 'camera' | 'hiddenLayers' | 'quality' | 'lighting' | 'labelStyle'> & {
+export type MusicView = Pick<Patch, 'labels' | 'octaves' | 'hands' | 'camera' | 'hiddenLayers' | 'quality' | 'lighting' | 'labelStyle'> & {
     map?: 'full' | 'current';
 };
 export type ChangeOptions = {

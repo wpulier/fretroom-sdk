@@ -97,6 +97,8 @@ export type GuitarState = {
     vibrato: Record<number, Vibrato>;
     roles: Record<string, string>;
     labels: 'interval' | 'note' | 'none' | 'finger' | 'all';
+    /** Whether the name of a note says its octave too, as in G3. */
+    octaves: boolean;
     bends: Record<number, number>;
     slides: Record<number, number>;
     markers: Marker[];

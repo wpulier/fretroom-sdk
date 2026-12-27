@@ -1,92 +1,774 @@
+:root {
+  --top: 46px;
+  --usual: 256px;
+}
 body {
   min-height: 100vh;
 }
+
+/* One row: the examples, and a tab for every lesson. */
+.space {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: stretch;
+  height: var(--top);
+  padding: 0 20px 0 10px;
+  background: white;
+  border-bottom: 1px solid var(--rule);
+}
+.space .home {
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin: 0 18px 0 4px;
+}
+#fold {
+  align-self: center;
+  flex: none;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+}
+#fold svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.7;
+}
+#tabs {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.tab > [role='tab'] {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  min-height: 0;
+  height: 100%;
+  padding: 0 16px;
+  font-size: 15px;
+}
+.tab > [role='tab']:hover {
+  color: var(--ink);
+  background: none;
+}
+.tab > [aria-selected='true'] {
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow: inset 0 -3px var(--ink);
+}
+.tab .label {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab .label:has(input) {
+  max-width: none;
+  overflow: visible;
+}
+.tab:has(.x) > [role='tab'] {
+  padding-right: 34px;
+}
+.x {
+  border: 0;
+  background: none;
+  min-height: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--muted);
+  opacity: 0;
+}
+.tab .x {
+  position: absolute;
+  right: 6px;
+  top: 11px;
+}
+.x svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.tab:hover .x,
+.row:hover .x,
+.x:focus-visible {
+  opacity: 1;
+}
+.x:hover:enabled {
+  background: #e4e6ea;
+  color: var(--ink);
+}
+.space svg,
+#list svg,
+#adder svg,
+.head svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#newLesson {
+  align-self: center;
+  border: 0;
+  margin-left: 8px;
+  padding: 0 12px;
+  gap: 6px;
+  flex: none;
+}
+#newLesson svg,
+.head svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.docs {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.rename {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  max-width: 100%;
+  border: 0;
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin: -1px -4px;
+  background: #ebedf0;
+  outline: 0;
+}
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
 main {
+  --list-now: min(var(--list, var(--usual)), 45vw);
   display: grid;
-  grid-template-columns: 252px minmax(0, 1fr);
+  grid-template-columns: var(--list-now) minmax(0, 1fr);
   --side: clamp(360px, 30vw, 460px);
 }
 main:has(#editor:not([hidden])) {
-  grid-template-columns: 252px minmax(0, 1fr) var(--side);
+  grid-template-columns: var(--list-now) minmax(0, 1fr) var(--side);
 }
-
-/* The list stays where it is while the page beside it scrolls. */
 #list {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  max-height: calc(100vh - 65px);
+  grid-area: 1 / 1;
   overflow-y: auto;
-  padding: 24px 18px 30px 24px;
+  padding: 10px 12px 30px;
 }
 .room {
+  grid-area: 1 / 2;
+}
+#editor {
+  grid-area: 1 / 3;
+}
+
+/* What can be dragged has a handle that shows it. */
+.edge {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+}
+.edge::after {
+  content: '';
+  border-radius: 3px;
+  background: #c3c6cc;
+  transition: background 0.12s;
+}
+.edge:is(:hover, :active, :focus-visible)::after {
+  background: var(--ink);
+}
+.edge:focus-visible {
+  outline-offset: -2px;
+}
+#listEdge {
+  grid-area: 1 / 1;
+  justify-self: end;
+  width: 13px;
+  margin-right: -7px;
+  cursor: col-resize;
+}
+#listEdge::after {
+  width: 4px;
+  height: 40px;
+}
+.strip {
+  position: relative;
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  min-height: 36px;
+  padding: 9px 14px 0 9px;
+}
+#paperEdge {
+  position: absolute;
+  inset: 0;
+  align-items: start;
+  padding-top: 4px;
+  cursor: row-resize;
+}
+#paperEdge::after {
+  width: 48px;
+  height: 4px;
+}
+/* Folded away, a strip is left to open it with. */
+[data-no-list] main {
+  --list-now: 13px;
+  #list {
+    display: none;
+  }
+  #listEdge {
+    margin: 0;
+    cursor: pointer;
+  }
+  #listEdge:hover {
+    background: var(--soft);
+  }
+}
+[data-no-paper] #paper {
+  display: none;
+}
+.room {
+  container: room / inline-size;
   min-width: 0;
   border-left: 1px solid var(--rule);
-  min-height: calc(100vh - 65px);
 }
-h1 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-#list h2 {
-  font-size: 15px;
-  letter-spacing: 0;
-  margin: 24px 0 6px;
-}
-#list h1 + h2 {
-  margin-top: 0;
-  margin-bottom: 10px;
-}
-.styles {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  border: 1px solid var(--rule);
-  border-radius: 7px;
-  overflow: hidden;
-  margin-bottom: 8px;
-}
-.styles button {
+.category {
+  width: 100%;
+  justify-content: space-between;
   border: 0;
-  border-radius: 0;
-  padding: 0 4px;
-  min-height: 32px;
-  font-size: 13px;
+  padding: 0 10px;
+  min-height: 40px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
-.styles button + button {
-  border-left: 1px solid var(--rule);
+.category svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  transition: rotate 0.15s;
 }
-.styles button[aria-pressed='true'],
-.group button[aria-pressed='true'] {
-  background: var(--ink);
-  color: white;
+.category[aria-expanded='true'] svg {
+  rotate: 90deg;
 }
 .pieces {
   display: grid;
   gap: 1px;
-  margin-inline: -10px 0;
+  padding-bottom: 12px;
 }
-.pieces button {
+.pieces button,
+.row .piece {
   border: 0;
-  display: block;
-  min-height: 34px;
+  display: grid;
+  width: 100%;
+  justify-content: stretch;
+  min-height: 36px;
   text-align: left;
   padding: 7px 10px;
+  font-size: 14px;
   white-space: normal;
+  gap: 0;
 }
-.pieces small {
-  display: block;
+.pieces small,
+.row small {
   font-weight: 400;
   color: var(--muted);
-  margin-top: 1px;
+  font-size: 13px;
+}
+#list [aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+}
+#list [aria-pressed='true'] small {
+  color: #c3c6cc;
+}
+/* What is wrong with a piece stands under its name. */
+#list .fault small {
+  color: var(--ink);
+}
+#list .fault[aria-pressed='true'] small {
+  color: white;
+}
+#list [aria-pressed='true'] .dot {
+  background: white;
+}
+.unread {
+  padding: 0 10px 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#list h3 {
+  font:
+    500 13px/1.3 DM,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  color: var(--muted);
+  padding: 14px 10px 4px;
+}
+/* The steps of a lesson, in the order in which they are played. */
+.rows {
+  display: grid;
+  gap: 1px;
+  counter-reset: step;
+}
+.row .piece {
+  grid-template-columns: 20px 1fr;
+  counter-increment: step;
+}
+.row .piece::before {
+  content: counter(step);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.row .piece[aria-pressed='true']::before {
+  color: #c3c6cc;
+}
+.row .piece small {
+  grid-column: 2;
+}
+:is(.more, .back) {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 8px;
+  border: 0;
+  padding: 0 10px;
+  min-height: 40px;
+  font-size: 14px;
+  color: var(--muted);
+}
+:is(.more, .back):hover {
+  color: var(--ink);
+}
+:is(.more, .back) svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.row {
+  position: relative;
+  border-radius: 6px;
+}
+/* The name has the whole width, until somebody wants to do something with it. */
+.row .piece:has(.dot) {
+  padding-right: 26px;
+}
+.row :is(.x, .grip) {
+  position: absolute;
+  right: 4px;
+  top: 5px;
+  width: 24px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0 6px 6px 0;
+  background: var(--soft);
+}
+.row .grip {
+  right: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 0;
+  color: var(--muted);
+  opacity: 0;
+  cursor: grab;
+}
+.row:hover .grip {
+  opacity: 1;
+}
+.grip svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3 !important;
+}
+.row:has([aria-pressed='true']) :is(.x, .grip) {
+  color: #c3c6cc;
+  background: var(--ink);
+}
+.row.moving {
+  opacity: 0.4;
+}
+.row.over {
+  box-shadow: 0 -2px var(--ink);
+}
+.row.under {
+  box-shadow: 0 2px var(--ink);
+}
+.piece .dot {
+  position: absolute;
+  right: 12px;
+  top: 14px;
+}
+.row:hover .dot {
+  display: none;
+}
+/* What the next step is. It stands beside the lesson, and never in its place. */
+#adder {
+  position: fixed;
+  z-index: 20;
+  width: min(330px, calc(100vw - 16px));
+  max-height: min(76vh, 600px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px #17181a24;
+}
+#adder h3 {
+  padding: 8px 10px 6px;
+  font:
+    650 15px/1.35 DM,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+#adder section h3 {
+  padding: 12px 10px 3px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+#adder button {
+  border: 0;
+}
+#adder :is(.choice, section button) {
+  display: grid;
+  grid-template-columns: 1fr 16px;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  text-align: left;
+  white-space: normal;
+  font-size: 14px;
+}
+#adder .choice {
+  padding-block: 9px;
+  font-size: 15px;
+}
+#adder .choice small {
+  grid-area: 2 / 1;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+#adder .choice svg {
+  grid-area: 1 / 2 / 3;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+#adder .back {
+  position: sticky;
+  top: -8px;
+  z-index: 1;
+  background: white;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+}
+#adder .agent {
+  margin: 4px 0 0;
+  padding: 0 10px 10px;
+  background: none;
+}
+#adder textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  resize: vertical;
+}
+#adder .agent button {
+  width: 100%;
+  min-height: 38px;
+  background: var(--ink);
+  color: white;
+  font-size: 14px;
+}
+.agent {
+  margin-top: 14px;
+  padding: 0 10px 12px;
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 14px;
+}
+.agent h3 {
+  padding-inline: 0 !important;
+}
+.agent p {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.agent button {
+  margin-top: 10px;
+  min-height: 32px;
+  font-size: 13px;
+}
+
+/* What is on and everything that can be set about it, in one row. The rest is guitar. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-height: 46px;
+  padding: 5px 12px 5px 14px;
+}
+.pick,
+.keep {
+  position: relative;
+  min-width: 0;
+}
+/* It keeps its corner, so that it never takes a row of its own. */
+.head {
+  position: relative;
+}
+.head:has(#keep:not([hidden])) {
+  padding-right: 176px;
+}
+.head > .keep {
+  position: absolute;
+  right: 12px;
+  top: 6px;
+}
+.head :is(button, select, input:not([type='range'])) {
+  min-height: 34px;
+}
+.pick h1 {
+  display: flex;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+#choose {
+  min-width: 0;
+  max-width: 420px;
+  margin-left: -4px;
+  padding: 0 8px;
+  gap: 6px;
+  border: 0;
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: inherit;
+}
+#title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#choose[aria-expanded='true'] {
+  background: var(--soft);
+}
+#naming {
+  padding-left: 6px;
+}
+#naming:empty {
+  display: none;
+}
+.keys {
+  display: flex;
+  gap: 4px;
+}
+.keys button {
+  min-width: 52px;
+}
+.keys button[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+}
+#revert {
+  border: 0;
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  z-index: 6;
+  display: grid;
+  min-width: 230px;
+  max-height: min(66vh, 560px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px #17181a24;
+}
+#titles {
+  left: -4px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+#lessons {
+  right: 0;
+}
+.menu button {
+  border: 0;
+  justify-content: start;
+}
+.menu button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu [aria-checked='true'] {
+  background: var(--ink);
+  color: white;
+}
+.menu button:focus-visible {
+  outline-offset: -2px;
+}
+.menu h3 {
+  padding: 10px 13px 4px;
+  font:
+    500 13px/1.3 DM,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.menu .fresh:not(:first-child) {
+  border-top: 1px solid var(--rule);
+  border-radius: 0 0 6px 6px;
+  margin-top: 4px;
+}
+#choices {
+  display: contents;
+}
+#choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#choices label:has(> #quality) {
+  margin-left: -10px;
+}
+#choices select,
+#choices input:not([type='range']) {
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 0 9px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: white;
+}
+#choices .wide input {
+  width: 180px;
+}
+#strings,
+#frets {
+  font-family: var(--mono) !important;
+  font-size: 13px !important;
+}
+#frets {
+  width: 128px;
+}
+#onSheet small[data-wrong],
+#tabNote[data-wrong] {
+  color: #ae2424;
+}
+
+.loop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.agent small {
+  display: block;
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+/* An empty lesson is a player who waits. */
+.room[data-empty]
+  :is(.head, .layers, .strip, #paper, .bar, #fine, .over, #waiting) {
+  display: none;
+}
+/* What is still on belongs to the piece before. TAB is there to be corrected. */
+.room[data-fault] :is(#lines, #onChords, #onSheet, #onNotes),
+.room[data-fault]:not([data-fault='tab']) #editTab {
+  display: none;
+}
+.room[data-fault] :is(.strip > :not(.edge, .tools), .tools > :not(#editTab)) {
+  visibility: hidden;
+}
+/* Something else stands there in its place, and somebody writes one thing at a time. */
+.room:not([data-fault]) .strip:not([data-view='tab']) #editTab,
+.room:has(#onTab[data-writing])
+  .strip[data-view='tab']
+  :is(#addNote, #numbers) {
+  display: none;
+}
+/* Under the list, where nothing else is. */
+#toast {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  max-width: 420px;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: white;
+  font-size: 14px;
+}
+#toast button {
+  border: 0;
+  min-height: 26px;
+  padding: 0 4px;
+  background: none;
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* The guitar */
 .scene {
   position: relative;
-  height: clamp(320px, calc(100vh - 382px), 760px);
+  /* The same for every view, so that the switches under it stay where they are. */
+  height: min(56vh, 104vw);
+  min-height: 330px;
   overflow: hidden;
   isolation: isolate;
   /* The room of a player, who is dark. It stays whichever layers are on. */
@@ -110,7 +792,7 @@ h1 {
 }
 .over {
   position: absolute;
-  inset: 16px 18px;
+  inset: 12px 14px;
   display: flex;
   flex-wrap: wrap;
   align-content: start;
@@ -132,6 +814,10 @@ h1 {
   min-height: 30px;
   font-size: 13px;
   padding: 0 11px;
+}
+.group button[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
 }
 #caption,
 #waiting {
@@ -241,8 +927,8 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 4px 18px;
-  min-height: 46px;
-  padding: 6px 18px 6px 16px;
+  min-height: 40px;
+  padding: 3px 14px 3px 9px;
   font-size: 13px;
 }
 #layers {
@@ -294,25 +980,510 @@ h1 {
   min-height: 32px;
   font-size: 13px;
 }
-.score {
+/* Everything on the sheet is measured in its own letters, so that it grows as one. */
+#paper {
   position: relative;
-  border-block: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  outline: 0;
+  font-size: calc(14px * var(--zoom, 1));
+}
+/* More than can be seen. */
+#paper[data-more]::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: 26px;
+  margin-top: -26px;
+  background: linear-gradient(rgb(255 255 255 / 0), white);
+  pointer-events: none;
+}
+#onPaper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 8px 28px;
+  padding: 4px 24px;
+}
+#onPaper section {
+  position: relative;
+  min-width: 0;
+}
+#onTab {
+  flex: 1 1 100%;
 }
 #tab {
   display: block;
   width: 100%;
-  height: calc(124px + 18px * var(--rows, 1));
+  overflow: visible;
+  cursor: pointer;
+  font:
+    600 11px ui-monospace,
+    Menlo,
+    monospace;
+  text-anchor: middle;
+  fill: var(--ink);
+}
+#tab :is(.string, .barline) {
+  fill: none;
+  stroke: #c6c9ce;
+  stroke-width: 0.8;
+}
+#tab .barline {
+  stroke: #8b8e95;
+}
+#tab rect {
+  fill: white;
+}
+#tab [data-on] rect {
+  fill: var(--ink);
+}
+#tab [data-on] text {
+  fill: white;
+}
+#tab .stem,
+#tab .rest path {
+  fill: none;
+  stroke: #3b3e45;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+#tab .rest path[d$='z'],
+#tab circle {
+  fill: #3b3e45;
+}
+#tab .three {
+  font:
+    600 8px DM,
+    system-ui,
+    sans-serif;
+}
+#tab :is(.arc, .shake, .bracket) {
+  fill: none;
+  stroke: #3b3e45;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+#tab .bracket {
+  stroke: #8b8e95;
+  stroke-width: 0.7;
+}
+#tab .cursor {
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  pointer-events: none;
+}
+#tab .over {
+  font:
+    650 11px DM,
+    system-ui,
+    sans-serif;
+  text-anchor: start;
+}
+#tab .number {
+  font:
+    500 8px DM,
+    system-ui,
+    sans-serif;
+  text-anchor: start;
+  fill: #8b8e95;
+}
+#tab .finger {
+  font-family: DM, system-ui, sans-serif;
+  rect {
+    fill: #eceef1;
+  }
+  &[data-picked] rect {
+    fill: #3066c2;
+  }
+  &[data-picked] text {
+    fill: white;
+  }
+}
+/* TAB that somebody writes: larger, with a cursor and the beats to count along. */
+#onTab[data-writing] #lines {
+  display: none;
+}
+/* What is said there never moves the strings: it has its place, whatever else is there. */
+#writer {
+  container-type: inline-size;
+}
+.writing {
+  display: grid;
+  grid-template: 36px / auto 1fr auto;
+  align-items: center;
+  column-gap: 14px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#tabNote {
+  grid-area: 1 / 1 / 2 / 3;
+  line-height: 1.2;
+}
+#touches:not([hidden]) + #tabNote {
+  grid-area: 1 / 2;
+}
+.writing .per {
+  grid-area: 1 / 3;
+}
+@container (max-width: 700px) {
+  .writing {
+    grid-template: 36px 36px / 1fr auto;
+  }
+  #touches {
+    grid-area: 1 / 1 / 2 / 3;
+    justify-self: start;
+  }
+  #touches:not([hidden]) + #tabNote {
+    grid-area: 2 / 1;
+  }
+  .writing .per {
+    grid-area: 2 / 2;
+  }
+}
+.writing .group button {
+  min-height: 26px;
+  padding: 0 9px;
+}
+.writing .per {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+#neck {
+  position: relative;
+}
+#written {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  font:
+    600 11px ui-monospace,
+    Menlo,
+    monospace;
+  text-anchor: middle;
+  fill: var(--ink);
+  .string,
+  .barline {
+    fill: none;
+    stroke: #b9bdc4;
+    stroke-width: 0.8;
+  }
+  .barline {
+    stroke: #8b8e95;
+  }
+  .later :is(.string, .barline) {
+    stroke: #dfe1e5;
+  }
+  .column {
+    fill: #eef0f3;
+  }
+  .count {
+    font:
+      500 7.5px DM,
+      system-ui,
+      sans-serif;
+    fill: #9b9ea5;
+  }
+  .beat {
+    font-weight: 650;
+    fill: #55585f;
+  }
+  .later .count {
+    fill: #c3c6cc;
+  }
+  [data-note] rect {
+    fill: white;
+  }
+  .under {
+    fill: #17181a14;
+    pointer-events: none;
+  }
+  .cell {
+    fill: none;
+    stroke: #8b8e95;
+    stroke-width: 1.1;
+    pointer-events: none;
+  }
+  .cursor {
+    stroke: var(--ink);
+    stroke-width: 1.2;
+    pointer-events: none;
+  }
+  [data-wrong] {
+    fill: #ae2424;
+  }
+}
+#neck:focus-within .cell {
+  stroke: #3066c2;
+  stroke-width: 1.5;
+}
+/* It is only there for the keyboard. What is typed stands on the string. */
+#cell {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  pointer-events: none;
+}
+#onPaper textarea {
+  display: block;
+  width: 100%;
+  min-height: 76px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 9px 11px;
+  resize: none;
+  font: 13px/1.45 var(--mono);
+  color: var(--ink);
+}
+#onPaper #onNotes textarea {
+  font: inherit;
+}
+#onChords {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  gap: 2px;
+  margin-left: -8px;
+  max-width: 50%;
+}
+[data-only] #onChords {
+  max-width: none;
+}
+.chord {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-height: 0;
+  padding: 4px 7px 5px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 0.93em;
+  background: none;
+}
+.chord b {
+  font-weight: 650;
+}
+.chord svg {
+  width: 4.5em;
+  height: auto;
+  fill: var(--ink);
+  text-anchor: middle;
+}
+.chord svg text {
+  font:
+    600 6.5px DM,
+    system-ui,
+    sans-serif;
+}
+[data-only] .chord svg {
+  width: 6.4em;
+}
+[data-one] .chord svg {
+  width: 7.4em;
+}
+.chord :is(.line, .nut, .mark, .bar) {
+  fill: none;
+  stroke: #a4a8af;
+  stroke-width: 0.7;
+}
+.chord .nut {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.chord .mark {
+  stroke: #63666d;
+  stroke-width: 0.9;
+}
+.chord .bar {
+  stroke: var(--ink);
+  stroke-width: 9.2;
+  stroke-linecap: round;
+}
+.chord .in {
+  fill: white;
+}
+.chord[data-on] {
+  background: #e4e6ea;
+}
+/* All of a scale is grey, and the note that sounds is black. */
+.chord:not(button) g circle {
+  fill: #a4a8af;
+}
+.chord:not(button) g[data-on] circle {
+  fill: var(--ink);
+}
+#onSheet {
+  flex: 1 1 280px;
+  container: sheet / inline-size;
+}
+#onPaper :is(#onSheet, #onNotes) {
+  line-height: 1.4;
+}
+#onSheet h4 {
+  margin: 0.3em 0 0.1em;
+  font-size: 0.9em;
+  font-weight: 600;
+  color: var(--muted);
+}
+#onSheet p {
+  color: var(--ink);
+  line-height: 1.35;
+}
+#onSheet .gap {
+  display: block;
+  height: 0.7em;
+}
+#onSheet .part {
+  display: inline-grid;
+  align-content: end;
+  vertical-align: bottom;
+  white-space: pre-wrap;
+}
+#onSheet .name {
+  justify-self: start;
+  min-height: 0;
+  margin: 0 5px 0 -4px;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 5px;
+  font-size: 0.93em;
+  font-weight: 650;
+}
+#onSheet .bare .part {
+  margin-right: 12px;
+}
+#onSheet .bare .part > span {
+  display: none;
+}
+#onSheet .name[data-on] {
+  background: var(--ink);
+  color: white;
+}
+.chart {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(3.4em, 7.5em));
+  row-gap: 3px;
+}
+@container sheet (min-width: 640px) {
+  .chart {
+    grid-template-columns: repeat(8, minmax(3.4em, 7.5em));
+  }
+}
+#onSheet .chart .name {
+  justify-self: stretch;
+  justify-content: start;
+  margin: 0;
+  padding: 3px 8px;
+  border-left: 1px solid #a4a8af;
+  border-radius: 0;
+  font-size: 1em;
+}
+#onSheet small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+#onNotes {
+  flex: 1 1 100%;
+  padding-top: 6px;
+}
+#onNotes .words {
+  white-space: pre-wrap;
+  max-width: 68ch;
+  color: var(--ink);
+}
+[data-write] {
+  cursor: text;
+}
+/* TAB, chords or notes. Between them and the tools the strip can be taken hold of. */
+#parts,
+#numbers {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+}
+#parts {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 2px;
+  button {
+    border: 0;
+    min-height: 26px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  button[aria-pressed='true'] {
+    background: var(--ink);
+    color: white;
+  }
+}
+/* One thing alone is no choice. It says what it is. */
+#parts[data-alone] {
+  border: 0;
+  padding: 3px;
+  button {
+    background: none;
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+#numbers {
+  flex-wrap: wrap;
+  min-height: 32px;
+  gap: 0 6px;
+  color: var(--muted);
+}
+/* What somebody can write, and how large it is, at the end of the strip. */
+.tools {
+  position: relative;
+  z-index: 4;
+  /* It gives way before the switches do, and then the size stays in the first row. */
+  flex: 0 1000 auto;
+  min-width: min-content;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: end;
+  gap: 0 8px;
+  margin-left: auto;
+}
+:is(.tools, #numbers) button {
+  min-height: 32px;
+  border: 0;
+  padding: 0 9px;
+  font-size: 13px;
+  color: var(--muted);
+  background: none;
+}
+:is(.tools, #numbers) button:hover:enabled {
+  background: #ebedf0;
 }
 #fingers {
-  position: absolute;
-  left: 0;
-  inset-block: 109px 3px;
-  min-height: 0;
-  border: 0;
-  border-radius: 0 6px 6px 0;
-  padding: 0 10px 0 24px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#zoom {
+  display: flex;
+}
+#zoom #usual {
+  min-width: 46px;
+  padding: 0;
+  justify-content: center;
   font-size: 12px;
-  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#zoom :is(#smaller, #larger) {
+  font-size: 17px;
 }
 
 /* Playing */
@@ -320,7 +1491,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 24px;
+  padding: 7px 14px;
   border-bottom: 1px solid var(--rule);
 }
 #play {
@@ -340,12 +1511,60 @@ h1 {
   color: var(--muted);
   white-space: nowrap;
 }
-.speed {
+/* One box: less, the number and more. */
+.tempo {
   display: flex;
   align-items: center;
-  gap: 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
   font-size: 13px;
   color: var(--muted);
+}
+.tempo[hidden] {
+  display: none;
+}
+.tempo:focus-within {
+  border-color: var(--ink);
+}
+.bar .tempo button {
+  border: 0;
+  min-width: 32px;
+  min-height: 34px;
+  padding: 0;
+  justify-content: center;
+  font-size: 17px;
+  background: none;
+}
+.bar .tempo button:hover:enabled {
+  background: #ebedf0;
+}
+.tempo label {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  cursor: text;
+}
+#bpm {
+  width: 32px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 14px;
+  text-align: right;
+  color: var(--ink);
+  background: none;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+#bpm::-webkit-inner-spin-button,
+#bpm::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+#fine label select {
+  min-height: 30px;
+  font-size: 12px;
 }
 #time[hidden] ~ #sound {
   margin-left: auto;
@@ -391,94 +1610,6 @@ h1 {
   cursor: pointer;
 }
 
-/* The fields that belong to a piece */
-#choices {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 12px 18px;
-  padding: 14px 24px;
-  border-bottom: 1px solid var(--rule);
-}
-#choices > label:not(.tick) {
-  display: grid;
-  gap: 5px;
-  font-size: 13px;
-  color: var(--muted);
-}
-#choices .tick {
-  min-height: 36px;
-  font-size: 13px;
-}
-#choices select,
-#choices input:not([type='range'], [type='checkbox']) {
-  min-width: 84px;
-  min-height: 36px;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: 0 9px;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  background: white;
-}
-#choices .wide {
-  flex: 0 1 300px;
-}
-#choices .wide input {
-  width: 100%;
-}
-#choices input[type='range'] {
-  width: 150px;
-  height: 36px;
-}
-#rhythm,
-#voicing {
-  font-family: var(--mono) !important;
-  font-size: 13px !important;
-}
-#voicing {
-  width: 142px;
-}
-.keys {
-  display: flex;
-  gap: 4px;
-}
-.keys button {
-  min-width: 52px;
-}
-.keys button[aria-pressed='true'] {
-  background: var(--ink);
-  color: white;
-}
-
-.about {
-  padding: 18px 24px 34px;
-}
-.about h2 {
-  font-size: 19px;
-}
-.about p {
-  margin-top: 5px;
-  max-width: 68ch;
-}
-.about .more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  margin-top: 16px;
-  font-size: 13px;
-}
-#mine button {
-  display: inline;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 #fallback {
   display: flex;
   flex-wrap: wrap;
@@ -492,10 +1623,6 @@ h1 {
 
 /* What the SDK is told, beside the guitar that does it */
 #editor {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  height: calc(100vh - 65px);
   display: flex;
   flex-direction: column;
   border-left: 1px solid var(--rule);
@@ -634,64 +1761,40 @@ dd {
 /* Guitar and code first. The list is one click away. */
 @media (min-width: 901px) and (max-width: 1240px) {
   main:has(#editor:not([hidden])) {
-    grid-template-columns: minmax(0, 1fr) var(--side);
+    grid-template-columns: 0 minmax(0, 1fr) var(--side);
   }
-  main:has(#editor:not([hidden])) #list {
+  main:has(#editor:not([hidden])) :is(#list, #listEdge),
+  body:has(#editor:not([hidden])) #fold {
     display: none;
   }
 }
-@media (max-width: 1100px) {
-  .speed {
+/* The list and the code beside it take some of the width, so this goes by what is left. */
+@container room (max-width: 880px) {
+  .head:has(#keep:not([hidden])) {
+    padding-right: 100px;
+  }
+  #choices .wide {
     font-size: 0;
     gap: 0;
   }
+  #choices .wide input {
+    width: 150px;
+  }
+  .keep button span span,
+  #words > span {
+    display: none;
+  }
+  #layers button {
+    padding: 0 8px 0 6px;
+  }
+  .marks {
+    gap: 4px 10px;
+  }
 }
-@media (min-width: 901px) {
-  main:has(#editor:not([hidden])) .bar {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  main:has(#editor:not([hidden])) .speed {
-    font-size: 0;
-    gap: 0;
-  }
-}
-@media (max-width: 900px) {
-  main,
-  main:has(#editor:not([hidden])) {
-    display: flex;
-    flex-direction: column;
-  }
-  .room {
-    border: 0;
-    min-height: 0;
-  }
-  #editor {
-    position: static;
-    align-self: stretch;
-    height: 74vh;
-    border: 0;
-    border-block: 1px solid var(--rule);
-  }
-  #list {
-    order: 1;
-    position: static;
-    align-self: stretch;
-    max-height: none;
-    padding: 22px 18px 40px;
-  }
-  /* The same for every view, so that the switches under it stay where they are. */
-  .scene {
-    height: min(56vh, 104vw);
-    min-height: 330px;
-  }
-  .layers {
-    padding-inline: 9px 18px;
-  }
+@container room (max-width: 660px) {
   .bar {
     flex-wrap: wrap;
-    gap: 12px;
-    padding: 12px 18px;
+    gap: 8px 12px;
   }
   #play {
     width: 88px;
@@ -702,6 +1805,19 @@ dd {
   #time {
     order: 5;
     flex-basis: 100%;
+  }
+}
+@media (max-width: 900px) {
+  :root {
+    --usual: 200px;
+  }
+  main:has(#editor:not([hidden])) {
+    grid-template-columns: var(--list-now) minmax(0, 1fr);
+  }
+  #editor {
+    grid-area: 2 / 2;
+    height: 74vh;
+    border-block: 1px solid var(--rule);
   }
   .over {
     inset: 10px;
@@ -741,20 +1857,118 @@ dd {
   #advice {
     order: 3;
   }
-  #fingers {
-    padding: 0 6px 0 18px;
-  }
   .group button {
     padding: 0 9px;
   }
   #fine,
-  #choices,
   #fallback,
   .about {
     padding-inline: 18px;
   }
   .about {
     padding-bottom: 14px;
+  }
+}
+/* On a phone the categories stand in a row over the guitar, and unfold under it. */
+@media (max-width: 700px) {
+  main,
+  main:has(#editor:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+  }
+  .space {
+    padding: 0 12px 0 6px;
+  }
+  .space .home {
+    margin-right: 8px;
+  }
+  .docs {
+    padding-left: 8px;
+  }
+  #newLesson span {
+    display: none;
+  }
+  .tab > [role='tab'] {
+    padding-left: 10px;
+  }
+  .room {
+    border: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .edge {
+    display: none;
+  }
+  /* The sheet comes last, and Play stays under the thumb. */
+  .strip,
+  #paper {
+    order: 1;
+    flex: none;
+    border-bottom: 0;
+  }
+  .strip {
+    flex-wrap: wrap;
+    gap: 0 12px;
+    border-top: 1px solid var(--rule);
+    padding-top: 4px;
+  }
+  #paper {
+    max-height: 60vh;
+    overflow: hidden auto;
+  }
+  #onPaper {
+    padding-inline: 16px;
+  }
+  #onPaper :is(#onChords, #onSheet) {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .room[data-empty] .scene {
+    height: 60vh;
+  }
+  #list {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+  #list section {
+    display: contents;
+  }
+  #list .category {
+    width: auto;
+    order: 2;
+    gap: 2px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  #list :is(h3, .unread, .rows, .more, .pieces, .agent) {
+    flex: 1 0 100%;
+  }
+  #list h3 {
+    order: 1;
+  }
+  #list .pieces {
+    order: 3;
+  }
+  #list .agent {
+    order: 4;
+  }
+  .x {
+    opacity: 1;
+  }
+  .row .piece {
+    padding-right: 32px;
+  }
+  .row:not(:has([aria-pressed='true'])) .x {
+    background: none;
+  }
+  .writing .group button {
+    padding: 0 7px;
+  }
+  #adder {
+    inset: auto 8px 8px;
+    width: auto;
   }
 }
 /* On a phone the controls take one line, and the clock gives way first. */
@@ -779,7 +1993,8 @@ dd {
     padding-left: 5px;
   }
   .bar {
-    gap: 8px;
+    gap: 6px;
+    padding-inline: 9px;
   }
   #play {
     width: 82px;
@@ -817,10 +2032,6 @@ dd {
     padding: 0 6px;
     font-size: 12px;
   }
-  #speed {
-    width: 56px;
-    padding: 0 4px;
-  }
 }
 /* A phone on its side: the hands, the tab and the controls share one screen. */
 @media (max-height: 480px) and (orientation: landscape) {
@@ -841,11 +2052,13 @@ dd {
     flex-wrap: nowrap;
   }
   /* There is no room for the finger numbers. They are back when it is upright. */
-  .score {
+  .strip {
+    display: none;
+  }
+  #paper {
     height: 94px;
     overflow: hidden;
   }
-  #fingers,
   #finger {
     display: none;
   }
@@ -856,8 +2069,55 @@ dd {
   #time {
     order: 0;
     flex-basis: auto;
+    min-width: 60px;
   }
-  #speed {
-    min-height: 34px;
+  #clock {
+    display: none;
+  }
+}
+
+/* On a screen that is large enough everything fits at once. The guitar takes all that the
+   rest leaves over, and what somebody pulls up takes it back. */
+@media (min-width: 701px) and (min-height: 481px) {
+  body {
+    height: 100vh;
+    overflow: hidden;
+  }
+  main {
+    height: calc(100vh - var(--top));
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .room {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden auto;
+  }
+  .room > * {
+    flex: none;
+  }
+  .room > .scene {
+    flex: 1 1 0;
+    min-height: 180px;
+    height: auto;
+  }
+  .room > #paper {
+    /* The guitar has 55% of the window, and the other rows take 230 px. One line of TAB
+       always fits, however large it is written. */
+    flex: 0 1
+      max(
+        var(--paper, min(164px, 45vh - 230px)),
+        (92px + var(--stems, 0px)) * var(--zoom, 1)
+      );
+    min-height: 90px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 701px) and (max-width: 900px) and (min-height: 481px) {
+  main:has(#editor:not([hidden])) {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 42%);
+  }
+  #editor {
+    height: auto;
   }
 }

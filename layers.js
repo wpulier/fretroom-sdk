@@ -41,14 +41,13 @@ export function toggled(on, name) {
  */
 export function wear(cues, { switched = {}, words, map }) {
   const [{ set: first }] = cues,
-    on = { ...shown(first), ...switched },
-    plain = map ? 'interval' : 'note'
+    on = { ...shown(first), ...switched }
   const text = (labels) =>
     !on.labels
       ? 'none'
       : (words ??
         (labels === 'none' && !marks.some((name) => first[name].length)
-          ? plain
+          ? 'note'
           : labels))
   const hidden = (names) => [
     ...names.filter(

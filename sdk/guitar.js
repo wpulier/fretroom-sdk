@@ -34504,6 +34504,7 @@ var $2 = () => ({
 	vibrato: {},
 	roles: {},
 	labels: "interval",
+	octaves: !1,
 	bends: {},
 	slides: {},
 	markers: [],
@@ -34616,7 +34617,7 @@ function R4(e, t, n, r) {
 		"none",
 		"finger",
 		"all"
-	].includes(a.labels), "labels"), "rig" in i && N1("rig", a.rig), "physics" in i && N1("physics", a.physics), j4(a.fingers, "fingers", k4);
+	].includes(a.labels), "labels"), A4(typeof a.octaves == "boolean", "octaves"), "rig" in i && N1("rig", a.rig), "physics" in i && N1("physics", a.physics), j4(a.fingers, "fingers", k4);
 	for (let e of Object.values(a.fingers)) A4([
 		1,
 		2,
@@ -44560,6 +44561,7 @@ async function LI(e, t) {
 			markers: p,
 			quality: s.quality ?? e.quality,
 			labels: s.labels ?? e.labels,
+			octaves: s.octaves ?? e.octaves,
 			hands: s.hands ?? e.hands,
 			lighting: s.lighting ?? e.lighting,
 			labelStyle: s.labelStyle ?? e.labelStyle,
@@ -48836,7 +48838,7 @@ function kW(e, t = {}) {
 		reset: s
 	};
 }
-var AW = "3.11.0", jW = "http://www.w3.org/2000/svg";
+var AW = "3.12.0", jW = "http://www.w3.org/2000/svg";
 function MW(e, t) {
 	let n = document.createElementNS(jW, e);
 	for (let [e, r] of Object.entries(t)) n.setAttribute(e, String(r));
@@ -48913,14 +48915,14 @@ async function PW(e, t = {}) {
 			s,
 			c
 		]) Reflect.deleteProperty(t, String(e));
-		_t({
+		vt({
 			frets: r,
 			roles: i,
 			fingers: a,
 			slides: o,
 			bends: s,
 			vibrato: c
-		}), t !== null && n && vt([e], 0);
+		}), t !== null && n && yt([e], 0);
 	}
 	let ne = /* @__PURE__ */ new Map(), re = /* @__PURE__ */ new Map(), ie = /* @__PURE__ */ new Set(), ae = /* @__PURE__ */ new Set(), oe = 0, se = 1200, ce = /* @__PURE__ */ new Map();
 	function le() {
@@ -48929,7 +48931,7 @@ async function PW(e, t = {}) {
 	}
 	async function ue(e) {
 		if (pe(), e !== "acoustic" && e !== "electric") throw RangeError("Unknown instrument");
-		d.renderer && !d.rigs.has(e) && await d.loadModels([c[e]]), pe(), e !== u.instrument && Te();
+		d.renderer && !d.rigs.has(e) && await d.loadModels([c[e]]), pe(), e !== u.instrument && Ee();
 	}
 	async function de(e) {
 		let t = ue(e);
@@ -48946,11 +48948,11 @@ async function PW(e, t = {}) {
 			ie.add(e);
 			let t = d.rigs.get(e).detail;
 			for (let [n, r] of Object.entries(t.parts)) c[e].parts[n] || (c[e].parts[n] = r);
-			st = "", Te();
+			ct = "", Ee();
 		}).finally(() => {
-			re.delete(e), ce.delete(e), Te();
+			re.delete(e), ce.delete(e), Ee();
 		});
-		return re.set(e, n), ce.set(e, performance.now()), setTimeout(Te, se), n;
+		return re.set(e, n), ce.set(e, performance.now()), setTimeout(Ee, se), n;
 	}
 	let pe = () => {
 		if (D) throw Error("Guitar destroyed");
@@ -49039,11 +49041,11 @@ async function PW(e, t = {}) {
 			sit: n
 		};
 	}
-	let be = (e) => e.kind === "barre" && e.from.fret === e.to.fret && !u.solo && !ve(e.layer ?? "guides"), xe = (e) => NW[e.role.slice(-1)] ?? "#006f68", Se = (e) => u.labels === "finger" ? String(u.fingers[e.s] ?? (e.f === u.capo ? "O" : "·")) : u.labels === "note" ? e.note : e.role, Ce = (e) => {
+	let be = (e) => e.kind === "barre" && e.from.fret === e.to.fret && !u.solo && !ve(e.layer ?? "guides"), xe = (e) => NW[e.role.slice(-1)] ?? "#006f68", Se = ({ note: e }) => u.octaves ? e : e.replace(/-?\d+$/, ""), Ce = (e) => u.labels === "finger" ? String(u.fingers[e.s] ?? (e.f === u.capo ? "O" : "·")) : u.labels === "note" ? Se(e) : e.role, we = (e) => {
 		let t = u.fingers[e.s];
-		return u.labels === "all" ? [e.note, ...t ? [String(t)] : []] : [];
+		return u.labels === "all" ? [Se(e), ...t ? [String(t)] : []] : [];
 	};
-	function we({ named: e, marked: t, followed: n, seats: r }) {
+	function Te({ named: e, marked: t, followed: n, seats: r }) {
 		let i = (e, t, n, i) => {
 			let a = r.get(e);
 			return a ? [PL(p(), a, u.capo, (e) => n ? R1(p(), t, e, u.bends[t], u.physics, u.capo) : 0, i)] : [];
@@ -49054,44 +49056,44 @@ async function PW(e, t = {}) {
 			fill: e.color ?? "#143a32",
 			ghost: e.ghost
 		})), ...e.flatMap((e) => i(e, e.s, !0, {
-			text: Se(e),
-			more: a ? Ce(e).join(" · ") : "",
+			text: Ce(e),
+			more: a ? we(e).join(" · ") : "",
 			fill: xe(e)
 		}))];
 	}
-	function Te() {
-		!O && !D && (O = requestAnimationFrame(ct));
+	function Ee() {
+		!O && !D && (O = requestAnimationFrame(lt));
 	}
-	d.awake = Te;
-	let Ee = /* @__PURE__ */ new Map(), et = (e = !0) => {
-		for (let [t, n] of Ee) (!n || e) && (Ee.delete(t), t());
-	}, tt = () => {
-		document.hidden ? et() : Te();
+	d.awake = Ee;
+	let et = /* @__PURE__ */ new Map(), tt = (e = !0) => {
+		for (let [t, n] of et) (!n || e) && (et.delete(t), t());
+	}, nt = () => {
+		document.hidden ? tt() : Ee();
 	};
-	document.addEventListener("visibilitychange", tt);
-	let nt = 0, rt = !1, it;
-	function at(e = -1) {
-		it = setTimeout(() => {
-			if (it = void 0, Ee.size) {
-				if (!O || nt !== e) return at(nt);
-				rt = !0, et(!1);
+	document.addEventListener("visibilitychange", nt);
+	let rt = 0, it = !1, at;
+	function ot(e = -1) {
+		at = setTimeout(() => {
+			if (at = void 0, et.size) {
+				if (!O || rt !== e) return ot(rt);
+				it = !0, tt(!1);
 			}
 		}, 700);
 	}
-	function ot({ anew: e = !1, finished: t = !1 } = {}) {
-		if (!(!d.renderer || document.hidden || rt && !t || !S.clientWidth || !S.clientHeight || !e && !(t && re.has(u.instrument)) && d.shows(he()))) return new Promise((e) => {
-			it || at(), Ee.set(e, t), Te();
+	function st({ anew: e = !1, finished: t = !1 } = {}) {
+		if (!(!d.renderer || document.hidden || it && !t || !S.clientWidth || !S.clientHeight || !e && !(t && re.has(u.instrument)) && d.shows(he()))) return new Promise((e) => {
+			at || ot(), et.set(e, t), Ee();
 		});
 	}
-	let st = "";
-	function ct(e) {
-		O = 0, nt++, rt = !1;
+	let ct = "";
+	function lt(e) {
+		O = 0, rt++, it = !1;
 		let t = he();
 		for (let [t, n] of g) e - n > 1080 && g.delete(t);
 		let n = S.clientWidth, r = S.clientHeight, i = n && r ? ye(t, YU(t, n, r)) : null, a = !!d.renderer && u.labelStyle !== "flat", o;
 		try {
 			i && a && Object.assign(t, {
-				...(u.labels !== "none" && !ve("notes") || i.marked.length) && { badges: we(i) },
+				...(u.labels !== "none" && !ve("notes") || i.marked.length) && { badges: Te(i) },
 				bars: u.guides.filter((e) => be(e)).map((e) => {
 					let { string: t, fret: n } = e.from, r = i.sit(t, n), a = [t, e.to.string];
 					return LL(p(), n, a, r, e.color ?? "#00746a", e.ghost);
@@ -49099,17 +49101,17 @@ async function PW(e, t = {}) {
 				through: u.labelStyle === "through"
 			}), o = le() ? void 0 : d.draw(S, t);
 		} catch (e) {
-			throw et(), e;
+			throw tt(), e;
 		}
-		if (!d.renderer || !S.clientWidth || !S.clientHeight ? et() : o && Ee.size && d.shows(t) && et(!re.has(u.instrument)), !i) return;
+		if (!d.renderer || !S.clientWidth || !S.clientHeight ? tt() : o && et.size && d.shows(t) && tt(!re.has(u.instrument)), !i) return;
 		let { named: s, marked: c, followed: l, seats: f, taken: m } = i;
-		o && g.size && Te();
+		o && g.size && Ee();
 		let h = o ?? YU(t, S.clientWidth, S.clientHeight), _ = JSON.stringify([
 			u,
 			S.width,
 			S.height
 		]);
-		if (_ === st || (st = _, C.replaceChildren(), u.camera.orbit && Math.cos(u.camera.orbit[0]) <= 0)) return;
+		if (_ === ct || (ct = _, C.replaceChildren(), u.camera.orbit && Math.cos(u.camera.orbit[0]) <= 0)) return;
 		let { place: v, take: y } = WL(S.clientWidth, S.clientHeight), b = (e) => u.hiddenLayers.includes(e), x = (e) => _e(h, e.string, e.fret), w = [], T = _e(h, 1, t.range[0]), E = _e(h, 6, t.range[0]), D = Math.max(10, Math.min(20, Math.hypot(T[0] - E[0], T[1] - E[1]) * .085));
 		for (let e of u.guides) {
 			if (u.solo || b(e.layer ?? "guides") || a && be(e)) continue;
@@ -49261,9 +49263,9 @@ async function PW(e, t = {}) {
 			let t = _e(h, e.s, e.actual, u.bends[e.s]), n = f.get(e), r = u.fingers[e.s], i = u.labels === "all" && !a && !(n.r < 15 && Math.abs(n.ux) >= .7);
 			k(t, i ? [
 				e.role,
-				e.note,
+				Se(e),
 				r && "F" + r
-			].filter(Boolean).join("\n") : Se(e), xe(e), e.s, void 0, !1, i ? Math.max(D, 20) : D, i && n.r < 15 ? void 0 : n, i ? [] : Ce(e));
+			].filter(Boolean).join("\n") : Ce(e), xe(e), e.s, void 0, !1, i ? Math.max(D, 20) : D, i && n.r < 15 ? void 0 : n, i ? [] : we(e));
 		}
 		let A = u.markers.filter((e) => !b(e.layer ?? "markers")), j;
 		if (!u.solo && A.length >= 5 && u.labels === "none" && Math.hypot(T[0] - E[0], T[1] - E[1]) < 86 && !A.some((e) => e.follow)) {
@@ -49304,7 +49306,7 @@ async function PW(e, t = {}) {
 		}
 		for (let e of u.callouts) {
 			if (b(e.layer ?? "callouts")) continue;
-			let t = yt(e.part, e.offset, h);
+			let t = bt(e.part, e.offset, h);
 			if (!t) continue;
 			let n = Math.min(S.clientWidth - 4, Math.max(54, 14 + e.text.length * 7.5)), r = v(t[0], t[1], Math.max(n / 2, 16));
 			if (!r) continue;
@@ -49339,31 +49341,31 @@ async function PW(e, t = {}) {
 		T({
 			type: "error",
 			message: "Graphics context lost. Using the flat view."
-		}), Te();
+		}), Ee();
 	};
-	function lt() {
-		Ct = void 0, j = {}, A = void 0;
+	function ut() {
+		wt = void 0, j = {}, A = void 0;
 		for (let e of b.keys()) E?.cover(e, !1);
 		b.clear();
 	}
-	function ut() {
-		lt(), M?.(), M = void 0, k++, v = {}, _ = [], g.clear(), E?.stop(), Te();
+	function dt() {
+		ut(), M?.(), M = void 0, k++, v = {}, _ = [], g.clear(), E?.stop(), Ee();
 	}
-	function dt(e) {
-		pe(), e === void 0 ? ut() : (I4({
+	function ft(e) {
+		pe(), e === void 0 ? dt() : (I4({
 			string: e,
 			fret: 0
-		}, p()), ne.set(e, (ne.get(e) ?? 0) + 1), g.delete(e), E?.mute(e), Te());
+		}, p()), ne.set(e, (ne.get(e) ?? 0) + 1), g.delete(e), E?.mute(e), Ee());
 	}
-	function ft() {
+	function pt() {
 		if (!E) return;
 		let e = u.parts.volume?.value, t = u.parts.selector?.value ?? 0;
 		E.mix(e === void 0 ? 1 : Math.max(0, 1 + e / 130), Math.max(500, Math.min(2e4, 15500 + t * 180 + (u.parts["tone.1"]?.value ?? 0) * 50 + (u.parts["tone.2"]?.value ?? 0) * 50)));
 	}
-	function pt(e, t = !1) {
+	function mt(e, t = !1) {
 		if (t || (u.instrument === e.instrument ? u.frets.forEach((t, n) => {
-			(t !== e.frets[n] || u.tuning[n] !== e.tuning[n] || u.capo !== e.capo) && dt(6 - n);
-		}) : ut()), u = e, (u.quality === "studio" || f && u.camera.zoom >= (u.camera.whole ? 2 : 1.3) && !d.reducedDetail) && d.renderer && !ie.has(u.instrument) && !re.has(u.instrument) && !ae.has(u.instrument)) {
+			(t !== e.frets[n] || u.tuning[n] !== e.tuning[n] || u.capo !== e.capo) && ft(6 - n);
+		}) : dt()), u = e, (u.quality === "studio" || f && u.camera.zoom >= (u.camera.whole ? 2 : 1.3) && !d.reducedDetail) && d.renderer && !ie.has(u.instrument) && !re.has(u.instrument) && !ae.has(u.instrument)) {
 			let e = u.instrument;
 			fe().catch(() => {
 				ae.add(e), D || T({
@@ -49372,19 +49374,19 @@ async function PW(e, t = {}) {
 				});
 			});
 		}
-		if (ft(), !t && E?.live.length) {
+		if (pt(), !t && E?.live.length) {
 			let e = B4(u, p().scale);
 			for (let t of E.live) {
 				let n = e.find((e) => e.s === t.s);
 				n && t.node.detune.setTargetAtTime(t.bias + n.detune, E.now, .012);
 			}
 		}
-		Te(), T({
+		Ee(), T({
 			type: "change",
 			state: u
 		});
 	}
-	function mt() {
+	function ht() {
 		if (!A) return;
 		let e = Object.keys(j).length ? L4(A, j, c) : A;
 		if (b.size) {
@@ -49400,9 +49402,9 @@ async function PW(e, t = {}) {
 				]) Reflect.deleteProperty(n, String(t));
 			}
 		}
-		pt(e, !0);
+		mt(e, !0);
 	}
-	function ht(e) {
+	function gt(e) {
 		if (V4(u, e.s, 1, "pluck").contact !== "hover") return e;
 		let t = u.tuning[6 - e.s] + u.capo;
 		return {
@@ -49421,7 +49423,7 @@ async function PW(e, t = {}) {
 			][6 - e.s])
 		};
 	}
-	function gt(e, t, n) {
+	function _t(e, t, n) {
 		if (pe(), I4({
 			string: e,
 			fret: t
@@ -49432,8 +49434,8 @@ async function PW(e, t = {}) {
 			started: performance.now(),
 			velocity: n
 		}, i = u.instrument;
-		b.set(e, r), E?.cover(e, !0), mt();
-		let a = ht(B4(u, p().scale).find((t) => t.s === e)), o = E;
+		b.set(e, r), E?.cover(e, !0), ht();
+		let a = gt(B4(u, p().scale).find((t) => t.s === e)), o = E;
 		return o && o.prepare(i, [a]).then(() => {
 			!D && b.get(e) === r && E === o && o.note(i, e, a.f, -3, o.now, 0, a.detune, n, !1, "pluck", 0, V4(u, e, n, "pluck"));
 		}).catch(o.failure), () => {
@@ -49442,11 +49444,11 @@ async function PW(e, t = {}) {
 					for (let t of [...o.live]) t.view === -3 && t.s === e && o.cut(t);
 					o.cover(e, !1);
 				}
-				mt();
+				ht();
 			}
 		};
 	}
-	function _t(e) {
+	function vt(e) {
 		if (pe(), e.instrument) {
 			if (d.renderer && !d.rigs.has(e.instrument)) throw Error("Await prepareInstrument(kind) before changing the model");
 			++oe;
@@ -49458,6 +49460,7 @@ async function PW(e, t = {}) {
 			"lighting",
 			"labelStyle",
 			"labels",
+			"octaves",
 			"quality",
 			"hiddenLayers",
 			"markers",
@@ -49472,9 +49475,9 @@ async function PW(e, t = {}) {
 				...j.camera,
 				...structuredClone(e.camera)
 			}
-		}, mt()) : (M && (lt(), M(), M = void 0, E?.interrupt(), v = {}, _ = []), pt(t));
+		}, ht()) : (M && (ut(), M(), M = void 0, E?.interrupt(), v = {}, _ = []), mt(t));
 	}
-	function vt(e, t, n = {}, r) {
+	function yt(e, t, n = {}, r) {
 		pe();
 		let i = B4(u, p().scale), a = [], o = new Map(ne), s = k;
 		for (let t of e) {
@@ -49483,7 +49486,7 @@ async function PW(e, t = {}) {
 				fret: 0
 			}, p());
 			let e = i.find((e) => e.s === t);
-			e ? a.push(ht(e)) : T({
+			e ? a.push(gt(e)) : T({
 				type: "muted",
 				string: t
 			});
@@ -49497,7 +49500,7 @@ async function PW(e, t = {}) {
 				if (o.get(r.s) !== ne.get(r.s)) return;
 				let s = B4(u, p().scale).find((e) => e.s === r.s);
 				if (!s) return;
-				let d = ht(s), f = (e) => Yh(e, a.length, t, l === "up", u.physics), m = f(i), h = a.length < 2 ? 0 : i ? m - f(i - 1) : f(1), g = h ? Math.sqrt(22 / Math.max(6, h)) : 1, _ = n.player ?? u.rig.plectrum?.player, v = n.velocity ?? 1, y = f(a.length - 1), b = a.length === 1 && _ && _ !== "pick" ? Qh(c, p().scale, d.actual, v, u.rig, _) : void 0;
+				let d = gt(s), f = (e) => Yh(e, a.length, t, l === "up", u.physics), m = f(i), h = a.length < 2 ? 0 : i ? m - f(i - 1) : f(1), g = h ? Math.sqrt(22 / Math.max(6, h)) : 1, _ = n.player ?? u.rig.plectrum?.player, v = n.velocity ?? 1, y = f(a.length - 1), b = a.length === 1 && _ && _ !== "pick" ? Qh(c, p().scale, d.actual, v, u.rig, _) : void 0;
 				b?.energy !== 0 && e.push({
 					n: d,
 					ms: m,
@@ -49528,7 +49531,7 @@ async function PW(e, t = {}) {
 				s: t.s,
 				player: r.player
 			}])[0]), f = E?.now ?? 0, m = performance.now();
-			ft(), d.forEach(({ n: e, ms: t, stroke: i }) => {
+			pt(), d.forEach(({ n: e, ms: t, stroke: i }) => {
 				let { release: a, velocity: o = 1, player: s, speed: d } = i;
 				g.delete(e.s), g.set(e.s, m + t), y.set(e.s, i);
 				let p = E?.note(c, e.s, e.f, 0, f + t / 1e3, 0, e.detune, a?.intensity ?? o, !1, "pluck", 0, V4(u, e.s, a?.intensity ?? o, "pluck", l, s, d, n.hybrid));
@@ -49543,11 +49546,11 @@ async function PW(e, t = {}) {
 					midi: e.midi,
 					cents: e.cents
 				});
-			}), Te();
+			}), Ee();
 		}
 		a.length && (E ? E.prepare(c, a).then(d).catch(E.failure) : d());
 	}
-	function yt(e, t = [
+	function bt(e, t = [
 		0,
 		0,
 		0
@@ -49561,7 +49564,7 @@ async function PW(e, t = {}) {
 		let r = d.attachment(e, t);
 		return r ? qU(n, r, S.clientWidth, S.clientHeight) : null;
 	}
-	function bt(e, t) {
+	function xt(e, t) {
 		let n = ge();
 		if (u.solo || u.camera.orbit && Math.cos(u.camera.orbit[0]) <= 0) return null;
 		let r = null, i = 1e400;
@@ -49574,9 +49577,9 @@ async function PW(e, t = {}) {
 		}
 		return r;
 	}
-	let xt = (e, t) => {
+	let St = (e, t) => {
 		let n = ge();
-		return d.renderer ? (O && (cancelAnimationFrame(O), ct(performance.now())), d.pick(e / S.clientWidth, t / S.clientHeight, n) ?? null) : null;
+		return d.renderer ? (O && (cancelAnimationFrame(O), lt(performance.now())), d.pick(e / S.clientWidth, t / S.clientHeight, n) ?? null) : null;
 	};
 	x.onkeydown = (e) => {
 		(e.key === "Enter" || e.key === " ") && e.target instanceof SVGElement && (e.preventDefault(), e.target.dispatchEvent(new MouseEvent("click", { bubbles: !0 })));
@@ -49595,7 +49598,7 @@ async function PW(e, t = {}) {
 			return;
 		}
 		if (ee !== "play") {
-			let r = S.getBoundingClientRect(), i = n ?? bt(e.clientX - r.left, e.clientY - r.top);
+			let r = S.getBoundingClientRect(), i = n ?? xt(e.clientX - r.left, e.clientY - r.top);
 			i && (ee === "fret" && te(i.string, t ? null : i.fret, !0), T({
 				type: "position",
 				...i,
@@ -49604,24 +49607,24 @@ async function PW(e, t = {}) {
 			return;
 		}
 		if (t) {
-			vt([Number(t.getAttribute("data-string"))], 0);
+			yt([Number(t.getAttribute("data-string"))], 0);
 			return;
 		}
-		let r = S.getBoundingClientRect(), i = xt(e.clientX - r.left, e.clientY - r.top);
+		let r = S.getBoundingClientRect(), i = St(e.clientX - r.left, e.clientY - r.top);
 		T({
 			type: "select",
 			part: i
-		}), i?.startsWith("string.") && vt([+i.split(".")[1]], 0);
+		}), i?.startsWith("string.") && yt([+i.split(".")[1]], 0);
 	};
-	let St = new ResizeObserver(Te);
-	if (St.observe(x), u.quality === "studio" && d.renderer) try {
+	let Ct = new ResizeObserver(Ee);
+	if (Ct.observe(x), u.quality === "studio" && d.renderer) try {
 		await fe();
 	} catch (e) {
-		throw x.remove(), St.disconnect(), document.removeEventListener("visibilitychange", tt), d.dispose(), e;
+		throw x.remove(), Ct.disconnect(), document.removeEventListener("visibilitychange", nt), d.dispose(), e;
 	}
-	Te();
-	let Ct;
-	function wt(e, t, n) {
+	Ee();
+	let wt;
+	function Tt(e, t, n) {
 		if ((f || n) && E) for (let t of e.voices) t.at < 1e3 && E.warm(t.kind, t.s, t.recording ?? t.f);
 		let r = NI(e, {
 			progressive: f || !!n,
@@ -49629,11 +49632,11 @@ async function PW(e, t = {}) {
 				return E;
 			},
 			guard: pe,
-			ready: () => ot(),
-			owns: () => Ct === r,
+			ready: () => st(),
+			owns: () => wt === r,
 			claim(e) {
-				let t = Ct === r ? j : {};
-				ut(), j = t, M = e, Ct = r;
+				let t = wt === r ? j : {};
+				dt(), j = t, M = e, wt = r;
 			},
 			render(r, i, a, o) {
 				g.clear();
@@ -49664,7 +49667,7 @@ async function PW(e, t = {}) {
 						message: e instanceof Error ? e.message : "Invalid direction"
 					});
 				}
-				A = n ? n(r) : r, mt();
+				A = n ? n(r) : r, ht();
 				for (let t of o) {
 					let n = e.sample(t.at), r = B4(n).find((e) => e.s === t.s);
 					r && T({
@@ -49683,10 +49686,10 @@ async function PW(e, t = {}) {
 		});
 		return r;
 	}
-	let Tt, Et = 0, en = !1, tn = /* @__PURE__ */ new Map();
-	function nn() {
-		Tt?.terminate(), Tt = void 0, en = !0;
-		for (let e of tn.values()) D ? e.done({
+	let Et, en = 0, tn = !1, nn = /* @__PURE__ */ new Map();
+	function rn() {
+		Et?.terminate(), Et = void 0, tn = !0;
+		for (let e of nn.values()) D ? e.done({
 			ok: !1,
 			issues: [{
 				code: "CANCELLED",
@@ -49694,30 +49697,30 @@ async function PW(e, t = {}) {
 				applied: !1
 			}]
 		}) : e.fallback();
-		tn.clear();
+		nn.clear();
 	}
-	function rn(...e) {
+	function an(...e) {
 		return new Promise((t) => {
 			let r = () => t($F(...e));
-			if (en || typeof Worker > "u") return r();
-			let i = ++Et;
-			tn.set(i, {
+			if (tn || typeof Worker > "u") return r();
+			let i = ++en;
+			nn.set(i, {
 				done: t,
 				fallback: r
 			});
 			try {
-				Tt || (Tt = new Worker(n + "/planner.js", { type: "module" }), Tt.onmessage = ({ data: e }) => {
-					tn.get(e.id)?.done(e.result), tn.delete(e.id);
-				}, Tt.onerror = nn, Tt.onmessageerror = nn), Tt.postMessage({
+				Et || (Et = new Worker(n + "/planner.js", { type: "module" }), Et.onmessage = ({ data: e }) => {
+					nn.get(e.id)?.done(e.result), nn.delete(e.id);
+				}, Et.onerror = rn, Et.onmessageerror = rn), Et.postMessage({
 					id: i,
 					args: e
 				});
 			} catch {
-				nn();
+				rn();
 			}
 		});
 	}
-	function an(e, t) {
+	function on(e, t) {
 		pe();
 		let n = t === void 0 ? u : L4($2(), t, c);
 		if (d.renderer && [n.instrument, ...e.map((e) => e.set?.instrument)].some((e) => e && !d.rigs.has(e))) throw Error("Await prepareInstrument(kind) before programming this instrument");
@@ -49728,16 +49731,16 @@ async function PW(e, t = {}) {
 			DP
 		];
 	}
-	let on = {
+	let sn = {
 		prepare(e) {
 			return pe(), LI({
-				guitar: on,
-				resolve: rn,
+				guitar: sn,
+				resolve: an,
 				specs: c,
 				guard: pe,
 				sound: () => E,
-				owns: (e) => e === Ct,
-				transport: (e, t) => wt(e, void 0, t)
+				owns: (e) => e === wt,
+				transport: (e, t) => Tt(e, void 0, t)
 			}, e);
 		},
 		audition(e) {
@@ -49772,15 +49775,15 @@ async function PW(e, t = {}) {
 				t.forEach((t, i) => {
 					let a = () => {
 						if (n !== k || D) return;
-						let i = gt(t.string, t.fret ? t.fret + r.capo : r.capo, t.velocity ?? .85);
+						let i = _t(t.string, t.fret ? t.fret + r.capo : r.capo, t.velocity ?? .85);
 						i && setTimeout(i, e.durationMs ?? 550);
 					};
 					i === 0 ? a() : setTimeout(a, i * 18);
 				});
 			} else {
-				_t(n.cues[0].set);
+				vt(n.cues[0].set);
 				let t = r.notes.map((e) => e.string);
-				"chord" in e ? (e.stroke === "up" && t.reverse(), vt(t, 18, { direction: e.stroke ?? "down" }, e.durationMs)) : vt(t, 0, {
+				"chord" in e ? (e.stroke === "up" && t.reverse(), yt(t, 18, { direction: e.stroke ?? "down" }, e.durationMs)) : yt(t, 0, {
 					player: r.notes[0].player,
 					velocity: e.velocity
 				}, e.durationMs);
@@ -49804,13 +49807,13 @@ async function PW(e, t = {}) {
 				fret: t
 			}, p()), _e(ge(), e, t);
 		},
-		set: _t,
+		set: vt,
 		releaseView: function(e) {
-			pe(), e ? e === "hands" || e === "labels" ? delete j[e] : j.camera && delete j.camera[e] : j = {}, mt();
+			pe(), e ? e === "hands" || e === "labels" ? delete j[e] : j.camera && delete j.camera[e] : j = {}, ht();
 		},
-		liveNote: gt,
-		show: (e) => _t(O4(e, u.tuning)),
-		pick: xt,
+		liveNote: _t,
+		show: (e) => vt(O4(e, u.tuning)),
+		pick: St,
 		subscribe(e) {
 			return pe(), w.add(e), () => {
 				w.delete(e);
@@ -49818,11 +49821,11 @@ async function PW(e, t = {}) {
 		},
 		pluck(e, t = {}) {
 			if (t.velocity !== void 0 && (!Number.isFinite(t.velocity) || t.velocity < 0 || t.velocity > 1) || t.direction !== void 0 && !["up", "down"].includes(t.direction) || t.hybrid !== void 0 && typeof t.hybrid != "boolean" || (u.rig.plectrum?.hybrid ?? t.hybrid) && ["thumb", "index"].includes(t.player ?? u.rig.plectrum?.player ?? "pick") || t.player !== void 0 && !M1(t.player)) throw RangeError("Invalid pluck options");
-			vt([e], 0, { ...t });
+			yt([e], 0, { ...t });
 		},
 		strum(e = "down", t = 22) {
 			if (!["down", "up"].includes(e) || !Number.isFinite(t) || t < 0 || t > 1e3) throw RangeError("Invalid stroke");
-			vt(e === "up" ? [
+			yt(e === "up" ? [
 				1,
 				2,
 				3,
@@ -49847,13 +49850,13 @@ async function PW(e, t = {}) {
 			].includes(e)) throw RangeError("Unknown input mode");
 			ee = e;
 		},
-		locate: bt,
-		projectPart: yt,
+		locate: xt,
+		projectPart: bt,
 		prepareQuality: fe,
 		async shown() {
 			pe();
 			do
-				for (document.hidden && await new Promise((e) => document.addEventListener("visibilitychange", e, { once: !0 })), await ot({
+				for (document.hidden && await new Promise((e) => document.addEventListener("visibilitychange", e, { once: !0 })), await st({
 					anew: !0,
 					finished: !0
 				}); d.entering && !D;) await KI();
@@ -49863,13 +49866,13 @@ async function PW(e, t = {}) {
 		switchInstrument: async function(e) {
 			let t = ++oe;
 			if (await de(e), t !== oe) return !1;
-			u.instrument !== e && _t({ instrument: e });
+			u.instrument !== e && vt({ instrument: e });
 			let n = oe;
-			return await ot({ anew: !0 }), n === oe;
+			return await st({ anew: !0 }), n === oe;
 		},
-		mute: dt,
+		mute: ft,
 		disableAudio() {
-			pe(), ut(), E?.ctx && "close" in E.ctx && E.ctx.close(), E = void 0;
+			pe(), dt(), E?.ctx && "close" in E.ctx && E.ctx.close(), E = void 0;
 		},
 		async enableAudio() {
 			if (pe(), !E) {
@@ -49881,16 +49884,16 @@ async function PW(e, t = {}) {
 			}
 		},
 		program(e, t, n) {
-			return wt(AI(...an(e, n)), t);
+			return Tt(AI(...on(e, n)), t);
 		},
 		async prepareProgram(e, t, n) {
-			return wt(await Q2(jI(...an(e, n)), pe), t);
+			return Tt(await Q2(jI(...on(e, n)), pe), t);
 		},
-		stop: ut,
+		stop: dt,
 		destroy() {
-			D || (D = !0, nn(), ut(), et(), document.removeEventListener("visibilitychange", tt), cancelAnimationFrame(O), St.disconnect(), x.remove(), w.clear(), d.dispose(), E?.ctx && "close" in E.ctx && E.ctx.close());
+			D || (D = !0, rn(), dt(), tt(), document.removeEventListener("visibilitychange", nt), cancelAnimationFrame(O), Ct.disconnect(), x.remove(), w.clear(), d.dispose(), E?.ctx && "close" in E.ctx && E.ctx.close());
 		}
 	};
-	return await ot({ anew: !0 }), on;
+	return await st({ anew: !0 }), sn;
 }
 export { v as adaptCell, $U as boardFrame, c as checkLesson, h as compileSheet, OW as createBoards, PW as createGuitar, ZI as createLesson, kW as createMidiInput, u as crossed, l as cueState, a as distance, $h as excitation, D4 as fromCell, r as name, t as names, UF as parseTextTab, n as pitch, d as pitchClass, DF as planFingerings, Gh as planPicking, DW as project, $F as resolveMusic, f as resolvePosition, o as rootAt, B4 as sounding, i as spell, Yh as sweepAt, g as tonicName, e as tuning, z4 as tuningOffset, AW as version, Og as voiceTone };

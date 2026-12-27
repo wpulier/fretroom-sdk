@@ -1,7 +1,7 @@
 // Scales, arpeggios and chord patterns in any key, played with a pick, with
 // pick and fingers, or with bare fingers. Notes go in and ordinary Fretroom
 // cues come out. The SDK chooses the fingering and the stroke for each note.
-import { roots, tuning, voicing } from './scores.js?v=1a76b9406834'
+import { roots, tuning, voicing } from './scores.js?v=debcba6e8414'
 
 export const scales = {
   major: [0, 2, 4, 5, 7, 9, 11],
@@ -111,7 +111,8 @@ export function line(
 }
 
 const jazz = /maj7|m7b5|dim7|7/
-function shapeFor(name, near) {
+function shapeFor(name, near, shapes) {
+  if (shapes[name]) return { label: name, set: { frets: shapes[name] } }
   if (!jazz.test(name)) {
     try {
       return voicing(name, 'open')
@@ -125,15 +126,89 @@ function shapeFor(name, near) {
   )[0]
 }
 
-/** A chord to a bar. Eighth notes under the fingers, strums under a pick. */
+// What a bar of `eighths` sounds like over one chord. A bar in 6/8 has two beats, and a
+// waltz has three.
+function patternOf(strings, style, eighths, compound) {
+  const [bass, ...rest] = strings
+  const top = strings.slice(-3)
+  const next = rest.find((s) => s < bass && !top.slice(1).includes(s)) ?? top[0]
+  const threes = eighths === 6 || (compound && eighths % 3 === 0)
+  let bar
+  if (style === 'pick') {
+    const down = { strings: rest, direction: 'down', velocity: 0.78 },
+      up = { strings: [...top].reverse(), direction: 'up', velocity: 0.58 },
+      low = (s, velocity) => ({ strings: [s], velocity })
+    bar = !threes
+      ? [
+          low(bass, 0.86),
+          [],
+          down,
+          up,
+          low(next, 0.76),
+          { ...up, velocity: 0.56 },
+          { ...down, velocity: 0.8 },
+          { ...up, velocity: 0.6 },
+        ]
+      : compound
+        ? [low(bass, 0.86), [], up, down, [], up]
+        : [low(bass, 0.86), [], down, up, { ...down, velocity: 0.74 }, up]
+  } else {
+    const [a, b, c] = top
+    const plucked =
+      style === 'hybrid'
+        ? threes
+          ? [[bass], [b], [c], top.slice(1), [c], [b]]
+          : [[bass], [b, c], [next], [b], [bass], [b, c], [next], [c]]
+        : (threes ? [bass, a, b, c, b, a] : [bass, a, b, c, next, c, b, a]).map(
+            (s) => [s],
+          )
+    const accent = threes ? (compound ? 3 : 2) : 4
+    bar = plucked.map((strings, i) => ({
+      strings,
+      velocity: i % accent ? 0.66 : 0.82,
+    }))
+  }
+  return Array.from({ length: eighths }, (_, i) => bar[i % bar.length])
+}
+// One stroke of a strumming pattern: down through the whole chord, up through the top.
+const strummed = (strings, mark, beat) =>
+  mark === 'D'
+    ? { strings, direction: 'down', velocity: beat ? 0.82 : 0.7 }
+    : {
+        strings: strings.slice(-4).reverse(),
+        direction: 'up',
+        velocity: beat ? 0.66 : 0.58,
+      }
+
+/**
+ * Chords, one bar each. Eighth notes under the fingers, strums under a pick. `names` can
+ * also be a list of `{ name, beats }`, in quarter notes. `strum` has a `D`, `U` or `-` for
+ * every eighth of a bar, and goes on through the bar whatever the chord. `shapes` gives six
+ * frets to a chord by its name.
+ */
 export function chords(
   sdk,
-  { names, style, bpm = 92, instrument = 'acoustic' },
+  {
+    names,
+    style,
+    bpm = 92,
+    instrument = 'acoustic',
+    shapes = {},
+    meter = '4/4',
+    strum,
+  },
 ) {
-  const words = names.trim().split(/[\s|,]+/)
+  const [over, under] = meter.split('/').map(Number)
+  const eighths = (over * 8) / under
+  const list = Array.isArray(names)
+    ? names
+    : names
+        .trim()
+        .split(/[\s|,]+/)
+        .map((name) => ({ name, beats: eighths / 2 }))
   let near = 3
-  const grips = words.map((name) => {
-    const grip = shapeFor(name, near)
+  const grips = list.map(({ name }) => {
+    const grip = shapeFor(name, near, shapes)
     near = Math.min(...grip.set.frets.filter((f) => f !== null))
     return grip
   })
@@ -154,55 +229,47 @@ export function chords(
     })),
   )
   const tick = 30000 / bpm
-  const cues = grips.flatMap(({ label, set: { frets } }, bar) => {
-    const strings = frets.flatMap((f, i) => (f === null ? [] : [6 - i]))
-    const [bass, ...rest] = strings
-    const top = strings.slice(-3)
-    const next =
-      rest.find((s) => s < bass && !top.slice(1).includes(s)) ?? top[0]
-    const groups =
-      style === 'pick'
-        ? [
-            { strings: [bass], velocity: 0.86 },
-            [],
-            { strings: rest, direction: 'down', velocity: 0.78 },
-            { strings: [...top].reverse(), direction: 'up', velocity: 0.58 },
-            { strings: [next], velocity: 0.76 },
-            { strings: [...top].reverse(), direction: 'up', velocity: 0.56 },
-            { strings: rest, direction: 'down', velocity: 0.8 },
-            { strings: [...top].reverse(), direction: 'up', velocity: 0.6 },
-          ]
-        : (style === 'hybrid'
-            ? [
-                [bass],
-                top.slice(1),
-                [next],
-                [top[1]],
-                [bass],
-                top.slice(1),
-                [next],
-                [top[2]],
-              ]
-            : [bass, top[0], top[1], top[2], next, top[2], top[1], top[0]].map(
-                (s) => [s],
-              )
-          ).map((strings, i) => ({ strings, velocity: i % 4 ? 0.66 : 0.82 }))
-    return strokes(sdk, groups, style).flatMap((actions, i) =>
-      actions.length
-        ? [
-            {
-              at: Math.round((8 * bar + i) * tick),
-              caption: label,
-              ...(i ? {} : { set: { frets, fingers: fingers[bar] } }),
-              actions: actions.map((a) =>
-                a.type === 'strum'
-                  ? { ...a, spread: Math.min(a.spread ?? 20, 20) }
-                  : a,
-              ),
-            },
-          ]
-        : [],
-    )
+  let start = 0
+  const cues = grips.flatMap(({ label, set: { frets } }, n) => {
+    const strings = frets.flatMap((f, i) => (f === null ? [] : [6 - i])),
+      first = start,
+      count = list[n].beats * 2
+    start += count
+    const own = patternOf(strings, style, eighths, under === 8)
+    const groups = Array.from({ length: count }, (_, i) => {
+      if (!strum) return own[i % eighths]
+      const at = (first + i) % eighths
+      return strum[at] === '-' ? [] : strummed(strings, strum[at], !(at % 2))
+    })
+    const plan = strum
+      ? sdk.planPicking(groups, style === 'hybrid' ? 'pick' : style)
+      : strokes(sdk, groups, style)
+    // The hand changes with the first stroke, or in time when there is none.
+    const change = plan.findIndex((actions) => actions.length)
+    const silent = change < 0 || (change && !n)
+    const grip = { frets, fingers: fingers[n] },
+      cue = { caption: label }
+    return [
+      ...(silent
+        ? [{ at: Math.round(first * tick), ...cue, set: grip, actions: [] }]
+        : []),
+      ...plan.flatMap((actions, i) =>
+        actions.length
+          ? [
+              {
+                at: Math.round((first + i) * tick),
+                ...cue,
+                ...(i === change && !silent && { set: grip }),
+                actions: actions.map((a) =>
+                  a.type === 'strum'
+                    ? { ...a, spread: Math.min(a.spread ?? 20, 20) }
+                    : a,
+                ),
+              },
+            ]
+          : [],
+      ),
+    ]
   })
-  return finish(cues, Math.round(8 * words.length * tick))
+  return finish(cues, Math.round(start * tick))
 }

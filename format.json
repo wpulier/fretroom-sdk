@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "lesson": ["name", "items", "created"],
+  "common": [
+    "id",
+    "title",
+    "play",
+    "way",
+    "guitar",
+    "sheet",
+    "notes",
+    "show",
+    "shapes",
+    "fingers",
+    "view",
+    "layers",
+    "labels"
+  ],
+  "plays": {
+    "tab": {
+      "needs": ["tab"],
+      "takes": ["each", "rhythm", "meter", "ring", "bpm"]
+    },
+    "chords": {
+      "needs": [],
+      "takes": ["chords", "strum", "meter", "bpm"]
+    },
+    "chord": {
+      "needs": ["root"],
+      "takes": ["quality", "place"]
+    },
+    "scale": {
+      "needs": ["root", "type"],
+      "takes": ["bpm"]
+    },
+    "arpeggio": {
+      "needs": ["root", "type"],
+      "takes": ["bpm"]
+    },
+    "strum": {
+      "needs": ["strings", "frets"],
+      "takes": ["bpm"]
+    },
+    "pattern": {
+      "needs": ["strings", "frets"],
+      "takes": ["pattern", "thumb", "bpm"]
+    },
+    "technique": {
+      "needs": ["technique"],
+      "takes": []
+    },
+    "song": {
+      "needs": ["song"],
+      "takes": ["bpm"]
+    },
+    "notes": {
+      "needs": ["frets"],
+      "takes": ["cues"]
+    },
+    "cues": {
+      "needs": ["cues"],
+      "takes": []
+    }
+  },
+  "values": {
+    "way": ["pick", "hybrid", "fingers"],
+    "guitar": ["acoustic", "electric"],
+    "show": ["tab", "chords", "fingers", "sheet", "notes"],
+    "each": ["quarter", "eighth", "sixteenth"],
+    "root": [
+      "C",
+      "Db",
+      "D",
+      "Eb",
+      "E",
+      "F",
+      "Gb",
+      "G",
+      "Ab",
+      "A",
+      "Bb",
+      "B",
+      "C#",
+      "D#",
+      "F#",
+      "G#",
+      "A#"
+    ],
+    "quality": ["", "m", "7", "maj7", "m7", "m7b5", "dim7"],
+    "type.scale": ["major", "minor", "major pentatonic", "minor pentatonic"],
+    "type.arpeggio": ["major", "minor", "maj7", "7", "m7"],
+    "pattern": ["Travis", "Ballad", "Country", "Roll"],
+    "technique": ["Bend", "Slide", "Legato", "Fret", "Pick"],
+    "song": [
+      "moonrise",
+      "whiskey",
+      "motor",
+      "rising-sun",
+      "twang",
+      "blue-hour",
+      "porch-light",
+      "romance",
+      "greensleeves"
+    ]
+  },
+  "shapes": [
+    "Asus2",
+    "Asus4",
+    "Dsus2",
+    "Dsus4",
+    "Esus4",
+    "Cadd9",
+    "Gsus4",
+    "G/B",
+    "C/G",
+    "D/F#",
+    "Am/G",
+    "C/E"
+  ],
+  "frets": {
+    "acoustic": 20,
+    "electric": 22
+  }
+}

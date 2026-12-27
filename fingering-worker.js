@@ -1,6 +1,6 @@
 // Tries a finger on a shape away from the page. An unusual chord can take seconds.
-import { planFingerings } from './sdk/guitar.js?v=1a76b9406834'
-import { refinger } from './fingering.js?v=1a76b9406834'
+import { planFingerings } from './sdk/guitar.js?v=debcba6e8414'
+import { refinger } from './fingering.js?v=debcba6e8414'
 
 onmessage = ({ data: { id, cues, wish } }) =>
   postMessage({

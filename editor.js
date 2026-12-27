@@ -1,7 +1,7 @@
-// "Edit & code": what the SDK is told, as JSON to change and as JavaScript to copy, with
+// The code panel: what the SDK is told, as JSON to change and as JavaScript to copy, with
 // the pose of each finger and the live state of the guitar. It is the same for every piece.
-import { createLesson } from './sdk/guitar.js?v=1a76b9406834'
-import { lessonFor, saveLesson } from './example.js?v=1a76b9406834'
+import { createLesson } from './sdk/guitar.js?v=debcba6e8414'
+import { lessonFor, saveLesson } from './example.js?v=debcba6e8414'
 
 const $ = (id) => document.getElementById(id)
 
@@ -121,7 +121,7 @@ export function createEditor(app) {
   function show(on) {
     $('editor').hidden = $('fine').hidden = !on
     $('tools').setAttribute('aria-expanded', String(on))
-    if (!on) return
+    if (!on) return app.fullSpeed()
     refresh()
     // Under the guitar on a small screen.
     if (matchMedia('(max-width: 900px)').matches)
