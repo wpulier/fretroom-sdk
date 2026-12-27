@@ -191,7 +191,10 @@ export async function createSpace(app) {
     l.items = made.items.map((x) => mine.get(x) ?? fromFile(x))
     const all = (name, items) =>
       JSON.stringify([name, items.map((x) => [x.id, content(x)])])
-    if (all(made.name, made.items) !== all(name, items)) save(l, 0)
+    // Later nobody knows any more that a piece could not be played. So a repair is written
+    // down as what this page has as well, or it would look like an old copy.
+    const repaired = made.changes.some((c) => c.repaired)
+    if (repaired || all(made.name, made.items) !== all(name, items)) save(l, 0)
     return made.changes.map((c) => ({ ...c, l }))
   }
   function adopt(theirs, versions) {

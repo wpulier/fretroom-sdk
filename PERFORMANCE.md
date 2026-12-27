@@ -1,4 +1,8 @@
-# Fretroom Guitar 3.12.0 performance report
+# Fretroom Guitar 3.12.1 performance report
+
+## What changed in 3.12.1
+
+A step of a lesson that could not be played, and that an agent put back exactly as it was before, came back broken when the page was opened again. The page took the repair for an old copy. Now it writes the repair down. `test:space` checks that. Nothing else has changed since 3.12.0.
 
 ## What changed in 3.12.0
 

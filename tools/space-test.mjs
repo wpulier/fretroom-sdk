@@ -1472,6 +1472,12 @@ const checks = {
       assert.equal(await p.locator('#list .fault').count(), 0)
       await p.waitForTimeout(1500)
       assert.equal(local.read('l').items[1].rhythm, 'q q h')
+      // Whoever opens the page later has it as well.
+      await p.reload()
+      await p.settled()
+      await p.waitForTimeout(1500)
+      assert.equal(await p.locator('#list .fault').count(), 0)
+      assert.equal(local.read('l').items[1].rhythm, 'q q h')
       return p
     } finally {
       local.close()
