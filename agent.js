@@ -1,6 +1,6 @@
 // The text for somebody's agent, and the button that copies it. It reads nothing from the
 // page and nothing from the clipboard.
-import { invitation } from './ask.js?v=6156e7da60b8'
+import { invitation } from './ask.js?v=4f46da473821'
 
 const $ = (id) => document.getElementById(id)
 const modal = $('agentDialog')

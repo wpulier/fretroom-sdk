@@ -3,14 +3,14 @@ import {
   createMidiInput,
   planFingerings,
   version,
-} from './sdk/guitar.js?v=6156e7da60b8'
-import { handPath, songs } from './songs.js?v=6156e7da60b8'
-import { roots } from './scores.js?v=6156e7da60b8'
-import { choicesOf, withChoices } from './fingering.js?v=6156e7da60b8'
-import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=6156e7da60b8'
-import { layers, shown, toggled, wear } from './layers.js?v=6156e7da60b8'
-import { turning } from './turning.js?v=6156e7da60b8'
-import { roomToSpare } from './workspace.js?v=6156e7da60b8'
+} from './sdk/guitar.js?v=4f46da473821'
+import { handPath, songs } from './songs.js?v=4f46da473821'
+import { roots } from './scores.js?v=4f46da473821'
+import { choicesOf, withChoices } from './fingering.js?v=4f46da473821'
+import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=4f46da473821'
+import { layers, shown, toggled, wear } from './layers.js?v=4f46da473821'
+import { turning } from './turning.js?v=4f46da473821'
+import { roomToSpare } from './workspace.js?v=4f46da473821'
 import {
   build,
   cuesOf,
@@ -32,16 +32,16 @@ import {
   tempoOf,
   titleOf,
   ways,
-} from './pieces.js?v=6156e7da60b8'
-import { demos } from './demos-list.js?v=6156e7da60b8'
-import { readLink, writeLink } from './links.js?v=6156e7da60b8'
-import { createSpace, nameOf } from './space.js?v=6156e7da60b8'
-import { createTab } from './tab.js?v=6156e7da60b8'
-import { createPaper } from './paper.js?v=6156e7da60b8'
-import { createWriter } from './writer.js?v=6156e7da60b8'
-import { chordsIn } from './harmony.js?v=6156e7da60b8'
-import { createEditor } from './editor.js?v=6156e7da60b8'
-import { pane } from './panes.js?v=6156e7da60b8'
+} from './pieces.js?v=4f46da473821'
+import { demos } from './demos-list.js?v=4f46da473821'
+import { readLink, writeLink } from './links.js?v=4f46da473821'
+import { createSpace, nameOf } from './space.js?v=4f46da473821'
+import { createTab } from './tab.js?v=4f46da473821'
+import { createPaper } from './paper.js?v=4f46da473821'
+import { createWriter } from './writer.js?v=4f46da473821'
+import { chordsIn } from './harmony.js?v=4f46da473821'
+import { createEditor } from './editor.js?v=4f46da473821'
+import { pane } from './panes.js?v=4f46da473821'
 
 const $ = (id) => document.getElementById(id)
 // The page also runs on somebody's computer, where the Docs are not beside it.

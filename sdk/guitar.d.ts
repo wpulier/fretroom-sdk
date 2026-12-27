@@ -22,7 +22,7 @@ export { planFingerings, type FingeringStep } from './fingering.js';
 export { tuningOffset } from './program.js';
 export { name, names, distance, pitch, rootAt, checkLesson, cueState, crossed, } from './music.js';
 export { createMidiInput, type MidiOptions } from './midi.js';
-export declare const version = "3.12.1";
+export declare const version = "3.13.0";
 export type GuitarEvent = {
     type: 'time';
     clock: ClockState;

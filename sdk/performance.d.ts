@@ -3,6 +3,8 @@ import type { Kind, Point, Spec } from './music.js';
 import type { Finger } from './program.js';
 export declare const digits: readonly ['thumb', 'index', 'middle', 'ring', 'pinky'];
 export declare function pluckPlace(kind: Kind, player: Digit | 'pick' | undefined, center: number | undefined, hybrid: boolean | undefined, crowded?: boolean, string?: number): number;
+export declare const slant: (below: number) => number;
+export declare const inStrum: ({ sweep, direction }: Stroke) => number;
 export type Digit = (typeof digits)[number];
 export type DigitPose = {
     target?: Point;
@@ -144,6 +146,10 @@ export type Playing = {
     /** The grips the palm is moving between, planned ahead by the score.
         Weights add up to one. Without a plan, the notes decide. */
     palm?: Hold[];
+    /** The same grips with the weight they have for the arm, which goes at its own pace.
+        Without it the arm keeps step with the hand, and with an empty one the elbow hangs
+        where the place of the wrist puts it. */
+    arm?: Hold[];
     /** Fingers on their way to a hammer-on or away from a pull-off, and in a line of single
         notes the ones `kept` on their strings after the next note has come. */
     legato?: Helping[];
@@ -203,6 +209,8 @@ export type StringPose = {
     pick: Point;
     /** Equilibrium crossing under the blade before transverse displacement. */
     pickRest: Point;
+    /** How much nearer to the bridge than a single note a strum takes it, in millimetres. */
+    nearer?: number;
     pickRatio: number;
     radius: number;
     points: Point[];
@@ -232,6 +240,7 @@ export type PerformanceFrame = {
     plectrum?: Point;
 };
 export declare function loadTime(st: Stroke): number;
+export declare const single: ({ pickRest, saddle, nearer }: StringPose) => Point;
 export declare function releaseOffset(st: Stroke, row: StringPose, physics?: Physics, depth?: number, preparing?: boolean): number;
 /** Where fingers that share a fret stand behind its wire, in millimetres, from
  * their places across the neck. Fingertips are wider than the gap between two
