@@ -1,6 +1,6 @@
 // The TAB under the guitar, and the choice of a finger for each of its notes.
-import { planFingerings } from './sdk/guitar.js?v=119e95d1fa68'
-import { gestures, grips, refinger, written } from './fingering.js?v=119e95d1fa68'
+import { planFingerings } from './sdk/guitar.js?v=1a76b9406834'
+import { gestures, grips, refinger, written } from './fingering.js?v=1a76b9406834'
 
 const $ = (id) => document.getElementById(id)
 const line1 = 19, // The first string, the first finger number and the steps between.

@@ -84,6 +84,12 @@ export type GuitarState = {
     quality: 'study' | 'studio';
     fingers: Record<number, Finger>;
     hands: 'off' | 'fret' | 'pick' | 'both';
+    /** Whose lamp and room the guitar stands in. 'auto' changes them when hands come in,
+     * and 'player' keeps the player's, whoever is in the picture. */
+    lighting: 'auto' | 'player';
+    /** Labels are discs on the neck. Hands cover them on the 'board', or they shine
+     * 'through'. 'flat' ones lie over the picture, as they do where there is no 3D. */
+    labelStyle: 'through' | 'board' | 'flat';
     /** 'strings', 'frets', 'guitar', 'notes', 'markers', 'guides', 'callouts' or a name of
      * your own. The hands are in `hands` and the player is in `rig.body`. */
     hiddenLayers: string[];

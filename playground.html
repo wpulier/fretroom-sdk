@@ -11,11 +11,11 @@
     <link rel="icon" href="data:," />
     <title>Playground · Fretroom</title>
     <link rel="stylesheet" href="base.css?v=836b7a755d6d" />
-    <link rel="stylesheet" href="playground.css?v=56dadf3d8a23" />
+    <link rel="stylesheet" href="playground.css?v=83fa2cb5b21b" />
   </head>
   <body>
     <fretroom-nav page="playground"></fretroom-nav>
-    <script type="module" src="./workspace.js?v=119e95d1fa68"></script>
+    <script type="module" src="./workspace.js?v=1a76b9406834"></script>
     <main>
       <nav id="list" aria-label="What to play">
         <h1>Playground</h1>
@@ -121,15 +121,24 @@
             <button data-layer="hands" disabled>Hands</button>
             <button data-layer="player" disabled>Player</button>
           </div>
-          <label id="words" hidden
-            >Label with
-            <select id="labels">
-              <option value="interval">Intervals</option>
-              <option value="note">Notes</option>
-              <option value="finger">Fingers</option>
-              <option value="all">Everything</option>
-            </select>
-          </label>
+          <div class="marks">
+            <label
+              id="shine"
+              title="Labels lie on the neck. Fingers on top of them cover them or let them through."
+              hidden
+              ><input id="through" type="checkbox" /> Show through
+              fingers</label
+            >
+            <label id="words" hidden
+              >Label with
+              <select id="labels">
+                <option value="interval">Intervals</option>
+                <option value="note">Notes</option>
+                <option value="finger">Fingers</option>
+                <option value="all">Everything</option>
+              </select>
+            </label>
+          </div>
         </div>
         <div class="score">
           <canvas id="tab" height="142" aria-hidden="true"></canvas>
@@ -408,6 +417,6 @@
         </div>
       </aside>
     </main>
-    <script type="module" src="./playground.js?v=119e95d1fa68"></script>
+    <script type="module" src="./playground.js?v=1a76b9406834"></script>
   </body>
 </html>

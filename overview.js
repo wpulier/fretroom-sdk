@@ -1,8 +1,8 @@
-import { createGuitar, createMidiInput } from './sdk/guitar.js?v=119e95d1fa68'
-import { demos, opening, print } from './demos.js?v=119e95d1fa68'
-import { camera as cameraAt, reach } from './camera.js?v=119e95d1fa68'
-import { turning } from './turning.js?v=119e95d1fa68'
-import { playgroundURL, roomToSpare } from './workspace.js?v=119e95d1fa68'
+import { createGuitar, createMidiInput } from './sdk/guitar.js?v=1a76b9406834'
+import { demos, opening, print } from './demos.js?v=1a76b9406834'
+import { camera as cameraAt, reach } from './camera.js?v=1a76b9406834'
+import { turning } from './turning.js?v=1a76b9406834'
+import { playgroundURL, roomToSpare } from './workspace.js?v=1a76b9406834'
 
 const $ = (id) => document.getElementById(id)
 const stage = $('demoGuitar'),

@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.10.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.10.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.11.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.11.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -198,6 +198,18 @@ guitar.set({ hands: 'both', rig: { body: { visible: true } } }) // somebody who 
 ```
 
 Fingers are planned when a program is made. To show the hands halfway, make the program with `hands: 'both'` and hide them with `guitar.set({ hands: 'off' })` until then. The flat 2D fretboard has strings, frets and labels only.
+
+The room is lit for whoever is in it: softly for hands and a player, evenly for a guitar alone. Set `lighting: 'player'` to keep the player's light when hands or player are switched off. In a mounted guitar, whoever comes or goes while the camera stands still fades in or out in a quarter of a second.
+
+Labels are discs that lie on the fretboard under the strings, each on its own string and in its own fret. `labelStyle` says what a finger on top of them does:
+
+```js
+guitar.set({ labelStyle: 'board' }) // it covers them, the default
+guitar.set({ labelStyle: 'through' }) // they show through it
+guitar.set({ labelStyle: 'flat' }) // labels lie over the picture, as in 2D
+```
+
+With `labels: 'all'` a disc shows the interval, and a plate beside it the note and the finger. Where strings are too close together on the screen for that, only the disc is left. Marker texts of four or more characters stand beside the neck on a line. Every label keeps a button for touch and keyboard, with its text in `data-text`.
 
 ## Fit the player to the guitar
 
@@ -467,4 +479,4 @@ light.shadow.filterNode = softShadow
 
 One hand, made in Blender, serves both sides. The player mirrors it for picking. It is embedded in both SDK entry points. `rig.pick`, `rig.plectrum` and the digit controls drive it. The four reported points still mark the start of each link and the endpoint. For the default grip, leave the thumb and index unassigned and set the other fingers individually. Explicit joint locations or targets can deliberately break the grip. For hybrid picking use middle, ring or pinky alongside the blade.
 
-[Edit or replace the Blender hands](https://github.com/wpulier/fretroom-sdk/blob/v3.10.0/authoring/HANDS.md) or [get the hand and both player scenes](https://github.com/wpulier/fretroom-sdk/releases/download/v3.10.0/fretroom-hands-3.10.0.zip). Personal footage and reference photos are excluded.
+[Edit or replace the Blender hands](https://github.com/wpulier/fretroom-sdk/blob/v3.11.0/authoring/HANDS.md) or [get the hand and both player scenes](https://github.com/wpulier/fretroom-sdk/releases/download/v3.11.0/fretroom-hands-3.11.0.zip). Personal footage and reference photos are excluded.

@@ -1,11 +1,11 @@
-import { createGuitar, createMidiInput, version } from './sdk/guitar.js?v=119e95d1fa68'
-import { handPath, songs } from './songs.js?v=119e95d1fa68'
-import { roots } from './scores.js?v=119e95d1fa68'
-import { carry } from './fingering.js?v=119e95d1fa68'
-import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=119e95d1fa68'
-import { layers, shown, toggled, wear } from './layers.js?v=119e95d1fa68'
-import { turning } from './turning.js?v=119e95d1fa68'
-import { roomToSpare } from './workspace.js?v=119e95d1fa68'
+import { createGuitar, createMidiInput, version } from './sdk/guitar.js?v=1a76b9406834'
+import { handPath, songs } from './songs.js?v=1a76b9406834'
+import { roots } from './scores.js?v=1a76b9406834'
+import { carry } from './fingering.js?v=1a76b9406834'
+import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=1a76b9406834'
+import { layers, shown, toggled, wear } from './layers.js?v=1a76b9406834'
+import { turning } from './turning.js?v=1a76b9406834'
+import { roomToSpare } from './workspace.js?v=1a76b9406834'
 import {
   address,
   boards,
@@ -20,9 +20,9 @@ import {
   songOf,
   styles,
   techniques,
-} from './pieces.js?v=119e95d1fa68'
-import { createTab } from './tab.js?v=119e95d1fa68'
-import { createEditor } from './editor.js?v=119e95d1fa68'
+} from './pieces.js?v=1a76b9406834'
+import { createTab } from './tab.js?v=1a76b9406834'
+import { createEditor } from './editor.js?v=1a76b9406834'
 
 const $ = (id) => document.getElementById(id)
 const query = new URLSearchParams(location.search)
@@ -73,6 +73,7 @@ const mine = (made) => worn[made.board ? 'board' : 'played']
         on.includes(name) || (name === 'hands' && on.includes('player'))
   if ([...$('labels').options].some((o) => o.value === words)) set.words = words
 }
+$('through').checked = query.get('through') === '1'
 // The view of every song and exercise, once somebody has chosen one. A technique and a
 // picking pattern open where there is something to see.
 let asked,
@@ -233,6 +234,8 @@ function travel() {
 
 const player = {
   hands: 'both',
+  // The room stays as it is when somebody leaves it.
+  lighting: 'player',
   labels: 'none',
   rig: { body: { visible: true, follow: 1 } },
 }
@@ -258,6 +261,7 @@ function dress(made, kind, way, { switched, words } = mine(made)) {
     ...factory,
     quality: 'studio',
     ...player,
+    labelStyle: $('through').checked ? 'through' : 'board',
     ...(made.board && { labels: factory.labels }),
     ...(made.root && { root: made.root }),
   }
@@ -751,9 +755,10 @@ function marked() {
   if (on) {
     press($('layers'), (b) => on[b.dataset.layer])
     $('words').hidden = !on.labels
+    $('shine').hidden = !on.labels || !on.hands || flat
     const { labels } = cast[0].set
     $('labels').value = labels === 'none' ? 'interval' : labels
-    $('stage').parentElement.dataset.player = on.player && !flat
+    $('stage').parentElement.dataset.flat = flat
   }
   $('bpmValue').textContent = $('bpm').value
   const url = new URL(location.href)
@@ -770,6 +775,7 @@ function marked() {
           .join(),
       }),
     ...(current && mine(current).words && { labels: mine(current).words }),
+    ...($('through').checked && { through: 1 }),
     ...(query.has('gl') && { gl: 1 }),
   }
   for (const [name, value] of Object.entries(parts))
@@ -1137,8 +1143,13 @@ for (const b of $('views').children)
 // Over a piece that is on, what its first cue would say.
 function cover() {
   covered = true
-  const { labels, hiddenLayers, markers } = cast[0].set
-  guitar.set({ labels, hiddenLayers, ...(current.mapped && { markers }) })
+  const { labels, labelStyle, hiddenLayers, markers } = cast[0].set
+  guitar.set({
+    labels,
+    labelStyle,
+    hiddenLayers,
+    ...(current.mapped && { markers }),
+  })
 }
 for (const b of $('layers').children)
   b.onclick = () => {
@@ -1162,6 +1173,12 @@ for (const b of $('layers').children)
   }
 $('labels').onchange = () => {
   mine(current).words = $('labels').value
+  cast = dress(current, state.kind, path)
+  marked()
+  cover()
+  editor.soon(true)
+}
+$('through').onchange = () => {
   cast = dress(current, state.kind, path)
   marked()
   cover()
