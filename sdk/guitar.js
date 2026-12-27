@@ -48838,7 +48838,7 @@ function kW(e, t = {}) {
 		reset: s
 	};
 }
-var AW = "3.12.0", jW = "http://www.w3.org/2000/svg";
+var AW = "3.12.1", jW = "http://www.w3.org/2000/svg";
 function MW(e, t) {
 	let n = document.createElementNS(jW, e);
 	for (let [e, r] of Object.entries(t)) n.setAttribute(e, String(r));

@@ -1,10 +1,10 @@
 // Somebody's own space: the examples in the first tab, and a tab for every lesson they
 // make. A lesson is a list of pieces in a file of its own, so that an agent can add to it
 // while the page is open.
-import { catalog, own, rowOf, titleOf } from './pieces.js?v=debcba6e8414'
-import { content, fromFile, named, toFile } from './lesson-file.js?v=debcba6e8414'
-import { catchUp, openKeep } from './keep.js?v=debcba6e8414'
-import { invitation, request } from './ask.js?v=debcba6e8414'
+import { catalog, own, rowOf, titleOf } from './pieces.js?v=6156e7da60b8'
+import { content, fromFile, named, toFile } from './lesson-file.js?v=6156e7da60b8'
+import { catchUp, openKeep } from './keep.js?v=6156e7da60b8'
+import { invitation, request } from './ask.js?v=6156e7da60b8'
 
 const $ = (id) => document.getElementById(id)
 const make = (tag, props = {}, ...inside) => {
@@ -191,7 +191,10 @@ export async function createSpace(app) {
     l.items = made.items.map((x) => mine.get(x) ?? fromFile(x))
     const all = (name, items) =>
       JSON.stringify([name, items.map((x) => [x.id, content(x)])])
-    if (all(made.name, made.items) !== all(name, items)) save(l, 0)
+    // Later nobody knows any more that a piece could not be played. So a repair is written
+    // down as what this page has as well, or it would look like an old copy.
+    const repaired = made.changes.some((c) => c.repaired)
+    if (repaired || all(made.name, made.items) !== all(name, items)) save(l, 0)
     return made.changes.map((c) => ({ ...c, l }))
   }
   function adopt(theirs, versions) {

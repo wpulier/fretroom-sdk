@@ -161,7 +161,7 @@ export const sameName = (mine, theirs, versions, by = 'other') => {
  * The pieces of a lesson that has changed here and in its file. `versions` are the ones
  * before `theirs`, which is by an agent or whoever else, or by another window: `page`.
  * `content` says what is in a piece, without its id. Every item has one. `bad` says of one
- * of `mine` that it cannot be played. Any other takes its place then.
+ * of `mine` that it cannot be played. Any other takes its place then, and is `repaired`.
  *
  * `changes` says what happened to which piece, for whoever wants it otherwise.
  */
@@ -216,7 +216,11 @@ export function merge({
     if (verdict === 'theirs' || (verdict === 'both' && !m)) {
       if (t) items.push(t)
       if (!m) say('added')
-      else if (t) say('changed', { before: m, theirs: t })
+      else if (t)
+        say('changed', {
+          ...{ before: m, theirs: t },
+          ...(verdict !== judged && { repaired: true }),
+        })
       else say('removed', { before: m, at: mine.indexOf(m) })
       continue
     }
