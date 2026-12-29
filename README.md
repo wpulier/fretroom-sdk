@@ -20,7 +20,7 @@ If you paste without a request, the assistant should offer the [Practice Studio]
 
 Each piece stands on its own. Open **My Pieces** to see every piece and set in the sidebar. Use the pencil to rename a row. Open a piece to add a variation or select its original. The back arrow returns to the catalog while you play. **Search & organize** lets you search, revisit recently played pieces, mark favorites and organize optional collections. A piece can appear in several collections. Removing a collection keeps all the music. A lesson can also be an ordered set of pieces with teaching notes.
 
-Type a tempo in **BPM** or use **−** and **+**. To play a 60 BPM piece at half speed, enter 30. Choose **Notes**, **Intervals**, **Fingers** or **All** beside the tempo to label the fretboard. The written music stays unchanged.
+Type a tempo in **BPM** or use **−** and **+**. To play a 60 BPM piece at half speed, enter 30. Choose **Notes**, **Intervals**, **Fingers** or **All** beside the tempo to label the fretboard. Choose **None** to hide the labels. The written music stays unchanged.
 
 Next to **Loop**, choose **Set range** to repeat bars or set the start and end as you listen. **Zoom** changes the size of the sheet. Use **Show** to choose what you see on the guitar. Press **Continue practicing** on your next visit to restore the last played piece and its settings. Playback waits for your tap. Sound can continue in the background where the browser allows it.
 

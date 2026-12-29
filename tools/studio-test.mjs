@@ -306,6 +306,21 @@ try {
   await labels.getByRole('radio', { name: 'Notes' }).press('ArrowRight')
   assert.ok(await labels.getByRole('radio', { name: 'Intervals' }).isChecked())
   assert.ok(await page.isHidden('#octaves'))
+  const none = labels.getByRole('radio', { name: 'None' })
+  const labelLayer = page.locator('[data-layer=labels]')
+  await none.check()
+  assert.ok(await none.isVisible())
+  assert.equal(await page.evaluate(() => player.layers().labels), false)
+  assert.equal(await labelLayer.getAttribute('aria-pressed'), 'false')
+  await show.click()
+  await labelLayer.click()
+  assert.ok(await labels.getByRole('radio', { name: 'Intervals' }).isChecked())
+  await labelLayer.click()
+  assert.ok(await none.isChecked())
+  await page.keyboard.press('Escape')
+  await labels.getByRole('radio', { name: 'Intervals' }).check()
+  assert.equal(await page.evaluate(() => player.layers().labels), true)
+  assert.equal(await labelLayer.getAttribute('aria-pressed'), 'true')
   // The only playback rate field is BPM. Sheet zoom stays independent.
   const tempo = page.getByRole('spinbutton', { name: 'Tempo in BPM' })
   const setBpm = async (value) => {
@@ -344,8 +359,20 @@ try {
   assert.ok(await page.isDisabled('#faster'))
   assert.match(await page.innerText('#toast'), /6–180 BPM/)
   await setBpm(60)
-  assert.ok(await page.isVisible('#clickBeat'))
-  assert.ok(await page.isVisible('#countIn'))
+  const playback = page.getByRole('group', { name: 'Playback', exact: true })
+  assert.equal(
+    await playback.evaluate((bar) => getComputedStyle(bar).backgroundColor),
+    await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor),
+  )
+  for (const name of ['Loop', 'Count in', 'Metronome']) {
+    const toggle = page.getByRole('checkbox', { name, exact: true })
+    const checked = await toggle.isChecked()
+    assert.ok(await toggle.locator('+ svg').isVisible(), name)
+    await toggle.press('Space')
+    assert.equal(await toggle.isChecked(), !checked)
+    await toggle.click()
+    assert.equal(await toggle.isChecked(), checked)
+  }
   assert.equal(await page.getAttribute('#whole', 'aria-pressed'), 'true')
   await page.getByRole('button', { name: 'Set range' }).click()
   await page.fill('#firstBar', '3')

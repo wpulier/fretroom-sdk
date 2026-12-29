@@ -289,7 +289,7 @@ const checks = {
       'a label cannot be seen: ' + through.spots,
     )
     assert.equal(await p.locator('#stage svg text').count(), 0)
-    await p.click('#through')
+    await p.getByRole('checkbox', { name: 'Keep labels visible' }).uncheck()
     await look()
     const covered = (await compare(0, 2)).spots
     assert.ok(
@@ -678,15 +678,19 @@ const checks = {
   },
   async 'the sound'() {
     const p = await open('program=chord')
-    const says = () => p.textContent('#sound')
+    const soundButton = p.getByRole('button', { name: 'Sound', exact: true })
+    const pressed = () => soundButton.getAttribute('aria-pressed')
+    assert.equal(await soundButton.innerText(), '')
     await p.layer('labels')
     await p.click('#sound')
     await p.waitForFunction(() => !document.querySelector('#sound').disabled)
-    assert.equal(await says(), 'Sound off')
+    assert.equal(await pressed(), 'false')
+    assert.ok(await p.isVisible('#sound .muted'))
     // The second click of the two finds a button that is busy.
     await p.dblclick('#sound')
     await p.waitForFunction(() => !document.querySelector('#sound').disabled)
-    assert.equal(await says(), 'Sound on')
+    assert.equal(await pressed(), 'true')
+    assert.ok(await p.isVisible('#sound .waves'))
     assert.equal(await p.labels(), 0, 'the labels are back')
     await p.layer('labels')
     // A song keeps its layers, whether it plays or not.
@@ -709,10 +713,10 @@ const checks = {
     await p.choose('shape')
     // Space on a note plays the note.
     await p.locator('#stage svg [data-midi]').first().focus()
-    const sound = await says()
+    const sound = await pressed()
     await p.keyboard.press('Space')
     await p.waitForTimeout(300)
-    assert.equal(await says(), sound)
+    assert.equal(await pressed(), sound)
     return p
   },
   async 'a lesson with steps'() {

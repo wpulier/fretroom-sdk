@@ -170,6 +170,76 @@
 .practiceOptions {
   gap: 10px;
 }
+.beatOptions {
+  gap: 6px;
+}
+.iconToggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: white;
+  color: #444;
+}
+.iconToggle input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.iconToggle .controlIcon {
+  width: 20px;
+  height: 20px;
+}
+.iconToggle:has(:checked) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+}
+.iconToggle:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+/* The same text names the checkbox and explains the icon on hover or focus. */
+.iconToggle span {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  z-index: 3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--ink);
+  color: white;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.iconToggle:has(:focus-visible) span {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .iconToggle:hover {
+    border-color: #999;
+  }
+  .iconToggle:hover span {
+    opacity: 1;
+    transition: opacity .12s .35s;
+  }
+}
+@media (forced-colors: active) {
+  .iconToggle:has(:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+}
 .displaySettings, .displaySettings:not(:has(label:not([hidden]))) + #tools {
   margin-left: auto;
 }
@@ -318,44 +388,24 @@
   #practiceRow, #rangePanel {
     padding-inline: 14px;
   }
-  #practiceRow, .beatOptions, .displaySettings {
+  #practiceRow, .displaySettings {
     column-gap: 14px;
   }
   #practiceRow .tick {
     gap: 6px;
   }
 }
-@container room (max-width: 970px) {
-  #practiceRow:has(#named:not([hidden])) .displaySettings {
-    margin-left: 0;
-  }
-  #tools {
-    margin-left: auto;
-  }
-}
-@container room (max-width: 850px) {
-  #practiceRow {
-    justify-content: space-between;
-  }
-  .displaySettings {
-    margin-left: 0;
-  }
-}
-@container room (max-width: 742px) {
+@container room (max-width: 840px) {
   #practiceRow, #rangePanel {
     padding: 6px 12px;
   }
   #practiceRow {
-    gap: 2px 8px;
-  }
-  .practiceOptions:has(.loop:not([hidden])) {
-    width: 100%;
-    justify-content: space-between;
+    gap: 6px 8px;
   }
   #practiceRow #range {
-    max-width: min(160px, 100cqw - 283px);
+    max-width: min(160px, 100cqw - 638px);
   }
-  .beatOptions, .displaySettings {
+  .displaySettings {
     gap: 8px 14px;
   }
   #practiceRow .segments button {
@@ -366,23 +416,42 @@
     padding-inline: 8px;
   }
 }
-@container room (max-width: 520px) {
-  #practiceRow .displaySettings {
-    order: 1;
-    justify-content: space-between;
-    flex-wrap: wrap;
+@container room (max-width: 720px) {
+  .practiceOptions:has(.loop:not([hidden])) {
     width: 100%;
-  }
-  .beatOptions {
-    flex: 1;
     justify-content: space-between;
   }
+  #practiceRow #range {
+    max-width: min(160px, 100cqw - 237px);
+  }
+  .beatOptions .iconToggle span {
+    left: 0;
+  }
+}
+@container room (max-width: 520px) {
   #practiceRow #showLayers {
     gap: 3px;
     padding-inline: 8px;
   }
-  #practiceRow .loop .controlIcon {
-    display: none;
+}
+/* Keep Code next to Show while the space for Octaves comes and goes. */
+@container room (350px <= width <= 414px) {
+  #practiceRow:has(.loop:not([hidden])) #tools {
+    order: -1;
+  }
+  .practiceOptions:has(.loop:not([hidden])) {
+    order: -2;
+    flex: 1;
+  }
+  #practiceRow #range {
+    max-width: calc(100cqw - 281px);
+  }
+}
+@container room (max-width: 414px) {
+  .displaySettings {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    font-size: 12px;
   }
 }
 @container room (max-width: 375px) {
@@ -397,10 +466,14 @@
   }
   #practiceRow #range {
     min-width: 64px;
-    max-width: calc(100cqw - 239px);
+    max-width: calc(100cqw - 248px);
   }
-  .beatOptions {
-    gap: 6px;
+}
+@container room (width < 350px) {
+  .displaySettings:has(#shine:not([hidden])):has(#named:not([hidden])) {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
   }
 }
 @media (max-width: 880px) {

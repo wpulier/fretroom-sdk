@@ -326,8 +326,10 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           Enter a tempo in <strong>BPM</strong> or use <strong>−</strong> and <strong>+</strong>.
           For half speed on a 60 BPM piece, enter 30. Choose <strong>Notes</strong>,
           <strong>Intervals</strong>, <strong>Fingers</strong> or <strong>All</strong>
-          beside the tempo. Use <strong>Show</strong> to turn fretboard labels and guitar layers on or off.
-          Next to <strong>Loop</strong>, use <strong>Set range</strong> to choose a section, enter bars or
+          beside the tempo, or <strong>None</strong> to hide fretboard labels.
+          Turn on <strong>Keep labels visible</strong> if the player’s fingers cover them.
+          Use <strong>Show</strong> to turn guitar layers on or off.
+          The repeat arrows toggle looping. Use <strong>Set range</strong> to choose a section, enter bars or
           mark a passage with <strong>Set start</strong> and <strong>Set end</strong>.
           Select <strong>Done</strong> to keep the range or <strong>Whole piece</strong> to clear it.
           <strong>Zoom</strong> changes the sheet size.
@@ -677,7 +679,7 @@ document.body.append(play)
           Zoom, light, orbit and target coordinates interpolate between numeric
           endpoints. Slides use absolute frets and bends use 0 to 2 semitones.
           Keep the same starting fret during a slide. Press Play to start audio
-          in the Playground. Press Sound on to mute it.
+          in the Playground. Press the speaker icon to mute or unmute it.
         </p>
         <dl>
           <dt>Sound and timing</dt>

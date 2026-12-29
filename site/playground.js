@@ -50,6 +50,7 @@ const $ = (id) => document.getElementById(id)
 // The page also runs on somebody's computer, where the Docs are not beside it.
 const docs = document.querySelector('.docs').getAttribute('href')
 const labelKind = $('labels').elements.namedItem('labelKind')
+const labelLayer = document.querySelector('[data-layer="labels"]')
 const motionRate = $('speed').elements.namedItem('motionRate')
 const room = document.querySelector('.room')
 const query = new URLSearchParams(location.search)
@@ -706,9 +707,12 @@ const session = createPerformanceSession(guitar, {
   quality: 'studio',
   override(clock, seen) {
     if (!current?.directed) return
+    const live = session.liveLabels
     const [{ set }] = wear([{ set: seen }], {
-      ...worn,
-      words: session.liveLabels ?? worn.words,
+      switched: live === undefined
+        ? worn.switched
+        : { ...worn.switched, labels: live !== 'none' },
+      words: live ?? worn.words,
     })
     // Use the Playground lens for ordinary music. Only an explicit shot
     // takes over, and choosing a view always gives control back to the user.
@@ -1135,6 +1139,20 @@ function showView(time) {
   group.dataset.active = view ?? ''
   press(group, (b) => b.dataset.view === view)
 }
+// The label choices stay available when the fretboard is bare. A shot in
+// the music can also change them without a click in either control.
+function showLabels(pose) {
+  const { labels, hands } = shown(pose)
+  const value = !labels ? 'none' : pose.labels === 'none' ? 'note' : pose.labels
+  if (labels) worn.lastLabel = value
+  if (labelKind.value !== value) labelKind.value = value
+  if (labelLayer.ariaPressed !== String(labels)) {
+    labelLayer.ariaPressed = String(labels)
+    labelLayer.title = labels ? 'Hide labels' : 'Show labels'
+  }
+  $('shine').hidden = !labels || !hands || flat
+  $('named').hidden = !['note', 'all'].includes(value)
+}
 function marked() {
   listed()
   fields(state.key)
@@ -1146,11 +1164,7 @@ function marked() {
       b.title = (on[name] ? 'Hide ' : 'Show ') + layers[name].toLowerCase()
       return on[name]
     })
-    $('words').hidden = !on.labels
-    $('shine').hidden = !on.labels || !on.hands || flat
-    const { labels } = current?.directed ? guitar.snapshot() : cast[0].set
-    labelKind.value = labels === 'none' ? 'note' : labels
-    $('named').hidden = !on.labels || !['note', 'all'].includes(labels)
+    showLabels(current?.directed ? guitar.snapshot() : cast[0].set)
     $('stage').parentElement.dataset.flat = flat
   }
   const url = new URL(location.href)
@@ -1394,12 +1408,10 @@ guitar.subscribe((e) => {
   if ($('spoken').textContent !== spoken) $('spoken').textContent = spoken
   if (current.directed) {
     showView(time)
-    const { labels, octaves, labelStyle } = guitar.snapshot()
-    if (labels !== 'none' && labelKind.value !== labels)
-      labelKind.value = labels
-    $('named').hidden = !['note', 'all'].includes(labels)
-    $('octaves').checked = !!octaves
-    $('through').checked = labelStyle === 'through'
+    const pose = guitar.snapshot()
+    showLabels(pose)
+    $('octaves').checked = !!pose.octaves
+    $('through').checked = pose.labelStyle === 'through'
     const phrase = session.track.phrases.find(
       (p) => time >= p.from && time < p.to,
     )
@@ -1641,7 +1653,6 @@ $('sound').onclick = async () => {
     else await guitar.enableAudio()
     audible = !audible
     $('sound').setAttribute('aria-pressed', String(audible))
-    $('sound').querySelector('span').textContent = audible ? 'Sound on' : 'Sound off'
     $('sound').title = audible ? 'Mute sound' : 'Turn sound on'
     // The guitar has let go of the piece, and with it of the layers over it.
     if (at.playing) start(at.time)
@@ -1936,6 +1947,10 @@ layerList.onkeydown = (event) => {
 for (const b of layerList.children)
   b.onclick = () => {
     if (pending) return
+    if (current.directed && b === labelLayer)
+      return session.direct({
+        labels: labelKind.value === 'none' ? worn.lastLabel ?? 'note' : 'none',
+      })
     const { switched } = mine(current),
       on = shown(cast[0].set),
       next = toggled(on, b.dataset.layer)
@@ -1960,8 +1975,12 @@ function relabel() {
   editor.soon(true)
 }
 $('labels').onchange = () => {
+  if (pending) return
   if (current.directed) return session.direct({ labels: labelKind.value })
-  mine(current).words = labelKind.value
+  const visible = labelKind.value !== 'none'
+  if (visible) worn.words = labelKind.value
+  if (visible !== shown(cast[0].set).labels)
+    since.labels = worn.switched.labels = visible
   relabel()
   // The diagram of a scale says the same.
   if (current.mapped) paper.write()

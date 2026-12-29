@@ -256,11 +256,12 @@
         <div id="practiceRow" class="actions" hidden>
           <div class="practiceOptions">
             <div class="loop">
-              <label class="tick">
+              <label class="iconToggle">
+                <input id="loop" type="checkbox" checked />
                 <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M3 11V9a3 3 0 0 1 3-3h14l-3-3m3 3-3 3m4 4v2a3 3 0 0 1-3 3H4l3 3m-3-3 3-3"/>
                 </svg>
-                Loop <input id="loop" type="checkbox" checked />
+                <span>Loop</span>
               </label>
               <div class="segments" role="group" aria-label="Loop range">
                 <button id="whole" aria-pressed="true">Whole piece</button>
@@ -316,23 +317,26 @@
             </div>
           </div>
           <div class="beatOptions">
-            <label id="leadIn" class="tick" hidden>
+            <label id="leadIn" class="iconToggle" hidden>
+              <input type="checkbox" id="countIn" />
               <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
-                <circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 2M10 2h4m-2 0v4m6 2 2-2"/>
+                <circle cx="12" cy="14" r="8.5"/>
+                <path d="M10 2h4m-2 0v3m6 3 2-2m-8 4-3 5h6m-2-3v6"/>
               </svg>
-              Count in <input type="checkbox" id="countIn" />
+              <span>Count in</span>
             </label>
-            <label class="tick">
+            <label class="iconToggle">
+              <input id="clickBeat" type="checkbox" />
               <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M4 20h16L14 4h-4L4 20Zm2-4h12M12 16l8-12m-5 3 4 2"/>
               </svg>
-              Metronome <input id="clickBeat" type="checkbox" />
+              <span>Metronome</span>
             </label>
           </div>
           <div class="displaySettings">
             <label class="tick" id="shine" hidden
-              title="Keep fret labels visible when a finger covers them."
-              >Show through fingers <input id="through" type="checkbox" /></label>
+              title="Show fret labels even when fingers cover them."
+              >Keep labels visible <input id="through" type="checkbox" /></label>
             <label class="tick" id="named" hidden title="Show pitch with octave, such as G3"
               >Octaves <input id="octaves" type="checkbox" /></label>
           </div>
@@ -464,11 +468,11 @@
             disabled
           />
           <output id="clock">0:00 / 0:00</output>
-          <button id="sound" aria-pressed="true" title="Mute sound" disabled><svg
+          <button id="sound" aria-label="Sound" aria-pressed="true" title="Mute sound" disabled><svg
               class="controlIcon" aria-hidden="true" viewBox="0 0 24 24"><path
               d="M3 9h4l5-4v14l-5-4H3z"/><path
               class="waves" d="M16 8a6 6 0 0 1 0 8m3-11a10.5 10.5 0 0 1 0 14"/><path
-              class="muted" d="m16 9 6 6m0-6-6 6"/></svg><span>Sound on</span></button>
+              class="muted" d="m16 9 6 6m0-6-6 6"/></svg></button>
           <button id="strum" class="accent" hidden disabled>Strum ↓</button>
           <button id="up" hidden disabled>Strum ↑</button>
           <div class="playSettings">
@@ -485,15 +489,13 @@
               </div>
               <span id="actualTempo" hidden></span>
             </div>
-            <div id="words" hidden>
-              <span>Label</span>
-              <form id="labels" class="segments" role="radiogroup" aria-label="Label with">
-                <label><input type="radio" name="labelKind" value="note" checked />Notes</label>
-                <label><input type="radio" name="labelKind" value="interval" />Intervals</label>
-                <label><input type="radio" name="labelKind" value="finger" />Fingers</label>
-                <label><input type="radio" name="labelKind" value="all" />All</label>
-              </form>
-            </div>
+            <form id="labels" class="segments" role="radiogroup" aria-label="Label with">
+              <label><input type="radio" name="labelKind" value="note" checked />Notes</label>
+              <label><input type="radio" name="labelKind" value="interval" />Intervals</label>
+              <label><input type="radio" name="labelKind" value="finger" />Fingers</label>
+              <label><input type="radio" name="labelKind" value="all" />All</label>
+              <label><input type="radio" name="labelKind" value="none" />None</label>
+            </form>
           </div>
           <span id="audioInfo" role="status"></span>
         </div>

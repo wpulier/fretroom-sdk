@@ -884,7 +884,7 @@ main:has(#editor:not([hidden])) {
 }
 
 /* Controls shared by the sheet, playback and guitar. */
-.room :is(#practiceRow, #rangePanel, .strip, #fine) :focus-visible {
+.room :is(#practiceRow, #rangePanel, .strip, .bar, #fine) :focus-visible {
   outline-color: var(--ink);
 }
 .controlIcon {
@@ -1563,21 +1563,16 @@ main:has(#editor:not([hidden])) {
 
 /* Playback, tempo and fret labels. */
 .room > .bar {
-  --faint: #c4c4c4;
-  --line: #ffffff26;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
   padding: 9px 22px;
-  background: #141414;
-  color: white;
+  background: white;
+  color: var(--ink);
   font-size: 13px;
   font-weight: 550;
   font-variant-numeric: tabular-nums;
-}
-.bar :focus-visible {
-  outline-color: white;
 }
 #play {
   flex: none;
@@ -1585,14 +1580,9 @@ main:has(#editor:not([hidden])) {
   min-height: 38px;
   border: 0;
   border-radius: 24px;
-  background: white;
-  color: #101010;
   font-weight: 680;
   font-size: 14px;
   gap: 7px;
-}
-#play:hover:enabled {
-  background: #e8e8e8;
 }
 #play svg {
   width: 18px;
@@ -1600,7 +1590,7 @@ main:has(#editor:not([hidden])) {
   fill: currentColor;
 }
 #time {
-  --track: linear-gradient(to right, white var(--played, 0%), #515151 var(--played, 0%));
+  --track: linear-gradient(to right, var(--ink) var(--played, 0%), #dcdcdc var(--played, 0%));
   flex: 1 1 80px;
   height: 36px;
   background: transparent;
@@ -1622,35 +1612,33 @@ main:has(#editor:not([hidden])) {
   height: 12px;
   width: 12px;
   border-radius: 50%;
-  background: white;
+  background: var(--ink);
   box-shadow: 0 1px 4px #0003;
 }
 #time::-moz-range-thumb {
   height: 12px;
   width: 12px;
   border: none;
-  background: white;
+  background: var(--ink);
   border-radius: 50%;
 }
 #time:is(:hover, :focus-visible)::-webkit-slider-thumb {
-  box-shadow: 0 0 0 6px #ffffff26;
+  box-shadow: 0 0 0 6px #0001;
 }
 #time:is(:hover, :focus-visible)::-moz-range-thumb {
-  box-shadow: 0 0 0 6px #ffffff26;
+  box-shadow: 0 0 0 6px #0001;
 }
 #clock {
   white-space: nowrap;
-  color: #d8d8d8;
+  color: var(--muted);
 }
 #sound {
   background: none;
-  min-width: 35px;
+  width: 36px;
   min-height: 38px;
   border: 0;
   border-radius: 9px;
   padding: 0 6px;
-  color: #ededed;
-  font-size: 13px;
 }
 #sound .controlIcon {
   width: 20px;
@@ -1661,31 +1649,25 @@ main:has(#editor:not([hidden])) {
   display: none;
 }
 #sound[aria-pressed='false'] {
-  background: #ffffff15;
-  color: white;
+  background: #f0f0f0;
 }
 #time[hidden] ~ #sound {
   margin-left: auto;
   order: 1;
 }
-.playSettings, .tempo, .stepper, .stepper .value, #words {
+.playSettings, .tempo, .stepper, .stepper .value {
   display: flex;
   align-items: center;
 }
 .playSettings {
   flex-wrap: wrap;
   gap: 8px 20px;
-  color: var(--faint);
+  color: var(--muted);
   padding-left: 20px;
-  border-left: 1px solid var(--line);
-}
-.playSettings:not(:has(> :not([hidden]))) {
-  display: none;
-}
-.tempo, #words {
-  gap: 10px;
+  border-left: 1px solid var(--rule);
 }
 .tempo {
+  gap: 10px;
   flex-wrap: wrap;
 }
 .tempo label {
@@ -1694,11 +1676,10 @@ main:has(#editor:not([hidden])) {
 .stepper {
   min-height: 36px;
   border-radius: 8px;
-  background: #ffffff12;
-  border: 1px solid #ffffff38;
+  border: 1px solid #d6d6d6;
 }
 .stepper .value {
-  border-inline: 1px solid var(--line);
+  border-inline: 1px solid var(--rule);
   justify-content: center;
   gap: 4px;
   padding-inline: 6px;
@@ -1707,7 +1688,6 @@ main:has(#editor:not([hidden])) {
   background: transparent;
 }
 #unit {
-  color: var(--faint);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .035em;
@@ -1718,20 +1698,18 @@ main:has(#editor:not([hidden])) {
   width: 35px;
   padding: 0;
   background: transparent;
-  color: white;
   border-radius: 6px;
   font-size: 21px;
   font-weight: 450;
 }
 .tempo .value:focus-within {
-  outline: 2px solid white;
+  outline: 2px solid var(--ink);
   outline-offset: -1px;
-  background: #ffffff1f;
 }
 #sound:hover:enabled,
 .stepper button:hover:enabled,
 .tempo .value:hover {
-  background: #ffffff18;
+  background: #f0f0f0;
 }
 .tempo input {
   width: 4.6ch;
@@ -1744,7 +1722,7 @@ main:has(#editor:not([hidden])) {
   font-size: 17px;
   font-weight: 650;
   text-align: right;
-  color: white;
+  color: var(--ink);
   background: none;
   font-variant-numeric: tabular-nums;
   appearance: textfield;
@@ -1765,30 +1743,6 @@ main:has(#editor:not([hidden])) {
     field-sizing: content;
     max-width: 5ch;
   }
-}
-#labels {
-  background: #232323;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-#labels label {
-  min-height: 28px;
-  color: #ddd;
-  border-radius: 5px;
-}
-#labels label:hover {
-  background: #383838;
-}
-#labels label:has(:checked) {
-  background: white;
-  color: #111;
-  box-shadow: none;
-}
-#labels label:has(:focus-visible) {
-  outline-color: white;
-}
-#audioInfo, #actualTempo {
-  color: #ededed;
 }
 #audioInfo:empty {
   display: none;
@@ -2017,21 +1971,17 @@ dd {
   #labels label {
     padding-inline: 8px;
   }
-  #sound span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    overflow: hidden;
-    white-space: nowrap;
-  }
 }
 @container room (max-width: 835px) {
-  .playSettings {
+  .playSettings:has(.tempo:not([hidden])) {
     flex: 1 0 100%;
     padding: 0;
     border: 0;
     justify-content: space-between;
+  }
+  .playSettings:has(.tempo[hidden]) {
+    border: 0;
+    padding: 0;
   }
 }
 @container room (max-width: 600px) {
@@ -2058,19 +2008,19 @@ dd {
     width: 32px;
   }
 }
-@container room (max-width: 475px) {
-  #words {
-    flex: 1;
-  }
-  #words > span {
-    display: none;
+@container room (max-width: 520px) {
+  .playSettings {
+    min-width: 0;
   }
   #labels, #labels label {
     flex: auto;
   }
+  #labels {
+    min-width: min-content;
+  }
   #labels label {
     font-size: 12px;
-    padding-inline: 4px;
+    padding-inline: 3px;
   }
   .stepper .value {
     min-width: 68px;
@@ -2088,11 +2038,8 @@ dd {
   #play {
     width: 78px;
   }
-  .playSettings:has(#words:not([hidden])) .tempo {
+  .playSettings .tempo {
     flex-basis: 100%;
-  }
-  #words > span {
-    display: inline;
   }
   .stepper {
     flex: 1;
@@ -2191,6 +2138,9 @@ dd {
     display: none;
   }
   /* The sheet comes last, and Play stays under the thumb. */
+  .room > .bar {
+    border-bottom: 1px solid var(--rule);
+  }
   .strip,
   #paper {
     order: 1;
