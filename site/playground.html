@@ -80,7 +80,6 @@
           </div>
           <form id="choices">
             <div id="rehearsal" hidden>
-              <select aria-label="Loop section" id="phrase"></select>
               <button type="button" id="resumeCamera" hidden>Reset camera</button>
               <button type="button" id="undoTake" hidden>Undo</button>
             </div>
@@ -253,26 +252,32 @@
           </div>
         </div>
         <div id="practiceRow" class="actions" hidden>
-          <span id="savedWhere"></span>
-          <button id="piecePrompt" title="Copies this piece and practice selection only">Ask about this piece</button>
-          <button id="undoMusic" hidden title="Restore the previous version of this piece">Undo</button>
-          <button id="history" hidden>History</button>
-          <button id="range">Loop passage</button>
-          <button id="half">Half speed</button>
-          <span id="actualTempo"></span>
-          <span id="audioInfo" role="status"></span>
+          <div class="practiceOptions">
+            <div class="loop">
+              <label class="tick"><input id="loop" type="checkbox" checked /> Loop</label>
+              <button id="range" aria-expanded="false" aria-controls="rangePanel"
+                title="Choose a passage to loop">Whole piece</button>
+            </div>
+            <label id="leadIn" class="tick" hidden><input type="checkbox" id="countIn" /> Count in</label>
+            <label class="tick"><input id="clickBeat" type="checkbox" /> Metronome</label>
+          </div>
+          <div class="pieceActions">
+            <span id="savedWhere"></span>
+            <button id="piecePrompt" title="Copies this piece and practice selection only">Ask about this piece</button>
+            <button id="undoMusic" hidden title="Restore the previous version of this piece">Undo</button>
+            <button id="history" hidden>History</button>
+          </div>
         </div>
-        <div id="rangePanel" hidden>
+        <div id="rangePanel" role="group" aria-label="Loop passage" hidden>
           <div class="actions">
+            <select aria-label="Loop section" id="phrase" hidden></select>
             <label>From bar <input type="number" min="1" id="firstBar" value="1" /></label>
-            <label>Through <input type="number" min="1" id="lastBar" value="2" /></label>
+            <label>To bar <input type="number" min="1" id="lastBar" value="2" /></label>
             <button id="loopBars">Loop bars</button>
-            <button id="setA">Set A</button>
-            <button id="setB">Set B</button>
+            <button id="setA" title="Start the loop at the playhead">Set start</button>
+            <button id="setB" title="End the loop at the playhead">Set end</button>
             <output id="points"></output>
             <button id="whole">Whole piece</button>
-            <label id="leadIn" hidden><input type="checkbox" id="countIn" /> Count in</label>
-            <label><input id="clickBeat" type="checkbox" /> Metronome</label>
           </div>
         </div>
         <div class="strip">
@@ -304,12 +309,13 @@
             >
               + Notes
             </button>
-            <div id="zoom" role="group" aria-label="Size of the sheet">
-              <button id="smaller" aria-label="Smaller" title="Smaller">
+            <div id="zoom" role="group" aria-label="Sheet zoom">
+              <span>Zoom</span>
+              <button id="smaller" aria-label="Zoom out" title="Zoom out">
                 −
               </button>
-              <button id="usual" title="Back to the usual size">100%</button>
-              <button id="larger" aria-label="Larger" title="Larger">+</button>
+              <button id="usual" title="Reset sheet zoom to 100%">100%</button>
+              <button id="larger" aria-label="Zoom in" title="Zoom in">+</button>
             </div>
           </div>
         </div>
@@ -384,28 +390,36 @@
           />
           <output id="clock">0:00 / 0:00</output>
           <div id="tempo" class="tempo" role="group" aria-label="Tempo">
-            <button id="slower" aria-label="Slower" title="Slower" disabled>−</button>
-            <label
-              ><input
-                id="bpm"
-                disabled
-                type="number"
-                inputmode="numeric"
-                min="20"
-                max="300"
-                step="1"
-                aria-label="Tempo"
-                title="Type a tempo"
-              />
-              <span id="unit">BPM</span></label
-            >
-            <button id="faster" aria-label="Faster" title="Faster" disabled>+</button>
+            <div class="tempoField">
+              <label id="tempoLabel" for="bpm">Tempo</label>
+              <div class="stepper">
+                <button id="slower" aria-label="Slower" title="Slower" disabled>−</button>
+                <label class="value">
+                  <input id="bpm" disabled type="number" inputmode="decimal"
+                    step="1" aria-label="Tempo in BPM" />
+                  <span id="unit">BPM</span>
+                </label>
+                <button id="faster" aria-label="Faster" title="Faster" disabled>+</button>
+              </div>
+            </div>
+            <div id="relative" class="tempoField" hidden>
+              <label for="percent">Speed</label>
+              <label class="value">
+                <input id="percent" type="number" inputmode="decimal" step="any"
+                  min="10" max="300" aria-label="Speed in percent"
+                  title="Enter 10–300% of the original tempo" />
+                <span>%</span>
+              </label>
+            </div>
+            <div class="presets">
+              <button id="half" title="Play at half speed">Half speed</button>
+              <button id="normal" title="Restore the original tempo" hidden>Original</button>
+            </div>
+            <span id="actualTempo" hidden></span>
           </div>
-          <label class="loop"
-            ><input id="loop" type="checkbox" checked /> Loop</label
-          >
           <button id="strum" class="accent" hidden disabled>Strum ↓</button>
           <button id="up" hidden disabled>Strum ↑</button>
+          <span id="audioInfo" role="status"></span>
           <button id="sound" aria-pressed="true" disabled>Sound on</button>
           <button
             id="tools"
@@ -432,6 +446,7 @@
           <span id="spoken"></span>
         </div>
         <div class="layers">
+          <span class="showLabel">Show</span>
           <div id="layers" role="group" aria-label="Layers">
             <button data-layer="strings" disabled>Strings</button>
             <button data-layer="frets" disabled>Frets</button>

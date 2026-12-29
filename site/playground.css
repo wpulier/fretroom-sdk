@@ -671,9 +671,7 @@ main:has(#editor:not([hidden])) {
 .loop {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--muted);
+  gap: 8px;
 }
 .agent small {
   display: block;
@@ -890,38 +888,40 @@ main:has(#editor:not([hidden])) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px 18px;
-  min-height: 40px;
-  padding: 3px 14px 3px 9px;
+  gap: 4px 10px;
+  padding: 5px 14px;
   font-size: 13px;
+}
+.showLabel {
+  font-weight: 600;
 }
 #layers {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: 4px;
 }
 #layers button {
-  border: 0;
+  border: 1px solid var(--rule);
   min-height: 32px;
-  padding: 0 11px 0 9px;
+  padding: 0 9px;
   font-size: 13px;
-  gap: 7px;
+  gap: 6px;
   color: var(--muted);
   background: none;
 }
 #layers button::before {
   content: '';
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  border: 1.5px solid #a9adb4;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid #888e96;
 }
 #layers button[aria-pressed='true'] {
   color: var(--ink);
 }
 #layers button[aria-pressed='true']::before {
-  background: var(--ink);
+  background: var(--ink) center / 11px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m1.5 6 3 3 6-6' stroke='white' stroke-width='1.8' fill='none'/%3E%3C/svg%3E");
   border-color: var(--ink);
 }
 #layers button:hover:enabled {
@@ -936,7 +936,19 @@ main:has(#editor:not([hidden])) {
 }
 .marks {
   flex-wrap: wrap;
-  gap: 4px 18px;
+  gap: 4px 14px;
+  margin-left: auto;
+}
+.marks label,
+.tick {
+  min-height: 32px;
+  cursor: pointer;
+}
+.room input[type='checkbox'] {
+  cursor: pointer;
+  margin: 0;
+  width: 15px;
+  height: 15px;
 }
 #shine {
   min-height: 32px;
@@ -1422,7 +1434,8 @@ main:has(#editor:not([hidden])) {
   gap: 0 8px;
   margin-left: auto;
 }
-:is(.tools, #numbers) button {
+.tools button,
+#numbers button {
   min-height: 32px;
   border: 0;
   padding: 0 9px;
@@ -1439,8 +1452,30 @@ main:has(#editor:not([hidden])) {
 }
 #zoom {
   display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+#zoom span {
+  margin-inline: 6px 8px;
+}
+.tools > button,
+#zoom button {
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}
+#zoom button {
+  border-radius: 0;
+  min-width: 32px;
+}
+#zoom #smaller {
+  border-radius: 6px 0 0 6px;
+}
+#zoom #larger {
+  border-radius: 0 6px 6px 0;
 }
 #zoom #usual {
+  border-inline: 0;
   min-width: 46px;
   padding: 0;
   justify-content: center;
@@ -1454,9 +1489,10 @@ main:has(#editor:not([hidden])) {
 /* Playing */
 .bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  padding: 7px 14px;
+  gap: 8px 12px;
+  padding: 9px 14px;
   border-bottom: 1px solid var(--rule);
 }
 #play {
@@ -1468,7 +1504,8 @@ main:has(#editor:not([hidden])) {
   fill: currentColor;
 }
 #time {
-  flex: 1;
+  flex: 1 1 76px;
+  min-height: 32px;
 }
 #clock {
   font-family: var(--mono);
@@ -1476,56 +1513,106 @@ main:has(#editor:not([hidden])) {
   color: var(--muted);
   white-space: nowrap;
 }
-/* One box: less, the number and more. */
-.tempo {
+/* The tempo and percentage describe the same playback rate. */
+.tempo,
+.tempoField,
+.stepper,
+.tempo .value,
+.presets {
   display: flex;
   align-items: center;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
+}
+.tempo {
+  gap: 12px;
   font-size: 13px;
-  color: var(--muted);
+  font-weight: 600;
+  flex-wrap: wrap;
 }
-.tempo[hidden] {
-  display: none;
-}
-.tempo:focus-within {
-  border-color: var(--ink);
-}
-.bar .tempo button {
-  border: 0;
-  min-width: 32px;
-  min-height: 34px;
-  padding: 0;
-  justify-content: center;
-  font-size: 17px;
-  background: none;
-}
-.bar .tempo button:hover:enabled {
-  background: #ebedf0;
+.tempoField {
+  gap: 6px;
 }
 .tempo label {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
   cursor: text;
 }
-#bpm {
-  width: 32px;
+.tempo .value,
+.stepper {
+  height: 36px;
+  border: 1px solid #c5c9d0;
+  border-radius: 7px;
+}
+.tempo .value {
+  padding: 0 8px;
+  gap: 4px;
+  justify-content: center;
+  min-width: 74px;
+  background: var(--soft);
+  color: #50555d;
+  font-size: 12px;
+}
+.stepper .value {
+  min-width: 84px;
+  border-radius: 0;
+  border-block: 0;
+  height: 100%;
+}
+.stepper button {
+  border: 0;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  font-size: 18px;
+}
+.tempo .value:focus-within {
+  outline: 2px solid #3066c2;
+  outline-offset: -1px;
+  background: white;
+}
+.presets {
+  gap: 4px;
+}
+.presets button {
+  font-size: 13px;
+  padding-inline: 9px;
+}
+.presets [aria-pressed='true'] {
+  background: #e5f3ee;
+  border-color: #a8cfc0;
+  color: #175340;
+}
+#audioInfo,
+#actualTempo {
+  color: var(--muted);
+  font-size: 13px;
+}
+#audioInfo:empty {
+  display: none;
+}
+.tempo input {
+  width: 4.7ch;
+  field-sizing: content;
+  min-width: 2ch;
+  height: 100%;
   padding: 0;
   border: 0;
   outline: 0;
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   text-align: right;
   color: var(--ink);
   background: none;
   font-variant-numeric: tabular-nums;
   appearance: textfield;
 }
-#bpm::-webkit-inner-spin-button,
-#bpm::-webkit-outer-spin-button {
+.tempo input::-webkit-inner-spin-button,
+.tempo input::-webkit-outer-spin-button {
   appearance: none;
   margin: 0;
+}
+@supports (field-sizing: content) {
+  .tempo input {
+    width: auto;
+    max-width: 5.5ch;
+  }
 }
 #fine label select {
   min-height: 30px;
@@ -1746,7 +1833,7 @@ dd {
     width: 150px;
   }
   .keep button span span,
-  #words > span {
+  .showLabel {
     display: none;
   }
   #layers button {
@@ -1756,20 +1843,47 @@ dd {
     gap: 4px 10px;
   }
 }
-@container room (max-width: 660px) {
+@container room (max-width: 1020px) {
+  .tempo {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+@container room (max-width: 700px) {
   .bar {
-    flex-wrap: wrap;
-    gap: 8px 12px;
+    gap: 8px;
   }
   #play {
     width: 88px;
+  }
+  .marks {
+    margin-left: 0;
+  }
+  #layers {
+    flex-wrap: wrap;
+  }
+  .tempo {
+    gap: 8px;
+  }
+}
+@container room (max-width: 530px) {
+  .tempo {
+    display: contents;
+  }
+  .tempoField {
+    order: 1;
+  }
+  .presets, #actualTempo, #sound, #tools, #audioInfo {
+    order: 2;
+  }
+  #relative {
+    margin-left: auto;
   }
   #sound {
     margin-left: auto;
   }
   #time {
-    order: 5;
-    flex-basis: 100%;
+    flex-basis: 36%;
   }
 }
 @media (max-width: 900px) {
@@ -1855,6 +1969,10 @@ dd {
     display: flex;
     flex-direction: column;
   }
+  .layers {
+    order: 2;
+    border-top: 1px solid var(--rule);
+  }
   .edge {
     display: none;
   }
@@ -1934,7 +2052,7 @@ dd {
     width: auto;
   }
 }
-/* On a phone the controls take one line, and the clock gives way first. */
+/* The transport, tempo and practice shortcuts each take a row on phones. */
 @media (max-width: 480px) {
   #views button span {
     display: none;
@@ -1944,16 +2062,16 @@ dd {
   }
   #layers {
     flex: 1 0 100%;
-    justify-content: space-between;
-    gap: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
   }
   #layers button {
-    padding: 0 4px;
-    font-size: 12px;
-    gap: 5px;
+    min-height: 36px;
+    padding: 0 10px;
+    justify-content: start;
   }
   .marks {
-    padding-left: 5px;
+    padding-left: 1px;
   }
   .bar {
     gap: 6px;
@@ -1963,15 +2081,9 @@ dd {
     width: 82px;
     padding: 0 8px;
   }
-  .bar button:not(#play) {
-    padding: 0 9px;
+  .bar > button:not(#play), .presets button {
+    padding: 0 8px;
     font-size: 13px;
-  }
-  #clock {
-    order: 6;
-  }
-  #time {
-    flex-basis: 60%;
   }
 }
 @media (max-width: 380px) {
@@ -1979,21 +2091,30 @@ dd {
     padding: 0 6px;
     font-size: 12px;
   }
-  #layers button {
-    padding: 0 3px;
-    gap: 4px;
-  }
-  .bar {
-    gap: 6px;
-    padding-inline: 12px;
-  }
   #play {
     width: 74px;
     gap: 6px;
   }
-  .bar button:not(#play) {
+  .bar > button:not(#play), .presets button {
     padding: 0 6px;
     font-size: 12px;
+  }
+}
+@container room (max-width: 365px) {
+  .tempoField {
+    gap: 3px;
+    font-size: 12px;
+  }
+  .tempo .value {
+    min-width: 62px;
+    padding-inline: 4px;
+    gap: 2px;
+  }
+  .stepper .value {
+    min-width: 72px;
+  }
+  .stepper button {
+    min-width: 30px;
   }
 }
 /* A phone on its side: the hands, the tab and the controls share one screen. */
@@ -2010,32 +2131,15 @@ dd {
     min-height: 38px;
     padding-block: 2px;
   }
-  #layers,
-  .layers {
-    flex-wrap: nowrap;
-  }
-  /* There is no room for the finger numbers. They are back when it is upright. */
-  .strip {
-    display: none;
-  }
   #paper {
     height: 94px;
-    overflow: hidden;
+    overflow: hidden auto;
   }
   #finger {
     display: none;
   }
-  .bar {
-    flex-wrap: nowrap;
-    padding: 8px 18px;
-  }
   #time {
-    order: 0;
-    flex-basis: auto;
     min-width: 60px;
-  }
-  #clock {
-    display: none;
   }
 }
 

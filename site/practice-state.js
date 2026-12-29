@@ -94,17 +94,19 @@ export function practice(app, space, session, controls) {
     labels: $('labels').value,
     bpm: Math.round(tempo(clock().time) * clock().speed),
   })
+  let lastTempo, lastSpeed
   const update = (c = clock()) => {
     if (c.playing && !wasPlaying) {
       takeControl()
       playback?.postMessage('playing')
     }
     wasPlaying = c.playing
-    const bpm = Math.round(tempo(c.time) * c.speed)
-    const text = bpm + ' BPM · ' + Math.round(c.speed * 100) + '%'
-    if ($('actualTempo').textContent !== text) {
-      $('actualTempo').textContent = text
-      if (points) labels(c.speed)
+    const bpm = tempo(c.time)
+    if (bpm !== lastTempo || c.speed !== lastSpeed) {
+      controls.showTempo(c, bpm)
+      if (points) $('points').textContent = times(c.speed)
+      lastTempo = bpm
+      lastSpeed = c.speed
     }
     if (c.playing && !played && slot) {
       played = true
@@ -121,7 +123,7 @@ export function practice(app, space, session, controls) {
       const n = Math.floor(
         (event?.beat ?? 1) -
           1 +
-          ((c.time - (event?.at ?? 0)) * tempo(c.time)) / 60000,
+          ((c.time - (event?.at ?? 0)) * bpm) / 60000,
       )
       if (n !== beat) {
         beat = n
@@ -137,17 +139,17 @@ export function practice(app, space, session, controls) {
       }
     }
   }
-  function labels(speed) {
-    $('points').textContent = points
-      ? points.map((ms) => secs(ms / (speed || clock().speed))).join(' – ')
-      : ''
+  const times = (speed) => points.map((ms) => secs(ms / speed)).join(' – ')
+  function labels() {
+    $('points').textContent = points ? times(clock().speed) : ''
+    const phrase = $('phrase').selectedOptions[0]
     $('range').textContent = !points
-      ? 'Loop passage'
+      ? (phrase?.value ? phrase.textContent : 'Whole piece')
       : bars
         ? bars[0] === bars[1]
           ? 'Bar ' + bars[0]
           : 'Bars ' + bars.join('–')
-        : 'Loop A–B'
+        : 'Custom passage'
     $('range').setAttribute('aria-expanded', String(!$('rangePanel').hidden))
   }
   function clear() {
@@ -191,6 +193,7 @@ export function practice(app, space, session, controls) {
       time,
       loop,
       speed,
+      slowMotion: app.current.directed ? undefined : $('speed').value,
       view,
       turn,
       zoom,
@@ -215,9 +218,9 @@ export function practice(app, space, session, controls) {
     slot = current.slot
     previous = undefined
     if (!editing) {
-      clear()
       played = false
       $('rangePanel').hidden = true
+      clear()
     }
     $('welcome').hidden = current.key !== 'board.empty' || !!space.lesson
     $('practiceRow').hidden = !current.duration
@@ -260,9 +263,8 @@ export function practice(app, space, session, controls) {
           if (p.manual && Object.keys(p.manual).length)
             session.direct(p.manual, true)
           $('phrase').value = p.phrase || ''
-          state.pace = Math.round(100 * p.speed)
-          $('bpm').value = state.pace
-        }
+          state.pace = 100 * p.speed
+        } else $('speed').value = p.slowMotion || '1'
         if (p.paper) Object.assign(app.worn.paper, p.paper)
         program.speed(p.speed)
         const range = p.loop && p.loop[1] <= current.duration ? p.loop : false
@@ -289,20 +291,21 @@ export function practice(app, space, session, controls) {
     )
       program.loop(points)
     labels()
+    lastTempo = undefined
     update()
   }
-  $('range').onclick = () => {
+  $('range').onclick = (event) => {
     $('rangePanel').hidden = !$('rangePanel').hidden
     labels()
+    if (!$('rangePanel').hidden && event.detail === 0)
+      ($('phrase').hidden ? $('firstBar') : $('phrase')).focus()
   }
-  $('half').onclick = () => {
-    $('speed').value = '1'
-    if (app.current.directed) controls.speed(50)
-    else {
-      $('speed').value = '0.5'
-      $('speed').onchange()
+  $('rangePanel').onkeydown = (event) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      $('range').click()
+      $('range').focus()
     }
-    update()
   }
   $('loopBars').onclick = () => {
     const from = +$('firstBar').value,
@@ -313,8 +316,8 @@ export function practice(app, space, session, controls) {
     set([clock().time, points?.[1] ?? app.current.duration])
   $('setB').onclick = () => set([points?.[0] ?? 0, clock().time])
   $('whole').onclick = () => {
-    clear()
     $('phrase').value = ''
+    clear()
     $('loop').checked = true
     $('loop').onchange()
   }
@@ -333,7 +336,7 @@ export function practice(app, space, session, controls) {
     save()
     const audio = app.guitar.audioState()
     const status = !controls.audible()
-      ? 'Muted'
+      ? ''
       : audio === 'disabled'
         ? 'Audio unavailable'
         : audio === 'suspended' && clock().playing
@@ -342,5 +345,5 @@ export function practice(app, space, session, controls) {
     if ($('audioInfo').textContent !== status)
       $('audioInfo').textContent = status
   }, 1000)
-  return { load, save, update, clear, selection, range: () => points }
+  return { load, save, update, clear, selection, tempo, range: () => points }
 }

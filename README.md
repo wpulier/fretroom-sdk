@@ -1,6 +1,6 @@
 # Fretroom Guitar SDK
 
-[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for AI**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.15.5](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.15.5.tgz)
+[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for AI**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.15.6](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.15.6.tgz)
 
 Turn chords, note events and timed gestures into a playable guitar in a browser. Drive an acoustic or electric instrument, position fingers, bend and pick strings, overlay intervals and respond to taps or MIDI messages. The SDK provides rendering and playback. Your app decides what to teach, what to score and when to advance.
 
@@ -20,7 +20,9 @@ If you paste without a request, the assistant should offer the [Practice Studio]
 
 Each piece stands on its own. Open **My Pieces** to see every piece and set in the sidebar. Use the pencil to rename a row. Open a piece to add a variation or select its original. The back arrow returns to the catalog while you play. **Search & organize** lets you search, revisit recently played pieces, mark favorites and organize optional collections. A piece can appear in several collections. Removing a collection keeps all the music. A lesson can also be an ordered set of pieces with teaching notes.
 
-Choose **Loop passage** to repeat bars or mark A and B as you listen. Use the speed control, change the camera, and switch between notes, intervals and finger numbers. Press **Continue practicing** on your next visit to restore the last played piece and its settings. Playback waits for your tap. Sound can continue in the background where the browser allows it.
+Type a **Tempo** in BPM or use **−** and **+**. For music opened from chat, **Speed** shows the same change as a percentage. **Half speed** slows the piece to 50% and **Original** returns it to 100%. The written music stays unchanged.
+
+Next to **Loop**, open **Whole piece** to repeat bars or set the start and end as you listen. **Zoom** changes the size of the sheet. Use **Show** to choose what you see on the guitar. Press **Continue practicing** on your next visit to restore the last played piece and its settings. Playback waits for your tap. Sound can continue in the background where the browser allows it.
 
 **Ask about this piece** copies the selected music and practice settings. When you open or paste a revision with the same title, confirm **Update this piece**, **Save as variation** or **Keep both**. If the title changed, open the original, choose **New piece → Paste reply or import file** and select **Update this piece** before pasting. **History** restores an earlier version. The studio validates changes before saving.
 
@@ -28,7 +30,7 @@ Signed-out web music is stored in this browser on this site. Clearing site data 
 
 ## Optional live editing
 
-Choose **Local → Connect a local assistant** for continuous editing on your computer. [Download the player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.15.5.zip), verify [SHA256SUMS](SHA256SUMS), extract it and run `python3 start.py` in Fretroom-lessons. It needs Python 3.9 or newer. Open the printed address and leave the tab open. The local player stores scores in `lessons/`. To bring over a web piece, download it and open the file in the local player.
+Choose **Local → Connect a local assistant** for continuous editing on your computer. [Download the player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.15.6.zip), verify [SHA256SUMS](SHA256SUMS), extract it and run `python3 start.py` in Fretroom-lessons. It needs Python 3.9 or newer. Open the printed address and leave the tab open. The local player stores scores in `lessons/`. To bring over a web piece, download it and open the file in the local player.
 
 Use the [assistant connection guide](starter/lessons/README.md#connected-assistants). For a new piece, `save_music` needs only `music`. The player chooses fingers, timing, sound and motion and returns the saved location, revision and piece link. Send the existing set, piece ID and current revision to change the same music during playback. The same score can benefit from future player updates.
 
@@ -74,11 +76,11 @@ Try [songs, chords, structured events, pasted TAB and live edits](SDK.md#from-a-
 
 ## Start with JavaScript
 
-Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.15.5.tgz), then extract it into your web root.
+Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.15.6.tgz), then extract it into your web root.
 
 ```sh
 mkdir -p public/sdk
-tar -xzf fretroom-guitar-3.15.5.tgz --strip-components=1 -C public/sdk
+tar -xzf fretroom-guitar-3.15.6.tgz --strip-components=1 -C public/sdk
 ```
 
 Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`. Open [the local demo](http://127.0.0.1:8000/).
@@ -101,7 +103,7 @@ Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127
 </script>
 ```
 
-TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.15.5.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
+TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.15.6.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
 
 ## Explore
 

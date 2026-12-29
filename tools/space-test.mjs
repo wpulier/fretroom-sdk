@@ -1880,6 +1880,10 @@ const checks = {
     // A song has its own tempo, and goes slower or faster from there.
     const own = songs.find((x) => x.id === 'moonrise').bpm
     assert.equal(await bpm(), own)
+    await p.click('#half')
+    assert.equal(await p.innerText('#actualTempo'), 'Playing at ' + own / 2 + ' BPM')
+    await p.click('#half')
+    assert.ok(await p.isHidden('#actualTempo'))
     await p.click('#faster')
     assert.equal(await bpm(), 5 * Math.floor(own / 5 + 1))
     await p.click('#slower')
@@ -2199,7 +2203,9 @@ const checks = {
       assert.ok((await wide()) <= 0, `${await wide()} pixels too wide`)
       const play = await p.box('#play')
       assert.ok(play.y + play.height <= height, 'Play is out of sight')
-      assert.ok(await p.isVisible('.docs'))
+      const tempo = await p.box('#bpm')
+      assert.ok(tempo.y + tempo.height <= height, 'Tempo is out of sight')
+      assert.equal(await p.isVisible('.docs'), width > 700)
       await p.lesson('A lesson with a rather long name')
       assert.ok((await wide()) <= 0, `with a lesson at ${width}`)
       // What goes first is asked in full sight.

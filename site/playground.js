@@ -286,21 +286,24 @@ function fields(key) {
   else writer?.hide()
   $('editTab').hidden = key !== 'tab'
   $('editTab').textContent = writing ? 'Done' : 'Edit TAB'
-  const [min, max] = limits(),
-    inBeats = hasBeat()
-  Object.assign($('bpm'), {
-    ...{ min, max },
-    ariaLabel: inBeats ? 'Tempo' : 'Speed',
-    title: inBeats ? 'Type a tempo' : 'Type a speed',
-  })
-  $('unit').textContent = inBeats ? 'BPM' : '%'
-  if (document.activeElement !== $('bpm')) $('bpm').value = pace()
+  if (current?.key === key && !still()) {
+    const inBeats = current.directed || hasBeat()
+    $('tempo').ariaLabel = inBeats ? 'Tempo' : 'Playback speed'
+    $('bpm').ariaLabel = inBeats ? 'Tempo in BPM' : 'Speed in percent'
+    $('bpm').step = current.directed ? 'any' : '1'
+    $('unit').textContent = inBeats ? 'BPM' : '%'
+    $('slower').title = current.directed ? 'Decrease tempo by 1 BPM' : 'Slower'
+    $('faster').title = current.directed ? 'Increase tempo by 1 BPM' : 'Faster'
+    $('relative').hidden = $('normal').hidden = !current.directed
+    showTempo(program.snapshot(), rehearsal.tempo(app.time))
+  }
 }
 /* A bend and somebody's own cues have no beat. They go by how fast they are, in percent. */
 const hasBeat = () => needs(state.key).includes('bpm')
 function limits() {
   const { bpm } = state.fields,
     own = songOf(state.key)?.bpm
+  if (current?.directed) return [10, 300]
   if (!hasBeat()) return [10, 200]
   // The guitar plays what is written at most three times as fast.
   if (own) return [20, Math.min(300, 3 * own)]
@@ -1082,11 +1085,15 @@ function face() {
     const prior = $('phrase').value
     const phrases = session.track.phrases
     $('phrase').replaceChildren(
-      new Option('Whole piece', ''),
+      new Option('Choose section', ''),
       ...phrases.map((p) => new Option(p.title, p.id)),
     )
+    $('phrase').options[0].disabled = true
     if (phrases.some((p) => p.id === prior)) $('phrase').value = prior
     $('phrase').hidden = !phrases.length
+  } else {
+    $('phrase').replaceChildren()
+    $('phrase').hidden = true
   }
   room.toggleAttribute('data-empty', empty)
   delete room.dataset.fault
@@ -1380,12 +1387,12 @@ guitar.subscribe((e) => {
   if (e.type === 'change') return editor.soon()
   if (e.type !== 'time') return tapped(e)
   if (!current) return
-  const { time, playing, caption: spoken = '' } = e.clock
+  const { time, playing, speed, caption: spoken = '' } = e.clock
   if (!pending && current.duration) rehearsal?.update(e.clock)
   label(playing)
   $('time').value = time
   // As long as it takes at the tempo that it goes in.
-  const [now, all] = [time, current.duration].map((ms) => minutes(ms / rate())),
+  const [now, all] = [time, current.duration].map((ms) => minutes(ms / speed)),
     text = now + ' / ' + all
   if ($('clock').textContent !== text) {
     $('clock').textContent = text
@@ -1523,24 +1530,99 @@ $('speed').onchange = paced
 // A clock that stands still has to say it anew.
 function paced() {
   program.speed(rate())
-  if (!program.snapshot().playing) look()
+  // A speed change emits a paused seek frame as the loop buffer rebuilds.
+  // The next tap must still say Pause while playback continues.
+  if (program.snapshot().playing) label(true)
+  else look()
 }
-// Some numeric keyboards and paste tools commit the value without a change
-// event. Apply Enter and focus loss explicitly so Play uses the visible speed.
-const commitPace = () => hurry(Math.round($('bpm').value) || pace())
-$('bpm').onchange = $('bpm').onblur = commitPace
-$('bpm').onkeydown = (event) => {
-  if (event.key === 'Enter') {
-    event.preventDefault()
-    commitPace()
+// Imported music keeps its authored tempo changes. The two fields describe
+// one playback rate, relative to the beat at the playhead.
+const decimal = (n) => Math.round(n * 10) / 10
+let draft
+function showTempo({ speed }, beat) {
+  const directed = current.directed
+  const slow = !directed && $('speed').value !== '1'
+  const inBeats = directed || hasBeat()
+  $('tempoLabel').textContent = inBeats
+    ? (slow ? 'Base tempo' : 'Tempo')
+    : (slow ? 'Base speed' : 'Speed')
+  const value = directed ? decimal(beat * speed) : pace()
+  const [min, max] = directed ? [decimal(beat / 10), decimal(beat * 3)] : limits()
+  const bpm = $('bpm')
+  bpm.min = min
+  bpm.max = max
+  bpm.title = `Type a value from ${min} to ${max} ${$('unit').textContent}`
+  if (draft !== bpm) bpm.value = value
+  if (draft !== $('percent')) $('percent').value = decimal(speed * 100)
+  $('slower').disabled = value <= min
+  $('faster').disabled = value >= max
+  $('half').ariaPressed = String(directed ? speed === 0.5 : slow)
+  $('normal').ariaPressed = String(speed === 1)
+  $('half').textContent = slow ? 'Full speed' : 'Half speed'
+  $('half').title = slow ? 'Turn off slow motion' : 'Play at half speed'
+  $('actualTempo').hidden = !slow
+  if (slow)
+    $('actualTempo').textContent = inBeats
+      ? 'Playing at ' + decimal(beat * speed) + ' BPM'
+      : 'Playing at ' + decimal(speed * 100) + '%'
+}
+function changeTempo(input, value) {
+  draft = undefined
+  if (pending || still()) return
+  const beat = rehearsal.tempo(app.time)
+  if (Number.isFinite(value)) {
+    if (value < +input.min || value > +input.max) {
+      const unit = input === $('percent') ? '%' : $('unit').textContent
+      space.toast(
+        `Playback is limited to ${input.min}–${input.max} ${unit} for this piece.`,
+      )
+    }
+    if (current.directed) {
+      const percent = input === $('percent') ? value : (100 * value) / beat
+      $('speed').value = '1'
+      cancelCount()
+      state.pace = within(percent)
+      if (program.snapshot().speed !== rate()) paced()
+      rehearsal.save()
+    } else hurry(Math.round(value))
+  }
+  showTempo(program.snapshot(), beat)
+}
+for (const input of [$('bpm'), $('percent')]) {
+  input.onfocus = () => input.select()
+  input.oninput = () => {
+    draft = input
+  }
+  input.onchange = () => changeTempo(input, input.valueAsNumber)
+  input.onblur = () => {
+    if (draft === input) input.onchange()
+  }
+  input.onkeydown = (event) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      changeTempo(input)
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      if (draft === input) input.onchange()
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      changeTempo(input, input.valueAsNumber + (event.key === 'ArrowUp' ? 1 : -1))
+    }
   }
 }
-// To the next round number.
+$('half').onclick = () => {
+  if (current.directed) return changeTempo($('percent'), 50)
+  $('speed').value = $('speed').value === '1' ? '0.5' : '1'
+  paced()
+}
+$('normal').onclick = () => changeTempo($('percent'), 100)
 for (const [id, way] of [
   ['slower', -1],
   ['faster', 1],
 ])
   $(id).onclick = () => {
+    if (current.directed)
+      return changeTempo($('bpm'), $('bpm').valueAsNumber + way)
     const by = way * (hasBeat() ? 5 : 10)
     return hurry((Math.floor(pace() / by) + 1) * by)
   }
@@ -1897,7 +1979,7 @@ addEventListener('pagehide', (e) => {
 /* ------------------------------------------------------------------ begin */
 
 rehearsal = practice(app, space, session, {
-  speed: hurry,
+  showTempo,
   audible: () => audible,
   refresh: () => {
     marked()
@@ -1907,7 +1989,7 @@ rehearsal = practice(app, space, session, {
 })
 await work(load({ fresh: true }))
 await space.start()
-for (const el of document.querySelectorAll('main :disabled'))
+for (const el of document.querySelectorAll('main :disabled:not(#slower, #faster)'))
   el.disabled = false
 // The other guitar follows while nobody plays, so that changing to it is quick.
 function fetchOther() {

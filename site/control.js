@@ -409,15 +409,15 @@ export function connectControl({
           if (!snapshot.playing) session.player.seek(snapshot.time)
         }
         if (args.phrase || args.mode || args.loop !== undefined) {
-          rehearsal.clear()
           $('phrase').value = args.phrase ?? ''
+          rehearsal.clear()
         }
         $('loop').checked = !!snapshot.loop
         app.current.once = !snapshot.loop
         if (args.speed) {
           $('speed').value = '1'
           app.state.pace = 100 * snapshot.speed
-          $('bpm').value = app.state.pace
+          rehearsal.update(snapshot)
         }
       } else {
         const p = getProgram()

@@ -146,7 +146,7 @@
 }
 #practiceRow,
 #rangePanel {
-  padding: 5px 12px;
+  padding: 6px 14px;
   border-bottom: 1px solid var(--rule);
   font-size: 13px;
   color: var(--muted);
@@ -157,8 +157,55 @@
   padding: 4px 8px;
   min-height: 30px;
 }
+#practiceRow {
+  justify-content: space-between;
+  gap: 5px 16px;
+}
+.practiceOptions,
+.pieceActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.practiceOptions {
+  color: var(--ink);
+  font-weight: 500;
+  gap: 4px 16px;
+}
 #savedWhere {
-  margin-right: auto;
+  margin-right: 6px;
+}
+#range {
+  max-width: min(220px, 50vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#range::after {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: -3px 3px 0 2px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: rotate(45deg);
+}
+#range[aria-expanded='true']::after {
+  transform: rotate(225deg);
+  margin-top: 3px;
+}
+#range[aria-expanded='true'] {
+  background: var(--soft);
+  border-color: #a9adb4;
+}
+#rangePanel label {
+  white-space: nowrap;
+}
+#rangePanel #loopBars {
+  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
 }
 #rangePanel {
   padding-block: 9px;
@@ -199,15 +246,49 @@
   #practiceRow,
   #rangePanel {
     order: 1;
+    padding-inline: 9px;
+  }
+  .practiceOptions {
+    gap: 4px 10px;
+  }
+  .practiceOptions,
+  .pieceActions {
+    width: 100%;
+    justify-content: space-between;
   }
   #savedWhere {
-    width: 100%;
+    margin-right: auto;
+    font-size: 12px;
+  }
+  .pieceActions {
+    flex-wrap: nowrap;
+  }
+  #practiceRow button,
+  #rangePanel button {
+    min-height: 36px;
+  }
+  #piecePrompt {
+    white-space: normal;
   }
   .studioDialog {
     padding: 15px;
   }
   .studioDialog .actions > button {
     min-height: 40px;
+  }
+}
+@media (max-width: 380px) {
+  .practiceOptions {
+    font-size: 12px;
+    gap: 4px;
+  }
+  #practiceRow button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .practiceOptions .tick,
+  .loop {
+    gap: 4px;
   }
 }
 
@@ -540,5 +621,12 @@
 @media (max-width: 365px) {
   .space .home {
     display: none;
+  }
+  .practiceOptions {
+    justify-content: flex-start;
+    column-gap: 16px;
+  }
+  .practiceOptions .loop {
+    flex-basis: 100%;
   }
 }
