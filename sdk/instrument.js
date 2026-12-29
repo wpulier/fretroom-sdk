@@ -17593,40 +17593,45 @@ var CN = class {
 	}
 	async init(t, n = !1, r) {
 		if (this.args.has("flat")) return;
-		let i;
+		let i = this.args.has("gl"), a;
+		if (!i && typeof navigator < "u" && navigator.gpu) try {
+			i = (await navigator.gpu.requestAdapter())?.info?.isFallbackAdapter === !0;
+		} catch {
+			i = !0;
+		}
 		try {
-			await (i = new e.WebGPURenderer({
+			await (a = new e.WebGPURenderer({
 				alpha: !0,
 				antialias: !this.temporal,
-				forceWebGL: this.args.has("gl"),
+				forceWebGL: i,
 				samples: this.temporal ? 0 : 4
 			})).init();
 		} catch (e) {
 			if (!n) throw e;
 			return;
 		}
-		this.renderer = i, i.onDeviceLost = () => {
+		this.renderer = a, a.onDeviceLost = () => {
 			this.hands && (nC(this.hands.right), nC(this.hands.left)), this.renderer = void 0, this.backend = "2D", this.cache.clear(), this.failure();
-		}, this.backend = i.backend.isWebGPUBackend ? "WebGPU" : "WebGL 2", i.toneMapping = e.NeutralToneMapping, i.setClearColor(0, 0);
-		let a = this.light;
-		a.position.set(-280, 410, 70), a.target.position.set(0, 0, 205), a.shadow.mapSize.set(2048, 2048), Object.assign(a.shadow.camera, {
+		}, this.backend = a.backend.isWebGPUBackend ? "WebGPU" : "WebGL 2", a.toneMapping = e.NeutralToneMapping, a.setClearColor(0, 0);
+		let o = this.light;
+		o.position.set(-280, 410, 70), o.target.position.set(0, 0, 205), o.shadow.mapSize.set(2048, 2048), Object.assign(o.shadow.camera, {
 			left: -215,
 			right: 330,
 			top: 245,
 			bottom: -245,
 			near: 50,
 			far: 890
-		}), a.shadow.normalBias = .3, a.shadow.bias = -18e-6, a.shadow.radius = 4, a.shadow.filterNode = this.softbox.filter, a.castShadow = !0, i.shadowMap.enabled = !0, this.scene.add(a, a.target, this.root);
-		let o = new _t().loadAsync(this.assets + "/studio.hdr").then((t) => {
+		}), o.shadow.normalBias = .3, o.shadow.bias = -18e-6, o.shadow.radius = 4, o.shadow.filterNode = this.softbox.filter, o.castShadow = !0, a.shadowMap.enabled = !0, this.scene.add(o, o.target, this.root);
+		let s = new _t().loadAsync(this.assets + "/studio.hdr").then((t) => {
 			if (this.closed) return t.dispose();
 			t.mapping = e.EquirectangularReflectionMapping, this.scene.environment = t, this.scene.environmentIntensity = .81, this.scene.environmentRotation.y = gN / 2;
 		});
-		if (this.background && !this.temporal && (this.ahead = dN(i, this.scene)), r && this.background && (r.hands && r.hands !== "off" && (oC(i), this.warmUp(r, o)), r.detailed)) {
+		if (this.background && !this.temporal && (this.ahead = dN(a, this.scene)), r && this.background && (r.hands && r.hands !== "off" && (oC(a), this.warmUp(r, s)), r.detailed)) {
 			let { id: e } = r.spec, t = this.fetchGallery(e);
 			this.early.set(e, t), t.catch(() => {});
 		}
-		let s = await Promise.allSettled([o, this.loadModels(t)]);
-		for (let e of s) if (e.status === "rejected") throw e.reason;
+		let c = await Promise.allSettled([s, this.loadModels(t)]);
+		for (let e of c) if (e.status === "rejected") throw e.reason;
 	}
 	last;
 	under;

@@ -1,8 +1,8 @@
 // What an address asks for. `?play=` names a song or an exercise, and `?program=` with its
 // `clip` whatever else there is. Links to every page before this one work on.
-import { arpeggios, scales } from './practice.js?v=f4b34b1c8583'
-import { demos } from './demos-list.js?v=f4b34b1c8583'
-import { layers } from './layers.js?v=f4b34b1c8583'
+import { arpeggios, scales } from './practice.js?v=1cc7877777a8'
+import { demos } from './demos-list.js?v=1cc7877777a8'
+import { layers } from './layers.js?v=1cc7877777a8'
 import {
   catalog,
   patterns,
@@ -11,8 +11,8 @@ import {
   songs,
   techniques,
   ways,
-} from './pieces.js?v=f4b34b1c8583'
-import { roots } from './scores.js?v=f4b34b1c8583'
+} from './pieces.js?v=1cc7877777a8'
+import { roots } from './scores.js?v=1cc7877777a8'
 
 const kinds = { scale: scales, arpeggio: arpeggios }
 const views = ['neck', 'front', 'own', 'fret', 'pick', 'thumb', 'side']

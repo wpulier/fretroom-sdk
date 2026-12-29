@@ -10,10 +10,10 @@ import {
   spell,
   tonicName,
   tuning,
-} from './sdk/guitar.js?v=f4b34b1c8583'
-import { songs } from './songs.js?v=f4b34b1c8583'
-import { voicing } from './scores.js?v=f4b34b1c8583'
-import { arpeggios, chords, line, progressions, scales } from './practice.js?v=f4b34b1c8583'
+} from './sdk/guitar.js?v=1cc7877777a8'
+import { songs } from './songs.js?v=1cc7877777a8'
+import { voicing } from './scores.js?v=1cc7877777a8'
+import { arpeggios, chords, line, progressions, scales } from './practice.js?v=1cc7877777a8'
 import {
   chordLabels,
   degreeOf,
@@ -22,7 +22,7 @@ import {
   lengths,
   plain as inAscii,
   withHarmony,
-} from './harmony.js?v=f4b34b1c8583'
+} from './harmony.js?v=1cc7877777a8'
 import {
   bentBack,
   plainTab,
@@ -30,8 +30,8 @@ import {
   ringing,
   strokesOf,
   timed,
-} from './rhythm.js?v=f4b34b1c8583'
-import { demos } from './demos-list.js?v=f4b34b1c8583'
+} from './rhythm.js?v=1cc7877777a8'
+import { demos } from './demos-list.js?v=1cc7877777a8'
 
 export { songs, progressions }
 const sdk = { planFingerings, planPicking }

@@ -1,9 +1,9 @@
-import { createGuitar, createMidiInput } from './sdk/guitar.js?v=f4b34b1c8583'
-import { demos, opening, openingStyle, print } from './demos.js?v=f4b34b1c8583'
-import { replay, songOf } from './pieces.js?v=f4b34b1c8583'
-import { camera as cameraAt, reach } from './camera.js?v=f4b34b1c8583'
-import { turning } from './turning.js?v=f4b34b1c8583'
-import { playgroundURL, roomToSpare } from './workspace.js?v=f4b34b1c8583'
+import { createGuitar, createMidiInput } from './sdk/guitar.js?v=1cc7877777a8'
+import { demos, opening, openingStyle, print } from './demos.js?v=1cc7877777a8'
+import { replay, songOf } from './pieces.js?v=1cc7877777a8'
+import { camera as cameraAt, reach } from './camera.js?v=1cc7877777a8'
+import { turning } from './turning.js?v=1cc7877777a8'
+import { playgroundURL, roomToSpare } from './workspace.js?v=1cc7877777a8'
 
 const $ = (id) => document.getElementById(id)
 const stage = $('demoGuitar'),
@@ -83,6 +83,7 @@ try {
     },
   })
   flat = g.backend === '2D'
+  $('demoMode').textContent = flat ? '2D fretboard · Turn on hardware acceleration and reload for 3D hands.' : ''
   // For the checks that turn the guitar.
   globalThis.player = { camera: () => g.snapshot().camera }
   const { tonic, ...blank } = g.snapshot()

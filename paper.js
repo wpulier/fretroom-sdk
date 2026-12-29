@@ -1,7 +1,7 @@
 // The sheet under the guitar. It shows the TAB, the chords or the notes of a teacher,
 // whichever somebody wants to read, and follows what is played.
-import { different, follows, harmony, pretty, readSheet } from './harmony.js?v=f4b34b1c8583'
-import { mapOf, viewOf } from './pieces.js?v=f4b34b1c8583'
+import { different, follows, harmony, pretty, readSheet } from './harmony.js?v=1cc7877777a8'
+import { mapOf, viewOf } from './pieces.js?v=1cc7877777a8'
 
 const $ = (id) => document.getElementById(id)
 const make = (tag, props = {}, ...inside) => {

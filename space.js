@@ -1,10 +1,11 @@
 // Somebody's own space: the examples in the first tab, and a tab for every lesson they
 // make. A lesson is a list of pieces in a file of its own, so that an agent can add to it
 // while the page is open.
-import { catalog, own, rowOf, titleOf } from './pieces.js?v=f4b34b1c8583'
-import { content, fromFile, named, toFile } from './lesson-file.js?v=f4b34b1c8583'
-import { catchUp, openKeep } from './keep.js?v=f4b34b1c8583'
-import { invitation, request } from './ask.js?v=f4b34b1c8583'
+import { catalog, own, rowOf, titleOf } from './pieces.js?v=1cc7877777a8'
+import { content, fromFile, named, toFile } from './lesson-file.js?v=1cc7877777a8'
+import { catchUp, openKeep } from './keep.js?v=1cc7877777a8'
+import { invitation } from './ask.js?v=1cc7877777a8'
+import { installLibrary, copyText } from './library.js?v=1cc7877777a8'
 
 const $ = (id) => document.getElementById(id)
 const make = (tag, props = {}, ...inside) => {
@@ -77,13 +78,16 @@ export async function createSpace(app) {
   const store = 'fretroom.opened'
   let opened = []
   try {
-    opened = JSON.parse(localStorage.getItem(store)) ?? []
+    opened = keep.cloud
+      ? keep.prefs.get('opened', [])
+      : (JSON.parse(localStorage.getItem(store)) ?? [])
   } catch {}
   function seen(id) {
     if (opened.includes(id)) return
     opened.push(id)
     try {
-      localStorage.setItem(store, JSON.stringify(opened))
+      if (keep.cloud) keep.prefs.set('opened', opened)
+      else localStorage.setItem(store, JSON.stringify(opened))
     } catch {}
   }
   const pieceAt = (place) => {
@@ -283,7 +287,7 @@ export async function createSpace(app) {
   // What an agent has written since the last look.
   async function look() {
     // Nobody loses the name that they are typing.
-    if (document.hidden || document.querySelector('.rename')) return
+    if (document.querySelector('.rename')) return
     settle()
     if (busy()) return
     const since = sent,
@@ -307,8 +311,11 @@ export async function createSpace(app) {
   }
   let publishing = false
   setInterval(() => {
-    if (!publishing) look()
+    if (!publishing && !keep.cloud) look()
   }, 1500)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !publishing) look()
+  })
   // The versions of every lesson that can be read.
   const past = async (list) =>
     new Map(
@@ -418,7 +425,10 @@ export async function createSpace(app) {
       )
       b.ariaSelected = String(open === id)
       b.onclick = () => {
-        if (open !== id) show(id)
+        if (id === 'examples' && example.key === 'board.empty') {
+          example = pieceOf(catalog[0].items[0])
+          show(id)
+        } else if (open !== id) show(id)
         else if (l && !b.querySelector('input')) nameLesson(l, label)
       }
       const box = make('div', { className: 'tab' }, b)
@@ -441,8 +451,11 @@ export async function createSpace(app) {
     }
     $('tabs').replaceChildren(
       tab('examples', 'Examples'),
-      ...lessons.map((l) => tab(l.id, l.name, l)),
+      ...lessons
+        .filter((l) => l.id !== 'music')
+        .map((l) => tab(l.id, l.name, l)),
     )
+    $('library').setAttribute('aria-pressed', String(open === 'music'))
     const seen = $('tabs').querySelector('[aria-selected="true"]')
     seen?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
@@ -474,55 +487,14 @@ export async function createSpace(app) {
     const l = { id: 'lesson-' + short(), name, created: Date.now(), items }
     lessons.push(l)
     save(l, 0)
-    if (!keep.files && lessons.length === 1)
+    if (
+      !keep.place.temporary &&
+      !keep.files &&
+      !keep.cloud &&
+      lessons.length === 1
+    )
       toast('Your set is kept in this browser.')
     return l
-  }
-  // Import into a new set, so a file can never overwrite existing work.
-  $('importSet').onclick = () => $('setFile').click()
-  $('setFile').onchange = async () => {
-    const file = $('setFile').files[0]
-    $('setFile').value = ''
-    if (!file) return
-    try {
-      if (file.size > 1000000) throw Error('Choose a JSON file up to 1 MB.')
-      const data = JSON.parse(await file.text())
-      const name = file.name.replace(/\.json$/i, '')
-      const raw = data.items ?? [
-        data.version === 2
-          ? { play: 'cues', title: name, cues: data }
-          : data.music
-            ? { play: 'music', ...data }
-            : data.kind
-              ? { play: 'music', music: data, title: name }
-              : data,
-      ]
-      if (
-        !Array.isArray(raw) ||
-        !raw.length ||
-        raw.some((x) => !x || typeof x.play !== 'string')
-      )
-        throw Error(
-          'Choose a set, a piece or a music score exported by the SDK.',
-        )
-      const items = named(raw)
-      for (const piece of items) {
-        if (piece.play === 'music' && piece.cues !== undefined)
-          throw Error('Choose either music or cues for a piece.')
-        await app.validatePiece(piece)
-      }
-      const pieces = items.map(fromFile)
-      if (pieces.some((p) => p.key === 'unknown'))
-        throw Error('This file contains an unsupported piece.')
-      const set = create(
-        pieces,
-        String(data.name || data.title || name).trim() || 'Imported music',
-      )
-      show(set.id)
-      toast('Imported “' + set.name + '”.')
-    } catch (e) {
-      toast(e.message)
-    }
   }
   function downloadSet(l) {
     app.keep()
@@ -599,14 +571,13 @@ export async function createSpace(app) {
     side()
     return app.play(example)
   }
-  // On the website an agent has to fetch the folder first, and gets the lesson along.
   function textFor(l, words, faults) {
-    if (l.file) return request({ words, file: l.file, trouble: faults })
-    const { version, zip, sha256 } = keep.place
+    const x = item()
     return invitation({
-      ...{ version, sha256, words, trouble: faults },
-      zip: new URL(zip, location.href).href,
-      lesson: { ...l, items: l.items.map(toFile) },
+      words,
+      trouble: faults.filter((f) => !x || !f.title || f.title === nameOf(x)),
+      piece: x && toFile(x),
+      target: { set: l.id, rev: l.rev, pieceId: x?.id },
     })
   }
   function lessonList(l) {
@@ -699,19 +670,11 @@ export async function createSpace(app) {
   // What somebody copies for their agent.
   function copying(title, words) {
     const copy = make('button', {}, title)
-    copy.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(words())
-        copy.textContent = 'Copied'
-      } catch {
-        copy.textContent = 'Select the text'
-      }
-      setTimeout(() => (copy.textContent = title), 1800)
-    }
+    copy.onclick = () => copyText(words(), toast)
     return copy
   }
   const paste =
-    'Paste it into Claude, Codex or another AI agent on this computer.'
+    'Paste into ChatGPT, Claude or Codex. Open the link or paste the reply here.'
   function repair(l, faults) {
     const all = faults.map((x) => `“${x.title}”`).join(', ')
     const words = l.broken
@@ -756,6 +719,15 @@ export async function createSpace(app) {
           () => ask('examples'),
           true,
         ),
+        choice(
+          'paste',
+          'Paste or open music',
+          'Bring in an AI reply or file',
+          () => {
+            $('importSet').click()
+            if (l.id !== 'music') $('destination').value = 'add'
+          },
+        ),
         ...own.map((entry) =>
           choice(entry.id, entry.title, entry.note, () => add(l, entry)),
         ),
@@ -784,9 +756,7 @@ export async function createSpace(app) {
     agent(l) {
       const words = make('textarea', {
         ariaLabel: 'What you want',
-        value: l.items.length
-          ? `Add a solo that fits my set “${l.name}”.`
-          : `Add a blues lick in A to my set “${l.name}”.`,
+        placeholder: 'What would you like to play?',
         rows: 3,
       })
       return [
@@ -794,11 +764,14 @@ export async function createSpace(app) {
         make(
           'div',
           { className: 'agent' },
-          words,
-          copying('Copy for your agent', () =>
-            textFor(l, words.value.trim(), []),
+          make(
+            'p',
+            {},
+            item() ? 'Includes this piece only.' : 'No private music included.',
           ),
-          make('small', {}, paste + ' What it writes appears here by itself.'),
+          words,
+          copying('Copy for AI', () => textFor(l, words.value.trim(), [])),
+          make('small', {}, paste),
         ),
       ]
     },
@@ -1038,6 +1011,7 @@ export async function createSpace(app) {
     tabs()
   }
   const foldLessons = menu($('keep'), $('lessons'), () => [
+    row('My Music', () => api.saveExample()),
     ...lessons.map((l) => row(l.name, () => put(l))),
     last(plus, 'New set', () => put(create())),
   ])
@@ -1101,19 +1075,42 @@ export async function createSpace(app) {
     toast(e.message)
   }
 
-  return {
-    /**
-     * The lesson of the address, the piece that a link asks for, a lesson that somebody's
-     * agent has written and they have not opened yet, or the first song.
-     */
+  const api = {
+    prefs: keep.prefs,
+    temporary: keep.place.temporary,
+    cloud: keep.cloud,
+    earlier: keep.earlier,
+    download: downloadSet,
+    async start() {
+      await installLibrary(api, app, keep)
+      keep.subscribe?.(look)
+    },
+    explore() {
+      if (open !== 'examples') show('examples')
+      return choose(catalog[0].items[0])
+    },
+    /** Only open explicitly requested music. */
     first(query, link) {
       // Also for whoever comes to the examples from a lesson.
       example = link ? app.start(link) : pieceOf(catalog[0].items[0])
-      const fresh = (x) =>
-        keep.files && x.items.length && !opened.includes(x.id)
-      const l =
-        lessons.find((x) => x.id === query.get('lesson')) ??
-        (link ? undefined : lessons.findLast(fresh))
+      const l = lessons.find((x) => x.id === query.get('lesson'))
+      if (
+        !link &&
+        (!l ||
+          (query.has('item') &&
+            !l.items.some((x) => x.id === query.get('item'))))
+      ) {
+        if (query.has('lesson') || query.has('item'))
+          toast(
+            'This music isn’t saved here. Try the original browser or open a backup.',
+            'Open music',
+            () => $('importSet').click(),
+            true,
+          )
+        unfolded = undefined
+        example = app.start(blank)
+        return [example]
+      }
       if (l) {
         open = l.id
         seen(l.id)
@@ -1175,21 +1172,26 @@ export async function createSpace(app) {
         }
       )
     },
-    async publish(doc, selected) {
+    async publish(doc, selected, display = true) {
       settle()
       if (busy() || document.querySelector('.rename'))
-        throw Error('A local edit is pending. Inspect again.')
+        throw Error('Still saving a change. Try again in a moment.')
       const l = lesson(doc.id)
       if (l?.broken || l?.rev !== doc.rev)
-        throw Error('Lesson changed. Inspect again.')
+        throw Error('Your music changed in another window. Check the latest version and try again.')
       publishing = true
       sent++
       try {
         const saved = await keep.put(doc)
-        if (saved.conflict) throw Error('Lesson changed. Inspect again.')
+        if (saved.conflict) throw Error('Your music changed in another window. Check the latest version and try again.')
         const next = l ?? { id: doc.id }
         if (!l) lessons.push(next)
         Object.assign(next, doc, saved, { items: doc.items.map(fromFile) })
+        if (!display) {
+          tabs()
+          side()
+          return saved.rev
+        }
         open = doc.id
         adding = undefined
         seen(open)
@@ -1206,7 +1208,7 @@ export async function createSpace(app) {
     /** Takes down what somebody has made of a piece, in the place that it has. */
     keep(piece, slot) {
       if (!slot) {
-        if (open === 'examples') {
+        if (open === 'examples' && piece.key !== 'board.empty') {
           example = piece
           made.set(rowOf(piece), piece)
         }
@@ -1239,4 +1241,5 @@ export async function createSpace(app) {
       return { lesson: open, ...(on[open] && { item: on[open] }) }
     },
   }
+  return api
 }

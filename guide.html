@@ -149,7 +149,7 @@
   </head>
   <body>
     <fretroom-nav page="guide"></fretroom-nav>
-    <script type="module" src="./workspace.js?v=f4b34b1c8583"></script>
+    <script type="module" src="./workspace.js?v=1cc7877777a8"></script>
     <main class="wrap">
       <aside aria-label="Table of contents">
         <b>Documentation</b>
@@ -167,7 +167,7 @@
         <a href="#api">API reference</a>
         <a href="#changelog">Changelog</a>
         <a href="sdk/guitar.d.ts">Type definitions ↗</a>
-        <a href="./#agent">Copy for your agent</a>
+        <a href="./#agent">Copy for AI</a>
       </aside>
       <select id="section-menu" aria-label="Table of contents">
         <option value="">Jump to section</option>
@@ -241,7 +241,7 @@ if (lesson.ok) {
         <p>
           The Playground also runs on your own computer, where every set is a
           file that you or your agent can write. Download the
-          <a href="downloads/fretroom-lessons-3.14.4.zip" download
+          <a href="downloads/fretroom-lessons-3.15.1.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -258,7 +258,7 @@ if (lesson.ok) {
         <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.14.4.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.15.1.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -314,6 +314,20 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           >
           and the separate <a href="sdk/credits/">third-party credits</a>.
         </p>
+        <h3>Practice with your AI</h3>
+        <p>
+          Press <strong>Copy for AI</strong> on the homepage, paste into ChatGPT, Claude or Codex
+          and ask for music. Follow <strong>Open in Fretroom</strong> and press <strong>Play</strong>.
+          You can also paste the reply or open a music file in <a href="playground.html#paste">Open music</a>.
+          Choose <strong>Loop passage</strong> to repeat bars or mark A and B. Change speed and camera as you practice.
+        </p>
+        <p>
+          Open <strong>My Music</strong> for recent pieces, favorites and optional collections.
+          Choose <strong>Ask about this piece</strong> to copy just that music and your practice settings.
+          Confirm an update to keep your place. <strong>History</strong> lets you restore earlier versions.
+          Download your music before clearing browser storage or changing devices.
+          Choose <strong>Connect</strong> for continuous editing with a connected assistant.
+        </p>
         <h3>Use the Playground</h3>
         <p>
           <strong>Examples</strong> holds songs, chords, scales, arpeggios and
@@ -324,8 +338,7 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           Drag pieces to change their order.
         </p>
         <p>
-          Choose <strong>Import</strong> for an SDK score, piece or set in JSON.
-          The player opens it as a new set and keeps the original.
+          Choose <strong>Open music</strong> for an SDK score, piece or set in JSON.
           Select <strong>Whole piece</strong> or a section to loop.
           Change the view and switch between notes, intervals and finger numbers
           as it plays. The piece title menu offers <strong>Save a copy</strong>
@@ -376,7 +389,7 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           JSON. Save pose captures the current frame. Export cues includes the
           hand adjustments. The
           <a href="sdk/lessons/movement.json">cue library</a> is plain JSON. The
-          <a href="playground.js?v=f4b34b1c8583">player source</a> uses the same API available
+          <a href="playground.js?v=1cc7877777a8">player source</a> uses the same API available
           to your app. The rig and its skin are included in the browser module.
         </p>
         <pre>
@@ -976,12 +989,14 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
           <code>renderer: 'webgl2'</code>.
         </p>
         <p>
-          <a href="playground.js?v=f4b34b1c8583">Playground source</a> ·
+          <a href="playground.js?v=1cc7877777a8">Playground source</a> ·
           <a href="sdk/guitar.d.ts">Type definitions</a> ·
           <a href="sdk/credits/">Asset credits</a>
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.15.1</dt><dd>Open formatted chat replies, update a piece from a pasted link and keep the previous version in History.</dd>
+          <dt>3.15.0</dt><dd>Open music from chat, collect favorite pieces, rehearse any passage and resume where you left off.</dd>
           <dt>3.14.4</dt>
           <dd>
             Interval labels follow the chord above the TAB in songs, exercises
@@ -1158,6 +1173,6 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </dl>
       </article>
     </main>
-    <script defer src="./guide-page.js?v=f4b34b1c8583"></script>
+    <script defer src="./guide-page.js?v=1cc7877777a8"></script>
   </body>
 </html>

@@ -1,16 +1,17 @@
+import { practice } from './practice-state.js?v=1cc7877777a8'
 import {
   createGuitar,
   createMidiInput,
   planFingerings,
   version,
-} from './sdk/guitar.js?v=f4b34b1c8583'
-import { handPath, songs } from './songs.js?v=f4b34b1c8583'
-import { roots } from './scores.js?v=f4b34b1c8583'
-import { choicesOf, withChoices } from './fingering.js?v=f4b34b1c8583'
-import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=f4b34b1c8583'
-import { layers, shown, toggled, wear } from './layers.js?v=f4b34b1c8583'
-import { turning } from './turning.js?v=f4b34b1c8583'
-import { roomToSpare } from './workspace.js?v=f4b34b1c8583'
+} from './sdk/guitar.js?v=1cc7877777a8'
+import { handPath, songs } from './songs.js?v=1cc7877777a8'
+import { roots } from './scores.js?v=1cc7877777a8'
+import { choicesOf, withChoices } from './fingering.js?v=1cc7877777a8'
+import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=1cc7877777a8'
+import { layers, shown, toggled, wear } from './layers.js?v=1cc7877777a8'
+import { turning } from './turning.js?v=1cc7877777a8'
+import { roomToSpare } from './workspace.js?v=1cc7877777a8'
 import {
   build,
   cuesOf,
@@ -32,18 +33,18 @@ import {
   tempoOf,
   titleOf,
   ways,
-} from './pieces.js?v=f4b34b1c8583'
-import { demos } from './demos-list.js?v=f4b34b1c8583'
-import { readLink, writeLink } from './links.js?v=f4b34b1c8583'
-import { createSpace, nameOf } from './space.js?v=f4b34b1c8583'
-import { createTab } from './tab.js?v=f4b34b1c8583'
-import { createPaper } from './paper.js?v=f4b34b1c8583'
-import { createWriter } from './writer.js?v=f4b34b1c8583'
-import { chordsIn, withHarmony } from './harmony.js?v=f4b34b1c8583'
-import { createEditor } from './editor.js?v=f4b34b1c8583'
-import { connectControl } from './control.js?v=f4b34b1c8583'
-import { createPerformanceSession } from './sdk/guitar.js?v=f4b34b1c8583'
-import { pane } from './panes.js?v=f4b34b1c8583'
+} from './pieces.js?v=1cc7877777a8'
+import { demos } from './demos-list.js?v=1cc7877777a8'
+import { readLink, writeLink } from './links.js?v=1cc7877777a8'
+import { createSpace, nameOf } from './space.js?v=1cc7877777a8'
+import { createTab } from './tab.js?v=1cc7877777a8'
+import { createPaper } from './paper.js?v=1cc7877777a8'
+import { createWriter } from './writer.js?v=1cc7877777a8'
+import { chordsIn, withHarmony } from './harmony.js?v=1cc7877777a8'
+import { createEditor } from './editor.js?v=1cc7877777a8'
+import { connectControl } from './control.js?v=1cc7877777a8'
+import { createPerformanceSession } from './sdk/guitar.js?v=1cc7877777a8'
+import { pane } from './panes.js?v=1cc7877777a8'
 
 const $ = (id) => document.getElementById(id)
 // The page also runs on somebody's computer, where the Docs are not beside it.
@@ -305,7 +306,8 @@ const settings = () => ({
   shapes: state.shapes,
 })
 
-let space,
+let rehearsal,
+  space,
   paper,
   writer,
   // A piece is on its way to the stage.
@@ -315,11 +317,15 @@ const soon = {}
 const [firstPiece, firstSlot] = await (async () => {
   space = await createSpace({
     start: start_,
+    selection: () => rehearsal.selection(),
     toLesson,
     async validatePiece(piece) {
       if (piece.play !== 'music') return
       const tested = await session.validate(piece)
-      if (!tested.ok) throw Error(tested.issues[0].message)
+      if (!tested.ok) {
+        const issue = tested.issues[0]
+        throw Error([issue.eventId, issue.message].filter(Boolean).join(' · '))
+      }
     },
     keep() {
       paper?.flush()
@@ -328,6 +334,7 @@ const [firstPiece, firstSlot] = await (async () => {
     busy: () => loading || Object.keys(soon).length > 0,
     way: () => state.style,
     play(piece, slot) {
+      rehearsal?.save()
       paper?.leave()
       untried()
       const editing =
@@ -602,7 +609,11 @@ guitar = await createGuitar($('stage'), {
   input: 'select',
   audio: true,
   loading: 'auto',
-  ...(query.has('gl') ? { renderer: 'webgl2' } : {}),
+  ...(query.has('flat')
+    ? { renderer: '2d' }
+    : query.has('gl')
+      ? { renderer: 'webgl2' }
+      : {}),
   initial,
 }).catch((e) => {
   fail(e)
@@ -618,7 +629,12 @@ function flatten() {
   $('version').textContent = `SDK ${version}, ${guitar.backend}`
 }
 flatten()
-$('again').onclick = () => location.reload()
+$('again').onclick = () => {
+  const url = new URL(location.href)
+  if (!url.searchParams.has('flat')) return location.reload()
+  url.searchParams.delete('flat')
+  location.assign(url)
+}
 
 const { tonic, ...born } = guitar.snapshot()
 factory = {
@@ -932,6 +948,7 @@ async function load({
       round()
       program.seek(Math.max(0, Math.min(place, made.duration - 1)))
     } else if (!program.snapshot().playing) look()
+    rehearsal.load(editing)
     if (near) go(from)
     else if (still()) look()
     // What somebody is still writing is not taken from them.
@@ -949,7 +966,7 @@ async function load({
       const ready = guitar.shown().then(() => {
         if (request === latest) $('waiting').hidden = true
       })
-      if (made.directed) work(ready)
+      if (made.directed || key === 'board.empty') work(ready)
       else await ready
     }
     return request === latest
@@ -998,7 +1015,7 @@ function named() {
   const { lesson, item } = space,
     empty = state.key === 'board.empty'
   $('title').textContent = empty
-    ? lesson.name
+    ? (lesson?.name ?? 'Practice Studio')
     : item
       ? nameOf(item)
       : titleOf(state)
@@ -1024,7 +1041,7 @@ function face() {
     )
     if (phrases.some((p) => p.id === prior)) $('phrase').value = prior
     $('phrase').hidden = !phrases.length
-    $('mode').hidden = !phrases.some((p) => p.instruction)
+    $('mode').hidden = !!phrases.length && !phrases.some((p) => p.instruction)
     $('leadIn').hidden = $('mode').value !== 'practice'
   }
   room.toggleAttribute('data-empty', empty)
@@ -1102,18 +1119,21 @@ function marked() {
   const parts = {
     ...(space.lesson
       ? space.address()
-      : writeLink(state, {
-          view:
-            current &&
-            !pending &&
-            state.view !== natural(current, null) &&
-            state.view,
-          layers: on && Object.keys(switched).length ? on : undefined,
-          words,
-          octaves: $('octaves').checked,
-          through: $('through').checked,
-        })),
+      : state.key === 'board.empty'
+        ? {}
+        : writeLink(state, {
+            view:
+              current &&
+              !pending &&
+              state.view !== natural(current, null) &&
+              state.view,
+            layers: on && Object.keys(switched).length ? on : undefined,
+            words,
+            octaves: $('octaves').checked,
+            through: $('through').checked,
+          })),
     ...(query.has('gl') && { gl: 1 }),
+    ...(query.has('flat') && { flat: 1 }),
   }
   for (const [name, value] of Object.entries(parts))
     url.searchParams.set(name, value)
@@ -1317,6 +1337,7 @@ guitar.subscribe((e) => {
   if (e.type !== 'time') return tapped(e)
   if (!current) return
   const { time, playing, caption: spoken = '' } = e.clock
+  if (!pending && current.duration) rehearsal?.update(e.clock)
   label(playing)
   $('time').value = time
   // As long as it takes at the tempo that it goes in.
@@ -1368,6 +1389,7 @@ function tapped(e) {
   if (e.type === 'position' && current.input === 'fret') taps()
 }
 function practiceRange() {
+  if (rehearsal?.range()) return rehearsal.range()
   const p =
     current.directed &&
     session.track.phrases.find((p) => p.id === $('phrase').value)
@@ -1385,9 +1407,10 @@ $('resumeCamera').onclick = () => {
   releaseCamera()
 }
 $('mode').onchange = $('phrase').onchange = () => {
+  rehearsal.clear()
   cancelCount()
   const practice = $('mode').hidden || $('mode').value === 'practice'
-  $('leadIn').hidden = $('mode').hidden || !practice
+  $('leadIn').hidden = !practice
   $('loop').checked = practice
   current.once = !practice
   const playing = program.snapshot().playing
@@ -1464,7 +1487,16 @@ function paced() {
   program.speed(rate())
   if (!program.snapshot().playing) look()
 }
-$('bpm').onchange = () => hurry(Math.round($('bpm').value) || pace())
+// Some numeric keyboards and paste tools commit the value without a change
+// event. Apply Enter and focus loss explicitly so Play uses the visible speed.
+const commitPace = () => hurry(Math.round($('bpm').value) || pace())
+$('bpm').onchange = $('bpm').onblur = commitPace
+$('bpm').onkeydown = (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    commitPace()
+  }
+}
 // To the next round number.
 for (const [id, way] of [
   ['slower', -1],
@@ -1787,14 +1819,19 @@ $('revert').onclick = app.restore
 new ResizeObserver(look).observe($('stage'))
 new ResizeObserver(() => requestAnimationFrame(paper.fit)).observe($('paper'))
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return
+  if (!document.hidden) {
+    if (program?.snapshot().playing) program.redraw?.()
+    return
+  }
+  rehearsal.save()
   space.leave()
-  playOn = false
-  program?.pause()
-  quiet()
+  if (ringing) quiet()
+  if (pending && !program?.snapshot().playing) playOn = false
 })
 addEventListener('pagehide', (e) => {
   // What somebody is still writing counts as well.
+  rehearsal.save()
+  program?.pause()
   document.activeElement?.blur()
   keep()
   space.leave()
@@ -1803,7 +1840,17 @@ addEventListener('pagehide', (e) => {
 
 /* ------------------------------------------------------------------ begin */
 
+rehearsal = practice(app, space, session, {
+  speed: hurry,
+  audible: () => audible,
+  refresh: () => {
+    marked()
+    paper.write()
+    look()
+  },
+})
 await work(load({ fresh: true }))
+await space.start()
 for (const el of document.querySelectorAll('main :disabled'))
   el.disabled = false
 // The other guitar follows while nobody plays, so that changing to it is quick.
@@ -1823,6 +1870,7 @@ connectControl({
   guitar,
   cancelCount,
   getProgram: () => program,
+  rehearsal,
   resume: releaseCamera,
 })
 // For the checks that photograph the page.
@@ -1839,3 +1887,5 @@ globalThis.player = {
   songs,
   duration: () => current.duration,
 }
+
+dispatchEvent(new Event('studio-ready'))

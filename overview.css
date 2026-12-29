@@ -584,3 +584,15 @@ dialog .ctas {
     display: none;
   }
 }
+#copied:not(:empty) { margin: -16px 0 18px; font-size: 14px; color: #1b633c }
+#demoMode:empty { display: none }
+#demoMode { color: var(--muted); max-width: 18em }
+.console:has(#demoMode:not(:empty)) { flex-wrap: wrap }
+@media (max-height: 850px) and (min-width: 981px) {
+  .intro { padding-block: 22px }
+  .demo .scene { height: clamp(270px, 50vh, 420px) }
+}
+@media (max-width: 700px) {
+  .demo .scene { height: clamp(215px, 33svh, 340px) }
+  #demoMode { max-width: none; flex-basis: 100% }
+}

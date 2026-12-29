@@ -24,7 +24,7 @@ export { planFingerings, type FingeringStep } from './fingering.js';
 export { tuningOffset } from './program.js';
 export { name, names, distance, pitch, rootAt, checkLesson, cueState, crossed, } from './music.js';
 export { createMidiInput, type MidiOptions } from './midi.js';
-export declare const version = "3.14.4";
+export declare const version = "3.15.1";
 export type GuitarEvent = {
     type: 'time';
     clock: ClockState;

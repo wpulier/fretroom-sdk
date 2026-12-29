@@ -1,9 +1,9 @@
-// Only the local lesson server opens this channel. All content is data.
+// The local bridge and authorized account clients share one set of controls.
 import {
   createMusicPiece,
   editPerformance,
   performanceCapabilities,
-} from './sdk/guitar.js?v=f4b34b1c8583'
+} from './sdk/guitar.js?v=1cc7877777a8'
 
 function wave(buffer) {
   const n = buffer.length
@@ -52,8 +52,9 @@ export function connectControl({
   getProgram,
   resume,
   cancelCount,
+  rehearsal,
 }) {
-  if (!space.local) return
+  if (!space.local && !space.cloud) return
   const $ = (id) => document.getElementById(id)
   let undo,
     stream,
@@ -75,6 +76,7 @@ export function connectControl({
       set: space.lesson?.id,
       pieceId: space.item?.id,
       clock: getProgram().snapshot(),
+      practice: app.current.duration ? rehearsal.selection() : undefined,
       duration: app.current.duration,
       audio: guitar.audioState(),
       backend: guitar.backend,
@@ -95,13 +97,44 @@ export function connectControl({
     }
   }
   async function run({ tool, args = {} }) {
+    if (tool === 'open_studio')
+      return {
+        url: new URL(location.pathname, location.origin).href,
+        ...status(),
+      }
+    if (tool === 'collections') return space.collections(args)
     if (tool === 'save_music') {
-      const { music, title, set, pieceId, rev } = args
+      const { music, title, set, pieceId, rev, requestId } = args
+      let signature
+      if (requestId !== undefined) {
+        if (
+          typeof requestId !== 'string' ||
+          !/^[a-zA-Z0-9_-]{1,96}$/.test(requestId)
+        )
+          throw Error('Invalid request ID')
+        const input = new TextEncoder().encode(
+          JSON.stringify({ music, title, set, pieceId, rev }),
+        )
+        signature = [
+          ...new Uint8Array(await crypto.subtle.digest('SHA-256', input)),
+        ].join('.')
+        const prior = space.prefs
+          .get('receipts', [])
+          .find((x) => x.requestId === requestId)
+        if (prior) {
+          if (prior.signature !== signature)
+            throw Error('Request ID already used. Inspect before retrying.')
+          return prior.result
+        }
+      }
       if (!music || typeof music.kind !== 'string')
         throw Error('Supply a MusicInput in music.')
       if (
         Object.keys(args).some(
-          (k) => !['music', 'title', 'set', 'pieceId', 'rev'].includes(k),
+          (k) =>
+            !['music', 'title', 'set', 'pieceId', 'rev', 'requestId'].includes(
+              k,
+            ),
         )
       )
         throw Error(
@@ -112,7 +145,7 @@ export function connectControl({
         (typeof set !== 'string' || !/^[a-z0-9][a-z0-9-]{0,60}$/.test(set))
       )
         throw Error('Invalid set ID')
-      const id = set ?? space.lesson?.id ?? 'music'
+      const id = set ?? 'music'
       const doc = space.read(id)
       const old =
         pieceId === undefined
@@ -140,7 +173,7 @@ export function connectControl({
         tool: 'apply',
         args: {
           set: id,
-          name: id === 'music' ? 'My music' : id.replaceAll('-', ' '),
+          name: id === 'music' ? 'My Music' : id.replaceAll('-', ' '),
           rev: rev === undefined ? doc?.rev : rev,
           piece: item,
         },
@@ -148,7 +181,7 @@ export function connectControl({
       if (!saved.ok) return saved
       const url = new URL(location.pathname, location.origin)
       url.search = new URLSearchParams({ lesson: id, item: item.id })
-      return {
+      const result = {
         ok: true,
         set: id,
         setName: space.lesson.name,
@@ -161,6 +194,14 @@ export function connectControl({
         sections: saved.sections,
         issues: saved.issues,
       }
+      if (requestId) {
+        const prior = space.prefs.get('receipts', [])
+        space.prefs.set(
+          'receipts',
+          [...prior, { requestId, signature, result }].slice(-100),
+        )
+      }
+      return result
     }
     if (
       args.set !== undefined ||
@@ -190,6 +231,8 @@ export function connectControl({
         ...performanceCapabilities(),
         controls: [
           'save_music',
+          'open_studio',
+          'collections',
           ...performanceCapabilities().controls,
           'list',
           'open',
@@ -197,7 +240,8 @@ export function connectControl({
         save_music: { music: { kind: 'scale', root: 'C', family: 'major' } },
         liveControls: directed() ? session.controls : {},
       }
-    if (tool === 'list') return { sets: space.library() }
+    if (tool === 'list')
+      return { sets: space.library(), ...space.collections() }
     if (tool === 'inspect')
       return {
         ...status(),
@@ -206,8 +250,12 @@ export function connectControl({
           directed() && { events: session.player.arrangement.events }),
       }
     if (tool === 'undo') {
-      if (!undo) throw Error('Nothing to undo')
-      const { before, rev, selected } = undo
+      if (!undo) return { ...status(), rev: await space.restorePrior() }
+      const { before, rev, selected, changed } = undo
+      if (space.lesson?.id !== before.id || space.item?.id !== changed)
+        throw Error(
+          'Select the last edited piece to undo that change, or open History.',
+        )
       const saved = await space.publish({ ...before, rev }, selected)
       undo = undefined
       $('undoTake').hidden = true
@@ -303,7 +351,12 @@ export function connectControl({
           ? before.items.map((x) => (x === old ? item : x))
           : [...before.items, item]
       const rev = await space.publish({ ...before, items }, item.id)
-      undo = { before, rev, selected: old?.id ?? before.items[0]?.id }
+      undo = {
+        before,
+        rev,
+        changed: item.id,
+        selected: old?.id ?? before.items[0]?.id,
+      }
       $('undoTake').hidden = false
       return { ...tested, ...status(), rev }
     }
@@ -335,8 +388,10 @@ export function connectControl({
           $('leadIn').hidden = args.mode !== 'practice'
           if (!snapshot.playing) session.player.seek(snapshot.time)
         }
-        if (args.phrase || args.mode || args.loop !== undefined)
+        if (args.phrase || args.mode || args.loop !== undefined) {
+          rehearsal.clear()
           $('phrase').value = args.phrase ?? ''
+        }
         $('loop').checked = !!snapshot.loop
         app.current.once = !snapshot.loop
         if (args.speed) {
@@ -389,18 +444,40 @@ export function connectControl({
   }
   $('undoTake').onclick = () =>
     run({ tool: 'undo' }).catch((e) => space.toast(e.message))
+  if (space.cloud) {
+    space.cloud.listen((command) => {
+      $('connect').dataset.connected = 'true'
+      $('connectionInfo').textContent = 'Assistant connected to this studio.'
+      return run(command)
+    })
+    return
+  }
   function listen() {
     stream?.close()
-    if (document.hidden) return
     stream = new EventSource('control/events')
     const channel = stream
-    channel.addEventListener('replaced', () => channel.close())
+    channel.onopen = () => {
+      $('connectionInfo').textContent =
+        'Local player ready. Your assistant can now connect using the installed player.'
+    }
+    channel.onerror = () => {
+      $('connect').dataset.connected = 'false'
+      $('connectionInfo').textContent = 'Reconnecting to the local player…'
+    }
+    channel.addEventListener('replaced', () => {
+      channel.close()
+      $('connect').dataset.connected = 'false'
+      $('connectionInfo').textContent =
+        'Another tab is receiving edits. Focus this tab to reconnect.'
+    })
     stream.onmessage = ({ data }) => {
+      $('connect').dataset.connected = 'true'
+      $('connectionInfo').textContent =
+        'Assistant connected. Changes arrive here while you practice.'
       const { tab, id, command, expires } = JSON.parse(data)
       chain = chain
         .then(async () => {
-          if (document.hidden || Date.now() > expires * 1000)
-            throw Error('Tab hidden or command expired')
+          if (Date.now() > expires * 1000) throw Error('Command expired')
           return { ok: true, ...(await run(command)) }
         })
         .catch((e) => ({ ok: false, error: e.message }))
@@ -417,7 +494,9 @@ export function connectControl({
         )
     }
   }
-  document.addEventListener('visibilitychange', listen)
+  addEventListener('pageshow', () => {
+    if (stream?.readyState === EventSource.CLOSED) listen()
+  })
   addEventListener('focus', () => {
     if (stream?.readyState === EventSource.CLOSED) listen()
   })
