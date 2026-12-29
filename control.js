@@ -1,9 +1,10 @@
 // The local bridge and authorized account clients share one set of controls.
+import { variation } from './lesson-file.js?v=80a300097a20'
 import {
   createMusicPiece,
   editPerformance,
   performanceCapabilities,
-} from './sdk/guitar.js?v=70d65c0dfa8d'
+} from './sdk/guitar.js?v=80a300097a20'
 
 function wave(buffer) {
   const n = buffer.length
@@ -106,7 +107,7 @@ export function connectControl({
       }
     if (tool === 'collections') return space.collections(args)
     if (tool === 'save_music') {
-      const { music, title, set, pieceId, rev, requestId } = args
+      const { music, title, set, pieceId, variationOf, rev, requestId } = args
       let signature
       if (requestId !== undefined) {
         if (
@@ -115,7 +116,7 @@ export function connectControl({
         )
           throw Error('Invalid request ID')
         const input = new TextEncoder().encode(
-          JSON.stringify({ music, title, set, pieceId, rev }),
+          JSON.stringify({ music, title, set, pieceId, variationOf, rev }),
         )
         signature = [
           ...new Uint8Array(await crypto.subtle.digest('SHA-256', input)),
@@ -134,9 +135,15 @@ export function connectControl({
       if (
         Object.keys(args).some(
           (k) =>
-            !['music', 'title', 'set', 'pieceId', 'rev', 'requestId'].includes(
-              k,
-            ),
+            ![
+              'music',
+              'title',
+              'set',
+              'pieceId',
+              'variationOf',
+              'rev',
+              'requestId',
+            ].includes(k),
         )
       )
         throw Error(
@@ -149,6 +156,14 @@ export function connectControl({
         throw Error('Invalid set ID')
       const id = set ?? 'music'
       const doc = space.read(id)
+      const parent = doc?.items.find((p) => p.id === variationOf)
+      if (
+        variationOf !== undefined &&
+        (!set || !rev || !parent || pieceId !== undefined)
+      )
+        throw Error(
+          'For a variation, supply set, variationOf and latest rev, without pieceId.',
+        )
       const old =
         pieceId === undefined
           ? undefined
@@ -157,10 +172,11 @@ export function connectControl({
         throw Error(
           'To replace music, supply the saved set, pieceId and latest rev.',
         )
-      const item = {
+      let item = {
         ...old,
         ...createMusicPiece(music, { id: pieceId, title: title ?? old?.title }),
       }
+      if (parent) item = variation(doc.items, parent, item, title)
       if (item.music.kind === 'sheet') delete item.sheet
       if (!pieceId && doc?.items.some((p) => p.id === item.id))
         throw Error('Piece ID already in use. Try saving again.')
@@ -175,7 +191,7 @@ export function connectControl({
         tool: 'apply',
         args: {
           set: id,
-          name: id === 'music' ? 'My Music' : id.replaceAll('-', ' '),
+          name: id === 'music' ? 'My Pieces' : id.replaceAll('-', ' '),
           rev: rev === undefined ? doc?.rev : rev,
           piece: item,
         },
@@ -357,7 +373,10 @@ export function connectControl({
         before,
         rev,
         changed: item.id,
-        selected: old?.id ?? before.items[0]?.id,
+        selected:
+          old?.id ??
+          before.items.find((x) => x.id === item.variationOf)?.id ??
+          before.items[0]?.id,
       }
       $('undoTake').hidden = false
       return { ...tested, ...status(), rev }

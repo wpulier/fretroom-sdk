@@ -4,6 +4,7 @@
   "common": [
     "id",
     "title",
+    "variationOf",
     "play",
     "way",
     "guitar",

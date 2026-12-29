@@ -1,8 +1,8 @@
 // A piece of a lesson, the way a person or an agent writes it down, and the way the page
 // holds it. Nothing that this page does not know gets lost between the two.
 // `format.json` says the same for the check in `start.py`.
-import { needs, songOf, techniques, tempoOf, viewOf, ways } from './pieces.js?v=70d65c0dfa8d'
-import { chordsIn } from './harmony.js?v=70d65c0dfa8d'
+import { needs, songOf, techniques, tempoOf, viewOf, ways } from './pieces.js?v=80a300097a20'
+import { chordsIn } from './harmony.js?v=80a300097a20'
 
 // What a piece is called in a file, and what its fields are called there.
 const plain = {
@@ -253,4 +253,19 @@ export function named(items, versions = []) {
     while (taken.has('item-' + n))
     return { ...item, id: 'item-' + n }
   })
+}
+
+// Variations share their original's file, with a separate ID and practice state.
+// Always attach to the original, even when the source is itself a variation.
+export function variation(items, source, piece, title) {
+  const root =
+    items.find((x) => x.id === source.variationOf && !x.variationOf) ?? source
+  const names = new Set(items.map((x) => x.title))
+  if (!title || names.has(title)) {
+    const base = root.title ? root.title + ' · ' : ''
+    let n = 1
+    do title = base + 'Variation ' + n++
+    while (names.has(title))
+  }
+  return { ...piece, title, variationOf: root.id }
 }

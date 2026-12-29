@@ -1,7 +1,7 @@
-import { createMusicPiece } from './sdk/guitar.js?v=70d65c0dfa8d'
-import { invitation, setup } from './ask.js?v=70d65c0dfa8d'
-import { isInstructions, readReply } from './handoff.js?v=70d65c0dfa8d'
-import { content, fromFile, toFile } from './lesson-file.js?v=70d65c0dfa8d'
+import { createMusicPiece } from './sdk/guitar.js?v=80a300097a20'
+import { invitation, setup } from './ask.js?v=80a300097a20'
+import { isInstructions, readReply } from './handoff.js?v=80a300097a20'
+import { content, fromFile, toFile, variation } from './lesson-file.js?v=80a300097a20'
 
 const $ = (id) => document.getElementById(id)
 const uid = () => 'p-' + crypto.getRandomValues(new Uint32Array(3)).join('-')
@@ -63,6 +63,7 @@ export async function installLibrary(space, app, keep) {
   const store = (data) => {
     if (!prefs.set('library', data))
       throw Error('Storage unavailable. Download a backup.')
+    space.draw()
   }
   const entries = () =>
     space.library().flatMap((set) =>
@@ -181,7 +182,7 @@ export async function installLibrary(space, app, keep) {
         button('Remove collection', () => {
           if (
             confirm(
-              'Remove this collection? All its music will stay in My Music.',
+              'Remove this collection? All its music will stay in My Pieces.',
             )
           ) {
             data.groups = data.groups.filter((g) => g !== group)
@@ -194,23 +195,7 @@ export async function installLibrary(space, app, keep) {
     pieces = pieces.filter((p) =>
       p.title.toLowerCase().includes($('findMusic').value.toLowerCase()),
     )
-    if (!pieces.length) {
-      if (keep.cloud && filter === 'all' && !$('findMusic').value && !entries().length) {
-        if (!$('libraryPrompts').childElementCount)
-          list.append(
-            element('p', 'Open a music link from your chat or try an example to get started.'),
-            button('Open music', () => {
-              shelf.close()
-              $('importSet').click()
-            }),
-            button('Browse examples', () => {
-              shelf.close()
-              document.querySelector('[data-tab="examples"]').click()
-              if ($('fold').ariaExpanded !== 'true') $('fold').click()
-            }),
-          )
-      } else list.append(element('p', 'No pieces here yet.'))
-    }
+    if (!pieces.length) list.append(element('p', 'No pieces here yet.'))
     for (const p of pieces) {
       const row = element('div', null, 'studioRow')
       const fav = data.favorites.includes(p.key)
@@ -282,17 +267,19 @@ export async function installLibrary(space, app, keep) {
     }
     if (!shelf.open) shelf.showModal()
   }
-  space.showLibrary = $('library').onclick = () => {
+  $('organize').onclick = () => {
     $('findMusic').value = ''
     show('all')
   }
   space.refreshLibrary = () => {
     if (shelf.open) show()
+    space.draw()
     resume()
   }
-  space.hasCopy = (piece) => entries().some((p) =>
-    p.id === piece.id && content(pieceFor(p)) === content(piece),
-  )
+  space.hasCopy = (piece) =>
+    entries().some(
+      (p) => p.id === piece.id && content(pieceFor(p)) === content(piece),
+    )
   $('filterMusic').onchange = $('findMusic').oninput = () => show()
   $('addCollection').onclick = guarded(() => {
     const id = createGroup(prompt('Collection name'))
@@ -396,7 +383,7 @@ export async function installLibrary(space, app, keep) {
         ? 'Music is saved on this computer.'
         : keep.place.temporary
           ? 'Storage is unavailable. Download your music before closing this tab.'
-          : 'Music stays in this browser. Use My Music to download a backup.'
+          : 'Music stays in this browser. Use My Pieces to download a backup.'
   if (keep.place.offline) {
     $('connectionInfo').textContent =
       'Account unavailable. Using this browser’s local library. Reload to try again.'
@@ -419,14 +406,18 @@ export async function installLibrary(space, app, keep) {
     $('integrity').textContent =
       'v' + keep.place.version + ' · SHA-256 ' + keep.place.sha256
   }
-  const newDoc = (id = 'music', name = 'My Music') =>
+  const newDoc = (id = 'music', name = 'My Pieces') =>
     space.read(id) ?? { id, name, created: Date.now(), items: [] }
-  space.saveExample = guarded(async () => {
-    const piece = app.toLesson()
+  space.saveExample = guarded(async (prepared) => {
+    const piece = prepared ?? app.toLesson()
     if (!piece) return
     const doc = newDoc()
     const id = uid()
-    doc.items.push({ ...toFile(piece), id, title: $('title').textContent })
+    doc.items.push({
+      ...toFile(piece),
+      id,
+      ...(!prepared && { title: $('title').textContent }),
+    })
     await space.publish(doc, id)
   })
   let target, fileName, valid, repair, original
@@ -442,6 +433,7 @@ export async function installLibrary(space, app, keep) {
     const p = current()
     target = p && { ...p, rev: documentFor(p).rev }
     $('destination').querySelector('[value=replace]').disabled = !target
+    $('destination').querySelector('[value=variation]').disabled = !target
     $('destination').querySelector('[value=add]').disabled =
       !space.lesson || space.isStandalone(space.lesson.id)
     $('destination').value = 'new'
@@ -494,7 +486,7 @@ export async function installLibrary(space, app, keep) {
       return
     event.preventDefault()
     // Pasting on the stage is a shortcut to the same review step. Nothing is
-    // saved until Open music is pressed.
+    // saved until Import music is pressed.
     if (!inBox) open()
     box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end')
     box.dispatchEvent(new Event('input'))
@@ -522,29 +514,41 @@ export async function installLibrary(space, app, keep) {
   async function save({ items, name }, direct) {
     const mode = direct ? 'new' : $('destination').value
     let updating = mode === 'replace'
+    const targeted = updating || mode === 'variation'
     if (
-      mode === 'replace' &&
-      (items.length !== 1 ||
+      targeted &&
+      (!target ||
+        items.length !== 1 ||
         current()?.key !== target?.key ||
         documentFor(target).rev !== target.rev)
     )
       throw Error(
         'Choose one piece and reopen the dialog to update the current version.',
       )
-    let doc =
-      mode === 'replace'
-        ? documentFor(target)
-        : mode === 'add'
-          ? space.read()
-          : items.length > 1
-            ? newDoc(uid(), name)
-            : newDoc()
+    let doc = targeted
+      ? documentFor(target)
+      : mode === 'add'
+        ? space.read()
+        : items.length > 1
+          ? newDoc(uid(), name)
+          : newDoc()
     if (!doc) throw Error('Select a set first.')
     const incoming = items.map((x) =>
       doc.items.some((old) => old.id === x.id) ? { ...x, id: uid() } : x,
     )
-    const chosen = incoming[0]
-    if (mode === 'replace') {
+    let chosen = incoming[0]
+    function saveVariation(source) {
+      chosen = variation(
+        doc.items,
+        pieceFor(source),
+        { ...chosen, id: uid() },
+        chosen.title,
+      )
+      doc.items.push(chosen)
+    }
+    if (mode === 'variation') saveVariation(target)
+    else if (mode === 'replace') {
+      if (target.variationOf) chosen.variationOf = target.variationOf
       chosen.id = target.id
       doc.items = doc.items.map((x) => (x.id === target.id ? chosen : x))
     } else {
@@ -578,11 +582,12 @@ export async function installLibrary(space, app, keep) {
         $('changeName').textContent =
           '“' +
           chosen.title +
-          '” in ' +
-          previous.name +
-          ' has changed. Update it to keep your practice settings and save the earlier version in History.'
+          '”' +
+          (space.isStandalone(previous.id) ? '' : ' in ' + previous.name) +
+          ' has changed. Update it to keep your practice settings, save a variation alongside it, or keep both as separate pieces.'
         choice.returnValue = ''
         $('replaceMusic').onclick = () => choice.close('replace')
+        $('variationMusic').onclick = () => choice.close('variation')
         $('separateMusic').onclick = () => choice.close('new')
         await new Promise((done) => {
           choice.onclose = done
@@ -596,6 +601,9 @@ export async function installLibrary(space, app, keep) {
           doc.items = doc.items.map((x) =>
             x.id === chosen.id ? { ...x, ...chosen } : x,
           )
+        } else if (choice.returnValue === 'variation') {
+          doc = previous
+          saveVariation(matching[0])
         } else doc.items.push(...incoming)
       } else doc.items.push(...incoming)
     }

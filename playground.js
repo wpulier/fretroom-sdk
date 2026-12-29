@@ -1,17 +1,17 @@
-import { practice } from './practice-state.js?v=70d65c0dfa8d'
+import { practice } from './practice-state.js?v=80a300097a20'
 import {
   createGuitar,
   createMidiInput,
   planFingerings,
   version,
-} from './sdk/guitar.js?v=70d65c0dfa8d'
-import { handPath, songs } from './songs.js?v=70d65c0dfa8d'
-import { roots } from './scores.js?v=70d65c0dfa8d'
-import { choicesOf, withChoices } from './fingering.js?v=70d65c0dfa8d'
-import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=70d65c0dfa8d'
-import { layers, shown, toggled, wear } from './layers.js?v=70d65c0dfa8d'
-import { turning } from './turning.js?v=70d65c0dfa8d'
-import { roomToSpare } from './workspace.js?v=70d65c0dfa8d'
+} from './sdk/guitar.js?v=80a300097a20'
+import { handPath, songs } from './songs.js?v=80a300097a20'
+import { roots } from './scores.js?v=80a300097a20'
+import { choicesOf, withChoices } from './fingering.js?v=80a300097a20'
+import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=80a300097a20'
+import { layers, shown, toggled, wear } from './layers.js?v=80a300097a20'
+import { turning } from './turning.js?v=80a300097a20'
+import { roomToSpare } from './workspace.js?v=80a300097a20'
 import {
   build,
   cuesOf,
@@ -33,18 +33,18 @@ import {
   tempoOf,
   titleOf,
   ways,
-} from './pieces.js?v=70d65c0dfa8d'
-import { demos } from './demos-list.js?v=70d65c0dfa8d'
-import { readLink, writeLink } from './links.js?v=70d65c0dfa8d'
-import { createSpace, nameOf } from './space.js?v=70d65c0dfa8d'
-import { createTab } from './tab.js?v=70d65c0dfa8d'
-import { createPaper } from './paper.js?v=70d65c0dfa8d'
-import { createWriter } from './writer.js?v=70d65c0dfa8d'
-import { chordsIn, withHarmony } from './harmony.js?v=70d65c0dfa8d'
-import { createEditor } from './editor.js?v=70d65c0dfa8d'
-import { connectControl } from './control.js?v=70d65c0dfa8d'
-import { createPerformanceSession } from './sdk/guitar.js?v=70d65c0dfa8d'
-import { pane } from './panes.js?v=70d65c0dfa8d'
+} from './pieces.js?v=80a300097a20'
+import { demos } from './demos-list.js?v=80a300097a20'
+import { readLink, writeLink } from './links.js?v=80a300097a20'
+import { createSpace, nameOf } from './space.js?v=80a300097a20'
+import { createTab } from './tab.js?v=80a300097a20'
+import { createPaper } from './paper.js?v=80a300097a20'
+import { createWriter } from './writer.js?v=80a300097a20'
+import { chordsIn, withHarmony } from './harmony.js?v=80a300097a20'
+import { createEditor } from './editor.js?v=80a300097a20'
+import { connectControl } from './control.js?v=80a300097a20'
+import { createPerformanceSession } from './sdk/guitar.js?v=80a300097a20'
+import { pane } from './panes.js?v=80a300097a20'
 
 const $ = (id) => document.getElementById(id)
 // The page also runs on somebody's computer, where the Docs are not beside it.

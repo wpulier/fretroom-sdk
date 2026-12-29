@@ -1,4 +1,4 @@
-export { invitation } from './handoff.js?v=70d65c0dfa8d'
+export { invitation } from './handoff.js?v=80a300097a20'
 
 // Offered only after an explicit Connect request to an assistant on this computer.
 export function setup({ zip, sha256, version }) {
