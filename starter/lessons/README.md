@@ -223,7 +223,7 @@ A choice whose note has moved or gone falls away.
 
 ## Saved music
 
-A set is an ordered list of pieces. Each piece can be a song, a scale, an arpeggio or anything else you want to loop. Keep a fixed score, give its sections names and IDs, and leave the camera to the player by default. Captions, timed shots and teaching instructions are optional. Choose **Import** to load SDK JSON. The title menu offers **Save a copy** and **Download folder**. Your existing files stay in this folder.
+A set is an ordered list of pieces. Each piece can be a song, a scale, an arpeggio or anything else you want to loop. Keep a fixed score, give its sections names and IDs, and leave the camera to the player by default. Captions, timed shots and teaching instructions are optional. Paste SDK JSON into the studio or drop in the file. The title menu offers **Save a copy** and **Download folder**. Your existing files stay in this folder.
 
 With a connected assistant, use `python3 control.py list` to find the IDs, then `python3 control.py open '{"set":"my-set","pieceId":"my-piece"}'` to reopen a piece. The names `lesson`, `item` and `itemId` continue to work with inspect and editing commands. For a song without custom phrases, the player derives the loop list from the sections. Use `transport` with `{"action":"play","section":"b"}` to loop one section, or `{"action":"play","loop":true,"at":0}` for the whole piece.
 

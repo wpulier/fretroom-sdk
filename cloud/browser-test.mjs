@@ -166,7 +166,7 @@ try {
   if (cloud.google) {
     await page.locator('#contents .musicName').first().click()
     await settled(page)
-    assert.equal(await page.innerText('#connect'), 'Sign in')
+    assert.equal(await page.innerText('#connect'), 'Local')
     await page.click('#connect')
     await page.getByText('Continue with Google').click()
     await page.getByText('Cancel sign-in').click()

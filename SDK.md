@@ -495,7 +495,7 @@ One hand, made in Blender, serves both sides. The player mirrors it for picking.
 
 ## Save music in sets
 
-A set is an ordered list of editable pieces. Import a set, one piece or a standalone MusicInput with **Import** in the Playground. In the local app sets are saved in `lessons/`. The browser version uses local storage. The piece title menu offers **Save a copy** and **Download set**.
+A set is an ordered list of editable pieces. Paste a set, one piece or a standalone MusicInput into the Playground or drop in the file. In the local app sets are saved in `lessons/`. Signed-out browser sessions use local storage. The piece title menu offers **Save a copy** and **Download folder**.
 
 ```js
 import { createPerformanceSession, createMusicSet } from '@fretroom/guitar'

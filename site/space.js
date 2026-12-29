@@ -742,7 +742,7 @@ export async function createSpace(app) {
         { id: 'emptyCatalog' },
         make('strong', {}, 'Start a lesson'),
         make('p', {}, 'Create a folder, or ask your AI for music and ',
-          make('button', { onclick: () => $('importSet').click() }, 'paste the reply'), '.'),
+          make('button', { onclick: () => api.importMusic() }, 'paste the reply'), '.'),
         keep.place.temporary &&
           make('p', {}, 'Download your work before closing this tab.'),
       ),
@@ -1447,8 +1447,8 @@ export async function createSpace(app) {
         if (query.has('lesson') || query.has('item'))
           toast(
             'This music isn’t saved here. Try the original browser or open a backup.',
-            'Import music',
-            () => $('importSet').click(),
+            'Open backup',
+            () => api.importMusic(),
             true,
           )
         unfolded = undefined

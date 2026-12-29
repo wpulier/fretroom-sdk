@@ -63,7 +63,9 @@ try {
   await go()
   await shot('empty')
   assert.ok(await page.isVisible('#emptyCatalog'))
-  assert.ok(await page.isVisible('#libraryFoot #importSet'))
+  assert.equal(await page.innerText('#libraryFoot'), 'Examples')
+  assert.equal(await page.innerText('header #connect'), 'Local')
+  assert.ok(await page.isVisible('header #connect + .docs'))
   assert.equal(await page.locator('dialog[open]').count(), 0)
   await page.getByRole('button', { name: 'paste the reply' }).click()
   assert.ok(await page.isVisible('#musicDialog'))
@@ -81,7 +83,10 @@ try {
         const examples = document.querySelector('#examples')
         const list = document.querySelector('#list').getBoundingClientRect()
         const footer = examples.getBoundingClientRect()
+        const account = document.querySelector('#connect').getBoundingClientRect()
+        const docs = document.querySelector('.space .docs').getBoundingClientRect()
         return document.documentElement.scrollWidth <= innerWidth &&
+          Math.abs(docs.left - account.right) < 2 && innerWidth - docs.right <= 24 &&
           footer.left - list.left < 20 && list.bottom - footer.bottom < 16
       }),
     )
@@ -200,7 +205,9 @@ try {
   await saveName('Evening scale')
   await title('Evening scale')
   const scaleBookmark = page.url()
-  await page.click('#importSet')
+  await page.click('#fillLesson')
+  await page.click('#adder [data-add=paste]')
+  assert.ok(await page.isVisible('#browseMusic'))
   assert.equal(await page.inputValue('#destination'), 'replace')
   await page.fill('#reply', '{"kind":"scale","root":"C","family":"major"}')
   await page.click('#readMusic')

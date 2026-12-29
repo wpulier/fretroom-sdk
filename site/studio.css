@@ -6,16 +6,12 @@
 .space .docs {
   display: flex;
   align-items: center;
-  padding: 0;
+  padding: 0 0 0 8px;
   border: none;
   background: transparent;
   color: var(--muted);
   font-size: 13px;
   font-weight: 450;
-}
-.space .docs {
-  margin-left: auto;
-  padding-left: 8px;
 }
 .space .docs:hover {
   color: var(--ink);
@@ -24,14 +20,9 @@
   text-underline-offset: 4px;
 }
 #connect {
+  margin-left: auto;
+  font-weight: 600;
   color: #21594d;
-}
-@media (min-width: 881px) {
-  #connect[data-local='true']::before {
-    content: 'Local ·';
-    color: var(--muted);
-    font-weight: 400;
-  }
 }
 #connect[data-connected='true']::before {
   content: '';
@@ -337,20 +328,19 @@
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: space-between;
   margin: auto 12px 0;
   padding-block: 8px;
   border-top: 1px solid var(--rule);
 }
-#libraryFoot button,
 #examplesTitle {
-  border: 0;
   font-size: 13px;
   font-weight: 500;
   color: var(--muted);
   padding-inline: 8px;
 }
-#libraryFoot :is(#examples, #library) {
+#libraryFoot button {
+  border: 0;
+  padding-inline: 8px;
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;

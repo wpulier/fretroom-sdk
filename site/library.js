@@ -391,11 +391,7 @@ export async function installLibrary(space, app, keep) {
   }
   const canSignIn =
     !keep.cloud && !keep.place.offline && $('account').childElementCount > 0
-  $('connect').textContent = keep.cloud
-    ? 'Account'
-    : canSignIn
-      ? 'Sign in'
-      : 'Local'
+  $('connect').textContent = keep.cloud ? 'Account' : 'Local'
   if (canSignIn) $('connect').dataset.local = 'true'
   $('connect').title = keep.cloud
     ? 'Cloud library and account'
@@ -484,7 +480,6 @@ export async function installLibrary(space, app, keep) {
     $('exportMusic').hidden = !original
   }
   space.importMusic = open
-  $('importSet').onclick = () => open()
   $('browseMusic').onclick = () => $('setFile').click()
   function clipboardMusic(data) {
     const plain = data.getData('text/plain')

@@ -12,17 +12,17 @@ Turn chords, note events and timed gestures into a playable guitar in a browser.
 
 The message links to [Fretroom’s guitar guide](https://fretroom-b4428cdf.firebaseapp.com/SKILL.md). If your chat can’t read links, choose **Copy full instructions** after copying, or use the arrow beside **Copy for AI** to download the guide and attach it.
 
-If you paste without a request, the assistant should offer the [Practice Studio](https://fretroom-b4428cdf.firebaseapp.com/playground.html) and ask what you want to play. If a chat client blocks the link, choose **Import** in the studio. Paste the whole reply or drop in the music file. No installation or account is needed for web playback.
+If you paste without a request, the assistant should offer the [Practice Studio](https://fretroom-b4428cdf.firebaseapp.com/playground.html) and ask what you want to play. If a chat client blocks the link, paste the whole reply into the studio or drop in the music file. No installation or account is needed for web playback.
 
 ## Keep practicing
 
-[Open My Pieces](https://fretroom-b4428cdf.firebaseapp.com/playground.html#my-music) to sign in with Google and sync across devices. Sign in from the tab with your local piece to choose **Save to My Pieces** or **Keep local**. Chat links work without an account. On supported browsers, **Account → Connect assistant** lets you approve live editing for the current tab. Sign-in alone gives no assistant access.
+[Open My Pieces](https://fretroom-b4428cdf.firebaseapp.com/playground.html#my-music) to sign in with Google and sync across devices. Choose **Local → Continue with Google** in the tab with your local piece to choose **Save to My Pieces** or **Keep local**. Chat links work without an account. On supported browsers, **Account → Connect assistant** lets you approve live editing for the current tab. Sign-in alone gives no assistant access.
 
-Choose **Create**, name the folder and open the blank lesson with **Add music** or **Ask AI**. **Import** accepts a pasted reply or file. Open a folder to choose a lesson or select **Add lesson**. Use the folder menu to rename it. Hover over a lesson, focus it or tap it to reveal **More** for renaming, saving a version or linking to another folder. **Examples** is at the bottom left. Choose **My music** to return.
+Choose **Create**, name the folder and open the blank lesson with **Add music** or **Ask AI**. Under **Add music**, choose **Paste or open music** to use a reply or file. Open a folder to choose a lesson or select **Add lesson**. Use the folder menu to rename it. Hover over a lesson, focus it or tap it to reveal **More** for renaming, saving a version or linking to another folder. **Examples** is at the bottom left. Choose **My music** to return.
 
 Choose **Loop passage** to repeat bars or mark A and B as you listen. Use the speed control, change the camera, and switch between notes, intervals and finger numbers. Press **Continue practicing** on your next visit to restore the last played piece and its settings. Playback waits for your tap. Sound can continue in the background where the browser allows it.
 
-**Ask about this piece** copies the selected music and practice settings. When you open or paste a revision with the same title, confirm **Update this piece**, **Save as new version** or **Keep both**. If the title changed, open the original, choose **Import** and select **Update this piece** before pasting. **History** restores an earlier version. The studio validates changes before saving.
+**Ask about this piece** copies the selected music and practice settings. When you open or paste a revision with the same title, confirm **Update this piece**, **Save as new version** or **Keep both**. If the title changed, open the original, paste your reply into the studio and select **Update this piece** before confirming. **History** restores an earlier version. The studio validates changes before saving.
 
 Signed-out web music is stored in this browser on this site. Clearing site data can erase it. Use **More → Download** for a portable copy. A saved bookmark depends on that library. An original music link contains the notes in its fragment, so share it only with the intended recipients. Browser history and chat providers may retain links.
 

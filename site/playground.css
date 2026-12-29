@@ -600,7 +600,7 @@ main:has(#editor:not([hidden])) {
   :is(#addNote, #numbers) {
   display: none;
 }
-/* Leave the Examples and Import shortcuts usable while a message is visible. */
+/* Keep the library footer usable while a message is visible. */
 #toast {
   position: fixed;
   left: 14px;

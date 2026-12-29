@@ -190,7 +190,7 @@ try {
   assert.equal(await local(), 'Local')
   assert.deepEqual(requests, [])
   console.log('PASS signed-out link stays local')
-  assert.equal(await page.innerText('#connect'), 'Sign in')
+  assert.equal(await page.innerText('#connect'), 'Local')
   await onlyRequest()
   assert.deepEqual(await call('connect_fretroom', {}), {
     status: 'approval_required',
@@ -236,6 +236,9 @@ try {
   assert.equal(await page.isVisible('#access'), true)
   assert.equal(await page.isVisible('#connection'), false)
   await onlyRequest()
+  assert.equal(await page.innerText('header #connect'), 'Account')
+  assert.ok(await page.isVisible('header #connect + .docs'))
+  assert.equal(await page.innerText('#libraryFoot'), 'Examples')
   await capture('library')
   if (process.env.TEST_STORAGE === 'fixture') assert.deepEqual(mockDatabase, {})
   await button('Save to My Pieces').click()
@@ -263,7 +266,7 @@ try {
   fresh.setDefaultTimeout(18000)
   await fresh.goto(studio + '#connect')
   await settled(fresh)
-  assert.equal(await fresh.innerText('#connect'), 'Sign in')
+  assert.equal(await fresh.innerText('#connect'), 'Local')
   assert.equal(
     await fresh.locator('dialog[open] h2').innerText(),
     'Live editing unavailable',
