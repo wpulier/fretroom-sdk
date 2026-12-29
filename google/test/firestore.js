@@ -23,12 +23,15 @@ function snapshot(path) {
   }
 }
 export const getDocsFromServer = async (path) => {
-  if (globalThis.mockRead) memory = await globalThis.mockRead()
+  if (globalThis.mockRead) memory = await globalThis.mockRead(path)
   return snapshot(path)
 }
-export const onSnapshot = (path, options, next) => {
+export const onSnapshot = (path, options, next, error) => {
   const cb = typeof options === 'function' ? options : next
   listeners.set(path, cb)
+  getDocsFromServer(path).then((snap) => {
+    if (listeners.get(path) === cb) cb(snap)
+  }, error)
   return () => listeners.delete(path)
 }
 export function writeBatch() {

@@ -60,6 +60,36 @@ const addVersion = page.getByRole('button', { name: 'Add version', exact: true }
 const selected = page.locator('#pieceRows [aria-current=true]')
 const search = page.locator('#searchPieces')
 try {
+  // A stalled renderer must not block the library or expose inert controls.
+  let release
+  const delayed = new Promise((resolve) => { release = resolve })
+  await page.route('**/sdk/guitar.js*', async (route) => {
+    await delayed
+    await route.continue()
+  }, { times: 1 })
+  const config = page.waitForResponse('**/space.json')
+  await page.goto(studio, { waitUntil: 'commit' })
+  await config
+  await page.locator('#startupStatus').waitFor()
+  assert.ok(await page.isHidden('#newPiece'))
+  assert.ok(await page.isHidden('#connect'))
+  assert.ok(await page.isVisible('header .docs'))
+  await shot('opening')
+  release()
+  await settled(page)
+  assert.ok(await page.isHidden('#startup'))
+
+  // A failed config cannot strand an empty studio. Retry preserves the route.
+  await page.route('**/space.json', (route) => route.abort(), { times: 1 })
+  await page.goto(studio + '?retry#paste')
+  await page.locator('#retryStudio').waitFor()
+  assert.ok(await page.isHidden('#light'))
+  assert.ok(await page.isHidden('#useLocal'))
+  await page.click('#retryStudio')
+  await settled(page)
+  await page.locator('#musicDialog').waitFor()
+  await page.keyboard.press('Escape')
+  console.log('PASS parallel startup, hidden controls and retry with original link')
   await go()
   await shot('empty')
   assert.ok(await page.isVisible('#emptyCatalog'))

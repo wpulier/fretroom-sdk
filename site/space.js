@@ -1,7 +1,7 @@
 // The sidebar can browse My Pieces or Examples independently from playback.
 import { catalog, own, rowOf, titleOf } from './pieces.js'
 import { content, displayName, emptyLesson, fromFile, named, toFile, variation, versionTitle } from './lesson-file.js'
-import { catchUp, openKeep } from './keep.js'
+import { catchUp } from './keep.js'
 import { invitation } from './ask.js'
 import { installLibrary, copyText } from './library.js'
 
@@ -50,8 +50,7 @@ const how = { content, title: (item) => nameOf(fromFile(item)) }
  * playing that is on, and `toLesson()`, the piece as somebody has set it by now. `keep()`
  * hands that piece to the `keep` below, and `busy()` says that it is still changing.
  */
-export async function createSpace(app) {
-  const keep = await openKeep()
+export async function createSpace(keep, app) {
   let lessons = [],
     open = 'examples',
     view = 'library',
@@ -152,12 +151,12 @@ export async function createSpace(app) {
   function write(l, leaving) {
     clearTimeout(waiting.get(l.id))
     waiting.delete(l.id)
-    queue(l.id, () => send(l, leaving), leaving && !keep.files)
+    queue(l.id, () => send(l, leaving), leaving && !keep.files && !keep.cloud)
   }
   /** Whoever leaves takes nothing with them that is not written down. */
   function leave() {
     // A browser keeps it at once, also what still waits for its turn.
-    const all = [...waiting.keys(), ...(keep.files ? [] : sending.keys())]
+    const all = [...waiting.keys(), ...(keep.files || keep.cloud ? [] : sending.keys())]
     for (const id of new Set(all)) if (lesson(id)) write(lesson(id), true)
   }
   addEventListener('beforeunload', (e) => stopped && e.preventDefault())
@@ -309,12 +308,20 @@ export async function createSpace(app) {
   // What somebody has changed by now is theirs, and on its way first.
   const settle = () => open !== 'examples' && app.keep()
   const busy = () => publishing || waiting.size || sending.size || app.busy()
-  // What an agent has written since the last look.
+  // A cloud notification can arrive just once, including while a name is
+  // being typed or a save is in flight. Coalesce it until edits have settled.
+  let retryLook, reading = false
+  function later() {
+    if (keep.cloud) retryLook ??= setTimeout(() => {
+      retryLook = undefined
+      look()
+    }, 500)
+  }
   async function look() {
-    // Nobody loses the name that they are typing.
-    if (document.querySelector('.rename')) return
+    if (reading || document.querySelector('.rename')) return later()
     settle()
-    if (busy()) return
+    if (busy()) return later()
+    reading = true
     const since = sent,
       seen = (l) => (lesson(l.id)?.broken ?? lesson(l.id))?.rev === l.rev
     let now, versions
@@ -323,9 +330,12 @@ export async function createSpace(app) {
       versions = await past(now.filter((l) => !seen(l)))
     } catch {
       return
+    } finally {
+      reading = false
     }
+    if (document.querySelector('.rename')) return later()
     settle()
-    if (busy() || since !== sent) return
+    if (busy() || since !== sent) return later()
     const gone = lessons.filter(
       (l) => (l.broken || l.rev) && !now.some((x) => x.id === l.id),
     )
@@ -1410,12 +1420,16 @@ export async function createSpace(app) {
 
   // The lessons that are there already, now that everything else is.
   try {
-    const now = await keep.list(),
-      versions = await past(now)
-    const changes = now.flatMap((l) => adopt(l, versions.get(l.id)))
+    // Firebase has already read complete, current documents. Older revisions
+    // are only needed to undo an edit or merge changes into an open file.
+    const now = keep.initial ?? await keep.list()
+    const versions = keep.initial ? null : await past(now)
+    delete keep.initial
+    const changes = now.flatMap((l) => adopt(l, versions ? versions.get(l.id) : [l]))
     // What else has changed is what they have asked for.
     say(changes.filter((c) => ['kept', 'both'].includes(c.kind)))
   } catch (e) {
+    if (keep.cloud) throw e
     toast(e.message)
   }
 
@@ -1424,6 +1438,7 @@ export async function createSpace(app) {
     prefs: keep.prefs,
     temporary: keep.place.temporary,
     cloud: keep.cloud,
+    syncState: keep.syncState,
     earlier: keep.earlier,
     isStandalone: (id) => standalone(lesson(id)),
     folders,

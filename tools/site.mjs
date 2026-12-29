@@ -100,7 +100,7 @@ try {
     writeFileSync(
       file,
       code.replace(
-        /^((?:(?:import|export) [^\n]*|\}) from '\.\/[\w./-]+\.js)'/gm,
+        /^((?:(?:(?:import|export) [^\n]*|\}) from | *import\()'\.\/[\w./-]+\.js)'/gm,
         '$1?v=' + revision + "'",
       ),
     )
@@ -109,7 +109,7 @@ try {
     const file = temp + '/' + name
     const html = readFileSync(file, 'utf8')
     const versioned = html.replace(
-      /(href|src)="((?:\.\/)?(?:[\w-]+\.(?:css|js|jpg)|icons\/[\w-]+\.svg))"/g,
+      /(href|src)="((?:\.\/)?(?:[\w-]+\.(?:css|js|jpg)|sdk\/guitar\.js|icons\/[\w-]+\.svg))"/g,
       (_, attribute, path) => {
         const id = path.endsWith('.js')
           ? revision

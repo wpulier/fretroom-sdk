@@ -40,6 +40,11 @@ const studio = '/playground.html'
 const pending = 'fretroom.google.copy'
 // Switching libraries must rebuild the player even when only the hash changes.
 const open = (hash = '') => {
+  document.body.dataset.starting = ''
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
+  $('startupStatus').textContent = 'Opening studio…'
+  $('startupActions').hidden = true
+  $('startup').hidden = false
   history.replaceState(null, '', studio + hash)
   location.reload()
 }
@@ -74,6 +79,20 @@ function copySettings(prefs, local, target, item, targetItem = item) {
   }
 }
 
+async function withTimeout(request) {
+  let timer
+  try {
+    return await Promise.race([
+      request,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error('Account unavailable')), 10000)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 function login(auth, panel, place) {
   const dialog = $('connection')
   const normal =
@@ -81,6 +100,11 @@ function login(auth, panel, place) {
   let next = '#my-music',
     dismissed = false,
     signingIn = false
+  // A sign-in from another tab opens the account without creating a copy
+  // request. Only our own popup can request consent for this local file.
+  onAuthStateChanged(auth, (user) => {
+    if (user && !signingIn) open('#my-music')
+  })
   issue(normal)
   const actions = add(panel, 'div', '')
   actions.className = 'actions accountActions'
@@ -248,7 +272,7 @@ export async function connect(place) {
     connectAuthEmulator(auth, 'http://127.0.0.1:9191', {
       disableWarnings: true,
     })
-  await auth.authStateReady()
+  await withTimeout(auth.authStateReady())
   const user = auth.currentUser
   if (!user) return login(auth, panel, place)
   let signingOut = false
@@ -274,40 +298,33 @@ export async function connect(place) {
   if (__EMULATOR__) connectFirestoreEmulator(db, '127.0.0.1', 8189)
   let waitingToSignOut = false
   const store = storage(db, user.uid, (text) => {
-    $('savedWhere').textContent = $('shelfPlace').textContent = text
+    $('savedWhere').textContent = text === 'Synced' ? '' : text
+    $('shelfPlace').textContent = text
     if (waitingToSignOut && !store.pending()) {
       waitingToSignOut = false
       issue('Changes saved. You can sign out now.')
     }
   })
-  let timeout
-  try {
-    await Promise.race([
-      store.start(),
-      new Promise((_, reject) => {
-        timeout = setTimeout(() => reject(Error('Account unavailable')), 8000)
-      }),
-    ])
-  } catch (error) {
+  // Observe the account before reading data. A different tab can end this
+  // session even while the first snapshots are in flight.
+  const ownsSession = () => auth.currentUser?.uid === user.uid
+  let initial, cloud
+  const stop = onAuthStateChanged(auth, (current) => {
+    if (current?.uid === user.uid) return
+    cloud?.disconnect()
     store.close()
-    add(panel, 'button', 'Sign out', logout)
-    throw error
-  } finally {
-    clearTimeout(timeout)
-  }
-  const cloud = browserControl(
-    panel,
-    add,
-    issue,
-    () => auth.currentUser?.uid === user.uid,
-  )
-  onAuthStateChanged(auth, (current) => {
-    if (current?.uid !== user.uid) {
-      cloud.disconnect()
-      store.close()
-      if (!signingOut) open(current ? '#my-music' : '#session-ended')
-    }
+    if (!signingOut) open(current ? '#my-music' : '#session-ended')
   })
+  try {
+    initial = await withTimeout(store.start())
+    if (!ownsSession()) throw Error('Account changed.')
+  } catch (error) {
+    stop()
+    store.close()
+    if (ownsSession()) add(panel, 'button', 'Sign out', logout)
+    throw error
+  }
+  cloud = browserControl(panel, add, issue, ownsSession)
   add(panel, 'p', user.email)
   add(panel, 'button', 'Import local music', async () => {
     const sets = localMusic()
@@ -376,11 +393,13 @@ export async function connect(place) {
     if (document.hidden) void store.flush()
   })
   addEventListener('beforeunload', (event) => {
+    if (signingOut || !ownsSession()) return
+    flushEdits?.()
     if (store.pending()) {
       void store.flush()
       event.preventDefault()
       event.returnValue = true
     }
   })
-  return { ...store, place, files: false, cloud }
+  return { ...store, initial, place, files: false, cloud }
 }

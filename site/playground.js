@@ -1,3 +1,4 @@
+import { library, preparingGuitar } from './startup.js'
 import { practice } from './practice-state.js'
 import {
   createGuitar,
@@ -339,7 +340,7 @@ let rehearsal,
 // What somebody has typed is on as soon as they stop typing.
 const soon = {}
 const [firstPiece, firstSlot] = await (async () => {
-  space = await createSpace({
+  space = await createSpace(await library, {
     start: start_,
     selection: () => rehearsal.selection(),
     toLesson,
@@ -616,6 +617,7 @@ const sheetRoom = pane('paper', $('paperEdge'), {
 
 /* ------------------------------------------------------------ the guitar */
 
+preparingGuitar()
 const first =
   state.key === 'music'
     ? undefined

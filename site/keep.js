@@ -21,6 +21,7 @@ function shelf() {
 export async function openKeep({
   fetch = (...asked) => globalThis.fetch(...asked),
   storage = shelf(),
+  onUnavailable,
 } = {}) {
   // Revalidate the ZIP version and digest on every visit, including after a release.
   const place = await fetch('space.json', { cache: 'no-cache' }).then(
@@ -31,6 +32,7 @@ export async function openKeep({
       const cloud = await cloudKeep(place)
       if (cloud) return cloud
     } catch {
+      await onUnavailable?.()
       place.offline = true
     }
   }

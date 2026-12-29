@@ -17,12 +17,12 @@ export function encode(value, limit) {
   return text
 }
 const keyFor = (key) => 'k-' + encodeURIComponent(key)
-const unpack = (id, row) => ({
-  ...JSON.parse(row.body),
-  id,
-  rev: row.rev,
-  by: 'page',
-})
+function unpack(id, row) {
+  const body = JSON.parse(row.body)
+  if (!Array.isArray(body?.items) || !row.rev)
+    throw Error('Couldn’t read this file. Your saved music is unchanged.')
+  return { ...body, id, rev: row.rev, by: 'page' }
+}
 const musicRow = ({ name, created, items }, prior) => ({
   body: encode({ name, created, items }, 960000),
   rev: crypto.randomUUID(),
@@ -37,7 +37,7 @@ export function storage(db, uid, status) {
   const history = (id, slot) => doc(ref(id), 'history', String(slot))
   const memory = new Map(),
     dirty = new Map()
-  const loaded = new Map()
+  let loaded = new Map()
   const stop = []
   const failedMusic = new Set()
   let writing,
@@ -45,26 +45,92 @@ export function storage(db, uid, status) {
     closed = false,
     active = 0,
     failed = false,
-    disconnected = false
+    disconnected = false,
+    notify,
+    changed = false
+  const offline = new Set()
+  function requireSession() {
+    if (closed) throw Error('Sign in again.')
+  }
 
   // A failed music write stays pending between retries, even after the
   // preference queue drains. Sign-out and beforeunload must agree.
   const pending = () => !!(active || dirty.size || failedMusic.size)
-  const report = () =>
-    status(
-      failed || disconnected || failedMusic.size
-        ? 'Couldn’t sync · Download a backup'
-        : active || dirty.size
-          ? 'Syncing…'
-          : 'Synced',
-    )
-  const apply = (snap) => {
-    for (const change of snap.docChanges()) {
-      const key = decodeURIComponent(change.doc.id.slice(2))
-      if (dirty.has(key)) continue
-      if (change.type === 'removed') memory.delete(key)
-      else memory.set(key, change.doc.data().value)
+  const syncState = () => {
+    if (failed || disconnected || failedMusic.size)
+      return 'Couldn’t sync · Download a backup'
+    if (offline.size) return 'Waiting for connection…'
+    return active || dirty.size ? 'Syncing…' : 'Synced'
+  }
+  const report = () => {
+    if (!closed) status(syncState())
+  }
+  function readMusic(snap) {
+    requireSession()
+    // A failed decode must not replace the last known revision of any file.
+    const next = new Map()
+    const result = snap.docs.map((doc) => {
+      const id = decodeURIComponent(doc.id.slice(2))
+      const row = doc.data()
+      next.set(id, row)
+      return unpack(id, row)
+    })
+    loaded = next
+    return result
+  }
+  function applySettings(snap) {
+    const present = new Set()
+    for (const doc of snap.docs) {
+      const key = decodeURIComponent(doc.id.slice(2))
+      present.add(key)
+      if (!dirty.has(key)) memory.set(key, doc.data().value)
     }
+    for (const key of memory.keys())
+      if (!present.has(key) && !dirty.has(key)) memory.delete(key)
+  }
+  function musicChanged(snap) {
+    if (snap.docs.length === loaded.size && snap.docs.every((row) =>
+      row.data().rev === loaded.get(decodeURIComponent(row.id.slice(2)))?.rev,
+    )) return
+    if (notify) notify()
+    else changed = true
+  }
+  // The first server snapshot is the initial read. Keep the same listeners
+  // through player setup so edits from other devices cannot fall in a gap.
+  function watch(source, initial, update) {
+    return new Promise((resolve, reject) => {
+      let ready = false
+      const interrupted = (error) => {
+        if (closed) return
+        if (!ready) reject(error)
+        else {
+          disconnected = true
+          report()
+        }
+      }
+      const receive = (snap) => {
+        if (closed) return
+        if (snap.metadata.fromCache) {
+          if (ready) {
+            offline.add(source)
+            report()
+          }
+          return
+        }
+        if (offline.delete(source)) report()
+        if (snap.metadata.hasPendingWrites) return
+        try {
+          if (ready) update(snap)
+          else {
+            resolve(initial(snap))
+            ready = true
+          }
+        } catch (error) {
+          interrupted(error)
+        }
+      }
+      stop.push(onSnapshot(source, { includeMetadataChanges: true }, receive, interrupted))
+    })
   }
   async function flush() {
     clearTimeout(timer)
@@ -95,9 +161,10 @@ export function storage(db, uid, status) {
   }
   const prefs = {
     get(key, fallback) {
-      return memory.has(key)
-        ? JSON.parse(memory.get(key))
-        : structuredClone(fallback)
+      try {
+        if (memory.has(key)) return JSON.parse(memory.get(key))
+      } catch {}
+      return structuredClone(fallback)
     },
     set(key, value) {
       if (closed) return false
@@ -121,14 +188,17 @@ export function storage(db, uid, status) {
       return true
     },
   }
-  const interrupted = () => {
-    disconnected = true
-    report()
-  }
   return {
     prefs,
+    syncState,
     async start() {
-      apply(await getDocsFromServer(settings))
+      requireSession()
+      const [initial] = await Promise.all([
+        watch(music, readMusic, musicChanged),
+        watch(settings, applySettings, applySettings),
+      ])
+      requireSession()
+      return initial
     },
     async settle(flushEdits) {
       do {
@@ -143,30 +213,14 @@ export function storage(db, uid, status) {
     pending,
     flush,
     subscribe(change) {
-      stop.push(onSnapshot(settings, apply, interrupted))
-      stop.push(
-        onSnapshot(
-          music,
-          { includeMetadataChanges: true },
-          (snap) => {
-            if (snap.metadata.hasPendingWrites || snap.metadata.fromCache)
-              return
-            if (
-              snap.docs.length !== loaded.size ||
-              snap.docs.some(
-                (row) =>
-                  row.data().rev !==
-                  loaded.get(decodeURIComponent(row.id.slice(2)))?.rev,
-              )
-            )
-              change()
-          },
-          interrupted,
-        ),
-      )
+      requireSession()
+      notify = change
+      report()
+      if (changed) change()
     },
     close() {
       closed = true
+      notify = undefined
       clearTimeout(timer)
       for (const cancel of stop) cancel()
       memory.clear()
@@ -174,21 +228,16 @@ export function storage(db, uid, status) {
       loaded.clear()
     },
     async list() {
-      const rows = await getDocsFromServer(music)
-      const result = []
-      loaded.clear()
-      for (const row of rows.docs) {
-        const id = decodeURIComponent(row.id.slice(2))
-        loaded.set(id, row.data())
-        result.push(unpack(id, row.data()))
-      }
-      return result
+      requireSession()
+      return readMusic(await getDocsFromServer(music))
     },
     async earlier(id) {
+      requireSession()
       const current = loaded.get(id)
       if (!current) return []
       if (current.sequence === 1) return [unpack(id, current)]
       const rows = await getDocsFromServer(collection(ref(id), 'history'))
+      requireSession()
       return [
         ...rows.docs
           .map((row) => row.data())
@@ -199,13 +248,14 @@ export function storage(db, uid, status) {
         .map((row) => unpack(id, row))
     },
     async put(piece) {
-      if (closed) throw Error('Sign in again.')
+      requireSession()
       active++
       report()
       try {
         const row = await runTransaction(db, async (tx) => {
           const target = ref(piece.id)
           const previous = (await tx.get(target)).data()
+          requireSession()
           if (!previous && piece.rev)
             throw Error(
               'This set was removed on another device. Download a copy to keep your edits.',
@@ -217,6 +267,7 @@ export function storage(db, uid, status) {
           tx.set(target, next)
           return next
         })
+        requireSession()
         if (!row) return { conflict: true }
         loaded.set(piece.id, row)
         failedMusic.delete(piece.id)
@@ -241,13 +292,14 @@ export function storage(db, uid, status) {
       }
     },
     async remove(id) {
-      if (closed) throw Error('Sign in again.')
+      requireSession()
       active++
       report()
       try {
         await runTransaction(db, async (tx) => {
           const target = ref(id)
           const prior = (await tx.get(target)).data()
+          requireSession()
           if (!prior) return
           if (prior.rev !== loaded.get(id)?.rev)
             throw Error(

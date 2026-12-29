@@ -135,3 +135,46 @@ test('a failed music revision blocks sign-out even after other saves succeed', a
   assert.equal((await b.list()).find((s) => s.id === first.id).name, edit.name)
   b.close()
 })
+
+test('startup uses both server snapshots and catches edits made before the player is ready', async () => {
+  const a = store(undefined, 'boot')
+  const other = store(undefined, 'boot')
+  const { rev } = await other.put(first)
+  other.prefs.set('opened', ['music'])
+  await other.settle()
+  const now = await a.start()
+  assert.equal(now.length, 1)
+  assert.equal(now[0].rev, rev)
+  assert.deepEqual(a.prefs.get('opened'), ['music'])
+  await other.put({ ...first, name: 'Edited elsewhere', rev })
+  let changes = 0
+  a.subscribe(() => changes++)
+  assert.equal(changes, 1)
+  assert.equal((await a.list())[0].name, 'Edited elsewhere')
+  assert.equal((await a.earlier(first.id))[0].rev, rev)
+  a.close()
+  assert.equal(a.prefs.get('opened'), undefined)
+  await assert.rejects(a.list(), /Sign in/)
+  await assert.rejects(a.earlier(first.id), /Sign in/)
+  await assert.rejects(a.put(first), /Sign in/)
+  other.close()
+})
+
+test('a malformed remote document cannot clear the last known revision', async () => {
+  const a = store(undefined, 'damaged')
+  const { rev } = await a.put(first)
+  const valid = data.get('db')
+  try {
+    const rows = JSON.parse(valid)
+    rows['/users/damaged/music/k-music'].body = '{}'
+    data.set('db', JSON.stringify(rows))
+    await assert.rejects(a.list(), /Couldn’t read/)
+    assert.equal((await a.earlier(first.id))[0].rev, rev)
+    const b = store(undefined, 'damaged')
+    await assert.rejects(b.start(), /Couldn’t read/)
+    b.close()
+  } finally {
+    data.set('db', valid)
+    a.close()
+  }
+})

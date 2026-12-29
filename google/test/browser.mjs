@@ -26,11 +26,16 @@ const studio = origin + '/playground.html'
 try {
   const errors = [],
     requests = []
-  let mockDatabase = {}
+  let mockDatabase = {}, failLibrary = false
+  const reads = []
   async function session(assistant = true) {
     const ctx = await browser.newContext()
     if (process.env.TEST_STORAGE === 'fixture') {
-      await ctx.exposeFunction('mockRead', () => mockDatabase)
+      await ctx.exposeFunction('mockRead', (path) => {
+        reads.push(path)
+        if (failLibrary && path.endsWith('/music')) throw Error('Read unavailable')
+        return mockDatabase
+      })
       await ctx.exposeFunction('mockWrite', (data) => {
         mockDatabase = data
       })
@@ -182,7 +187,15 @@ try {
     if (process.env.CAPTURE)
       await page.screenshot({ path: process.env.CAPTURE + '-' + name + '.png' })
   }
-  await page.goto(studio + '#v1=chords/60/C/C,G/Local')
+  // A missing account module cannot silently open an incoming link locally.
+  const link = studio + '#v1=chords/60/C/C,G/Local'
+  await page.route(origin + '/account.js', (route) => route.abort(), { times: 1 })
+  await page.goto(link)
+  await page.locator('#useLocal').waitFor()
+  assert.equal(await page.evaluate(() => localStorage.getItem('fretroom.lessons')), null)
+  assert.equal(page.url(), link)
+  await capture('account-unavailable')
+  await page.click('#retryStudio')
   await settled(page)
   await page.waitForFunction(
     () => document.querySelector('#title').innerText === 'Local',
@@ -452,6 +465,12 @@ try {
   await page.locator('#connect[data-local]').waitFor()
   await settled(page)
   assert.equal(await local(), 'Local')
+  const sibling = await ctx.newPage()
+  sibling.setDefaultTimeout(18000)
+  await sibling.goto(studio)
+  await settled(sibling)
+  assert.equal(await sibling.innerText('#connect'), 'Local')
+  await page.bringToFront()
   await page.goto(studio + '#v1=scale/60/C/major/Private')
   await page.waitForFunction(
     () =>
@@ -466,6 +485,11 @@ try {
   await reuse(returning)
   await button('Allow access').waitFor()
   await capture('return')
+  await sibling.getByRole('button', { name: 'Account', exact: true }).waitFor()
+  await settled(sibling)
+  await onlyRequest(sibling)
+  assert.equal(await sibling.isVisible('#access'), false)
+  assert.doesNotMatch(await sibling.innerText('#pieceRows'), /Private/)
   await button('Keep local').waitFor()
   await onlyRequest()
   await button('Keep local').click()
@@ -532,11 +556,55 @@ try {
     )
     await page.keyboard.press('Escape')
     console.log('PASS sign-out flushes an edit still waiting on its save timer')
+
+    const bookmark = page.url()
+    const library = await page.evaluate(() => localStorage.getItem('fretroom.lessons'))
+    const before = structuredClone(mockDatabase)
+    failLibrary = true
+    await page.reload()
+    await page.locator('#useLocal').waitFor()
+    assert.equal(await page.isVisible('#connect'), false)
+    assert.equal(await page.isVisible('#newPiece'), false)
+    assert.equal(await page.isVisible('#light'), false)
+    assert.equal(page.url(), bookmark)
+    assert.equal(await page.evaluate(() => localStorage.getItem('fretroom.lessons')), library)
+    assert.deepEqual(mockDatabase, before)
+    failLibrary = false
+    reads.length = 0
+    await page.click('#retryStudio')
+    await settled(page)
+    assert.equal(page.url(), bookmark)
+    assert.equal(await page.innerText('#title'), 'Last edit')
+    assert.equal(await page.innerText('#connect'), 'Account')
+    assert.deepEqual(reads.map((path) => path.split('/').at(-1)).sort(), ['music', 'preferences'])
+    await onlyRequest()
+    console.log('PASS failed cloud read, retry at exact bookmark, no startup history reads')
+
+    failLibrary = true
+    await page.goto(studio)
+    await page.locator('#useLocal').click()
+    await settled(page)
+    assert.equal(await page.innerText('#connect'), 'Local')
+    assert.doesNotMatch(await page.innerText('#pieceRows'), /Last edit/)
+    assert.equal(await page.evaluate(() => localStorage.getItem('fretroom.lessons')), library)
+    failLibrary = false
+    await page.reload()
+    await settled(page)
+    assert.equal(await page.innerText('#connect'), 'Account')
+    assert.match(await page.innerText('#pieceRows'), /Last edit/)
+    console.log('PASS explicit local fallback is isolated and ends on reload')
   }
   await button('Account').click()
   await button('Sign out').click()
   await page.locator('#connect[data-local]').waitFor()
   await settled(page)
+  await sibling.locator('#connect[data-local]').waitFor()
+  await settled(sibling)
+  await sibling.locator('#connection[open]').waitFor()
+  assert.equal(await sibling.innerText('#connectionTitle'), 'Sign in again')
+  assert.doesNotMatch(await sibling.innerText('#pieceRows'), /In the studio/)
+  await sibling.close()
+  console.log('PASS a second tab follows sign-in and sign-out without copying files or reusing consent')
   await page.locator('#list[data-mode=library] #startSearch').waitFor()
   assert.ok(
     (await page.locator('#pieceRows .label').allTextContents()).includes('Private'),

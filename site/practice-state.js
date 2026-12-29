@@ -247,7 +247,10 @@ export function practice(app, space, session, controls) {
     $('practiceRow').hidden = current.key === 'board.empty'
     document.querySelector('.beatOptions').hidden = !current.duration
     $('undoMusic').hidden = true
-    $('savedWhere').textContent = slot && space.temporary ? 'Temporary · Download to keep' : ''
+    const sync = space.syncState?.()
+    $('savedWhere').textContent = slot && space.temporary
+      ? 'Temporary · Download to keep'
+      : sync && sync !== 'Synced' ? sync : ''
     if (!current.duration) return
     starts = boundaries(
       events(),
