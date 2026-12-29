@@ -132,6 +132,8 @@ export type ResolvedEvent = {
     tuning: readonly number[];
     capo: number;
     root: string;
+    /** Earliest applicable change for an unkeyed attack, in milliseconds. */
+    inferFrom?: number;
     section?: string;
     position?: number;
     style?: Options['style'];
@@ -166,7 +168,7 @@ export declare function arranging(data: Pending): Generator<void, Arrangement>;
 export declare function musicFailure(error: unknown): MusicResult;
 /** Pure authoring entry. No renderer, audio context or network is needed. */
 export declare function resolveMusic(input: MusicInput, defaults?: Options): MusicResult;
-export declare function mapMarkers(a: Arrangement, labels: GuitarState['labels']): {
+export declare function mapMarkers(a: Arrangement, labels: GuitarState['labels'], octaves?: boolean, spelling?: GuitarState['spelling']): {
     string: number;
     fret: number;
     text: string;

@@ -1,7 +1,8 @@
 // Scales, arpeggios and chord patterns in any key, played with a pick, with
 // pick and fingers, or with bare fingers. Notes go in and ordinary Fretroom
 // cues come out. The SDK chooses the fingering and the stroke for each note.
-import { roots, tuning, voicing } from './scores.js?v=20d24730701d'
+import { roots, tuning, voicing } from './scores.js?v=f4b34b1c8583'
+import { chordLabels } from './harmony.js?v=f4b34b1c8583'
 
 export const scales = {
   major: [0, 2, 4, 5, 7, 9, 11],
@@ -103,7 +104,7 @@ export function line(
     run.map(({ note }, i) => ({
       at: Math.round(i * tick),
       caption: roots[mod(note)],
-      set: { frets: frets[i], fingers: fingers[i] },
+      set: { root, frets: frets[i], fingers: fingers[i] },
       actions: plan[i],
     })),
     Math.round(run.length * tick),
@@ -247,7 +248,7 @@ export function chords(
     // The hand changes with the first stroke, or in time when there is none.
     const change = plan.findIndex((actions) => actions.length)
     const silent = change < 0 || (change && !n)
-    const grip = { frets, fingers: fingers[n] },
+    const grip = { ...chordLabels(label, frets), frets, fingers: fingers[n] },
       cue = { caption: label }
     return [
       ...(silent

@@ -5,13 +5,24 @@ import {
   parseTextTab,
   planFingerings,
   planPicking,
+  pitchClass,
   resolveMusic,
   spell,
-} from './sdk/guitar.js?v=20d24730701d'
-import { songs } from './songs.js?v=20d24730701d'
-import { roots, voicing } from './scores.js?v=20d24730701d'
-import { arpeggios, chords, line, progressions, scales } from './practice.js?v=20d24730701d'
-import { fretsOf, known, lengths, plain as inAscii } from './harmony.js?v=20d24730701d'
+  tonicName,
+  tuning,
+} from './sdk/guitar.js?v=f4b34b1c8583'
+import { songs } from './songs.js?v=f4b34b1c8583'
+import { voicing } from './scores.js?v=f4b34b1c8583'
+import { arpeggios, chords, line, progressions, scales } from './practice.js?v=f4b34b1c8583'
+import {
+  chordLabels,
+  degreeOf,
+  fretsOf,
+  known,
+  lengths,
+  plain as inAscii,
+  withHarmony,
+} from './harmony.js?v=f4b34b1c8583'
 import {
   bentBack,
   plainTab,
@@ -19,8 +30,8 @@ import {
   ringing,
   strokesOf,
   timed,
-} from './rhythm.js?v=20d24730701d'
-import { demos } from './demos-list.js?v=20d24730701d'
+} from './rhythm.js?v=f4b34b1c8583'
+import { demos } from './demos-list.js?v=f4b34b1c8583'
 
 export { songs, progressions }
 const sdk = { planFingerings, planPicking }
@@ -546,7 +557,7 @@ function written({ tab, bpm, each, rhythm, meter, ring, style, kind }) {
   const plain = cues
     .filter((c) => c.at < duration)
     .map(({ at, set, ...cue }) => {
-      const { instrument, tuning, capo, root, roles, ...rest } = set ?? {}
+      const { instrument, tuning, capo, ...rest } = set ?? {}
       return { at: Math.round(at), ...cue, ...(set && { set: rest }) }
     })
   const list = replay(letGo(plain, events, letDown, beat), style)
@@ -666,6 +677,7 @@ async function make(key, set) {
     return {
       title,
       value: a.cues,
+      events: a.events,
       duration: a.duration,
       captions: true,
       directed: true,
@@ -751,7 +763,7 @@ async function make(key, set) {
     }
     case 'strum':
     case 'pattern': {
-      const value = pickingPattern(set, key === 'strum')
+      const value = withHarmony(pickingPattern(set, key === 'strum'))
       return {
         title,
         about:
@@ -790,7 +802,7 @@ async function make(key, set) {
         about: 'Tap a string to hear it, or strum.',
         board: true,
         value: {
-          root: set.chord,
+          ...chordLabels(set.chord + set.quality, frets),
           labels: 'note',
           frets,
           fingers,
@@ -806,7 +818,6 @@ async function make(key, set) {
         board: true,
         input: 'fret',
         value: {
-          root: 'C',
           labels: 'note',
           frets: Array(6).fill(null),
           rig,
@@ -828,33 +839,36 @@ async function make(key, set) {
 
 /* ------------------------------------------------------------------ helpers */
 
-const degrees = '1 ♭2 2 ♭3 3 4 ♭5 5 ♭6 6 ♭7 7'.split(' ')
-const homeOf = (root) =>
-  typeof root === 'string' ? roots.indexOf(root) : (root ?? 0)
-const degreeOf = (pitch, home) => degrees[(pitch - home + 12) % 12]
 /** What a pitch is called over this root, as on the guitar: G, or G3 with its octave. */
-export function noteName(pitch, root, octaves) {
-  const home = homeOf(root),
-    name = spell(pitch, roots[home], degreeOf(pitch, home))
+export function noteName(pitch, root = 0, octaves, degree) {
+  const name = spell(
+    pitch,
+    tonicName(root),
+    degree ?? degreeOf(pitch - pitchClass(root)),
+  )
   return octaves ? name : name.replace(/-?\d+$/, '')
 }
 // Every place that a scale uses, with the same words as the note that sounds: its name, its
 // degree or its finger. They are grey, and the root is black. The one that sounds has the
 // colour.
-export function mapOf(cues, root, { words, octaves } = {}) {
-  const home = homeOf(root)
+export function mapOf(cues, root = 0, { words, octaves } = {}) {
+  let open = tuning,
+    capo = 0
   const places = new Map()
-  for (const { set } of cues)
+  for (const { set } of cues) {
+    root = set?.root ?? root
+    open = set?.tuning ?? open
+    capo = set?.capo ?? capo
     set?.frets?.forEach((fret, i) => {
       if (fret === null) return
-      const pitch = [40, 45, 50, 55, 59, 64][i] + fret
-      const degree = degreeOf(pitch, home)
+      const pitch = open[i] + (fret || capo)
+      const degree = set.roles?.[6 - i] ?? degreeOf(pitch - pitchClass(root))
       places.set(i + ':' + fret, {
         string: 6 - i,
         fret,
         text:
           words === 'note'
-            ? noteName(pitch, home, octaves)
+            ? noteName(pitch, root, octaves, degree)
             : words === 'finger'
               ? String(fret ? (set.fingers?.[6 - i] ?? '·') : 'O')
               : degree,
@@ -862,6 +876,7 @@ export function mapOf(cues, root, { words, octaves } = {}) {
         hideOnNote: true,
       })
     })
+  }
   return [...places.values()]
 }
 /** The cues in what somebody wrote: a list of cues, one pose, or a lesson. */

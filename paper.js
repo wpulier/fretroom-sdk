@@ -1,7 +1,7 @@
 // The sheet under the guitar. It shows the TAB, the chords or the notes of a teacher,
 // whichever somebody wants to read, and follows what is played.
-import { different, follows, harmony, pretty, readSheet } from './harmony.js?v=20d24730701d'
-import { mapOf, viewOf } from './pieces.js?v=20d24730701d'
+import { different, follows, harmony, pretty, readSheet } from './harmony.js?v=f4b34b1c8583'
+import { mapOf, viewOf } from './pieces.js?v=f4b34b1c8583'
 
 const $ = (id) => document.getElementById(id)
 const make = (tag, props = {}, ...inside) => {
@@ -186,7 +186,12 @@ export function createPaper(app, tab, writer, pane) {
       mine = !!state.slot
     const known = tab.write(current, state.kind, !!worn.paper.fingers)
     document.documentElement.style.setProperty('--stems', tab.under + 'px')
-    list = harmony(cues, known.shapes, duration)
+    list = harmony(
+      cues,
+      known.shapes,
+      duration,
+      current.directed ? current.events : undefined,
+    )
     notes = known.notes
     // What a piece does not have cannot be on.
     const usual = viewOf(state),

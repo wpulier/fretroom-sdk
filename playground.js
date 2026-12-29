@@ -3,14 +3,14 @@ import {
   createMidiInput,
   planFingerings,
   version,
-} from './sdk/guitar.js?v=20d24730701d'
-import { handPath, songs } from './songs.js?v=20d24730701d'
-import { roots } from './scores.js?v=20d24730701d'
-import { choicesOf, withChoices } from './fingering.js?v=20d24730701d'
-import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=20d24730701d'
-import { layers, shown, toggled, wear } from './layers.js?v=20d24730701d'
-import { turning } from './turning.js?v=20d24730701d'
-import { roomToSpare } from './workspace.js?v=20d24730701d'
+} from './sdk/guitar.js?v=f4b34b1c8583'
+import { handPath, songs } from './songs.js?v=f4b34b1c8583'
+import { roots } from './scores.js?v=f4b34b1c8583'
+import { choicesOf, withChoices } from './fingering.js?v=f4b34b1c8583'
+import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=f4b34b1c8583'
+import { layers, shown, toggled, wear } from './layers.js?v=f4b34b1c8583'
+import { turning } from './turning.js?v=f4b34b1c8583'
+import { roomToSpare } from './workspace.js?v=f4b34b1c8583'
 import {
   build,
   cuesOf,
@@ -32,18 +32,18 @@ import {
   tempoOf,
   titleOf,
   ways,
-} from './pieces.js?v=20d24730701d'
-import { demos } from './demos-list.js?v=20d24730701d'
-import { readLink, writeLink } from './links.js?v=20d24730701d'
-import { createSpace, nameOf } from './space.js?v=20d24730701d'
-import { createTab } from './tab.js?v=20d24730701d'
-import { createPaper } from './paper.js?v=20d24730701d'
-import { createWriter } from './writer.js?v=20d24730701d'
-import { chordsIn } from './harmony.js?v=20d24730701d'
-import { createEditor } from './editor.js?v=20d24730701d'
-import { connectControl } from './control.js?v=20d24730701d'
-import { createPerformanceSession } from './sdk/guitar.js?v=20d24730701d'
-import { pane } from './panes.js?v=20d24730701d'
+} from './pieces.js?v=f4b34b1c8583'
+import { demos } from './demos-list.js?v=f4b34b1c8583'
+import { readLink, writeLink } from './links.js?v=f4b34b1c8583'
+import { createSpace, nameOf } from './space.js?v=f4b34b1c8583'
+import { createTab } from './tab.js?v=f4b34b1c8583'
+import { createPaper } from './paper.js?v=f4b34b1c8583'
+import { createWriter } from './writer.js?v=f4b34b1c8583'
+import { chordsIn, withHarmony } from './harmony.js?v=f4b34b1c8583'
+import { createEditor } from './editor.js?v=f4b34b1c8583'
+import { connectControl } from './control.js?v=f4b34b1c8583'
+import { createPerformanceSession } from './sdk/guitar.js?v=f4b34b1c8583'
+import { pane } from './panes.js?v=f4b34b1c8583'
 
 const $ = (id) => document.getElementById(id)
 // The page also runs on somebody's computer, where the Docs are not beside it.
@@ -452,6 +452,9 @@ const board = {
   orbit: [0.3, 0.09],
   range: [3, 7],
 }
+// A saved grip may supply just the six frets. Include the open strings
+// when choosing its initial frame, then keep that frame as the user taps.
+const gripRange = (cues) => cues[0].set?.camera?.range ?? neck(cues).range
 let factory = {
   hands: 'off',
   labels: 'interval',
@@ -463,7 +466,11 @@ let factory = {
 }
 // The cues as the guitar gets them: whatever they leave out starts afresh.
 function dress(made, kind, way, { switched, words } = worn) {
-  const list = structuredClone(made.cues)
+  const list = structuredClone(
+    made.own || made.key === 'cues'
+      ? withHarmony(made.cues, made.duration)
+      : made.cues,
+  )
   const set = list[0].set ?? {}
   const base = {
     ...factory,
@@ -486,6 +493,7 @@ function dress(made, kind, way, { switched, words } = worn) {
         : state.view === 'neck'
           ? neck(made.cues)
           : seenFrom(state, way, 0)),
+      ...(made.input === 'fret' && { range: gripRange(made.cues) }),
       ...set.camera,
     },
   }
@@ -506,7 +514,10 @@ function follow({ cues, duration, input }, kind) {
     cues.some((c) => c.set?.frets?.some((f) => f !== null))
   )
     return handPath(cues, duration || 1, scale[kind])
-  const [low, high] = cues[0].set?.camera?.range ?? board.range
+  const [low, high] =
+    input === 'fret'
+      ? gripRange(cues)
+      : (cues[0].set?.camera?.range ?? board.range)
   const middle = scale[kind] * (1 - 2 ** (-(low + high - 1) / 24))
   return () => middle
 }
@@ -577,6 +588,8 @@ const first =
     : await build(state.key, settings()).catch(() => undefined)
 const opening = {
   ...first,
+  key: state.key,
+  own: !!state.value,
   board: isBoard(state.key),
   ...(first ? cuesOf(state.value ?? first.value) : { cues: [{ at: 0 }] }),
 }
@@ -619,6 +632,7 @@ factory = {
   rig: {},
   physics: {},
   root: 0,
+  roles: {},
   frets: [null, null, null, null, null, null],
   fingers: {},
   markers: [],
@@ -1341,10 +1355,16 @@ function tapped(e) {
   const where = (s, fret) => `String ${s}, ${fret ? 'fret ' + fret : 'open'}`
   if (e.type === 'marker')
     caption(`${e.text}, ${where(e.string, e.fret).toLowerCase()}`)
-  if (e.type === 'pluck')
-    caption(
-      `${noteName(Math.round(e.midi), cast[0].set.root, $('octaves').checked)}, ${where(e.string, e.fret).toLowerCase()}`,
+  if (e.type === 'pluck') {
+    const { tonic, roles } = guitar.snapshot()
+    const name = noteName(
+      Math.round(e.midi),
+      tonic,
+      $('octaves').checked,
+      roles[e.string],
     )
+    caption(`${name}, ${where(e.string, e.fret).toLowerCase()}`)
+  }
   if (e.type === 'position' && current.input === 'fret') taps()
 }
 function practiceRange() {
@@ -1606,16 +1626,29 @@ $('step').onchange = () =>
   work(load({ value: current.value, own: !!current.own }))
 // A chord that somebody has tapped is a pose like any other.
 const poseNow = () => {
-  const { frets, tonic: root, labels } = guitar.snapshot()
+  const { frets, tonic: root, roles, labels } = guitar.snapshot()
   const { range } = cast[0].set.camera
   const { rig } = current.value
-  return { root, labels, frets, rig, camera: { range, orbit: null } }
+  // Keep a tapped chord editable. Saving a guessed root would pin the
+  // next grip to that root, even after removing every note.
+  const keyed = current.input !== 'fret' || current.value.root !== undefined
+  return {
+    ...(keyed && { root, roles }),
+    labels,
+    frets,
+    rig,
+    camera: { range, orbit: null },
+  }
 }
 function taps() {
   const value = poseNow()
   Object.assign(current, { value, ...cuesOf(value), own: true })
   path = follow(current, state.kind)
   cast = dress(current, state.kind, path)
+  if (value.root === undefined) {
+    const { root, roles } = cast[0].set
+    guitar.set({ root, roles })
+  }
   editor.write(value, false)
   paper.write()
   keep()

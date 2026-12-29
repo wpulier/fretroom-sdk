@@ -1,5 +1,6 @@
 // Nine short pieces, three for each way of playing. Plain data in, public
 // Fretroom cues out. The tunes are traditional or written for this SDK.
+import { withHarmony } from './harmony.js?v=f4b34b1c8583'
 //
 // Strings count 6 (low E) to 1. A shape lists frets from string 6 to string 1,
 // with x for a silent string and an optional finger for each string after the
@@ -91,6 +92,7 @@ const rig = { body: { visible: true, follow: 1, support: 0.84, mass: 1 } }
 const physics = { gravity: 1, inertia: 1, sweep: 0.95, resonance: 0.7 }
 function finish(info, { cues, duration }) {
   cues.sort((a, b) => a.at - b.at)
+  cues = withHarmony(cues, duration)
   const first = cues[0]
   first.set = {
     bends: {},
@@ -145,6 +147,8 @@ function whiskey() {
     }
     i++
   }
+  // A single-note tune has a key, but no grips to identify it from.
+  s.cues[0].set.root = 'D'
   return finish(
     {
       id: 'whiskey',
@@ -219,14 +223,14 @@ function motor() {
     ]
     for (const [beat, what] of riff) {
       if (typeof what === 'string') {
-        const set = shape(power[what])
+        const set = { ...shape(power[what]), root: what }
         const strings = set.frets.flatMap((f, i) => (f === null ? [] : [6 - i]))
         s.play(start + beat, set, strum('down', strings, 0.9, 19))
       } else {
         const up = beat % 1 !== 0
         s.play(
           start + beat,
-          note(...what, what[1] ? 2 : undefined),
+          { ...note(...what, what[1] ? 2 : undefined), root: 'A' },
           pick(what[0], up, 0.72),
         )
       }
@@ -440,7 +444,9 @@ function blueHour() {
     [G, 6, [6, 3, 2]],
   ]
   line.forEach(([grip, bass, [string, passing, finger]], bar) => {
+    // These three-note shells omit the fifth. Each bass is the root.
     const set = shape(grip)
+    set.root = ((bass === 6 ? 4 : 9) + set.frets[6 - bass]) % 12
     const inner = set.frets.flatMap((f, i) =>
       f === null || 6 - i === bass ? [] : [6 - i],
     )
@@ -761,4 +767,4 @@ export const songs = [
   greensleeves(),
 ]
 
-export { handPath } from './camera.js?v=20d24730701d'
+export { handPath } from './camera.js?v=f4b34b1c8583'
