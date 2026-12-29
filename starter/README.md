@@ -6,16 +6,17 @@ without the internet. You need Python 3.9 or newer.
 **Open it:** run `python3 start.py` in this folder (`py start.py` on Windows) and open the
 address it prints. From then on you can double-click **Open Fretroom** here.
 
-**Organize your music** with _New set_. Add a piece, drag to reorder it or import an SDK score with _Import_. The title menu has _Save a copy_ and _Download set_. Changes are saved automatically.
+**Start playing** with **Copy for AI**. Paste into ChatGPT, Claude or Codex, ask for music and open the returned link on this computer. Press **Play**. You can also use **Open music** to paste the reply or choose a music file.
 
-**Play a loop** by selecting _Whole piece_ or a section. You can adjust the view while it plays. To save a score from an assistant in one call, keep the page visible and use `python3 control.py save_music - < score.json`. You can also place a new SDK score file directly in `lessons/` before starting the app. The [assistant guide](lessons/README.md#connected-assistants) covers MCP, editing and previews.
+**My Music** saves standalone pieces, recent plays, favorites and optional collections. Use **Loop passage** to select bars or mark A and B. Your practice settings, favorites and collections live in this browser. The music files live in the `lessons/` folder. Use **History** to recover an earlier version.
+
+**Live editing** works with a local assistant while the player is open. See the [assistant guide](lessons/README.md#connected-assistants). A local assistant can save a score with `python3 control.py save_music - < score.json`. The page may be in the background. Your browser can restrict background audio.
 
 **Your sets** are the files in `lessons/`. Copy that folder to keep them safe. A set that you
 delete goes to `lessons/deleted/`.
 
 **Update:** unpack the newer version somewhere else, then copy your sets, the `.json` files,
-into its `lessons/`. Do not drag it over this folder: that can replace your sets. Your agent can
-unpack it over this one with `unzip -o`, and then they stay. `python3 start.py version` says which
+into its `lessons/`. Do not drag it over this folder: that can replace your sets. `python3 start.py version` says which
 version you have.
 
 **Build your own app:** `example/` is a small one with the same guitar. Open `/example/` at the

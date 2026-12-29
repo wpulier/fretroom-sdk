@@ -83,6 +83,7 @@ try {
     },
   })
   flat = g.backend === '2D'
+  $('demoMode').textContent = flat ? '2D fretboard · Turn on hardware acceleration and reload for 3D hands.' : ''
   // For the checks that turn the guitar.
   globalThis.player = { camera: () => g.snapshot().camera }
   const { tonic, ...blank } = g.snapshot()

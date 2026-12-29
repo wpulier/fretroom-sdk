@@ -59,7 +59,7 @@ try {
     await page.click('#copyAgent')
     await page.getByText('Copied ✓', { exact: true }).waitFor()
     const text = await page.evaluate(() => navigator.clipboard.readText())
-    assert.equal(text, invitation({ ...offer, zip: url + zip }))
+    assert.equal(text, invitation({ url: url + 'playground.html' }))
     assert.equal(await page.inputValue('#prompt'), text)
     assert.equal(
       await page

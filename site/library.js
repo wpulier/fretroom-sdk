@@ -1,0 +1,693 @@
+import { createMusicPiece } from './sdk/guitar.js'
+import { invitation, setup } from './ask.js'
+import { readReply } from './handoff.js'
+import { content, fromFile, toFile } from './lesson-file.js'
+
+const $ = (id) => document.getElementById(id)
+const uid = () => 'p-' + crypto.getRandomValues(new Uint32Array(3)).join('-')
+const ref = (set, id) => set + '/' + id
+function element(tag, text, className) {
+  const node = document.createElement(tag)
+  if (text) node.textContent = text
+  if (className) node.className = className
+  return node
+}
+function download(doc, name) {
+  const a = element('a')
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }),
+  )
+  a.download = String(name || 'Music').replace(/[^\w-]+/g, '-') + '.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+}
+export async function copyText(text, toast) {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast('Copied! Paste into ChatGPT, Claude or Codex.')
+  } catch {
+    const box = $('manual').querySelector('textarea')
+    box.value = text
+    $('manual').showModal()
+    box.select()
+  }
+}
+
+// Pieces keep their original storage coordinates through renames and moves.
+// A user collection contains ordered references, never another copy of a score.
+export async function installLibrary(space, app, keep) {
+  const { toast, prefs } = space
+  const dialog = $('musicDialog'),
+    shelf = $('shelf')
+  const place = keep.place.temporary
+    ? 'Temporary session'
+    : keep.cloud
+      ? 'Synced'
+      : keep.files
+        ? 'Saved on this computer'
+        : 'Saved in this browser'
+  $('shelfPlace').textContent =
+    place + (keep.cloud ? '' : ' · Download a backup before changing devices.')
+  if (keep.place.temporary) {
+    $('shelfPlace').textContent =
+      'Storage blocked. Download any music you want to keep before closing this tab.'
+    toast(
+      'Storage blocked. You can still play and download your music.',
+      undefined,
+      undefined,
+      true,
+    )
+  }
+  const get = () =>
+    prefs.get('library', { favorites: [], archived: [], groups: [] })
+  const store = (data) => {
+    if (!prefs.set('library', data))
+      throw Error('Storage unavailable. Download a backup.')
+  }
+  const entries = () =>
+    space.library().flatMap((set) =>
+      set.pieces.map((p) => ({
+        ...p,
+        set: set.id,
+        name: set.name,
+        key: ref(set.id, p.id),
+      })),
+    )
+  const documentFor = (p) => space.read(p.set)
+  const pieceFor = (p) => documentFor(p).items.find((x) => x.id === p.id)
+  const current = () =>
+    entries().find((p) => p.key === ref(space.lesson?.id, space.item?.id))
+  const guarded =
+    (fn) =>
+    async (...args) => {
+      try {
+        await fn(...args)
+      } catch (error) {
+        if (shelf.open) $('shelfPlace').textContent = error.message
+        else toast(error.message, undefined, undefined, true)
+      }
+    }
+  const button = (title, fn, name) => {
+    const b = element('button', title, name)
+    b.onclick = guarded(fn)
+    return b
+  }
+  const select = async (p) => {
+    shelf.close()
+    await space.openPiece(p.set, p.id)
+  }
+  const recent = (list) =>
+    list
+      .filter((p) => prefs.get('played.' + p.key, 0))
+      .sort(
+        (a, b) =>
+          prefs.get('played.' + b.key, 0) - prefs.get('played.' + a.key, 0),
+      )
+  function resume() {
+    const p = recent(
+      entries().filter((x) => !get().archived.includes(x.key)),
+    )[0]
+    $('continue').hidden = !p
+    if (p) {
+      $('continue').textContent = 'Continue practicing · ' + p.title + ' →'
+      $('continue').onclick = guarded(() => select(p))
+    }
+  }
+  const createGroup = (name) => {
+    if (!name?.trim()) return
+    const data = get()
+    const id = uid()
+    data.groups.push({ id, name: name.trim(), pieces: [] })
+    store(data)
+    return id
+  }
+  const membership = (groupId, key, action) => {
+    const data = get()
+    const group = data.groups.find((g) => g.id === groupId)
+    if (!group) throw Error('Choose a collection.')
+    const index = group.pieces.indexOf(key)
+    if (action === 'add' && index < 0) group.pieces.push(key)
+    if (action === 'remove' && index >= 0) group.pieces.splice(index, 1)
+    if (action === 'up' && index > 0)
+      group.pieces.splice(index - 1, 0, ...group.pieces.splice(index, 1))
+    store(data)
+  }
+  space.collections = (args = {}) => {
+    if (args.action === 'create') return { id: createGroup(args.name) }
+    if (['add', 'remove', 'up'].includes(args.action)) {
+      const key = ref(args.set, args.pieceId)
+      if (!entries().some((p) => p.key === key)) throw Error('Unknown piece')
+      membership(args.collection, key, args.action)
+    }
+    return { collections: get().groups }
+  }
+  const show = (filter = $('filterMusic').value || 'all') => {
+    const data = get()
+    const selectFilter = $('filterMusic')
+    const sets = space.library().filter((s) => s.id !== 'music')
+    selectFilter.replaceChildren(
+      new Option('All music', 'all'),
+      new Option('Recently played', 'recent'),
+      new Option('Favorites', 'favorites'),
+      ...data.groups.map((g) => new Option(g.name, g.id)),
+      ...sets.map((s) => new Option(s.name, 'set:' + s.id)),
+      new Option('Archived', 'archived'),
+    )
+    selectFilter.value = filter
+    const group = data.groups.find((g) => g.id === filter)
+    const list = $('contents')
+    list.replaceChildren()
+    let pieces = entries().filter(
+      (p) => data.archived.includes(p.key) === (filter === 'archived'),
+    )
+    if (filter === 'recent') pieces = recent(pieces)
+    if (filter === 'favorites')
+      pieces = pieces.filter((p) => data.favorites.includes(p.key))
+    if (filter.startsWith('set:'))
+      pieces = pieces.filter((p) => p.set === filter.slice(4))
+    if (group) {
+      pieces = group.pieces
+        .map((key) => pieces.find((p) => p.key === key))
+        .filter(Boolean)
+      list.append(
+        button('Rename collection', () => {
+          const name = prompt('Collection name', group.name)?.trim()
+          if (name) {
+            group.name = name
+            store(data)
+            show()
+          }
+        }),
+        button('Remove collection', () => {
+          if (
+            confirm(
+              'Remove this collection? All its music will stay in My Music.',
+            )
+          ) {
+            data.groups = data.groups.filter((g) => g !== group)
+            store(data)
+            show('all')
+          }
+        }),
+      )
+    }
+    pieces = pieces.filter((p) =>
+      p.title.toLowerCase().includes($('findMusic').value.toLowerCase()),
+    )
+    if (!pieces.length) list.append(element('p', 'No pieces here yet.'))
+    for (const p of pieces) {
+      const row = element('div', null, 'studioRow')
+      const fav = data.favorites.includes(p.key)
+      const star = button(fav ? '★' : '☆', () => {
+        data.favorites = fav
+          ? data.favorites.filter((x) => x !== p.key)
+          : [...data.favorites, p.key]
+        store(data)
+        show()
+      })
+      star.setAttribute(
+        'aria-label',
+        (fav ? 'Unfavorite ' : 'Favorite ') + p.title,
+      )
+      const menu = element('select')
+      menu.setAttribute('aria-label', 'Manage ' + p.title)
+      menu.append(
+        new Option('More…', ''),
+        new Option('Rename', 'rename'),
+        new Option('Duplicate', 'duplicate'),
+        new Option('Download', 'download'),
+        new Option(filter === 'archived' ? 'Restore' : 'Archive', 'archive'),
+        new Option('Version history', 'history'),
+      )
+      if (group)
+        menu.append(
+          new Option('Move up', 'up'),
+          new Option('Remove from collection', 'remove'),
+        )
+      for (const g of data.groups)
+        if (!g.pieces.includes(p.key))
+          menu.append(new Option('Add to ' + g.name, g.id))
+      menu.onchange = guarded(async () => {
+        const action = menu.value
+        menu.value = ''
+        const doc = documentFor(p)
+        const item = doc.items.find((x) => x.id === p.id)
+        if (action === 'download') return download(item, p.title)
+        if (action === 'history') return versions(p)
+        if (action === 'rename') {
+          const title = prompt('Piece name', p.title)?.trim()
+          if (!title) return
+          item.title = title
+          await space.publish(doc, p.id, current()?.key === p.key)
+        } else if (action === 'duplicate') {
+          doc.items.push({ ...item, id: uid(), title: p.title + ' (copy)' })
+          await space.publish(doc, p.id, false)
+        } else if (action === 'archive') {
+          data.archived =
+            filter === 'archived'
+              ? data.archived.filter((x) => x !== p.key)
+              : [...data.archived, p.key]
+          store(data)
+          resume()
+        } else if (action)
+          membership(
+            ['up', 'remove'].includes(action) ? filter : action,
+            p.key,
+            action.startsWith('p-') ? 'add' : action,
+          )
+        show()
+      })
+      row.append(
+        button(p.title, () => select(p), 'musicName'),
+        star,
+        menu,
+      )
+      list.append(row)
+    }
+    if (!shelf.open) shelf.showModal()
+  }
+  $('library').onclick = () => {
+    $('findMusic').value = ''
+    show('all')
+  }
+  $('filterMusic').onchange = $('findMusic').oninput = () => show()
+  $('addCollection').onclick = guarded(() => {
+    const id = createGroup(prompt('Collection name'))
+    if (id) show(id)
+  })
+  async function versions(p) {
+    const doc = documentFor(p)
+    const current = pieceFor(p)
+    const earlier = await space.earlier(p.set)
+    const list = $('versionsList')
+    list.replaceChildren(element('p', p.title + ' · Current version'))
+    const seen = new Set([content(current)])
+    for (const v of earlier.toReversed()) {
+      const item = v.items?.find((x) => x.id === p.id)
+      if (!item || seen.has(content(item))) continue
+      seen.add(content(item))
+      const row = element('div', null, 'studioRow')
+      row.append(
+        element(
+          'span',
+          'Revision −' + (seen.size - 1) + ' · ' + (item.title || p.title),
+        ),
+        button('Download', () => download(item, p.title)),
+        button('Restore', async () => {
+          $('versions').close()
+          shelf.close()
+          await app.validatePiece(item)
+          await space.publish(
+            { ...doc, items: doc.items.map((x) => (x.id === p.id ? item : x)) },
+            p.id,
+          )
+          toast('Restored. Your other versions are in History.')
+        }),
+      )
+      list.append(row)
+    }
+    if (seen.size === 1)
+      list.append(
+        element(
+          'p',
+          'Earlier versions will appear here after your first change.',
+        ),
+      )
+    $('versions').showModal()
+  }
+  $('history').onclick = guarded(() => versions(current()))
+  space.restorePrior = async () => {
+    const p = current()
+    if (!p) throw Error('Select music first.')
+    const doc = documentFor(p)
+    const now = pieceFor(p)
+    const previous = (await space.earlier(p.set))
+      .toReversed()
+      .map((v) => v.items?.find((x) => x.id === p.id))
+      .find((x) => x && content(x) !== content(now))
+    if (!previous) throw Error('No earlier version.')
+    await app.validatePiece(previous)
+    return space.publish(
+      { ...doc, items: doc.items.map((x) => (x.id === p.id ? previous : x)) },
+      p.id,
+    )
+  }
+  $('askAI').onclick = () => copyText(invitation(), toast)
+  $('piecePrompt').onclick = () => {
+    const p = current()
+    const piece = p ? pieceFor(p) : toFile(app.toLesson())
+    copyText(
+      invitation({
+        piece,
+        target: {
+          set: p?.set,
+          pieceId: p?.id,
+          rev: p && documentFor(p).rev,
+          practice: app.selection(),
+        },
+      }),
+      toast,
+    )
+  }
+  $('explore').onclick = () => space.explore()
+  $('connectionInfo').textContent = keep.files
+    ? 'Local player open. Connect your assistant to edit as you listen.'
+    : 'Play without an account. Connect for live edits while you practice.'
+  if (keep.place.offline) {
+    $('connectionInfo').textContent =
+      'Account unavailable. Using this browser’s local library. Reload to try again.'
+    toast(
+      'Cloud unavailable. Your local music is still here.',
+      'Retry',
+      () => location.reload(),
+      true,
+    )
+  }
+  $('connect').onclick = () => $('connection').showModal()
+  if (!keep.files && keep.place.zip) {
+    const zip = new URL(keep.place.zip, location.href).href
+    $('localSetup').hidden = false
+    $('getLocal').href = zip
+    $('copySetup').onclick = () => {
+      $('connection').close()
+      return copyText(setup({ ...keep.place, zip }), toast)
+    }
+    $('integrity').textContent =
+      'v' + keep.place.version + ' · SHA-256 ' + keep.place.sha256
+  }
+  const newDoc = (id = 'music', name = 'My Music') =>
+    space.read(id) ?? { id, name, created: Date.now(), items: [] }
+  space.saveExample = guarded(async () => {
+    const piece = app.toLesson()
+    if (!piece) return
+    const doc = newDoc()
+    const id = uid()
+    doc.items.push({ ...toFile(piece), id, title: $('title').textContent })
+    await space.publish(doc, id)
+  })
+  let target, fileName, valid, repair, original
+  function reset() {
+    $('importError').textContent = ''
+    $('repairMusic').hidden =
+      $('validMusic').hidden =
+      $('exportMusic').hidden =
+        true
+    valid = repair = original = undefined
+  }
+  function open() {
+    const p = current()
+    target = p && { ...p, rev: documentFor(p).rev }
+    $('destination').querySelector('[value=replace]').disabled = !target
+    $('destination').querySelector('[value=add]').disabled =
+      !space.lesson || space.lesson.id === 'music'
+    $('destination').value = 'new'
+    if (!dialog.open) dialog.showModal()
+    $('reply').focus()
+    $('reply').select()
+  }
+  const error = (e) => {
+    if (!dialog.open) open()
+    $('importError').textContent = e.message
+    $('repairMusic').hidden = !repair
+    $('exportMusic').hidden = !original
+  }
+  $('importSet').onclick = $('pasteMusic').onclick = open
+  $('browseMusic').onclick = () => $('setFile').click()
+  function clipboardMusic(data) {
+    const plain = data.getData('text/plain')
+    if (/#v\d+=|\{/.test(plain)) return plain
+    // Selecting a rendered chat reply often copies only the link's visible
+    // label as plain text. Read the href in an inert template. Never mount it.
+    const html = data.getData('text/html')
+    if (!html || html.length > 1000000) return plain
+    const template = document.createElement('template')
+    template.innerHTML = html
+    const links = Array.from(template.content.querySelectorAll('a[href]'))
+      .map((a) => a.getAttribute('href'))
+      .filter((url) => /^https?:\/\/[^\s#]+#v\d+=/i.test(url))
+    return links.length ? links.join('\n') : plain
+  }
+  document.addEventListener('paste', (event) => {
+    if (event.defaultPrevented || !event.clipboardData) return
+    const box = $('reply')
+    const inBox = event.target === box
+    if (
+      !inBox &&
+      (document.querySelector('dialog[open]') ||
+        event.target.isContentEditable ||
+        event.target.closest('textarea, input, select, [role=textbox]'))
+    )
+      return
+    const text = clipboardMusic(event.clipboardData)
+    if (inBox && text === event.clipboardData.getData('text/plain')) return
+    if (
+      !inBox &&
+      !/#v\d+=|open in fretroom|"(?:kind|music|items|play|cues)"\s*:/i.test(
+        text,
+      )
+    )
+      return
+    event.preventDefault()
+    // Pasting on the stage is a shortcut to the same review step. Nothing is
+    // saved until Open music is pressed.
+    if (!inBox) open()
+    box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end')
+    box.dispatchEvent(new Event('input'))
+  })
+  $('reply').oninput = () => {
+    fileName = ''
+    reset()
+  }
+  $('repairMusic').onclick = () =>
+    copyText(
+      invitation({
+        words: 'Please repair this music.',
+        trouble: [{ message: $('importError').textContent }],
+        piece: repair,
+      }),
+      toast,
+    )
+  $('exportMusic').onclick = () => download(original, fileName)
+  function finishImport() {
+    dialog.close()
+    $('reply').value = ''
+    fileName = ''
+    reset()
+  }
+  async function save({ items, name }, direct) {
+    const mode = direct ? 'new' : $('destination').value
+    let updating = mode === 'replace'
+    if (
+      mode === 'replace' &&
+      (items.length !== 1 ||
+        current()?.key !== target?.key ||
+        documentFor(target).rev !== target.rev)
+    )
+      throw Error(
+        'Choose one piece and reopen the dialog to update the current version.',
+      )
+    let doc =
+      mode === 'replace'
+        ? documentFor(target)
+        : mode === 'add'
+          ? space.read()
+          : items.length > 1
+            ? newDoc(uid(), name)
+            : newDoc()
+    if (!doc) throw Error('Select a set first.')
+    const incoming = items.map((x) =>
+      doc.items.some((old) => old.id === x.id) ? { ...x, id: uid() } : x,
+    )
+    const chosen = incoming[0]
+    if (mode === 'replace') {
+      chosen.id = target.id
+      doc.items = doc.items.map((x) => (x.id === target.id ? chosen : x))
+    } else {
+      // The next reply may be a single exercise from a lesson. Match across
+      // the library, and never infer an edit target from an ambiguous title.
+      const archived = get().archived
+      const matching =
+        mode === 'new' &&
+        items.length === 1 &&
+        chosen.play === 'music' &&
+        chosen.title
+          ? entries().filter(
+              (x) =>
+                x.play === 'music' &&
+                x.title === chosen.title &&
+                !archived.includes(x.key),
+            )
+          : []
+      const existing = matching.find((p) => {
+        const saved = pieceFor(p)
+        return content(saved) === content({ ...saved, ...chosen })
+      })
+      if (existing) {
+        await space.openPiece(existing.set, existing.id)
+        finishImport()
+        return
+      }
+      if (matching.length === 1) {
+        const previous = documentFor(matching[0])
+        const choice = $('editChoice')
+        $('changeName').textContent =
+          '“' +
+          chosen.title +
+          '” in ' +
+          previous.name +
+          ' has changed. Update it to keep your practice settings and save the earlier version in History.'
+        choice.returnValue = ''
+        $('replaceMusic').onclick = () => choice.close('replace')
+        $('separateMusic').onclick = () => choice.close('new')
+        await new Promise((done) => {
+          choice.onclose = done
+          choice.showModal()
+        })
+        if (!choice.returnValue) return
+        if (choice.returnValue === 'replace') {
+          updating = true
+          doc = previous
+          chosen.id = matching[0].id
+          doc.items = doc.items.map((x) =>
+            x.id === chosen.id ? { ...x, ...chosen } : x,
+          )
+        } else doc.items.push(...incoming)
+      } else doc.items.push(...incoming)
+    }
+    const rev = await space.publish(doc, chosen.id)
+    if (updating) {
+      // A slow loop can easily last longer than the toast. Keep Undo beside
+      // History until the player loads another piece or revision.
+      $('undoTake').hidden = true
+      $('undoMusic').hidden = false
+      $('undoMusic').onclick = guarded(async () => {
+        if (
+          current()?.key !== ref(doc.id, chosen.id) ||
+          space.read(doc.id)?.rev !== rev
+        )
+          throw Error('Music changed again. Open History to restore.')
+        await space.restorePrior()
+        toast('Previous version restored.')
+      })
+      toast('Music updated.')
+    }
+    finishImport()
+  }
+  async function read(direct = false) {
+    reset()
+    $('readMusic').disabled = true
+    try {
+      const data = readReply($('reply').value)
+      original = data
+      const name = String(data.name || data.title || fileName || 'My music')
+      const sectionTitle =
+        data.kind === 'song' && Array.isArray(data.sections)
+          ? data.sections
+              .slice(0, 3)
+              .map((s) => s?.name)
+              .filter((s) => typeof s === 'string')
+              .join(' · ')
+          : ''
+      const raw = data.items ?? [
+        data.version === 2
+          ? { play: 'cues', title: name, cues: data }
+          : data.kind
+            ? {
+                play: 'music',
+                music: data,
+                title: data.title || fileName || sectionTitle || undefined,
+              }
+            : data.music
+              ? { play: 'music', ...data }
+              : data,
+      ]
+      if (!Array.isArray(raw) || !raw.length || raw.length > 200)
+        throw Error('Open between 1 and 200 pieces at once.')
+      const items = [],
+        errors = []
+      for (const [i, piece] of raw.entries()) {
+        try {
+          if (
+            !piece ||
+            typeof piece.play !== 'string' ||
+            (piece.title !== undefined && typeof piece.title !== 'string')
+          )
+            throw Error('Expected a piece of music.')
+          let item = {
+            ...piece,
+            id:
+              typeof piece.id === 'string' &&
+              /^[a-zA-Z0-9_-]{1,100}$/.test(piece.id) &&
+              !items.some((x) => x.id === piece.id)
+                ? piece.id
+                : uid(),
+          }
+          if (item.play === 'music') {
+            if (item.cues !== undefined)
+              throw Error('Choose music or cues, not both.')
+            item = { ...item, ...createMusicPiece(item.music, item) }
+          }
+          const pieceInPlayer = fromFile(item)
+          if (pieceInPlayer.key === 'unknown') throw Error('Unsupported piece.')
+          await app.validatePiece(item)
+          // Save the player's defaults on import, so a later edit to one
+          // exercise doesn't rewrite every other exercise in its set.
+          items.push(item.play === 'music' ? toFile(pieceInPlayer) : item)
+        } catch (e) {
+          repair ??= piece
+          errors.push('Piece ' + (i + 1) + ' · ' + e.message)
+        }
+      }
+      if (errors.length) {
+        valid = { items, name }
+        $('validMusic').hidden = !items.length
+        $('validMusic').textContent = 'Open ' + items.length + ' valid pieces'
+        throw Error(errors.join('\n'))
+      }
+      await save({ items, name }, direct)
+    } catch (e) {
+      if (
+        !repair &&
+        /#v\d+=|\{/.test($('reply').value) &&
+        !$('reply').value.includes('#v1=TYPE/')
+      )
+        repair = $('reply').value.slice(0, 16000)
+      error(e)
+      $('reply').select()
+    } finally {
+      $('readMusic').disabled = false
+    }
+  }
+  $('readMusic').onclick = () => read()
+  $('validMusic').onclick = () => save(valid, false).catch(error)
+  async function file(input) {
+    if (!input) return
+    if (!dialog.open) open()
+    reset()
+    if (input.size > 1000000) return error(Error('Choose a file up to 1 MB.'))
+    fileName = input.name.replace(/\.[^.]+$/, '')
+    $('reply').value = await input.text()
+    await read()
+  }
+  $('setFile').onchange = () => {
+    file($('setFile').files[0]).catch(error)
+    $('setFile').value = ''
+  }
+  for (const name of ['dragover', 'drop'])
+    document.addEventListener(name, (e) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      if (name === 'drop') file(e.dataTransfer.files[0]).catch(error)
+    })
+  resume()
+  const receive = async () => {
+    const hash = location.hash
+    if (!hash.startsWith('#v') && hash !== '#paste') return
+    history.replaceState(null, '', location.pathname + location.search)
+    if (hash === '#paste') return open()
+    $('reply').value = hash
+    await read(true)
+  }
+  addEventListener('hashchange', receive)
+  await receive()
+}

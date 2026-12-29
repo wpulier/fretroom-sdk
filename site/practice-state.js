@@ -1,0 +1,351 @@
+const $ = (id) => document.getElementById(id)
+const secs = (ms) => (ms / 1000).toFixed(2) + 's'
+
+// Section-local timing is resolved by the player. Keep bar selections musical
+// even when a revision changes the tempo or an earlier section's length.
+export function boundaries(events, duration, music, fallback = 100) {
+  const starts = [0]
+  let next = 0,
+    last,
+    step
+  for (const event of events) {
+    if (event.section === last && step) continue
+    const section = music?.sections?.find(
+      (s) => s.name === event.section,
+    )?.music
+    const [count, unit] = section?.meter ?? music?.meter ?? [4, 4]
+    if (step) {
+      while (next < event.at - 0.01 && starts.length < 10000) {
+        starts.push(next)
+        next += step
+      }
+      if (event.at > starts.at(-1)) starts.push(event.at)
+    }
+    step =
+      (event.beatMs * count * (section?.beatUnit ?? music?.beatUnit ?? unit)) /
+      unit
+    next = (step && last !== undefined ? event.at : 0) + step
+    last = event.section
+  }
+  if (!step) next = step = 240000 / fallback
+  while (next < duration - 0.01 && starts.length < 10000) {
+    starts.push(next)
+    next += step
+  }
+  starts.push(duration)
+  return starts
+}
+
+export function practice(app, space, session, controls) {
+  const { prefs, toast } = space
+  let points,
+    bars,
+    starts = [],
+    slot,
+    played,
+    previous,
+    beat,
+    metronome
+  const clock = () => app.program.snapshot()
+  // A chat link commonly opens a second studio. Leave the first tab playing
+  // while the revision is reviewed. Hand off only when the next player starts.
+  let playback,
+    wasPlaying = false,
+    handedOff = false
+  try {
+    playback = new BroadcastChannel('fretroom.playback')
+    playback.onmessage = ({ data }) => {
+      if (data !== 'playing' || !app.program || !clock().playing) return
+      handedOff = true
+      app.program.pause()
+      toast('Paused because another Fretroom tab started playing.')
+    }
+  } catch {
+    // Some private browsing modes block communication between tabs.
+  }
+  const takeControl = () => {
+    handedOff = false
+  }
+  document.addEventListener('pointerdown', takeControl, true)
+  document.addEventListener('keydown', takeControl, true)
+  const events = () =>
+    app.current.directed ? session.player.arrangement.events : []
+  function eventAt(time) {
+    const all = events()
+    let low = 0,
+      high = all.length
+    while (low < high) {
+      const middle = (low + high) >>> 1
+      if (all[middle].at <= time) low = middle + 1
+      else high = middle
+    }
+    return all[Math.max(0, low - 1)]
+  }
+  const tempo = (time) => {
+    const event = eventAt(time)
+    return event
+      ? 60000 / event.beatMs
+      : app.current.tempo || app.state.fields.bpm || 100
+  }
+  const selection = () => ({
+    ...clock(),
+    bars,
+    view: $('views').dataset.active,
+    labels: $('labels').value,
+    bpm: Math.round(tempo(clock().time) * clock().speed),
+  })
+  const update = (c = clock()) => {
+    if (c.playing && !wasPlaying) {
+      takeControl()
+      playback?.postMessage('playing')
+    }
+    wasPlaying = c.playing
+    const bpm = Math.round(tempo(c.time) * c.speed)
+    const text = bpm + ' BPM · ' + Math.round(c.speed * 100) + '%'
+    if ($('actualTempo').textContent !== text) {
+      $('actualTempo').textContent = text
+      if (points) labels(c.speed)
+    }
+    if (c.playing && !played && slot) {
+      played = true
+      prefs.set('played.' + slot, Date.now())
+    }
+    if (!c.playing) beat = undefined
+    if (
+      c.playing &&
+      $('clickBeat').checked &&
+      metronome &&
+      controls.audible()
+    ) {
+      const event = eventAt(c.time)
+      const n = Math.floor(
+        (event?.beat ?? 1) -
+          1 +
+          ((c.time - (event?.at ?? 0)) * tempo(c.time)) / 60000,
+      )
+      if (n !== beat) {
+        beat = n
+        const ctx = metronome,
+          osc = ctx.createOscillator(),
+          gain = ctx.createGain()
+        osc.frequency.value = n % 4 ? 780 : 1150
+        gain.gain.setValueAtTime(0.06, ctx.currentTime)
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.035)
+        osc.connect(gain).connect(ctx.destination)
+        osc.start()
+        osc.stop(ctx.currentTime + 0.04)
+      }
+    }
+  }
+  function labels(speed) {
+    $('points').textContent = points
+      ? points.map((ms) => secs(ms / (speed || clock().speed))).join(' – ')
+      : ''
+    $('range').textContent = !points
+      ? 'Loop passage'
+      : bars
+        ? bars[0] === bars[1]
+          ? 'Bar ' + bars[0]
+          : 'Bars ' + bars.join('–')
+        : 'Loop A–B'
+    $('range').setAttribute('aria-expanded', String(!$('rangePanel').hidden))
+  }
+  function clear() {
+    points = bars = undefined
+    labels()
+  }
+  function set(range, selected) {
+    if (
+      !(
+        range[0] >= 0 &&
+        range[1] <= app.current.duration &&
+        range[1] >= range[0] + 50
+      )
+    ) {
+      toast('Select an end after the start, within this piece.')
+      return
+    }
+    bars = selected
+    points = range
+    $('phrase').value = ''
+    $('mode').value = 'practice'
+    $('leadIn').hidden = !app.current.directed
+    $('loop').checked = true
+    app.current.once = false
+    app.program.loop(points)
+    if (!clock().playing) app.seek(points[0])
+    labels()
+    save()
+  }
+  function save() {
+    if (
+      handedOff ||
+      !slot ||
+      slot !== app.current?.slot ||
+      slot !== app.state.slot ||
+      !app.program ||
+      app.still
+    )
+      return
+    const { time, loop, speed } = clock()
+    const { view, turn, zoom, led } = app.state
+    const snapshot = {
+      time,
+      loop,
+      speed,
+      view,
+      turn,
+      zoom,
+      led,
+      bars,
+      points,
+      manual: app.current.directed ? session.controls : undefined,
+      paper: app.worn.paper,
+      mode: $('mode').value,
+      phrase: $('phrase').value,
+      count: $('countIn').checked,
+      click: $('clickBeat').checked,
+    }
+    const key = JSON.stringify(snapshot)
+    if (key === previous) return
+    if (!prefs.set('practice.' + slot, snapshot))
+      $('savedWhere').textContent = 'Practice settings couldn’t be saved'
+    previous = key
+  }
+  function load(editing) {
+    const { current, state, program } = app
+    if (slot !== current.slot) takeControl()
+    slot = current.slot
+    previous = undefined
+    if (!editing) {
+      clear()
+      played = false
+      $('rangePanel').hidden = true
+    }
+    $('welcome').hidden = current.key !== 'board.empty' || !!space.lesson
+    $('practiceRow').hidden = !current.duration
+    $('undoMusic').hidden = true
+    $('history').hidden = !slot
+    $('savedWhere').textContent = !slot
+      ? 'Example'
+      : space.temporary
+        ? 'Temporary · Download to keep'
+        : space.cloud
+          ? 'Synced'
+          : space.local
+            ? 'Saved on this computer'
+            : 'Saved in this browser'
+    if (!current.duration) return
+    starts = boundaries(
+      events(),
+      current.duration,
+      state.fields.music,
+      tempo(0),
+    )
+    const count = starts.length - 1
+    for (const id of ['firstBar', 'lastBar']) $(id).max = count
+    const p = slot && prefs.get('practice.' + slot)
+    if (!editing) {
+      $('firstBar').value = p?.bars?.[0] ?? 1
+      $('lastBar').value = p?.bars?.[1] ?? Math.min(2, count)
+      $('countIn').checked = !!p?.count
+      $('clickBeat').checked = !!p?.click
+      if (p) {
+        points = p.points
+        bars = p.bars
+        Object.assign(state, {
+          view: p.view,
+          turn: p.turn,
+          zoom: p.zoom,
+          led: p.led,
+        })
+        if (current.directed) {
+          if (p.manual && Object.keys(p.manual).length)
+            session.direct(p.manual, true)
+          $('mode').value = p.mode
+          $('phrase').value = p.phrase || ''
+          $('leadIn').hidden = p.mode !== 'practice'
+          state.pace = Math.round(100 * p.speed)
+          $('bpm').value = state.pace
+        }
+        if (p.paper) Object.assign(app.worn.paper, p.paper)
+        program.speed(p.speed)
+        const range = p.loop && p.loop[1] <= current.duration ? p.loop : false
+        $('loop').checked = !!range
+        current.once = !range
+        program.loop(range)
+        program.seek(Math.min(current.duration, p.time))
+        controls.refresh()
+      }
+    }
+    if (bars) points = [starts[bars[0] - 1], starts[bars[1]]]
+    if (
+      points &&
+      (!(points[1] <= current.duration) || !(points[1] > points[0]))
+    ) {
+      clear()
+      toast(
+        'The previous selection no longer fits this piece. Choose a new passage.',
+      )
+    } else if (
+      points &&
+      $('loop').checked &&
+      String(points) !== String(clock().loop)
+    )
+      program.loop(points)
+    labels()
+    update()
+  }
+  $('range').onclick = () => {
+    $('rangePanel').hidden = !$('rangePanel').hidden
+    labels()
+  }
+  $('half').onclick = () => {
+    $('speed').value = '1'
+    if (app.current.directed) controls.speed(50)
+    else {
+      $('speed').value = '0.5'
+      $('speed').onchange()
+    }
+    update()
+  }
+  $('loopBars').onclick = () => {
+    const from = +$('firstBar').value,
+      to = +$('lastBar').value
+    set([starts[from - 1], starts[to]], [from, to])
+  }
+  $('setA').onclick = () =>
+    set([clock().time, points?.[1] ?? app.current.duration])
+  $('setB').onclick = () => set([points?.[0] ?? 0, clock().time])
+  $('whole').onclick = () => {
+    clear()
+    $('phrase').value = ''
+    $('loop').checked = true
+    $('loop').onchange()
+  }
+  function enableClick() {
+    if ($('clickBeat').checked && window.AudioContext) {
+      metronome ??= new AudioContext()
+      metronome
+        .resume()
+        .catch(() => toast('Press Play to enable the metronome.'))
+    }
+  }
+  $('clickBeat').onchange = enableClick
+  $('play').addEventListener('click', enableClick)
+  setInterval(() => {
+    if (!app.current || app.still) return
+    save()
+    const audio = app.guitar.audioState()
+    const status = !controls.audible()
+      ? 'Muted'
+      : audio === 'disabled'
+        ? 'Audio unavailable'
+        : audio === 'suspended' && clock().playing
+          ? 'Audio paused · Press Play to resume'
+          : ''
+    if ($('audioInfo').textContent !== status)
+      $('audioInfo').textContent = status
+  }, 1000)
+  return { load, save, update, clear, selection, range: () => points }
+}

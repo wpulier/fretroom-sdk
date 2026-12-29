@@ -513,12 +513,24 @@ export class Studio {
   }
   async init(specs: Spec[], allow2D = false, opening?: FrameOptions) {
     if (this.args.has('flat')) return
+    // A software WebGPU adapter can initialize successfully and still lose
+    // its device on the first pipeline. Prefer WebGL 2 in that case, before
+    // creating any render targets. Hardware adapters keep the normal path.
+    let forceWebGL = this.args.has('gl')
+    if (!forceWebGL && typeof navigator !== 'undefined' && navigator.gpu) {
+      try {
+        const adapter = await navigator.gpu.requestAdapter()
+        forceWebGL = adapter?.info?.isFallbackAdapter === true
+      } catch {
+        forceWebGL = true
+      }
+    }
     let gpu: T.WebGPURenderer
     try {
       gpu = new T.WebGPURenderer({
         alpha: true,
         antialias: !this.temporal,
-        forceWebGL: this.args.has('gl'),
+        forceWebGL,
         samples: this.temporal ? 0 : 4,
       })
       await gpu.init()

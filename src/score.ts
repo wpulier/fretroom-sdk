@@ -1011,7 +1011,12 @@ export function transport(
   const ends = new Set<() => void>()
   let unfollow: (() => void) | undefined
   let clip: AudioBufferSourceNode | undefined
-  const position = () => (clip ? cursor() : time)
+  // A hidden tab can stop delivering frames even while the audio context runs.
+  // Buffered loops run in Web Audio. Longer streams still need their scheduler.
+  const hidden = () => typeof document !== 'undefined' && document.hidden
+  let background: ReturnType<typeof setTimeout> | undefined
+  let stopWatching: (() => void) | undefined
+  const position = () => (clip || (playing && hidden()) ? cursor() : time)
   const snapshot = (): ClockState => ({
     time: position(),
     speed,
@@ -1030,6 +1035,9 @@ export function transport(
     cursor = () => time
     playing = false
     cancelAnimationFrame(frame)
+    clearTimeout(background)
+    stopWatching?.()
+    stopWatching = undefined
     unfollow?.()
   }
   function draw(ms: number, prior = ms, drain = false) {
@@ -1110,6 +1118,7 @@ export function transport(
           last = ms - 0.0001
         function followLoop() {
           if (token !== generation) return
+          if (hidden()) return
           const lap = Math.floor(phase())
           if (lap !== pass) {
             last = from - 0.0001
@@ -1119,6 +1128,15 @@ export function transport(
           draw(at, last)
           last = at
           if (token === generation) frame = requestAnimationFrame(followLoop)
+        }
+        if (typeof document !== 'undefined') {
+          const changed = () => {
+            cancelAnimationFrame(frame)
+            if (!hidden()) followLoop()
+          }
+          document.addEventListener('visibilitychange', changed)
+          stopWatching = () =>
+            document.removeEventListener('visibilitychange', changed)
         }
         followLoop()
         return
@@ -1168,7 +1186,9 @@ export function transport(
       nextScheduled = -Infinity,
       loading = false
     const windowMs = () =>
-      host.progressive ? Math.max(280 * speed, 100) : Infinity
+      host.progressive
+        ? Math.max((hidden() ? 2000 : 280) * speed, 100)
+        : Infinity
     function fill(at: number) {
       if (!sound || loading || scheduled >= end) return true
       let until = Math.min(end, at + windowMs())
@@ -1177,13 +1197,17 @@ export function transport(
         const upcoming = seq.voices
           .slice(
             after(seq.voices, scheduled, true),
-            after(seq.voices, Math.min(end, at + 2200 * speed), true),
+            after(
+              seq.voices,
+              Math.min(end, at + (hidden() ? 5000 : 2200) * speed),
+              true,
+            ),
           )
           .filter(
             (v) =>
               v.end > begin &&
               v.at >= scheduled &&
-              v.at < Math.min(end, at + 2200 * speed),
+              v.at < Math.min(end, at + (hidden() ? 5000 : 2200) * speed),
           )
         const missing = upcoming.filter(
           (v) =>
@@ -1284,12 +1308,17 @@ export function transport(
       if (token !== generation) return
       const stopAt = origin + (end - begin) / (speed * 1000)
       if (now() < origin) {
-        frame = requestAnimationFrame(tick)
+        scheduleTick()
         return
       }
       let cursor = begin + Math.max(0, now() - origin) * speed * 1000
       if (!fill(cursor)) return
-      if (loop && sound && !queued && stopAt - now() < 0.18) {
+      if (
+        loop &&
+        sound &&
+        !queued &&
+        stopAt - now() < (hidden() ? 1.5 : 0.18)
+      ) {
         nextScheduled = Math.min(end, loop[0] + windowMs())
         scheduleAudio(
           sound,
@@ -1306,6 +1335,7 @@ export function transport(
       }
       if (cursor >= end) {
         if (!loop) {
+          stopWatching?.()
           playing = false
           draw(end, last, true)
           if (token !== generation) return
@@ -1320,7 +1350,7 @@ export function transport(
         }
         // Deliver the end of the last interval even if the display was
         // suspended over a release. Loop ranges are half-open.
-        if (seq.voices.some((v) => v.at > last && v.at < end)) {
+        if (!hidden() && seq.voices.some((v) => v.at > last && v.at < end)) {
           draw(end, last, true)
           if (token !== generation) return
         }
@@ -1336,9 +1366,24 @@ export function transport(
         queued = false
         if (!fill(cursor)) return
       }
-      draw(cursor, last)
+      if (hidden()) time = cursor
+      else draw(cursor, last)
       last = cursor
-      if (token === generation) frame = requestAnimationFrame(tick)
+      if (token === generation) scheduleTick()
+    }
+    function scheduleTick() {
+      if (hidden()) background = setTimeout(tick, 120)
+      else frame = requestAnimationFrame(tick)
+    }
+    if (sound && typeof document !== 'undefined') {
+      const changed = () => {
+        cancelAnimationFrame(frame)
+        clearTimeout(background)
+        if (token === generation && playing && !loading) tick()
+      }
+      document.addEventListener('visibilitychange', changed)
+      stopWatching = () =>
+        document.removeEventListener('visibilitychange', changed)
     }
     tick()
   }

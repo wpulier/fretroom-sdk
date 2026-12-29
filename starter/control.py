@@ -32,7 +32,7 @@ SCORE = {
 
 TOOLS = {
     "save_music": ("Save and open a playable score in one call. Only music is required. The app validates and chooses a title, IDs, fingering and loop sections. Return the saved file, set, pieceId and URL. New calls append. To replace, pass set, pieceId and the latest rev together.", {
-        "music": SCORE, "title": "string", "set": "string", "pieceId": "string", "rev": "string",
+        "music": SCORE, "requestId": "string", "title": "string", "set": "string", "pieceId": "string", "rev": "string",
     }),
     "list": ("List saved sets and their ordered pieces and IDs.", {}),
     "open": ("Reopen a saved set and piece. Use transport to play it.", {"set": "string", "pieceId": "string"}),
@@ -60,6 +60,10 @@ ITEM = {
               "Replace {directions}, {phrases}, {section,music}, or change {section?,event,patch,occurrence?}. Repeats count from 1. Use {expand:true,section?} first for generated music or textTab."},
 }
 ITEM.update({"piece": ITEM["item"], "set":"string", "pieceId":"string"})
+TOOLS["open_studio"] = ("Return the Fretroom studio link and connection status.", {})
+TOOLS["collections"] = ("List collections or create, add, remove or move a piece up.", {
+    "action": {"enum": ["list", "create", "add", "remove", "up"], "type": "string"},
+    "name": "string", "collection": "string", "set": "string", "pieceId": "string"})
 TOOLS["apply"][1].update(ITEM)
 TOOLS["validate"][1].update(ITEM)
 
@@ -117,7 +121,7 @@ class Bridge:
         response = queue.Queue(1)
         with self.lock:
             if not self.client:
-                return {"ok": False, "error": "Open the local Playground in a visible tab."}
+                return {"ok": False, "error": "Open the local Practice Studio to receive changes."}
             tab, commands = self.client
             if len(self.waiting) >= 16 or commands.full():
                 return {"ok": False, "error": "Control queue full"}

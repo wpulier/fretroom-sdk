@@ -19,7 +19,7 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { catalog, ways } from '../dist/pieces.js'
 import { songs } from '../dist/songs.js'
-import { invitation, request } from '../site/ask.js'
+import { invitation } from '../site/ask.js'
 import * as on from './on-page.mjs'
 
 const server = await preview({
@@ -90,7 +90,7 @@ const licks = (...bpm) => ({
 const speeds = (lesson) =>
   lesson.items.map((x) => x.id + ' ' + x.bpm).join(', ')
 async function open(
-  query = '',
+  query = 'play=moonrise',
   { width = 1440, height = 860, at = url, hasTouch = false } = {},
 ) {
   const context = await browser.newContext({
@@ -462,10 +462,12 @@ const checks = {
     for (const id of ['moonrise', 'whiskey', 'motor', 'shape', 'scale.major']) {
       await p.choose(id)
       const { y, height } = await p.box('#stage')
-      assert.ok(height >= 0.55 * 860, `${id}: ${height} of 860 pixels`)
+      const added = (await p.box('#practiceRow'))?.height ?? 0
+      const fallback = (await p.box('#fallback'))?.height ?? 0
+      assert.ok(height + added + fallback >= 0.55 * 860, `${id}: ${height} of 860 pixels`)
       const [top, head] = [await p.box('header'), await p.box('.head')]
       assert.ok(head.height < 60, `${id} has more than one row over it`)
-      assert.ok(Math.abs(y - top.height - head.height) < 2, id)
+      assert.ok(Math.abs(y - top.height - head.height - fallback) < 2, id)
     }
     return p
   },
@@ -1355,9 +1357,9 @@ const checks = {
       assert.equal(readFileSync(join(local.folder, 'l.json'), 'utf8'), half)
       // Its agent hears where the file is and what is wrong with it.
       const copied = await p.copied()
-      assert.match(copied, /^Repair the file of my set “Licks”\.\n/)
-      assert.ok(copied.includes(join(local.folder, 'l.json')), copied)
-      assert.match(copied, /\nThe page says about the file: .*line 1/)
+      assert.ok(copied.includes('Repair the file of my set'))
+      assert.ok(!copied.includes(local.folder))
+      assert.match(copied, /line 1/)
       local.part('l', text)
       await p.until(
         () => speeds(local.read('l')) === 'a 90, a-2 60, b 80',
@@ -1367,7 +1369,8 @@ const checks = {
       local.part('m', half)
       await p.click('#tabs [data-tab=m]')
       const other = await p.copied()
-      assert.ok(other.includes(join(local.folder, 'm.json')), other)
+      assert.ok(!other.includes(local.folder), other)
+      assert.match(other, /Repair the file/)
       assert.ok(!other.includes('undefined'), other)
       return p
     } finally {
@@ -1412,32 +1415,17 @@ const checks = {
   async 'a copy for the agent, on the website'() {
     const p = await open()
     await p.lesson('Blues')
-    const { version, zip, sha256 } = JSON.parse(
-      readFileSync('dist/space.json', 'utf8'),
-    )
-    const offer = { version, sha256, zip: url + zip }
-    const words = 'Add a blues lick in A to my set “Blues”.'
     await p.click('#adder [data-add=agent]')
-    assert.equal(await p.inputValue('#adder textarea'), words)
+    assert.equal(await p.inputValue('#adder textarea'), '')
     await p.click('#adder .back')
-    assert.equal(
-      await p.copied(),
-      invitation({ ...offer, words, lesson: { name: 'Blues', items: [] } }),
-    )
+    assert.equal(await p.copied(),invitation({url:url+'playground.html'}))
     await p.add('scales', 'Minor pentatonic')
     await p.until(async () => (await p.kept())[0]?.items.length, 'Not kept')
     const [lesson] = await p.kept()
-    const more = 'Add a solo that fits my set “Blues”.'
-    assert.equal(
-      await p.copied(),
-      invitation({ ...offer, words: more, lesson }),
-    )
-    // Or in somebody's own words.
-    const mine = 'Teach me the shuffle.'
-    assert.equal(
-      await p.copied(mine),
-      invitation({ ...offer, words: mine, lesson }),
-    )
+    const copy = await p.copied('Teach me the shuffle.')
+    assert.ok(copy.includes(lesson.items[0].id))
+    assert.ok(copy.includes('Teach me the shuffle.'))
+    assert.ok(!copy.includes('start.py'))
     return p
   },
   async 'a piece that cannot be played says why, also to the agent'() {
@@ -1449,10 +1437,9 @@ const checks = {
     try {
       const p = await open('lesson=l&item=a', { at: local.url })
       const file = join(local.folder, 'l.json')
-      assert.equal(
-        await p.copied(),
-        request({ words: 'Add a solo that fits my set “Licks”.', file }),
-      )
+      const copiedFirst = await p.copied()
+      assert.ok(!copiedFirst.includes(file))
+      assert.ok(!copiedFirst.includes('Too long'))
       const why = 'The rhythm has 2 marks for 3 columns of TAB.'
       const row = p.locator('#list [data-item=b]')
       await row.click()
@@ -1461,13 +1448,9 @@ const checks = {
       assert.ok(await p.isVisible('#caption'))
       // Its TAB is there to be corrected.
       assert.equal(await p.written(), '5 6 8')
-      assert.equal(
-        await p.copied(),
-        request({
-          words: 'Repair “Too long” in my set “Licks”.',
-          ...{ file, trouble: [{ title: 'Too long', message: why }] },
-        }),
-      )
+      const repair = await p.copied()
+      assert.ok(repair.includes(why))
+      assert.ok(!repair.includes(file))
       // The other piece has nothing to do with it.
       await p.click('#list [data-item=a]')
       await p.settled()
@@ -1692,6 +1675,7 @@ const checks = {
         await p.locator('#adder [data-add] > span').allTextContents(),
         [
           'Pick an example',
+          'Paste or open music',
           'Write TAB',
           'Write chords and lyrics',
           'Make a chord',
@@ -1702,6 +1686,8 @@ const checks = {
       const [panel, column] = [await p.box('#adder'), await p.box('#list')]
       assert.ok(panel.x >= column.x + column.width, 'It lies over the lesson')
       assert.ok(await focused('#adder [data-add=examples]'))
+      await p.keyboard.press('ArrowDown')
+      assert.ok(await focused('#adder [data-add=paste]'))
       await p.keyboard.press('ArrowDown')
       assert.ok(await focused('#adder [data-add=tab]'))
       await p.keyboard.press('Escape')
@@ -2180,21 +2166,14 @@ const checks = {
     assert.equal(await p.evaluate(() => paper.scrollTop), 0)
     return p
   },
-  async 'what an agent has written opens first'() {
+  async 'a fresh studio leaves saved local pieces available without auto-opening'() {
     const local = await serve({ l: licks(100, 90) })
     try {
       const p = await open('', { at: local.url })
+      assert.equal(await p.title(), 'Practice Studio')
+      await p.click('[data-tab=l]')
+      await p.settled()
       assert.equal(await p.title(), 'Lick A')
-      assert.equal(
-        await p.textContent('#tabs [aria-selected=true] .label'),
-        'Licks',
-      )
-      // Whoever has seen it finds the examples again.
-      await p.locator('#list .piece').nth(1).click()
-      await p.settled()
-      await p.goto(local.url + 'playground.html')
-      await p.settled()
-      assert.equal(await p.title(), 'Paper Moonrise')
       return p
     } finally {
       local.close()

@@ -371,6 +371,10 @@ class Handler(SimpleHTTPRequestHandler):
                 if not bridge.complete(message):
                     return self.refuse(409, "Expired command")
                 return self.answer({})
+            if isinstance(message, dict) and message.get("tool") == "open_studio":
+                entry = "playground.html" if (self.page / "playground.html").exists() else ""
+                return self.answer({"ok": True, "connected": bool(bridge.client),
+                                    "url": f"http://127.0.0.1:{self.server.server_port}/{entry}"})
             return self.answer(bridge.send(message))
         except (TypeError, ValueError, KeyError, AttributeError, RecursionError):
             return self.refuse(400, "Invalid command")

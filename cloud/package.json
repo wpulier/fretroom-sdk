@@ -1,0 +1,19 @@
+{
+  "name": "fretroom-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server.ts",
+    "test": "node --test cloud.test.mjs",
+    "test:browser": "node browser-test.mjs",
+    "check": "tsc --noEmit --ignoreConfig --types node --skipLibCheck --allowJs --target es2023 --module nodenext server.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.14",
+    "@types/node": "24.10.1"
+  }
+}

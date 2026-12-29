@@ -19,8 +19,9 @@ const url =
   process.env.SITE ??
   'http://127.0.0.1:' + server.httpServer.address().port + '/'
 const browser = await chromium.launch({
-  channel: 'chrome',
-  args: ['--mute-audio', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+  executablePath: process.env.CHROME,
+  channel: process.env.CHROME ? undefined : 'chrome',
+  args: process.env.SOFTWARE_GL ? ['--mute-audio', '--enable-unsafe-swiftshader', '--disable-features=WebGPU'] : ['--mute-audio', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
 })
 const names = ['strings', 'frets', 'labels', 'guitar', 'hands', 'player']
 async function open(query, { init, ...options } = {}) {
@@ -31,7 +32,7 @@ async function open(query, { init, ...options } = {}) {
     ...options,
   })
   const page = await context.newPage()
-  page.setDefaultTimeout(20_000)
+  page.setDefaultTimeout(process.env.SOFTWARE_GL ? 180_000 : 20_000)
   if (init) await page.addInitScript(init)
   page.on('pageerror', (e) => page.errors.push(e.message))
   page.errors = []

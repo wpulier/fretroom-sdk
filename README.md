@@ -1,26 +1,34 @@
 # Fretroom Guitar SDK
 
-[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.14.4](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.14.4.tgz)
+[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for AI**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.15.1](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.15.1.tgz)
 
 Turn chords, note events and timed gestures into a playable guitar in a browser. Drive an acoustic or electric instrument, position fingers, bend and pick strings, overlay intervals and respond to taps or MIDI messages. The SDK provides rendering and playback. Your app decides what to teach, what to score and when to advance.
 
 ## Play it in a minute
 
-[Download the music player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.14.4.zip). It is the [Playground](https://wpulier.github.io/fretroom-sdk/playground.html) on your own computer, where every set is a file that you or your coding agent can write. Both 3D guitars, hands, lighting and sounds are included. It needs Python 3.9 or newer, and no package, account or API key.
+1. Press **Copy for AI** on the [Fretroom homepage](https://wpulier.github.io/fretroom-sdk/) and paste into ChatGPT, Claude or Codex.
+2. Ask for music. Try “Show me four easy bars of fingerpicking at 60 BPM.”
+3. Choose **Open in Fretroom** and press **Play**.
 
-1. Verify your download against [SHA256SUMS](SHA256SUMS) before unpacking.
-2. Extract the ZIP and run `python3 start.py` inside the Fretroom-lessons folder.
-3. Open the address that it prints. Play an example, or press **New set**.
+If you paste without a request, the assistant should offer the empty [Practice Studio](https://wpulier.github.io/fretroom-sdk/playground.html) and ask what you want to play. If a chat client blocks the link, choose **Open music** in the studio. Paste the whole reply or drop in the music file. No installation or account is needed for web playback.
 
-For an app of your own, start from the small one in `example/`. The same address shows it at `/example/`.
+## Keep practicing
 
-## Save and loop music
+Each piece stands on its own. **My Music** lets you search, revisit recently played pieces, mark favorites and organize optional collections. A piece can appear in several collections. Removing a collection keeps all the music. A lesson can also be an ordered set of pieces with teaching notes.
 
-A **set** holds pieces in the order you choose. A **piece** can be a song, an arpeggio, a riff, a progression or an exercise. Choose **New set** and **Music loop**, or choose **Import** for SDK JSON. Play **Whole piece** or select a section. Move the camera or switch between notes, intervals and finger numbers as the loop repeats. Open the piece title menu to **Save a copy** or **Download set**. Local saves still use the existing `lessons/` folder.
+Choose **Loop passage** to repeat bars or mark A and B as you listen. Use the speed control, change the camera, and switch between notes, intervals and finger numbers. Press **Continue practicing** on your next visit to restore the last played piece and its settings. Playback waits for your tap. Sound can continue in the background where the browser allows it.
 
-A new piece only needs the notation. Give the connected assistant the `save_music` tool or run `python3 control.py save_music - < score.json` with the local player visible. The reply includes the saved file, piece link and revision. With the app closed, a new `lessons/warmup.json` can contain the same raw SDK score.
+**Ask about this piece** copies the selected music and practice settings. When you open or paste a revision with the same title, confirm **Update this piece** or **Keep both**. If the title changed, open the original, choose **Open music** and select **Update this piece** before pasting. **History** restores an earlier version. The studio validates changes before saving.
 
-Connect an assistant to the local app with [the command and MCP guide](starter/lessons/README.md#connected-assistants). Developers can use [the same controls from JavaScript](SDK.md#direct-a-performance). Try [two versions of String crossings](examples/string-crossings.json), or [an example with timed directions](examples/session-study.json).
+Signed-out web music is stored in this browser on this site. Clearing site data can erase it. Use **My Music → More → Download** for a portable copy. A saved bookmark depends on that library. An original music link contains the notes in its fragment, so share it only with the intended recipients. Browser history and chat providers may retain links.
+
+## Optional live editing
+
+Open **Connect** to work continuously with a local assistant. [Download the player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.15.1.zip), verify [SHA256SUMS](SHA256SUMS), extract it and run `python3 start.py` in Fretroom-lessons. It needs Python 3.9 or newer. Open the printed address and leave the tab open. The local player stores scores in `lessons/`. To bring over a web piece, download it and open the file in the local player.
+
+Use the [assistant connection guide](starter/lessons/README.md#connected-assistants). For a new piece, `save_music` needs only `music`. The player chooses fingers, timing, sound and motion and returns the saved location, revision and piece link. Send the existing set, piece ID and current revision to change the same music during playback. The same score can benefit from future player updates.
+
+[Account sync and remote assistant setup](cloud/README.md) are opt-in for a separately configured deployment. The default web build and offline player never send a library to an account service. [Release checks](STUDIO-TESTING.md) cover the handoff and rehearsal journey.
 
 To export a local lesson after building, install FFmpeg and Chrome or set `CHROME` to a Chromium executable. Run `npm run export:video -- examples/session-study.json study.mp4 --item thirds --height 1080 --fps 30`. Choose 2160 for 4K. The renderer uses local samples and writes timed captions into the film. Use `--no-captions` for a clean take, `--seconds 2` for a short proof or `--flat` for the 2D board. Rendering can take longer than playback. Keep asset attribution with the finished film as described in [ASSETS.md](ASSETS.md).
 
@@ -32,7 +40,7 @@ Edit [hand.blend](authoring/art/hand.blend). One hand serves both sides. With Bl
 
 ## Build with an agent
 
-Open [Copy for your agent](https://wpulier.github.io/fretroom-sdk/#agent), press **Copy for your agent**, paste it into your coding agent and say what you want to learn, such as “Teach me a blues lick in A.” It sets up the lesson space on your computer and writes the lesson. The page shows it within two seconds. [How a lesson is written](starter/lessons/README.md) fits on one page, and `python3 start.py check` says what is wrong with one.
+The [music authoring guide](starter/lessons/README.md) shows how to describe music or a lesson. The local player checks files with `python3 start.py check`.
 
 For an app with the guitar in it, give your agent the [integration notes](SDK.md) instead. They come with the package as `sdk/README.md`.
 
@@ -62,11 +70,11 @@ Try [songs, chords, structured events, pasted TAB and live edits](SDK.md#from-a-
 
 ## Start with JavaScript
 
-Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.14.4.tgz), then extract it into your web root.
+Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.15.1.tgz), then extract it into your web root.
 
 ```sh
 mkdir -p public/sdk
-tar -xzf fretroom-guitar-3.14.4.tgz --strip-components=1 -C public/sdk
+tar -xzf fretroom-guitar-3.15.1.tgz --strip-components=1 -C public/sdk
 ```
 
 Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`. Open [the local demo](http://127.0.0.1:8000/).
@@ -89,7 +97,7 @@ Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127
 </script>
 ```
 
-TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.14.4.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
+TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.15.1.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
 
 ## Explore
 

@@ -19,8 +19,9 @@ const root =
   process.env.SITE ||
   'http://127.0.0.1:' + server.httpServer.address().port + '/'
 const browser = await chromium.launch({
-  channel: 'chrome',
-  args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
+  executablePath: process.env.CHROME,
+  channel: process.env.CHROME ? undefined : 'chrome',
+  args: process.env.SOFTWARE_GL ? ['--mute-audio', '--enable-unsafe-swiftshader', '--disable-features=WebGPU'] : ['--mute-audio', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
 })
 const errors = []
 async function open() {
@@ -28,7 +29,7 @@ async function open() {
     viewport: { width: 1380, height: 920 },
     permissions: ['clipboard-read', 'clipboard-write'],
   })
-  p.setDefaultTimeout(30000)
+  p.setDefaultTimeout(process.env.SOFTWARE_GL ? 180_000 : 30_000)
   p.on('pageerror', (e) => {
     errors.push(e.message)
     console.log(e.message)
@@ -88,11 +89,11 @@ async function home() {
   await p.locator('#agentDialog[open]').waitFor()
   await p.keyboard.press('Escape')
   const copyButton = p.locator('#copyAgent')
-  const idleLabel = 'Copy for your agent'
+  const idleLabel = 'Copy for AI'
   assert.equal((await copyButton.textContent()).trim(), idleLabel)
   const copyWidth = (await copyButton.boundingBox()).width
   await p
-    .getByRole('button', { name: 'Copy for your agent', exact: true })
+    .getByRole('button', { name: 'Copy for AI', exact: true })
     .click()
   await p.getByText('Copied ✓', { exact: true }).waitFor()
   assert.equal((await copyButton.textContent()).trim(), 'Copied ✓')
@@ -100,14 +101,14 @@ async function home() {
   assert.ok(await p.locator('#agentDialog').isHidden())
   assert.equal(
     await p.locator('#copied').textContent(),
-    'Copied. Paste it into your agent and say what you want to learn.',
+    'Copied! Paste into ChatGPT, Claude or Codex and ask for anything you’d like to play.',
   )
-  // An agent gets the folder that this very website has.
+  // Verify the chat prompt and the separate optional connection download.
   const prompt = await p.locator('#prompt').inputValue()
   const { version, zip, sha256 } = await (
     await p.request.get(root + 'space.json')
   ).json()
-  const offer = { version, sha256, zip: root + zip }
+  const offer = { version, sha256, zip: root + zip, url: root + 'playground.html' }
   assert.equal(prompt, invitation(offer))
   const folder = await p.request.get(offer.zip, { timeout: 90000 })
   assert.equal(folder.status(), 200)
@@ -284,7 +285,7 @@ async function home() {
   })
   await p.locator('#copyAgent img.codex').click()
   await p.locator('#agentDialog[open]').waitFor()
-  assert.equal(await p.locator('#prompt').inputValue(), prompt)
+  assert.ok((await p.locator('#prompt').inputValue()).includes('I selected this example'))
   assert.equal((await copyButton.textContent()).trim(), idleLabel)
   await p.setViewportSize({ width: 1380, height: 920 })
   await p.keyboard.press('Escape')

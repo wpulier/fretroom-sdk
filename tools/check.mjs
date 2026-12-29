@@ -150,6 +150,7 @@ const pages = [
   'base.css',
   'agent.js',
   'ask.js',
+    'startup.js', 'handoff.js', 'library.js', 'practice-state.js', 'studio.css', 'cloud.js',
   'demos.js',
   'overview.js',
   'overview.css',

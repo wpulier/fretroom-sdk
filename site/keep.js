@@ -1,6 +1,8 @@
 // Where lessons live. The website keeps them in the browser. `start.py` keeps each one in
 // a file of its own, where an agent can write one too. `space.json` says which it is.
 
+import { cloudKeep } from './cloud.js'
+
 const key = 'fretroom.lessons'
 
 /** What the browser keeps, or nothing where it is switched off. */
@@ -21,13 +23,63 @@ export async function openKeep({
   storage = shelf(),
 } = {}) {
   // Revalidate the ZIP version and digest on every visit, including after a release.
-  const place = await fetch('space.json', { cache: 'no-cache' }).then((answer) =>
-    answer.json(),
+  const place = await fetch('space.json', { cache: 'no-cache' }).then(
+    (answer) => answer.json(),
   )
+  if (place.cloud && !place.files) {
+    try {
+      const cloud = await cloudKeep(place)
+      if (cloud) return cloud
+    } catch {
+      place.offline = true
+    }
+  }
+  if (!place.files) {
+    // With storage disabled an incoming score should still be playable.
+    // Never substitute a blank shelf for an existing read-only library.
+    let existing
+    try {
+      existing = storage.getItem(key)
+      if (!existing) {
+        storage.setItem('fretroom.probe', '1')
+        storage.removeItem?.('fretroom.probe')
+      }
+    } catch {
+      if (!existing) {
+        const memory = new Map()
+        storage = {
+          getItem: (k) => memory.get(k) ?? null,
+          setItem: (k, v) => memory.set(k, v),
+        }
+        place.temporary = true
+      }
+    }
+  }
   return {
+    prefs: preferences(storage),
     place,
     files: place.files,
     ...(place.files ? files(fetch) : browser(storage)),
+  }
+}
+
+export function preferences(storage = shelf(), prefix = 'fretroom.studio.') {
+  return {
+    get(key, fallback) {
+      try {
+        return JSON.parse(storage.getItem(prefix + key)) ?? fallback
+      } catch {
+        return fallback
+      }
+    },
+    set(key, value) {
+      try {
+        storage.setItem(prefix + key, JSON.stringify(value))
+        return true
+      } catch {
+        return false
+      }
+    },
   }
 }
 
@@ -72,26 +124,46 @@ function files(get) {
 function browser(storage) {
   const read = () => {
     try {
-      return JSON.parse(storage.getItem(key)) ?? []
+      const raw = storage.getItem(key)
+      const all = raw == null ? [] : JSON.parse(raw)
+      if (
+        !Array.isArray(all) ||
+        all.some(
+          (x) => !x || typeof x.id !== 'string' || !Array.isArray(x.items),
+        )
+      )
+        throw Error()
+      return all
     } catch {
-      return []
+      throw Error(
+        'This browser’s saved library could not be read. Your original data has been left in place.',
+      )
     }
   }
   const write = (all) => {
     try {
       storage.setItem(key, JSON.stringify(all))
     } catch {
-      throw Error('This browser does not keep lessons.')
+      throw Error(
+        'There isn’t enough browser storage. Download your music before freeing space and trying again.',
+      )
     }
   }
   // Only this page and its other windows write here.
   const known = new Map(),
     wrote = new Map()
+  const history = preferences(storage, 'fretroom.history.')
   function note({ id, name, items, rev }) {
-    const versions = known.get(id) ?? []
+    const versions = known.get(id) ?? history.get(id, [])
+    known.set(id, versions)
     if (versions.at(-1)?.rev === rev) return
     const next = { by: 'page', name, items, rev }
-    known.set(id, [...versions, next].slice(-most))
+    const saved = [...versions, next].slice(-most)
+    known.set(id, saved)
+    // The current document is already durable. Keep only the earlier snapshots.
+    const past = saved.slice(0, -1)
+    while (past.length && !history.set(id, past)) past.shift()
+    if (!past.length) history.set(id, [])
   }
   return {
     async list() {
@@ -125,7 +197,9 @@ function browser(storage) {
     const all = read(),
       at = all.findIndex((l) => l.id === id)
     // This page may have written it again before it heard of the last time.
-    if (rev && all[at] && ![rev, wrote.get(id)].includes(all[at].rev))
+    // Two first links can open in separate tabs before either sees My Music.
+    // A missing revision must not allow replacing the other tab's new library.
+    if (all[at] && ![rev, wrote.get(id)].includes(all[at].rev))
       return { conflict: true }
     const next = Math.random().toString(36).slice(2, 10)
     all.splice(at < 0 ? all.length : at, 1, { id, ...lesson, rev: next })

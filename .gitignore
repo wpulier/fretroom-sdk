@@ -16,3 +16,5 @@ playwright-report/
 /starter/lessons/*
 !/starter/lessons/README.md
 /starter/Open Fretroom.*
+/cloud/web/
+/cloud/tools.json

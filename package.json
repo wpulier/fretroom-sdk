@@ -1,6 +1,6 @@
 {
   "name": "fretroom-sdk",
-  "version": "3.14.4",
+  "version": "3.15.1",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -89,7 +89,8 @@
     "test:views": "node tools/performance-views.mjs",
     "test:dynamics": "node --experimental-strip-types tools/dynamics.mjs",
     "test:touch": "node tools/touch-check.mjs",
-    "test:contact": "node --experimental-strip-types tools/contact-check.mjs"
+    "test:contact": "node --experimental-strip-types tools/contact-check.mjs",
+    "test:studio": "node tools/studio-test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

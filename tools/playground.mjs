@@ -13,8 +13,9 @@ const server = await preview({
 })
 const url = 'http://127.0.0.1:' + server.httpServer.address().port
 const browser = await chromium.launch({
-  channel: 'chrome',
-  args: ['--mute-audio', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+  executablePath: process.env.CHROME,
+  channel: process.env.CHROME ? undefined : 'chrome',
+  args: process.env.SOFTWARE_GL ? ['--mute-audio', '--enable-unsafe-swiftshader', '--disable-features=WebGPU'] : ['--mute-audio', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
 })
 const errors = []
 async function open(song, options = {}) {
@@ -127,20 +128,19 @@ try {
   assert.equal(await page.evaluate(() => player.duration()), 1957)
   await page.fill('#cues', text)
 
-  // A song chosen just before the tab is left does not start behind one's back.
+  // Moving to chat leaves an actively playing track audible even without frames.
   await page.evaluate(() => player.play(0))
   await page.waitForFunction(() => player.time() > 50)
   await page.evaluate(async () => {
-    document.querySelector('#list [data-row][aria-pressed=false]').click()
-    await new Promise((done) => setTimeout(done, 30))
     Object.defineProperty(document, 'hidden', {
       get: () => true,
       configurable: true,
     })
     document.dispatchEvent(new Event('visibilitychange'))
   })
-  await page.waitForTimeout(2500)
-  assert.equal(await time(), 0, 'plays in a tab that was left')
+  const leftAt = await time()
+  await page.waitForTimeout(500)
+  assert.notEqual(await time(), leftAt, 'audio stops when switching to chat')
   await page.context().close()
 
   // Finer parts of a guitar that never come keep nobody from playing it.

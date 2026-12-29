@@ -44,6 +44,11 @@ try {
     403,
   )
   assert.equal((await fetch(url + 'lessons/.controller')).status, 404)
+  assert.deepEqual(await cli('open_studio'), {
+    ok: true,
+    connected: false,
+    url,
+  })
   browser = await chromium.launch({
     executablePath: process.env.CHROME,
     channel: process.env.CHROME ? undefined : 'chrome',
@@ -74,6 +79,7 @@ try {
     throw Error('No controller')
   }
   await open()
+  assert.deepEqual(await cli('open_studio'), { ok: true, connected: true, url })
   const item = sample.items[0]
   const doc = { lesson: 'interval', name: sample.name, item }
   const checked = await cli('validate', { ...doc, events: true })
@@ -223,7 +229,8 @@ try {
     .split('\n')
     .map((line) => JSON.parse(line).result)
   assert.equal(hello.serverInfo.name, 'fretroom')
-  assert.equal(list.tools.length, 11)
+  assert.ok(list.tools.some((t) => t.name === 'collections'))
+  assert.ok(list.tools.some((t) => t.name === 'open_studio'))
   assert.deepEqual(
     list.tools.find((t) => t.name === 'save_music').inputSchema.required,
     ['music'],
@@ -286,6 +293,16 @@ try {
       piece: { ...set.items[1], id: 'two-voices' },
     })
     assert.equal(warm.ok, true)
+    // Simulate switching to chat. A hidden tab retains the audio clock and listener.
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        value: true,
+      })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    const beforeSwitch = await inspect()
+    assert.equal(beforeSwitch.clock.playing, true)
     const edit = await cli('apply', {
       set: saved.id,
       rev: (await inspect()).document.rev,
@@ -293,6 +310,11 @@ try {
     })
     assert.equal(edit.ok, true, JSON.stringify(edit))
     assert.deepEqual(edit.controls, patch)
+    assert.notEqual(edit.clock.time, beforeSwitch.clock.time)
+    await page.evaluate(() => {
+      delete document.hidden
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
     assert.deepEqual(requests, [])
     assert.equal(edit.clock.playing, true)
     assert.deepEqual(edit.clock.loop, [3200, 6400])
@@ -389,7 +411,7 @@ try {
   const savedScore = JSON.parse(JSON.parse(message).result.content[0].text)
   assert.equal(savedScore.ok, true, JSON.stringify(savedScore))
   assert.equal(savedScore.set, 'music')
-  assert.equal(savedScore.setName, 'My music')
+  assert.equal(savedScore.setName, 'My Music')
   assert.equal(savedScore.file, join(home, 'lessons', 'music.json'))
   assert.deepEqual(
     savedScore.sections.map((p) => p.id),
@@ -424,7 +446,9 @@ try {
   assert.equal(stored().items[1].sheet, undefined)
   assert.match(await page.locator('#onSheet').innerText(), /Finish/)
   // The same G reads as the fifth of C and the root of G as the sheet changes.
-  const intervals = await cli('direct', { shot: { view: 'fret', labels: 'interval' } })
+  const intervals = await cli('direct', {
+    shot: { view: 'fret', labels: 'interval' },
+  })
   assert.equal(intervals.ok, true, JSON.stringify(intervals))
   for (const [at, degree] of [
     [0, '5'],
@@ -470,6 +494,90 @@ try {
   console.log(
     'PASS music-only MCP save, automatic sections, sheets, revision checks and reopen',
   )
+  const retry = { music: { kind: 'scale', root: 'C' }, requestId: 'once-123' }
+  const one = await cli('save_music', retry)
+  assert.equal(one.ok, true, JSON.stringify(one))
+  assert.deepEqual(await cli('save_music', retry), one)
+  assert.equal(
+    (await cli('save_music', { ...retry, title: 'another' })).ok,
+    false,
+  )
+  assert.equal(stored().items.length, 3)
+  const collection = await cli('collections', {
+    action: 'create',
+    name: 'Warmups',
+  })
+  assert.ok(collection.id)
+  const added = await cli('collections', {
+    action: 'add',
+    set: one.set,
+    pieceId: one.pieceId,
+    collection: collection.id,
+  })
+  assert.equal(added.collections[0].pieces.length, 1)
+  if (process.env.FLAT) {
+    // Four bars, with two revisions of just the last pair during playback.
+    const exercise = {
+      kind: 'events',
+      root: 'C',
+      bpm: 60,
+      style: 'fingerstyle',
+      meter: [4, 4],
+      subdivision: 'eighth',
+      events: Array.from({ length: 32 }, (_, i) => ({
+        id: 'n' + i,
+        notes: [{ string: [5, 3, 2, 1][i % 4], fret: [3, 0, 1, 0][i % 4] }],
+      })),
+    }
+    const piece = await cli('save_music', {
+      music: exercise,
+      title: 'Four bars',
+    })
+    assert.ok(piece.ok, JSON.stringify(piece))
+    const revise = (rev, music) =>
+      cli('save_music', { music, rev, set: piece.set, pieceId: piece.pieceId })
+    await page.click('#play')
+    await page.waitForFunction(() => player.time() > 100)
+    const simple = structuredClone(exercise)
+    for (let i = 17; i < 32; i += 2)
+      simple.events[i] = { id: 'n' + i, rest: true }
+    const easy = await revise(piece.rev, simple)
+    assert.ok(easy.ok, JSON.stringify(easy))
+    await cli('direct', { shot: { view: 'fret', labels: 'interval' } })
+    await page.click('#range')
+    await page.fill('#firstBar', '3')
+    await page.fill('#lastBar', '4')
+    await page.click('#loopBars')
+    await cli('transport', { speed: 0.6 })
+    const before = await inspect()
+    assert.equal(before.clock.playing, true)
+    assert.deepEqual(before.clock.loop, [8000, 16000])
+    const harder = await revise(easy.rev, exercise)
+    assert.ok(harder.ok, JSON.stringify(harder))
+    const after = await cli('undo')
+    assert.ok(after.ok, JSON.stringify(after))
+    assert.equal(after.clock.playing, true)
+    assert.deepEqual(after.clock.loop, [8000, 16000])
+    assert.equal(after.clock.speed, 0.6)
+    assert.equal(after.controls.view, 'fret')
+    assert.equal(after.labels, 'interval')
+    assert.deepEqual(stored().items.at(-1).music, simple)
+    await cli('transport', { action: 'pause' })
+    await page.evaluate(() => player.seek(10123))
+    await page.goto('about:blank')
+    await page.goto(piece.url)
+    await page.waitForFunction(() => !!window.player)
+    const resumed = await inspect()
+    assert.equal(resumed.clock.playing, false)
+    assert.deepEqual(resumed.clock.loop, [8000, 16000])
+    assert.equal(resumed.clock.speed, 0.6)
+    assert.equal(resumed.controls.view, 'fret')
+    assert.equal(resumed.labels, 'interval')
+    assert.ok(Math.abs(resumed.clock.time - 10123) < 2)
+    console.log(
+      'PASS fingerpicking, simplify, loop bars 3–4 at 60%, harder variation, Undo and resume',
+    )
+  }
   assert.deepEqual(errors, [])
   console.log(
     'PASS packaged local controls, revisions, practice, previews, reload, MCP',

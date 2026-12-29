@@ -2,14 +2,14 @@
 
 For a new piece, write one SDK `MusicInput`. The player supplies the hands, strings, audio, loop controls, note labels and camera. Include fingering, timing or other musical details when they matter. No camera track, instructions, IDs or generated cues are required.
 
-With the local player visible, call **save_music** once with `music` set to the score. The command line also accepts the score itself over stdin.
+With the local player open, call **save_music** once with `music` set to the score. The command line also accepts the score itself over stdin.
 
 ```sh
 python3 control.py save_music '{"kind":"scale","root":"C","family":"major","bpm":80}'
 python3 control.py save_music - < score.json
 ```
 
-Run these from the application folder. The app checks playability, saves the editable score, opens it and returns the file, set, piece ID, revision and local link. Report where it was saved. The player handles playback when the user presses Play. A new piece goes into the open set or **My music** from Examples. To choose a set, use its ID in `set`. A new ID creates a set. Supply `title` to name the piece. Omitting `pieceId` appends a new piece. To replace a score, include its `set`, `pieceId` and latest `rev` together. A conflict leaves the existing file intact.
+Run these from the application folder. The app checks playability, saves the editable score, opens it and returns the file, set, piece ID, revision and local link. Report where it was saved. The player handles playback when the user presses Play. A new piece goes into **My Music** unless you specify a set. To choose a set, use its ID in `set`. A new ID creates a set. Supply `title` to name the piece. Omitting `pieceId` appends a new piece. To replace a score, include its `set`, `pieceId` and latest `rev` together. A conflict leaves the existing file intact.
 
 With the app closed, a new file here such as `warmup.json` can contain just the score. The filename gives it a name. It opens as a set with one piece named by the file and ID `score`. Opening the file leaves the source intact. Saving a change from the player writes the normal set format. Use `python3 start.py check` for file structure. The player checks playability on load.
 
@@ -223,7 +223,7 @@ A choice whose note has moved or gone falls away.
 
 ## Saved music
 
-A set is an ordered list of pieces. Each piece can be a song, a scale, an arpeggio or anything else you want to loop. Keep a fixed score, give its sections names and IDs, and leave the camera to the player by default. Captions, timed shots and teaching instructions are optional. Choose **Import** to load SDK JSON. The title menu offers **Save a copy** and **Download set**. Your existing lesson files are sets and stay in this folder.
+A set is an ordered list of pieces. Each piece can be a song, a scale, an arpeggio or anything else you want to loop. Keep a fixed score, give its sections names and IDs, and leave the camera to the player by default. Captions, timed shots and teaching instructions are optional. Choose **Open music** to load SDK JSON. The title menu offers **Save a copy** and **Download set**. Your existing lesson files are sets and stay in this folder.
 
 With a connected assistant, use `python3 control.py list` to find the IDs, then `python3 control.py open '{"set":"my-set","pieceId":"my-piece"}'` to reopen a piece. The names `lesson`, `item` and `itemId` continue to work with inspect and editing commands. For a song without custom phrases, the player derives the loop list from the sections. Use `transport` with `{"action":"play","section":"b"}` to loop one section, or `{"action":"play","loop":true,"at":0}` for the whole piece.
 
@@ -233,7 +233,9 @@ Use `direct` to adjust the camera or labels without changing the saved music. Fo
 
 Open the local page from `python3 start.py`. For additional controls run `python3 control.py capabilities`. A local assistant can use these commands directly or launch `python3 /absolute/path/to/control.py mcp` as a stdio MCP server. No subscription, network connection or model key is needed by Fretroom. The assistant handles reading supplied scores, recordings and TAB. Write the interpreted notes and flag uncertain passages to the user. Keep source material intact and save a simplified arrangement with a different item ID and title.
 
-The visible local tab receives the commands. Press Play once to enable browser sound. The following optional example includes timed directions for a user who requested them. The same format works inside a file's `items` list.
+Use `open_studio` for the actual link even before the tab opens. Call `inspect` for current notation, revision, playback clock and practice selection. Use a unique `requestId` on a save and reuse it with identical arguments if the reply was lost. The player retains up to 100 recent receipts in this browser. Inspect first if the connection or browser changed. Use `undo` for the last change. Use `collections` to list groups, create one with `action` set to `create` and a `name`, or pass `action` set to `add`, `collection`, `set` and `pieceId` to add an existing piece.
+
+The most recently connected local tab receives the commands, even when you switch to chat. Press Play once to enable browser sound. The following optional example includes timed directions for a user who requested them. The same format works inside a file's `items` list.
 
 ```json
 {

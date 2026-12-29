@@ -49,6 +49,21 @@ check('an older copy does not go over a newer one', async () => {
   assert.equal((await one.list())[0].name, 'B')
 })
 
+check(
+  'first links opened in two tabs cannot silently replace My Music',
+  async () => {
+    const storage = shelf()
+    const one = await openKeep({ fetch: web, storage })
+    const two = await openKeep({ fetch: web, storage })
+    const first = { id: 'music', name: 'My Music', items: [{ id: 'first' }] }
+    const second = { ...first, items: [{ id: 'second' }] }
+    const saving = one.put(first)
+    assert.deepEqual(await two.put(second), { conflict: true })
+    await saving
+    assert.deepEqual((await two.list())[0].items, first.items)
+  },
+)
+
 check('whoever leaves right after a change takes it along', async () => {
   const storage = shelf(),
     kept = () => JSON.parse(storage.getItem('fretroom.lessons'))[0].name
@@ -117,6 +132,23 @@ check('two windows that write at the same moment', async () => {
   assert.equal(!!made.conflict, !there)
 })
 
+check(
+  'an unreadable browser library cannot be overwritten by an incoming link',
+  async () => {
+    const storage = shelf()
+    for (const text of ['[', '{}', '[null]']) {
+      storage.setItem('fretroom.lessons', text)
+      const keep = await openKeep({ fetch: web, storage })
+      await assert.rejects(keep.list(), /could not be read/)
+      await assert.rejects(
+        keep.put({ id: 'music', items: [] }),
+        /could not be read/,
+      )
+      assert.equal(storage.getItem('fretroom.lessons'), text)
+    }
+  },
+)
+
 check('a browser that keeps nothing says so', async () => {
   const full = {
     getItem: () => null,
@@ -127,9 +159,11 @@ check('a browser that keeps nothing says so', async () => {
   for (const storage of [full, undefined]) {
     const keep = await openKeep({ fetch: web, storage })
     assert.deepEqual(await keep.list(), [])
-    await assert.rejects(keep.put({ id: 'a', name: 'A', items: [] }), {
-      message: 'This browser does not keep lessons.',
-    })
+    assert.equal(keep.place.temporary, true)
+    await keep.put({ id: 'a', name: 'A', items: [] })
+    assert.equal((await keep.list())[0].name, 'A')
+    const next = await openKeep({ fetch: web, storage })
+    assert.deepEqual(await next.list(), [])
   }
 })
 

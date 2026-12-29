@@ -1,105 +1,81 @@
-// The text that somebody copies for their agent, word for word.
 import assert from 'node:assert/strict'
-import { invitation, request } from '../site/ask.js'
-
-const offer = { version: '3.11.0', zip: 'https://x.test/a.zip', sha256: 'abc' }
-const text = `Set up Fretroom for me. It plays my music in a browser. Organize pieces into sets that I can save and reopen.
-
-1. Look for the folder ~/Fretroom-lessons. If it is there, run: python3 ~/Fretroom-lessons/start.py version
-   If it is missing or older than 3.11.0, download https://x.test/a.zip
-   Its SHA-256 must be abc. Stop if it is not.
-   Unpack it in my home folder with unzip -o. That makes or updates the folder, and my saved sets stay.
-   If you may not write there, use the folder you are in.
-2. Start it in the background and leave it running: python3 ~/Fretroom-lessons/start.py
-   Give me the address it prints, and tell me to double-click "Open Fretroom" in that folder next time.
-3. Read ~/Fretroom-lessons/lessons/README.md. If I have not said what I want to play, ask me.
-   Write the music in Fretroom's MusicInput format. With the local page open, call save_music once with the score in music. Report the saved file and piece link.
-   With the player closed, save the score JSON directly as a new file in lessons/. Keep the original when making a variation.
-   Preserve any fingering and technique in the music. Fretroom handles the hands, sound, animation, looping and camera. Only direct the camera if I ask.
-4. The page is finished. Do not change it, and do not build another one.
-
-If I ask for an app of my own with the guitar in it, read ~/Fretroom-lessons/sdk/README.md instead.
-
-`
-const checks = {
-  'the text of the home page'() {
-    assert.equal(invitation(offer), text + 'What I want to play:')
-  },
-  'a lesson that somebody has begun on the website'() {
-    const lesson = {
-      ...{ id: 'lesson-x1', rev: '7', name: 'Blues', created: 1 },
-      items: [{ play: 'scale', root: 'A', title: 'A “```” scale' }],
-    }
-    const copied = invitation({ ...offer, lesson, words: 'Add a solo.' })
-    const start = `${text}Start with this set from the website. Save it as lesson-x1.json, or under another name if that one is taken.\n\n`
-    assert.ok(copied.startsWith(start), copied)
-    const end = '\n\nWhat I want to play: Add a solo.'
-    assert.ok(copied.endsWith(end))
-    // Only what belongs into the file, and exactly that.
-    assert.deepEqual(JSON.parse(copied.slice(start.length, -end.length)), {
-      ...{ name: 'Blues', created: 1 },
-      items: lesson.items,
-    })
-  },
-  'what the page says about a lesson on the website'() {
-    const copied = invitation({
-      ...{ ...offer, words: 'Repair “Lick”.' },
-      lesson: { id: 'lesson-x1', name: 'Blues', items: [{ play: 'tab' }] },
-      trouble: [{ title: 'Lick', message: 'There is no chord H.' }],
-    })
-    const end =
-      '\n\nThe page says about “Lick”: There is no chord H.\n\nWhat I want to play: Repair “Lick”.'
-    assert.ok(copied.endsWith(end), copied)
-  },
-  'a lesson without anything in it is only its name'() {
-    const lesson = { id: 'lesson-x1', name: 'Blues', items: [] }
-    assert.equal(
-      invitation({ ...offer, lesson, words: 'Teach me a lick.' }),
-      `${text}Put it into a set called “Blues”.\n\nWhat I want to play: Teach me a lick.`,
-    )
-  },
-  'a lesson on the computer'() {
-    assert.equal(
-      request({
-        words: 'Add a solo.',
-        file: '/Users/sam/Fretroom-lessons/lessons/blues.json',
-      }),
-      'Add a solo.\n\nThe set is /Users/sam/Fretroom-lessons/lessons/blues.json. /Users/sam/Fretroom-lessons/lessons/README.md explains save_music. Send the score once and report where it was saved. For file edits run: python3 /Users/sam/Fretroom-lessons/start.py check blues\n',
-    )
-  },
-  'what the page says about it goes along'() {
-    const copied = request({
-      words: 'Repair it.',
-      file: '/a/lessons/blues.json',
-      trouble: [
-        { title: 'Lick', message: 'There is no chord H.' },
-        { title: 'Solo', message: 'Unplayable.' },
-      ],
-    })
-    assert.ok(
-      copied.endsWith(
-        ' check blues\nThe page says about “Lick”: There is no chord H.\nThe page says about “Solo”: Unplayable.\n',
-      ),
-      copied,
-    )
-  },
-  'a folder with a space in its name, and Windows'() {
-    assert.match(
-      request({ words: 'x', file: '/Users/s m/F/lessons/my blues.json' }),
-      /python3 "\/Users\/s m\/F\/start\.py" check "my blues"\n$/,
-    )
-    assert.match(
-      request({ words: 'x', file: 'C:\\Users\\sam\\F\\lessons\\a.json' }),
-      /C:\\Users\\sam\\F\\lessons\\README\.md explains .* run: py C:\\Users\\sam\\F\\start\.py check a\n$/,
-    )
-  },
+import { invitation, setup } from '../site/ask.js'
+import { parseLink, readReply, studio } from '../site/handoff.js'
+import { resolveMusic } from '../sdk/guitar.js'
+import { boundaries } from '../site/practice-state.js'
+const offer = {
+  version: '3.15.1',
+  zip: 'https://example.test/player.zip',
+  sha256: 'digest',
 }
-for (const [name, check] of Object.entries(checks)) {
-  try {
-    check()
-  } catch (e) {
-    e.message = `${name}: ${e.message}`
-    throw e
+const plain = invitation(offer)
+assert.throws(() => readReply(plain), /instructions for your AI/)
+assert.ok(plain.includes('[Open Practice Studio](' + studio + ')'))
+assert.doesNotMatch(plain, /python|home\/|localhost|127\.0|player.zip|digest/i)
+assert.match(setup(offer), /digest/)
+assert.match(
+  invitation({ demo: 'https://example.test/scale' }),
+  /example.test\/scale/,
+)
+assert.doesNotMatch(
+  invitation({ lesson: { items: [{ title: 'private' }] } }),
+  /private/,
+)
+assert.match(invitation({ words: 'Go slower' }), /Go slower/)
+const links = plain.match(/^#v1=\S+/gm)
+assert.equal(links.length, 4)
+for (const link of links) {
+  const piece = parseLink(link)
+  assert.deepEqual(readReply('[Open](' + studio + link + ')'), piece)
+  const r = resolveMusic(piece.music)
+  assert.equal(r.ok, true, JSON.stringify(r.issues))
+  const { events, duration } = r.arrangement
+  if (piece.music.kind === 'scale') {
+    assert.equal(duration, 8000)
+    assert.ok(events.every((e) => e.notes.every((n) => n.fret <= 5)))
+    assert.deepEqual(boundaries(events, duration, piece.music), [0, 4000, 8000])
   }
 }
-console.log(`PASS ${Object.keys(checks).length} texts for an agent`)
+for (const line of plain.split('\n').filter((s) => s.startsWith('{'))) {
+  const score = readReply(
+    'Here you go\n```json\n' + line + '\n```\nPress Play.',
+  )
+  assert.deepEqual(score, JSON.parse(line))
+  assert.deepEqual(readReply('Here it is\n' + line + '\nPress Play.'), score)
+  assert.equal(resolveMusic(score).ok, true)
+}
+const url = studio + links[1]
+for (const reply of [
+  '**' + url + '**',
+  url + '?utm_source=chatgpt.com',
+  url + '\n' + '[Open in Fretroom](' + url + ')',
+  url.replaceAll(',', '%2C'),
+  '“' + url + '”',
+])
+  assert.deepEqual(readReply(reply), parseLink(links[1]))
+assert.equal(
+  readReply('#v1=fingers4/60/C/5.3%2B1.0,r,2.1,r/Duet').music.events[0].notes
+    .length,
+  2,
+)
+assert.throws(() => readReply(url + '\n' + studio + links[2]), /one music link/)
+assert.throws(
+  () => readReply('Open in Fretroom\nPress Play'),
+  /Copy link address/,
+)
+assert.throws(() => readReply('#v1=pick4/60/C/%E2%'), /full link address/)
+assert.throws(() => readReply('#v2=pick4/60/C/C4'), /different version/)
+for (const bad of [
+  '#v1=x',
+  '#v1=pick8/60/G/7.2',
+  '#v1=pick4/99/C/0.1',
+  '[]',
+  '[{"kind":"chord","chord":"G"}]',
+  'Here\n{"a":1} and {"b":2}',
+  'alert(1)',
+  '```json\n{}\n```\n```\n{}\n```',
+])
+  assert.throws(() => readReply(bad))
+console.log(
+  'Verified the ordinary chat contract and every prompt example with the SDK.',
+)

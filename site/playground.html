@@ -9,11 +9,14 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>Playground · Fretroom</title>
+    <title>Practice Studio · Fretroom</title>
     <link rel="stylesheet" href="base.css" />
     <link rel="stylesheet" href="playground.css" />
+    <link rel="stylesheet" href="studio.css" />
   </head>
   <body>
+    <div id="startup" role="status" hidden>Preparing the guitar… <button id="light">Use the 2D fretboard</button></div>
+    <script type="module" src="./startup.js"></script>
     <header class="space">
       <button id="fold" aria-controls="list">
         <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -22,21 +25,23 @@
         </svg>
       </button>
       <a class="home" href="./">Fretroom</a>
+      <button id="library" class="studioNav">My Music</button>
       <div
         id="tabs"
         role="tablist"
         aria-label="Examples and your sets"
       ></div>
-      <button id="newLesson" title="Start a new set">
+      <button id="newLesson" title="Start an ordered set of pieces">
         <svg aria-hidden="true" viewBox="0 0 24 24">
           <path d="M12 5v14M5 12h14" /></svg
         ><span>New set</span>
       </button>
-      <button id="importSet" title="Import a set or piece from JSON" aria-label="Import a set or piece from JSON">
+      <button id="importSet" title="Paste or open music" aria-label="Paste or open music">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>
-        <span>Import</span>
+        <span>Open music</span>
       </button>
-      <input type="file" id="setFile" accept=".json,application/json" hidden />
+      <input type="file" id="setFile" accept=".json,.txt,.md,application/json,text/plain" hidden />
+      <button id="connect" class="studioNav">Connect</button>
       <a class="docs" href="guide.html">Docs</a>
     </header>
     <main>
@@ -51,6 +56,16 @@
         title="Drag to make the list wider or thinner"
       ></div>
       <section class="room" aria-label="Guitar">
+        <section id="welcome" hidden>
+          <h1>Practice Studio</h1>
+          <p id="greeting">Ask your AI for music, then open its link or paste the reply here.</p>
+          <div class="actions">
+            <button class="accent" id="askAI">Copy for AI</button>
+            <button id="pasteMusic">Paste or open music</button>
+            <button id="explore">Explore examples</button>
+          </div>
+          <button id="continue" hidden></button>
+        </section>
         <div class="head">
           <div class="pick">
             <h1>
@@ -185,8 +200,8 @@
           </div>
         </div>
         <p id="fallback" hidden>
-          This is the flat fretboard. The guitar and the player need 3D
-          graphics, which this browser does not have right now.
+          2D fretboard. Enable hardware acceleration for 3D
+          hands.
           <button id="again">Try 3D again</button>
         </p>
         <div class="scene">
@@ -242,6 +257,28 @@
             <button id="original" hidden>Original fingers</button>
             <button id="done">Done</button>
             <p id="advice" role="status" hidden></p>
+          </div>
+        </div>
+        <div id="practiceRow" class="actions" hidden>
+          <span id="savedWhere"></span>
+          <button id="piecePrompt" title="Copies this piece and practice selection only">Ask about this piece</button>
+          <button id="undoMusic" hidden title="Restore the previous version of this piece">Undo</button>
+          <button id="history" hidden>History</button>
+          <button id="range">Loop passage</button>
+          <button id="half">Half speed</button>
+          <span id="actualTempo"></span>
+          <span id="audioInfo" role="status"></span>
+        </div>
+        <div id="rangePanel" hidden>
+          <div class="actions">
+            <label>From bar <input type="number" min="1" id="firstBar" value="1" /></label>
+            <label>Through <input type="number" min="1" id="lastBar" value="2" /></label>
+            <button id="loopBars">Loop bars</button>
+            <button id="setA">Set A</button>
+            <button id="setB">Set B</button>
+            <output id="points"></output>
+            <button id="whole">Whole piece</button>
+            <label><input id="clickBeat" type="checkbox" /> Metronome</label>
           </div>
         </div>
         <div class="strip">
@@ -353,10 +390,11 @@
           />
           <output id="clock">0:00 / 0:00</output>
           <div id="tempo" class="tempo" role="group" aria-label="Tempo">
-            <button id="slower" aria-label="Slower" title="Slower">−</button>
+            <button id="slower" aria-label="Slower" title="Slower" disabled>−</button>
             <label
               ><input
                 id="bpm"
+                disabled
                 type="number"
                 inputmode="numeric"
                 min="20"
@@ -367,7 +405,7 @@
               />
               <span id="unit">BPM</span></label
             >
-            <button id="faster" aria-label="Faster" title="Faster">+</button>
+            <button id="faster" aria-label="Faster" title="Faster" disabled>+</button>
           </div>
           <label class="loop"
             ><input id="loop" type="checkbox" checked /> Loop</label
@@ -536,6 +574,59 @@
         </div>
       </aside>
     </main>
+    <dialog id="editChoice" class="studioDialog" aria-labelledby="changeTitle">
+      <form method="dialog"><h2 id="changeTitle">Update this piece?</h2><button aria-label="Cancel">✕</button></form>
+      <p id="changeName"></p>
+      <div class="actions">
+        <button class="accent" id="replaceMusic">Update this piece</button>
+        <button id="separateMusic">Keep both</button>
+      </div>
+    </dialog>
+    <dialog id="musicDialog" class="studioDialog" aria-labelledby="musicHeading">
+      <form method="dialog"><h2 id="musicHeading">Open music</h2><button aria-label="Close">✕</button></form>
+      <p>Paste your chat reply, copy the link address or drop a music file here.</p>
+      <textarea id="reply" rows="6" aria-label="Music from chat" placeholder="Your music link or reply" spellcheck="false"></textarea>
+      <div class="actions">
+        <select id="destination" aria-label="Save to"><option value="new">My Music</option><option value="replace">Update this piece</option><option value="add">Add to current set</option></select>
+        <button id="readMusic" class="accent">Open music</button><button id="browseMusic">Choose file</button>
+      </div>
+      <p role="alert" id="importError"></p>
+      <div class="actions">
+        <button hidden id="repairMusic">Copy fix request</button>
+        <button hidden id="validMusic"></button>
+        <button hidden id="exportMusic">Download backup</button>
+      </div>
+    </dialog>
+    <dialog id="shelf" class="studioDialog" aria-labelledby="myTitle">
+      <form method="dialog"><h2 id="myTitle">My Music</h2><button aria-label="Close">✕</button></form>
+      <p id="shelfPlace"></p>
+      <div class="actions">
+        <input type="search" id="findMusic" aria-label="Search music" placeholder="Search music" />
+        <select id="filterMusic" aria-label="Show music"></select>
+        <button id="addCollection">New collection</button>
+      </div>
+      <div id="contents"></div>
+    </dialog>
+    <dialog id="versions" class="studioDialog" aria-labelledby="versionTitle">
+      <form method="dialog"><h2 id="versionTitle">Version history</h2><button aria-label="Close">✕</button></form>
+      <div id="versionsList"></div>
+    </dialog>
+    <dialog id="connection" class="studioDialog" aria-labelledby="connectionTitle">
+      <form method="dialog"><h2 id="connectionTitle">Connect your AI</h2><button aria-label="Close">✕</button></form>
+      <p id="connectionInfo"></p>
+      <div id="localSetup" hidden>
+        <h3>On this computer</h3>
+        <p>For Codex or Claude Code on your device. The local player keeps music in your own folder. Download a copy from My Music to move a piece between players.</p>
+        <button class="accent" id="copySetup">Copy setup for local AI</button>
+        <a class="button" id="getLocal" download>Download local player</a>
+        <small id="integrity"></small>
+      </div>
+      <div id="account"></div>
+    </dialog>
+    <dialog id="manual" class="studioDialog" aria-label="Copy manually">
+      <form method="dialog"><h2>Copy the selected text</h2><button aria-label="Close">✕</button></form>
+      <textarea aria-label="Text to copy" readonly rows="9"></textarea>
+    </dialog>
     <div id="adder" role="dialog" aria-label="Add a piece" hidden></div>
     <div id="toast" role="status" hidden><span></span><button></button></div>
     <span id="version" hidden></span>

@@ -10,8 +10,9 @@ import { chromium } from 'playwright'
 const { version } = JSON.parse(readFileSync('sdk-manifest.json', 'utf8'))
 const dir = mkdtempSync(join(tmpdir(), 'fretroom-regression-'))
 const browser = await chromium.launch({
-  channel: 'chrome',
-  args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
+  executablePath: process.env.CHROME,
+  channel: process.env.CHROME ? undefined : 'chrome',
+  args: process.env.SOFTWARE_GL ? ['--mute-audio', '--enable-unsafe-swiftshader', '--disable-features=WebGPU'] : ['--mute-audio', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
 })
 try {
   execFileSync('tar', [
@@ -131,6 +132,7 @@ try {
     if (renderer === 'webgl2') assert.equal(mount.backend, 'WebGL 2')
     if (renderer === '2d') assert.equal(mount.backend, '2D')
     const badge = page.locator('#neck [data-string="2"]')
+    await page.waitForFunction(() => /fret 7$/.test(document.querySelector('#neck [data-string="2"]')?.getAttribute('aria-label')))
     assert.match(await badge.getAttribute('aria-label'), /fret 7$/)
     await badge.tap()
     await badge.click()
