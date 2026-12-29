@@ -60,6 +60,18 @@ export function browserControl(panel, add, issue, ownsSession) {
   }
   addEventListener('pagehide', disconnect)
 
+  function dismiss() {
+    if (!card) return
+    denied = true
+    disconnect()
+    space.refreshLibrary()
+  }
+  // HTML queues the close event. A reconnect link can reopen this same
+  // dialog before the earlier dismissal is delivered, especially offscreen.
+  $('access').addEventListener('close', () => {
+    if (!$('access').open) dismiss()
+  })
+
   async function allow(message, button) {
     const controller = new AbortController()
     const { signal } = controller
@@ -152,14 +164,6 @@ export function browserControl(panel, add, issue, ownsSession) {
       message.setAttribute('role', 'status')
       const actions = add(card, 'div', '')
       actions.className = 'actions'
-      const current = card
-      const dismiss = () => {
-        if (card !== current) return
-        denied = true
-        disconnect()
-        space.refreshLibrary()
-      }
-      $('access').addEventListener('close', dismiss, { once: true })
       add(actions, 'button', 'Not now', dismiss)
       const button = add(
         actions,

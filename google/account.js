@@ -121,7 +121,7 @@ function login(auth, panel, place) {
   })
   submit.className = 'accent'
   dialog.addEventListener('close', () => {
-    if (signingIn) return
+    if (signingIn || dialog.open) return
     dismissed = intent(next)
     next = '#my-music'
     $('connectionTitle').textContent = 'Sign in to Fretroom'

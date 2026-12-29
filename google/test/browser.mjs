@@ -302,6 +302,20 @@ try {
   assert.deepEqual(await call('connect_fretroom', {}), { status: 'declined' })
   await page.goto(studio + '#reconnect')
   await button('Reconnect').waitFor()
+  // Background tabs can deliver the previous dialog's queued close event
+  // after the user has explicitly reopened it from a reconnect link.
+  await page.evaluate(() =>
+    document.getElementById('access').dispatchEvent(new Event('close')),
+  )
+  assert.ok(
+    await button('Reconnect').isVisible(),
+    'a stale close dismissed Reconnect',
+  )
+  await page.keyboard.press('Escape')
+  await page.locator('#libraryPrompts:empty').waitFor({ state: 'attached' })
+  assert.deepEqual(await call('connect_fretroom', {}), { status: 'declined' })
+  await page.goto(studio + '#reconnect')
+  await button('Reconnect').waitFor()
   await onlyRequest()
   await capture('reconnect')
   await page.setViewportSize({ width: 375, height: 720 })
