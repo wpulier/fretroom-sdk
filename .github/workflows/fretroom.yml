@@ -1,0 +1,83 @@
+name: Fretroom
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Test SDK, practice, assistant tools, sign-in, sync and access rules
+        run: bash google/check.sh
+
+  publish:
+    needs: check
+    if: >-
+      github.repository_id == '1503920097' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: fretroom-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - name: Rebuild the tested commit and compare published checksums
+        run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          npm --prefix google ci --ignore-scripts --no-fund --no-audit
+          npm run build
+          node tools/check.mjs
+      - name: Skip superseded runs
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$latest" == "$GITHUB_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipped this release because main has advanced to $latest." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Get short-lived credentials for Firebase Hosting
+        if: steps.head.outputs.current == 'true'
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          project_id: fretroom-b4428cdf
+          workload_identity_provider: projects/395715575773/locations/global/workloadIdentityPools/fretroom-releases/providers/github
+          service_account: fretroom-hosting@fretroom-b4428cdf.iam.gserviceaccount.com
+      - name: Publish Hosting and verify the live studio
+        if: steps.head.outputs.current == 'true'
+        env:
+          FRETROOM_PROJECT: fretroom-b4428cdf
+        run: |
+          npm --prefix google run deploy -- --hosting-only
+          echo "Verified [Fretroom](https://fretroom-b4428cdf.firebaseapp.com/playground.html) at $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"

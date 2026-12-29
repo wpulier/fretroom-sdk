@@ -5,6 +5,7 @@
   "private": true,
   "license": "MIT",
   "scripts": {
+    "verify:live": "cd google && node --use-env-proxy --use-system-ca deploy.mjs --verify-only",
     "hands:export": "node tools/hands.mjs export",
     "hands:check": "node tools/hands.mjs check",
     "hands:review": "npm run build && node tools/review-hands.mjs",

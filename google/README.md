@@ -8,6 +8,28 @@ The project's public address appears after deployment. On repeat deployments use
 
 For a studio-only update from the original checkout, run `git pull --ff-only origin main && bash google/launch.sh --hosting-only`. This requires an existing project and web app. It leaves the sign-in configuration, private rules and Firestore data in place.
 
+## Automated releases
+
+The shared [developer guide](../AGENTS.md) covers the local and release checks. Pull requests run the checks with read-only GitHub access. A passing push to `wpulier/fretroom-sdk` on `main` can publish the studio and SDK downloads on Firebase Hosting. The separate GitHub Pages site is unchanged.
+
+### One-time setup for the Fretroom owner
+
+In the original Google Cloud Shell checkout, review [the setup script](enable-releases.py) and run
+
+```sh
+git pull --ff-only origin main && python3 google/enable-releases.py
+```
+
+The script targets only the existing Spark project `fretroom-b4428cdf`. It enables the IAM, IAM Credentials and Security Token Service APIs. It creates a dedicated identity pool, GitHub provider, keyless service account and custom role for Hosting updates and the project and service checks required by Firebase. It leaves billing, user accounts, the database and Firestore rules alone. It can be rerun after a partial setup. It stops on unexpected trust settings or privileges. Never upload keys or tokens to the repository.
+
+Allow a few minutes for Google to apply permissions. In [Fretroom Actions](https://github.com/wpulier/fretroom-sdk/actions/workflows/fretroom.yml), choose **Run workflow** on **main** for the first release. Subsequent pushes run automatically. No setup is needed on an agent's machine. Only the publishing job requests a short-lived Google identity. Google verifies the numeric repository and owner IDs, repository name, workflow path, main ref and event. Treat write access to main as production access. Protect main and review edits to workflows, scripts and dependency locks.
+
+### Verification and recovery
+
+The job rebuilds the tested commit, checks the archive digests, skips superseded commits and publishes only Hosting. It verifies the live commit, studio, SDK, assistant guide and tools, account bundle, checksums and a denied signed-out read. After building locally, run `npm run verify:live` to check production without credentials. It compares the compiled files and prints the live commit when available. Test private writes in the emulators. A public check cannot confirm a real user's Google login.
+
+If verification fails after a release, inspect the run and the deployed commit before retrying. Revert a broken change on main and let the new run publish the fix. To stop publishing immediately, disable the `github` provider in the `fretroom-releases` identity pool and cancel active publishing jobs. Already-issued credentials may remain valid until expiry.
+
 ## User experience
 
 The studio opens signed out. **Sign in → Continue with Google** opens **My Pieces**. Returning users see their library when opening the plain studio. Explicit piece, example and paste links keep their destination. A local piece stays private unless the user explicitly chooses **Save to My Pieces** or **Import local music**. Signing out restores this browser's local library. Browser libraries are per site. To move music from GitHub Pages, download a backup there and choose **New piece → Paste reply or import file** on the Google site.
@@ -23,5 +45,5 @@ Use Node 24, Python 3 and a Chromium browser. In the repository root, run `npm c
 - `npm --prefix google test` checks the storage adapter with a test double.
 - `npm --prefix google run test:auth` uses Firebase Auth's local Google provider with simulated storage, browser agent and iframe relay.
 - `TEST_WEBMCP=native npm --prefix google run test:auth` runs the same flow with Chromium’s WebMCP feature enabled. It registers, discovers and executes real browser tools, then checks both the original and variation in a second browser profile. The account and database remain test fixtures. This test requires Chromium with the Document API.
-- `npm --prefix google run test:emulators` requires Java 21 and Google's Firestore emulator. It tests cross-account access, guest denial, revisions and the browser flow with Firestore.
+- `npm --prefix google run test:emulators` requires Java 25 and Google's Firestore emulator. It tests cross-account access, guest denial, revisions and the browser flow with Firestore.
 - After deployment test the actual provider, two separate user accounts, simultaneous updates, reconnection, sign-out and a second device. Keep old links and the previous site's browser library accessible.
