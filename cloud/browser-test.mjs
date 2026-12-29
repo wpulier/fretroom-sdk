@@ -155,7 +155,7 @@ try {
     .getByText('Sync across devices', { exact: true })
     .waitFor({ state: 'attached' })
   await settled(page)
-  await page.click('#library')
+  await page.click('#organize')
   await page.locator('#contents .musicName').waitFor()
   assert.deepEqual(
     await page.locator('#contents .musicName').allTextContents(),

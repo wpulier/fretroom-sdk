@@ -597,7 +597,10 @@ const list = pane('list', $('listEdge'), {
     $('fold').ariaExpanded = String(open)
   },
 })
-$('fold').onclick = () => list.fold()
+$('fold').onclick = () => {
+  list.fold()
+  if (!list.folded) $('list').scrollIntoView({ block: 'nearest' })
+}
 const sheetRoom = pane('paper', $('paperEdge'), {
   size: () => $('paper').offsetHeight,
   way: -1,

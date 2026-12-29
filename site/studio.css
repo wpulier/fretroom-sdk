@@ -3,9 +3,30 @@
   font-size: 14px;
   padding-inline: 11px;
 }
-#library {
-  margin-right: 6px;
-  font-weight: 650;
+#examples,
+.space .docs {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+#examples {
+  margin-left: auto;
+  padding-inline: 12px;
+}
+.space .docs {
+  padding-left: 8px;
+}
+#examples:is(:hover, [aria-pressed='true']),
+.space .docs:hover {
+  color: var(--ink);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 #connect {
   color: #21594d;
@@ -173,10 +194,6 @@
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 880px) {
-  .space .docs {
-    font-size: 12px;
-    padding: 0 4px;
-  }
   .space {
     padding-inline: 4px;
   }
@@ -208,16 +225,6 @@
   }
   .studioDialog .actions > button {
     min-height: 40px;
-  }
-}
-
-#tabs [aria-pressed='true'] {
-  box-shadow: inset 0 -3px var(--ink);
-  border-radius: 0;
-}
-@media (max-width: 700px) {
-  .space .docs {
-    padding-left: 0;
   }
   .room[data-empty] .scene {
     height: 39svh;
@@ -315,64 +322,54 @@
 }
 
 /* The sidebar is the catalog. The player stays mounted when browsing. */
-#tabs .studioNav {
-  margin: 0;
-  padding-inline: 15px;
-  font-size: 15px;
-  font-weight: 600;
+#libraryTools,
+#librarySearch {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--rule);
 }
 #createMenu {
-  display: flex;
+  flex: 1;
   position: relative;
 }
+#newPiece {
+  width: 100%;
+  font-weight: 600;
+}
 #newMenu {
-  right: 0;
+  left: 0;
 }
 #newMenu button {
   min-height: 38px;
 }
+#list:has(#newPiece[aria-expanded='true']) {
+  z-index: 4;
+}
 #emptyCatalog {
-  padding: 21px 10px;
+  padding: 20px 8px;
   font-size: 14px;
   line-height: 1.55;
-  color: var(--muted);
   text-wrap: pretty;
 }
 #emptyCatalog strong {
-  font-size: 17px;
-  color: var(--ink);
-  letter-spacing: -0.025em;
+  font-size: 16px;
+  letter-spacing: -0.02em;
 }
 #emptyCatalog p {
-  margin: 8px 0 16px;
+  margin-top: 8px;
 }
 #emptyCatalog button {
-  width: 100%;
-  vertical-align: middle;
-  white-space: normal;
-}
-#emptyCatalog button + button {
-  margin-top: 6px;
+  display: inline;
+  min-height: 0;
+  padding: 0;
   border: none;
-  color: var(--muted);
-}
-#list[data-mode='library'] {
-  container-type: inline-size;
-  scroll-padding-top: 60px;
-  padding-top: 0;
-}
-#libraryTools {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 13px 0;
-  margin-bottom: 8px;
-  border-bottom: 1px solid var(--rule);
-  background: white;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: #21594d;
 }
 #searchPieces {
   font:
@@ -397,7 +394,15 @@
   outline: none;
 }
 #organize,
-.catalogRow :is(.disclose, .editName) {
+#library {
+  padding-inline: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+#startSearch,
+#endSearch,
+.disclose,
+.catalogRow .editName {
   border: 0;
   padding: 0 7px;
   font-size: 13px;
@@ -405,7 +410,8 @@
   color: var(--muted);
   background: transparent;
 }
-#organize:hover,
+#startSearch:hover,
+#endSearch:hover,
 .catalogRow :is(.disclose, .editName):is(:hover, :focus-visible) {
   color: var(--ink);
   text-decoration: underline;
@@ -419,9 +425,28 @@
   text-align: center;
   font-size: 14px;
 }
-#pieceRows .pieceGroup + h3 {
+#list .sectionTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  margin-top: 10px;
+}
+#list .sectionTitle:not(:first-child) {
   border-top: 1px solid var(--rule);
-  margin-top: 12px;
+  margin-top: 16px;
+  padding-top: 10px;
+}
+#list .sectionTitle h3 {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0 8px;
+}
+#list[data-mode='inside'] #pieceRows,
+#list[data-mode='examples'] #pieceRows {
+  padding-top: 8px;
 }
 .catalogRow,
 .folderHeading {
@@ -454,7 +479,7 @@
   font-size: 14px;
 }
 .catalogRow .musicName,
-.catalogRow > .label,
+#pieceRows .collection,
 .catalogRow .partName {
   display: grid;
   flex: 1;
@@ -464,27 +489,48 @@
   min-height: 40px;
   border: none;
   background: transparent;
-  padding: 9px 10px;
+  padding: 8px;
   font-size: 15px;
-  font-weight: 560;
+  font-weight: 590;
   line-height: 1.35;
   white-space: normal;
   overflow-wrap: anywhere;
   letter-spacing: -0.012em;
 }
-.catalogRow > .label {
+#pieceRows .collection {
+  width: 100%;
+}
+.pieceGroup > .disclose {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  justify-content: space-between;
+  padding: 8px;
+}
+.disclose .label {
+  color: var(--ink);
+  font-size: 15px;
+  letter-spacing: -0.012em;
   font-weight: 680;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .catalogRow small {
   color: #962d20;
 }
+#pieceRows .collection:hover,
 .catalogRow:has(button:first-child):hover {
   background: var(--soft);
 }
+#pieceRows .catalogRow button {
+  background: transparent;
+}
 #pieceRows .catalogRow:has([aria-current='true']) {
-  background: #ecedef;
+  background: #eaf2ef;
 }
 #pieceRows .catalogRow [aria-current='true'] {
+  color: #174e41;
   font-weight: 650;
 }
 .catalogRow .editName {
@@ -496,7 +542,9 @@
   pointer-events: auto;
 }
 .branches {
-  margin: 0 0 8px 16px;
+  margin: 0 0 10px 8px;
+  padding-left: 7px;
+  border-left: 1px solid var(--rule);
 }
 .branches .catalogRow,
 .branches .partName,
@@ -506,7 +554,9 @@
   font-weight: 450;
 }
 .branches #addVariation {
-  color: #21594d;
+  padding-inline: 8px;
+  color: var(--muted);
+  font-size: 13px;
   font-weight: 500;
   white-space: normal;
 }
@@ -521,34 +571,64 @@
     pointer-events: auto;
   }
 }
-@container (max-width: 200px) {
-  #libraryTools {
-    display: grid;
-    gap: 0;
-    padding-bottom: 0;
+@container (max-width: 242px) {
+  #libraryTools,
+  #librarySearch {
+    margin-inline: 8px;
+    gap: 5px;
   }
+  #newPiece,
+  #library,
   #organize {
-    justify-self: end;
+    padding-inline: 7px;
+    font-size: 13px;
   }
-  .catalogRow:has(.disclose) {
+  .catalogRow:has(.disclose),
+  .pieceGroup > .disclose {
     flex-wrap: wrap;
-  }
-  .catalogRow .disclose {
-    padding-left: 10px;
+    gap: 0;
   }
   .catalogRow:has(.disclose) .musicName,
-  .catalogRow > .label {
-    flex-basis: 80px;
+  .disclose .label {
+    flex-basis: 96px;
+  }
+  .catalogRow .disclose {
+    min-height: 26px;
   }
   .catalogRow .editName {
     font-size: 12px;
     padding-inline: 3px;
   }
-  .catalogRow {
-    scroll-margin-top: 24px;
-  }
   .branches {
-    margin-left: 8px;
+    margin-left: 4px;
+    padding-left: 3px;
+  }
+}
+@container (max-width: 184px) {
+  #libraryTools {
+    display: grid;
+  }
+  #list .sectionTitle,
+  .catalogRow {
+    flex-wrap: wrap;
+  }
+  .catalogRow .partName,
+  .catalogRow .musicName {
+    flex-basis: 100%;
+  }
+  .catalogRow .editName {
+    margin-left: auto;
+    min-height: 0;
+    height: 0;
+    overflow: hidden;
+  }
+  .catalogRow:is(:hover, :focus-within) .editName {
+    height: 30px;
+  }
+  @media (hover: none) {
+    .catalogRow:has([aria-current='true']) .editName {
+      height: 30px;
+    }
   }
 }
 #list :where(.row, .folderHeading) .editName {
@@ -588,25 +668,22 @@
   margin-bottom: 0;
 }
 @media (max-width: 700px) {
-  #pieceRows {
-    width: 100%;
-  }
-  #list {
-    max-height: max(150px, 32svh);
-  }
   #list[data-mode='library'] {
-    display: block;
-    scroll-padding-top: 54px;
-    max-height: max(190px, 36svh);
+    max-height: max(190px, 40svh);
   }
-  #libraryTools {
+  #list .sectionTitle:first-child {
+    margin-top: 2px;
+  }
+  #libraryTools,
+  #librarySearch {
+    margin-inline: 10px;
     padding-block: 8px;
-    margin-bottom: 4px;
   }
   #searchPieces {
     font-size: 16px;
-    height: 38px;
+    height: 40px;
   }
+  #libraryTools button,
   #list .catalogRow button,
   #list .branches #addVariation {
     min-height: 40px;
@@ -616,20 +693,8 @@
     flex-wrap: wrap;
   }
   #emptyCatalog {
-    padding: 14px 8px;
+    padding: 12px 8px;
     line-height: 1.4;
-  }
-  #emptyCatalog p {
-    margin: 6px 0 10px;
-  }
-  #emptyCatalog button {
-    width: auto;
-    min-height: 40px;
-    padding: 0 9px;
-    font-size: 13px;
-  }
-  #emptyCatalog button + button {
-    margin: 0 0 0 6px;
   }
   #pieceRows .row .editName {
     opacity: 1;
@@ -641,33 +706,8 @@
   #pieceRows .row .grip {
     display: none;
   }
-  .space .docs,
-  #newPiece span {
-    display: none;
-  }
   .space {
-    padding: 0 6px;
-  }
-  #newPiece {
-    margin: 0;
-    padding: 0 8px;
-  }
-  #tabs .studioNav,
-  #connect {
-    padding-inline: 7px;
-    font-size: 14px;
-  }
-  #connect {
-    margin-left: auto;
-  }
-  #createMenu {
-    position: static;
-  }
-  #newMenu {
-    right: 6px;
-  }
-  #fold {
-    display: none;
+    padding: 0 12px 0 4px;
   }
 }
 @media (max-width: 420px) {
@@ -675,17 +715,10 @@
     font-size: 15px;
     margin: 0 4px;
   }
-  #tabs .studioNav,
-  #connect {
+  #connect,
+  #examples,
+  .space .docs {
     padding-inline: 5px;
-    font-size: 13px;
-  }
-  #newPiece {
-    padding-inline: 6px;
-  }
-}
-@media (max-width: 365px) {
-  .space .home {
-    display: none;
+    font-size: 12px;
   }
 }

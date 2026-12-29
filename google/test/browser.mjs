@@ -242,7 +242,7 @@ try {
   await page.locator('#libraryPrompts:empty').waitFor({ state: 'attached' })
   await page.locator('#pieceRows .musicName').waitFor()
   assert.equal(await page.innerText('#shelfPlace'), 'Synced')
-  assert.equal(await page.locator('#tabs [data-tab]').count(), 1)
+  assert.ok(await page.isVisible('#list[data-mode=library] #newPiece'))
   assert.equal(page.url(), studio)
   assert.equal(await local(), 'Local')
   await page.locator('.musicName').click()
@@ -409,11 +409,8 @@ try {
   assert.ok(copied.ok)
   await settled(page)
   assert.equal(page.url(), studio + '?lesson=' + legacy + '&item=check')
-  assert.equal(await page.locator('#tabs [data-tab]').count(), 1)
-  assert.equal(
-    await page.locator('#library').getAttribute('aria-pressed'),
-    'true',
-  )
+  assert.ok(await page.isVisible('#list[data-mode=library] #newPiece'))
+  assert.equal(await page.innerText('#pieceRows [aria-current=true]'), 'Sync Check')
   console.log(
     'PASS single-piece sets from earlier sign-ins retain their bookmarks under My Pieces',
   )
@@ -468,7 +465,7 @@ try {
   await button('Sign out').click()
   await page.locator('#connect[data-local]').waitFor()
   await settled(page)
-  await page.click('#library')
+  await page.locator('#list[data-mode=library] #organize').waitFor()
   assert.ok(
     (await page.locator('#pieceRows .label').allTextContents()).includes('Private'),
   )

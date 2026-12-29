@@ -135,7 +135,7 @@ async function open(
     },
     folderNames: () => page.locator('#folderTitle, #pieceRows .musicName:not([data-piece]) .label').allTextContents(),
     async openFolder(id) {
-      await page.click('#library')
+      if (await page.isVisible('#library')) await page.click('#library')
       await page.click(id ? '#pieceRows [data-file="' + id + '"]' : '#pieceRows [data-file]')
     },
     rows: () => page.locator('#list .piece > span').allTextContents(),
@@ -1655,8 +1655,8 @@ const checks = {
     try {
       const p = await open('lesson=l&item=a', { at: local.url })
       const list = async () =>
-        (await p.locator('#list').innerText()).split('\n').filter(Boolean)
-      const mine = ['My Pieces', 'Licks', 'Lick A', 'Lick B', 'Add a piece', 'Add variation']
+        (await p.locator('#pieceRows').innerText()).split('\n').filter(Boolean)
+      const mine = ['Licks', 'Lick A', 'Lick B', 'Add a piece', 'Add variation']
       assert.deepEqual(await list(), mine)
       // A name of a usual length has the whole width, and stays on one line.
       const high = await p.evaluate(() => {
@@ -1711,13 +1711,13 @@ const checks = {
       await p.click('#list .more')
       await p.openFolder('m')
       assert.ok(await p.isHidden('#adder'))
-      assert.deepEqual(await list(), ['My Pieces', 'Other', 'Lick D', 'Add a piece', 'Add variation'])
+      assert.deepEqual(await list(), ['Other', 'Lick D', 'Add a piece', 'Add variation'])
       await p.openFolder('l')
       assert.deepEqual(await list(), mine)
       // Also after somebody has thought about another name.
       await p.click('.folderHeading [title=Rename]')
       await p.openFolder('m')
-      assert.deepEqual(await list(), ['My Pieces', 'Other', 'Lick D', 'Add a piece', 'Add variation'])
+      assert.deepEqual(await list(), ['Other', 'Lick D', 'Add a piece', 'Add variation'])
       // What somebody adds is on, in the lesson.
       await p.add('scales', 'Minor pentatonic')
       assert.deepEqual(await p.rows(), ['Lick D', 'A minor pentatonic scale'])
@@ -2199,7 +2199,7 @@ const checks = {
       assert.ok((await wide()) <= 0, `${await wide()} pixels too wide`)
       const play = await p.box('#play')
       assert.ok(play.y + play.height <= height, 'Play is out of sight')
-      assert.equal(await p.isVisible('.docs'), width > 700)
+      assert.ok(await p.isVisible('.docs'))
       assert.ok(await p.isVisible('#library'))
       assert.ok(await p.isVisible('#newPiece'))
       await p.lesson('A lesson with a rather long name')

@@ -267,10 +267,11 @@ export async function installLibrary(space, app, keep) {
     }
     if (!shelf.open) shelf.showModal()
   }
-  $('organize').onclick = () => {
+  space.organize = (filter = 'all') => {
     $('findMusic').value = ''
-    show('all')
+    show(filter)
   }
+  $('organize').onclick = () => space.organize()
   space.refreshLibrary = () => {
     if (shelf.open) show()
     space.draw()

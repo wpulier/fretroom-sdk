@@ -25,28 +25,26 @@
         </svg>
       </button>
       <a class="home" href="./">Fretroom</a>
-      <div id="tabs" role="group" aria-label="Browse">
-        <button id="library" class="studioNav" aria-controls="list" aria-pressed="true">My Pieces</button>
-        <button id="examples" class="studioNav" data-tab="examples" aria-controls="list" aria-pressed="false">Examples</button>
-      </div>
-      <div id="createMenu">
-        <button id="newPiece" aria-haspopup="menu" aria-expanded="false" aria-label="New piece">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          <span>New piece</span>
-        </button>
-        <div id="newMenu" class="menu" role="menu" hidden>
-          <button id="importSet" role="menuitem">Paste reply or import file</button>
-          <button id="fromExample" role="menuitem">Choose an example</button>
-          <button id="newLesson" role="menuitem" class="fresh">New set</button>
-        </div>
-      </div>
-      <input type="file" id="setFile" accept=".json,.txt,.md,application/json,text/plain" hidden />
       <button id="connect" class="studioNav" aria-haspopup="dialog">Local</button>
+      <button id="examples" aria-controls="list" aria-pressed="false">Examples</button>
       <a class="docs" href="guide.html">Docs</a>
     </header>
     <main>
       <nav id="list" aria-label="What to play">
-        <div id="libraryTools" hidden>
+        <div id="libraryTools">
+          <div id="createMenu">
+            <button id="newPiece" class="accent" aria-haspopup="menu" aria-controls="newMenu" aria-expanded="false">New piece</button>
+            <div id="newMenu" class="menu" role="menu" aria-labelledby="newPiece" hidden>
+              <button id="importSet" role="menuitem">Paste reply or import file</button>
+              <button id="fromExample" role="menuitem">Choose an example</button>
+              <button id="newLesson" role="menuitem" class="fresh">New set</button>
+            </div>
+          </div>
+          <button id="organize" aria-haspopup="dialog" title="Favorites, collections and archived pieces">Organize</button>
+          <button id="library" aria-controls="pieceRows" hidden>All pieces</button>
+          <input type="file" id="setFile" accept=".json,.txt,.md,application/json,text/plain" hidden />
+        </div>
+        <div id="librarySearch" hidden>
           <input
             id="searchPieces"
             type="search"
@@ -55,7 +53,7 @@
             autocomplete="off"
             aria-controls="pieceRows"
           />
-          <button id="organize" aria-haspopup="dialog" title="Favorites, collections and archived pieces">Organize</button>
+          <button id="endSearch">Done</button>
         </div>
         <div id="pieceRows"></div>
       </nav>

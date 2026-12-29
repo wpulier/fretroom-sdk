@@ -250,7 +250,6 @@ export async function createSpace(app) {
       show('examples')
       return browse('library')
     }
-    tabs()
     side()
     const next = item()
     // The first thing in an empty lesson goes straight on the stage.
@@ -400,13 +399,12 @@ export async function createSpace(app) {
         l.name = name
         save(l, 0)
       }
-      tabs()
       side()
       if (lesson() === l && !item()) $('title').textContent = name
     })
   }
 
-  /* -------------------------------------------------------------- the tabs */
+  /* ------------------------------------------------------- sidebar browsing */
 
   // Nothing is drawn anew under a button that is held down, or the click would be lost.
   // Whoever leaves a field with a click does both at once.
@@ -427,27 +425,29 @@ export async function createSpace(app) {
       true,
     )
 
-  function tabs() {
-    $('library').ariaPressed = String(view !== 'examples')
-    $('examples').ariaPressed = String(view === 'examples')
-  }
   // Browsing the catalog doesn't interrupt the music on stage.
   function browse(next) {
     // Programmatic clicks and some touch browsers don't move focus.
     $('pieceRows').querySelector('.rename')?.blur()
     view = next
-    search.value = ''
-    expanded.clear()
+    resetSearch()
     adding = undefined
     if ($('fold').ariaExpanded === 'false') $('fold').click()
     foldTitles()
     foldLessons()
-    tabs()
     side()
     reveal()
   }
   $('library').onclick = () => browse('library')
-  $('examples').onclick = $('fromExample').onclick = () => browse('examples')
+  $('examples').onclick = () => {
+    // The editor takes the sidebar's place on smaller laptops.
+    const visible = $('list').getClientRects().length > 0
+    if (!visible && !$('editor').hidden && !$('fold').getClientRects().length)
+      $('closeTools').click()
+    browse(visible && view === 'examples' ? 'library' : 'examples')
+    $('list').scrollIntoView({ block: 'nearest' })
+  }
+  $('fromExample').onclick = () => browse('examples')
 
   function visibleItems(l) {
     const hidden = new Set(keep.prefs.get('library', {}).archived)
@@ -493,9 +493,25 @@ export async function createSpace(app) {
   const search = $('searchPieces')
   // A disclosure changes the list only. Picking a score reveals its own branch.
   const expanded = new Map()
+  function resetSearch() {
+    search.value = ''
+    $('librarySearch').hidden = true
+    expanded.clear()
+  }
+  function startSearch() {
+    $('librarySearch').hidden = false
+    search.oninput()
+    search.focus()
+  }
+  function endSearch() {
+    resetSearch()
+    side()
+    $('startSearch')?.focus()
+  }
+  $('endSearch').onclick = endSearch
   search.oninput = () => {
     expanded.clear()
-    $('list').scrollTop = 0
+    $('pieceRows').scrollTop = 0
     side()
   }
   function clearSearch() {
@@ -504,10 +520,10 @@ export async function createSpace(app) {
     search.focus()
   }
   search.onkeydown = (e) => {
-    if (e.key === 'Escape' && search.value) {
+    if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
-      clearSearch()
+      endSearch()
     }
   }
   const currentRow = () =>
@@ -548,16 +564,15 @@ export async function createSpace(app) {
     return row
   }
   function disclosure(key, title, count, shown) {
-    const label = shown
-      ? 'Collapse'
-      : count + (count === 1 ? ' variation' : ' variations')
+    const label = count + (count === 1 ? ' variation' : ' variations')
     return make(
       'button',
       {
         className: 'disclose',
         data: { key },
         ariaExpanded: String(shown),
-        ariaLabel: (shown ? 'Collapse' : 'Show ' + label) + ' for ' + title,
+        title: shown ? 'Hide variations' : 'Show variations',
+        ariaLabel: (shown ? 'Hide ' : 'Show ') + label + ' for ' + title,
         onclick() {
           expanded.set(key, !shown)
           side()
@@ -583,16 +598,12 @@ export async function createSpace(app) {
       ? disclosure(key, title, children.length, shown)
       : undefined
     const group = make('div', { className: 'pieceGroup', data: { active } })
-    group.append(
-      shown
-        ? make(
-            'div',
-            { className: 'catalogRow' },
-            make('span', { className: 'label' }, title),
-            toggle,
-          )
-        : catalogRow(l, root, title, active && !hits, { toggle }),
-    )
+    if (shown) {
+      toggle.prepend(make('span', { className: 'label' }, title))
+      group.append(toggle)
+    } else {
+      group.append(catalogRow(l, root, title, active && !hits, { toggle }))
+    }
     const branch = make('div', {
       className: 'branches',
       role: 'group',
@@ -648,8 +659,43 @@ export async function createSpace(app) {
         if (!roots.has(x.rest?.variationOf))
           include(l, x, roots.get(x.id) ?? [])
     }
-    if (sets.length) sets.unshift(make('h3', {}, 'Sets'))
-    if (pieces.length || sets.length) return [...pieces, ...sets]
+    const rows = []
+    function section(title, items) {
+      if (!items.length) return
+      const heading = make(
+        'div',
+        { className: 'sectionTitle' },
+        make('h3', {}, title),
+      )
+      if (!rows.length && $('librarySearch').hidden)
+        heading.append(
+          make('button', { id: 'startSearch', onclick: startSearch }, 'Search'),
+        )
+      rows.push(heading, ...items)
+    }
+    section('Pieces', pieces)
+    section('Sets', sets)
+    if (!query) {
+      const { favorites, groups, archived } = keep.prefs.get('library', {})
+      const collections = [...(groups ?? [])]
+      if (favorites?.some((key) => !archived?.includes(key) && pieceAt(key)))
+        collections.unshift({ id: 'favorites', name: 'Favorites' })
+      section(
+        'Collections',
+        collections.map(({ id, name }) =>
+          make(
+            'button',
+            {
+              className: 'collection',
+              ariaHasPopup: 'dialog',
+              onclick: () => api.organize(id),
+            },
+            name,
+          ),
+        ),
+      )
+    }
+    if (rows.length) return rows
     if (query)
       return [
         make(
@@ -675,17 +721,13 @@ export async function createSpace(app) {
         make(
           'p',
           {},
-          'Ask your AI for a song or exercise. Open its Fretroom link or paste the reply here.',
-        ),
-        make(
-          'button',
-          { className: 'accent', onclick: () => $('importSet').click() },
-          'Paste or import',
-        ),
-        make(
-          'button',
-          { onclick: () => browse('examples') },
-          'Browse examples',
+          'Ask your AI for a song or exercise. Open its Fretroom link or ',
+          make(
+            'button',
+            { onclick: () => $('importSet').click() },
+            'paste the reply',
+          ),
+          '.',
         ),
         keep.place.temporary &&
           make('p', {}, 'Download your work before closing this tab.'),
@@ -695,12 +737,6 @@ export async function createSpace(app) {
   function inside(l) {
     const label = make('span', { id: 'folderTitle' }, l.name)
     return [
-      make(
-        'button',
-        { className: 'back', onclick: () => browse('library') },
-        icon('M20 12H4m7-7-7 7 7 7'),
-        'My Pieces',
-      ),
       make(
         'div',
         { className: 'folderHeading' },
@@ -851,7 +887,7 @@ export async function createSpace(app) {
     app.keep()
     open = 'examples'
     view = 'examples'
-    tabs()
+    resetSearch()
     const was = made.get(entry.id),
       // The root is the same one for every scale.
       { root, ...fields } = was?.fields ?? {}
@@ -1160,7 +1196,7 @@ export async function createSpace(app) {
     if ($('pieceRows').querySelector('.rename')) return
     const l = lesson()
     const entering = $('list').dataset.mode !== view
-    const top = entering ? 0 : $('list').scrollTop
+    const top = entering ? 0 : $('pieceRows').scrollTop
     $('list').dataset.mode = view
     $('pieceRows').replaceChildren(
       ...(view === 'examples'
@@ -1169,8 +1205,11 @@ export async function createSpace(app) {
           ? inside(l)
           : catalogRows()),
     )
-    $('libraryTools').hidden = view !== 'library' || !lessons.length
-    $('list').scrollTop = top
+    $('libraryTools').hidden = !$('librarySearch').hidden
+    $('organize').hidden = view !== 'library'
+    $('library').hidden = view === 'library'
+    $('examples').ariaPressed = String(view === 'examples')
+    $('pieceRows').scrollTop = top
     mark()
     if (entering) reveal()
     question()
@@ -1191,11 +1230,11 @@ export async function createSpace(app) {
     app.keep()
     open = id
     view = id === 'examples' ? 'examples' : viewFor(lesson())
+    resetSearch()
     if ($('fold').ariaExpanded === 'false') $('fold').click()
     adding = undefined
     foldLessons()
     foldTitles()
-    tabs()
     side()
     if (id === 'examples') return app.play(example)
     const l = lesson()
@@ -1212,8 +1251,7 @@ export async function createSpace(app) {
     const l = lesson(),
       x = l.items.find((y) => y.id === id) ?? l.items[0]
     on[open] = x?.id
-    search.value = ''
-    expanded.clear()
+    resetSearch()
     if (x) news.delete(placeOf(l, x))
     side()
     reveal()
@@ -1314,7 +1352,6 @@ export async function createSpace(app) {
       on[l.id] = x.id
       show(l.id)
     })
-    tabs()
   }
   menu($('newPiece'), $('newMenu'))
   for (const entry of own)
@@ -1440,10 +1477,7 @@ export async function createSpace(app) {
       return [example]
     },
     showLibrary: () => browse('library'),
-    draw() {
-      tabs()
-      side()
-    },
+    draw: side,
     leave,
     toast,
     get local() {
@@ -1475,7 +1509,6 @@ export async function createSpace(app) {
       view = viewFor(l)
       adding = undefined
       seen(open)
-      tabs()
       if (!(await stage(x.id))) throw Error('The piece could not be opened')
     },
     read(id = open) {
@@ -1527,7 +1560,6 @@ export async function createSpace(app) {
         view = viewFor(next)
         adding = undefined
         seen(open)
-        tabs()
         if (!(await stage(selected)))
           throw Error(
             'Lesson saved but could not be displayed. Inspect before retrying.',

@@ -276,7 +276,6 @@ try {
   assert.equal(await page.textContent('#actualTempo'), '36 BPM · 60%')
   assert.equal(await page.textContent('#points'), '13.33s – 26.67s')
   await shot('play')
-  await click('library')
   await click('organize')
   await page.getByLabel('Favorite Gentle Morning', { exact: true }).click()
   page.once('dialog', (d) => d.accept('Warmups'))
@@ -288,6 +287,16 @@ try {
   await page.selectOption('#filterMusic', { label: 'Warmups' })
   assert.equal(await page.locator('#contents .studioRow').count(), 1)
   await page.keyboard.press('Escape')
+  assert.deepEqual(await page.locator('#list .collection').allTextContents(), [
+    'Favorites',
+    'Warmups',
+  ])
+  for (const name of ['Favorites', 'Warmups']) {
+    await page.locator('#list .collection', { hasText: name }).click()
+    assert.equal(await page.innerText('#filterMusic option:checked'), name)
+    assert.equal(await page.locator('#contents .studioRow').count(), 1)
+    await page.keyboard.press('Escape')
+  }
   await click('newPiece')
   await click('importSet')
   await page.fill(
