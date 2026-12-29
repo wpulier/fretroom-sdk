@@ -1,5 +1,7 @@
 import { type Audition, type PrepareResult } from './live.js';
 import { type MusicInput, type MusicResult } from './authoring.js';
+export * from './session.js';
+export { checkPerformance } from './live.js';
 export { resolveMusic, parseTextTab } from './authoring.js';
 export type { Arrangement, MusicInput, MusicResult, MusicIssue, LessonEvent, LessonNote, ResolvedNote, ResolvedEvent, Passage, Timing, } from './authoring.js';
 export type { Audition, PrepareResult, RevisionRequest, Revision, MusicView, LessonPlayer, ChangeOptions, } from './live.js';
@@ -22,7 +24,7 @@ export { planFingerings, type FingeringStep } from './fingering.js';
 export { tuningOffset } from './program.js';
 export { name, names, distance, pitch, rootAt, checkLesson, cueState, crossed, } from './music.js';
 export { createMidiInput, type MidiOptions } from './midi.js';
-export declare const version = "3.14.1";
+export declare const version = "3.14.2";
 export type GuitarEvent = {
     type: 'time';
     clock: ClockState;
@@ -69,11 +71,22 @@ export type Configuration = {
     initial?: Patch;
     input?: 'play' | 'select' | 'fret';
 };
-export type Direction = Pick<Patch, 'hands' | 'rig' | 'physics' | 'camera' | 'fingers'>;
+export type Direction = Pick<Patch, 'hands' | 'rig' | 'physics' | 'camera' | 'fingers' | 'labels' | 'markers' | 'guides' | 'hiddenLayers' | 'lighting' | 'callouts' | 'labelStyle' | 'octaves'>;
 export type Director = (clock: ClockState, state: GuitarState) => Direction | void;
 export type PluckOptions = Pick<Action, 'player' | 'hybrid' | 'velocity' | 'direction'>;
 export interface Guitar {
-    prepare(input: MusicInput): Promise<PrepareResult>;
+    prepare(input: MusicInput, options?: {
+        initial?: Patch;
+        direct?: Director;
+        bufferLoops?: boolean;
+    }): Promise<PrepareResult>;
+    viewport(): {
+        width: number;
+        height: number;
+    };
+    capture(): Promise<string>;
+    checkView(patch: Direction, instrument: Kind): void;
+    audioState(): string;
     audition(input: Audition): MusicResult;
     readonly backend: string;
     readonly chart: ReturnType<typeof compileSheet>;

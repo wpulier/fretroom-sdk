@@ -11,7 +11,7 @@
     <link rel="icon" href="data:," />
     <title>Playground · Fretroom</title>
     <link rel="stylesheet" href="base.css?v=836b7a755d6d" />
-    <link rel="stylesheet" href="playground.css?v=9b80be11319e" />
+    <link rel="stylesheet" href="playground.css?v=69ab0e6138c4" />
   </head>
   <body>
     <header class="space">
@@ -25,13 +25,18 @@
       <div
         id="tabs"
         role="tablist"
-        aria-label="Examples and your lessons"
+        aria-label="Examples and your sets"
       ></div>
-      <button id="newLesson" title="Start an empty lesson">
+      <button id="newLesson" title="Start a new set">
         <svg aria-hidden="true" viewBox="0 0 24 24">
           <path d="M12 5v14M5 12h14" /></svg
-        ><span>New lesson</span>
+        ><span>New set</span>
       </button>
+      <button id="importSet" title="Import a set or piece from JSON" aria-label="Import a set or piece from JSON">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>
+        <span>Import</span>
+      </button>
+      <input type="file" id="setFile" accept=".json,application/json" hidden />
       <a class="docs" href="guide.html">Docs</a>
     </header>
     <main>
@@ -60,6 +65,17 @@
             <div id="titles" class="menu" role="menu" hidden></div>
           </div>
           <form id="choices">
+            <div id="rehearsal" hidden>
+              <select aria-label="Performance mode" id="mode">
+                <option value="perform">Perform</option>
+                <option value="learn">Learn</option>
+                <option value="practice">Practice</option>
+              </select>
+              <select aria-label="Loop section" id="phrase"></select>
+              <label id="leadIn" hidden><input type="checkbox" id="countIn" /> Count in</label>
+              <button type="button" id="resumeCamera" hidden>Reset camera</button>
+              <button type="button" id="undoTake" hidden>Undo</button>
+            </div>
             <div
               class="group"
               role="group"
@@ -163,7 +179,7 @@
             <button id="keep" aria-haspopup="menu" aria-expanded="false" hidden>
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M12 5v14M5 12h14" /></svg
-              ><span>Add<span> to a lesson</span></span>
+              ><span>Add<span> to a set</span></span>
             </button>
             <div id="lessons" class="menu" role="menu" hidden></div>
           </div>
@@ -513,16 +529,16 @@
           <button id="apply" class="accent">Play these cues</button>
           <button id="copy">Copy</button>
           <button id="restore">Original</button>
-          <button id="export" title="A lesson as JSON, for createLesson">
-            Export lesson
+          <button id="export" title="SDK cues as JSON, for createLesson">
+            Export cues
           </button>
           <span id="note" role="status"></span>
         </div>
       </aside>
     </main>
-    <div id="adder" role="dialog" aria-label="Add a step" hidden></div>
+    <div id="adder" role="dialog" aria-label="Add a piece" hidden></div>
     <div id="toast" role="status" hidden><span></span><button></button></div>
     <span id="version" hidden></span>
-    <script type="module" src="./playground.js?v=16a2cb9eae6f"></script>
+    <script type="module" src="./playground.js?v=d4f50858ac2c"></script>
   </body>
 </html>

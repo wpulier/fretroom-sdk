@@ -7564,11 +7564,16 @@ function xg(e, t, n) {
 	}, R = ({ motions: [{ s: e, fret: t }], fingers: n, kept: r = [] }) => new Map([[Number(n[e]), t], ...r.map((e) => [Number(e.finger), e.fret])]), z = (e, n) => {
 		let [r, i] = [R(e), R(n)], { scale: a } = t[h.get(n).instrument], o = (e) => a * 2 ** (-e / 12), s = [...r].flatMap(([e, t]) => i.has(e) ? [Math.abs(o(i.get(e)) - o(t))] : []);
 		return s.length ? J((Math.min(...s) - 8) / 10) : 0;
-	}, B = (e, t, n) => {
+	}, B = /* @__PURE__ */ new Map();
+	for (let e = 1; e < i.length; e++) {
+		let t = i[e - 1], n = i[e];
+		t.line !== void 0 && t.line === n.line && B.set(n, z(t, n));
+	}
+	let ee = (e, t, n) => {
 		if (e.line === void 0 || e.line !== t.line) return t.arrive(n);
-		let r = z(e, t), i = (1 - r) * Math.min(200, (t.from - e.from) / 2), a = (1 - .25 * r) * Math.min(200, (t.until - t.from) / 2), o = fg((n - t.from + i) / (i + a), 1 / 8);
+		let r = B.get(t), i = (1 - r) * Math.min(200, (t.from - e.from) / 2), a = (1 - .25 * r) * Math.min(200, (t.until - t.from) / 2), o = fg((n - t.from + i) / (i + a), 1 / 8);
 		return o + r * (J(o) - o);
-	}, ee = (e, t) => ({
+	}, te = (e, t) => ({
 		by: e.by,
 		motions: e.sliding ? u(e, t).motions : e.motions,
 		open: e.open,
@@ -7580,10 +7585,25 @@ function xg(e, t, n) {
 			among: e.among,
 			turn: e.turn
 		}
-	}), te = e.keys.flatMap((t, n) => n && e.keys[n - 1].state.instrument !== t.state.instrument ? [t.at] : []);
-	function ne(e) {
-		let t = te.findLast((t) => t <= e) ?? -1e400, n = te.find((t) => t > e) ?? 1e400, r = (r) => Math.max(t, Math.min(n - .001, e + r)), [a, o] = [ng[0].by, ng.at(-1).by].map(r), s = [], c = 0;
-		i.forEach((t, n) => {
+	}), ne = i.map((e) => Math.min(e.start, e.from) - 400), re = i.map((e) => Math.max(e.end, e.from) + 400);
+	for (let e = 1; e < i.length; e++) i[e].arrive(ne[e]) !== 0 && (ne[e] = -1e400), i[e].arrive(re[e]) !== 1 && (re[e] = 1e400), e > 1 && (re[e] = Math.max(re[e], re[e - 1]));
+	for (let e = ne.length - 2; e > 0; e--) ne[e] = Math.min(ne[e], ne[e + 1]);
+	let ie = (e, t) => {
+		let n = 1, r = e.length;
+		for (; n < r;) {
+			let i = n + r >>> 1;
+			e[i] <= t ? n = i + 1 : r = i;
+		}
+		return n;
+	};
+	function ae(e, t, n) {
+		let r = Math.min(ie(ne, t), i.length);
+		for (let t = ie(re, e) - 1; t < r; t++) n(i[t], t);
+	}
+	let oe = e.keys.flatMap((t, n) => n && e.keys[n - 1].state.instrument !== t.state.instrument ? [t.at] : []);
+	function V(e) {
+		let t = oe.findLast((t) => t <= e) ?? -1e400, n = oe.find((t) => t > e) ?? 1e400, r = (r) => Math.max(t, Math.min(n - .001, e + r)), [a, o] = [ng[0].by, ng.at(-1).by].map(r), s = [], c = 0;
+		ae(a, o, (t, n) => {
 			let l = i[n + 1];
 			if (n && t.arrive(o) <= 0 || l && l.arrive(a) >= 1) return;
 			let u = ng.reduce((e, { by: i, much: a }) => {
@@ -7594,7 +7614,7 @@ function xg(e, t, n) {
 			c += u;
 			let { since: d, still: f } = S(t, e), p = J((e - d) / tg) * f, m = T(t, e).map((e) => e * p);
 			s.push({
-				...ee(t, e),
+				...te(t, e),
 				weight: u,
 				sways: m
 			});
@@ -7603,14 +7623,14 @@ function xg(e, t, n) {
 		return s;
 	}
 	return function(e) {
-		let t = [], n = ne(e), o = 0, s = 0, c = 0, l = 0, u = 0, f = 0, m = I(e), h = F(e);
-		i.forEach((n, r) => {
-			let a = i[r + 1], d = (e) => Math.max(0, (r ? n.arrive(e) : 1) - (a ? a.arrive(e) : 0)), p = d(e), h = d(e + 40), g = Math.max(0, (r ? B(i[r - 1], n, e) : 1) - (a ? B(n, a, e) : 0)), _ = p === 0 && n.start > e && n.start < e + 900;
+		let t = [], n = V(e), o = 0, s = 0, c = 0, l = 0, u = 0, f = 0, m = I(e), h = F(e);
+		ae(e - 40, e + 900, (n, r) => {
+			let a = i[r + 1], d = (e) => Math.max(0, (r ? n.arrive(e) : 1) - (a ? a.arrive(e) : 0)), p = d(e), h = d(e + 40), g = Math.max(0, (r ? ee(i[r - 1], n, e) : 1) - (a ? ee(n, a, e) : 0)), _ = p === 0 && n.start > e && n.start < e + 900;
 			if (n.trail && (f += n.trail * (n.arrive(e) - n.arrive(e - 40)) / 40), !p && !h && !_ && !g) return;
 			l += p * (n.past?.(e) ?? 0), o += p, n.line !== void 0 && (u += p), c += g, s += h;
 			let { since: v, still: b, first: x = v } = S(n, e), { nears: C, calm: w } = L(n, a, e, m), O = T(n, e);
 			t.push({
-				...ee(n, e),
+				...te(n, e),
 				weight: p,
 				idle: g,
 				soon: h,
@@ -15172,7 +15192,171 @@ function* CD(e) {
 		if (!i) return r;
 	}
 }
-var wD = [
+"C C♯ D E♭ E F F♯ G A♭ A B♭ B".split(" ");
+var wD = (e) => e.replaceAll("♭", "b").replaceAll("♯", "#"), TD = /^[A-G][#b♯♭]?(?:maj|min|dim|aug|sus|add|m|M|°|ø|\+|\d|[#b♯♭]\d|\(|\))*(?:\/[A-G][#b♯♭]?)?$/, ED = (e) => TD.test(e.replace(eO, "")), eO = /:[\d.]+$/, tO = (e) => {
+	let t = e.replaceAll("|", " ").trim().split(/\s+/);
+	return t[0] !== "" && t.every((e) => ED(e) || /^[-/.%]$/.test(e)) && t.some(ED);
+}, nO = "intro|verse|pre-?chorus|chorus|refrain|bridge|solo|outro";
+function rO(e) {
+	let [, t] = e.match(/^\s*\[([^\]]+)\]\s*$/) ?? e.match(RegExp(`^\\s*((?:${nO})\\b[^:]{0,12}):?\\s*$`, "i")) ?? [];
+	return t && !ED(t) ? t : void 0;
+}
+var iO = (e) => [...e.matchAll(/[^\s|]+/g)].filter(([e]) => ED(e)).map(({ 0: e, index: t }) => ({
+	name: e,
+	index: t
+})), aO = (e) => {
+	let [t, n] = e.split(":");
+	return {
+		chord: t,
+		...n && { beats: n }
+	};
+};
+function oO(e, t) {
+	let n = [], r = Math.max(e.length, (t.at(-1)?.index ?? 0) + 1), i = e.padEnd(r);
+	return t[0]?.index > 0 && n.push({ text: i.slice(0, t[0].index) }), t.forEach(({ name: e, index: r }, a) => n.push({
+		...aO(e),
+		text: i.slice(r, t[a + 1]?.index)
+	})), n.length ? n : [{ text: i }];
+}
+function sO(e = "") {
+	let t = e.replaceAll("	", "    ").split(/\r?\n/), n = [];
+	for (let e = 0; e < t.length; e++) {
+		let r = t[e].trimEnd();
+		if (!r.trim()) {
+			n.length && !n.at(-1).gap && n.push({ gap: !0 });
+			continue;
+		}
+		let i = rO(r);
+		if (i) n.push({ head: i });
+		else if (r.includes("[")) {
+			let e = [], t = "";
+			for (let [, n, i] of r.matchAll(/(?:\[([^\]]*)\])?([^[]*)/g)) n && ED(n) && e.push({
+				name: n,
+				index: t.length
+			}), t += n && !i ? " ".repeat(n.length + 1) : i;
+			n.push({
+				parts: oO(t, e),
+				bare: !t.trim()
+			});
+		} else if (tO(r)) {
+			let i = t[e + 1]?.trimEnd() ?? "";
+			i.trim() && !/[[|]/.test(r + i) && !rO(i) && !tO(i) ? (n.push({ parts: oO(i, iO(r)) }), e++) : n.push({
+				parts: iO(r).map(({ name: e }) => ({
+					...aO(e),
+					text: ""
+				})),
+				bare: !0
+			});
+		} else n.push({ parts: [{ text: r }] });
+	}
+	return n.at(-1)?.gap && n.pop(), n;
+}
+var cO = (e) => sO(e).flatMap((e) => e.parts ?? []).flatMap(({ chord: e, beats: t }) => e ? [wD(e) + (t ? ":" + t : "")] : []);
+function lO(e, t) {
+	let n = [], r = 0, i = () => {
+		let e = t - r % t;
+		if (e !== t) throw Error(`Bar ${Math.floor(r / t) + 1} does not add up. ${n.at(-1).word} leaves ${e} beat${e === 1 ? "" : "s"} over.`);
+	};
+	for (let a of e.trim().split(/[\s|,]+/).filter(Boolean)) {
+		let [e, ...o] = a.split(":"), s = o.length ? Number(o.join(":") || NaN) : t;
+		if (!(s > 0) || s % .5) throw Error(`“${a}” is not a length. Write ${e}:2 for two beats.`);
+		o.length || i(), n.push({
+			word: a,
+			name: e,
+			beats: s,
+			at: r
+		}), r += s;
+	}
+	return n.length && i(), n.map(({ word: e, ...t }) => t);
+}
+Object.entries({
+	"": [
+		0,
+		4,
+		7
+	],
+	m: [
+		0,
+		3,
+		7
+	],
+	7: [
+		0,
+		4,
+		7,
+		10
+	],
+	maj7: [
+		0,
+		4,
+		7,
+		11
+	],
+	m7: [
+		0,
+		3,
+		7,
+		10
+	],
+	m7b5: [
+		0,
+		3,
+		6,
+		10
+	],
+	dim7: [
+		0,
+		3,
+		6,
+		9
+	],
+	dim: [
+		0,
+		3,
+		6
+	],
+	aug: [
+		0,
+		4,
+		8
+	],
+	sus4: [
+		0,
+		5,
+		7
+	],
+	sus2: [
+		0,
+		2,
+		7
+	],
+	"7sus4": [
+		0,
+		5,
+		7,
+		10
+	],
+	add9: [
+		0,
+		2,
+		4,
+		7
+	],
+	6: [
+		0,
+		4,
+		7,
+		9
+	],
+	9: [
+		0,
+		2,
+		4,
+		7,
+		10
+	]
+}).map(([e, t]) => [e, String(t)]);
+var uO = [
 	"1",
 	"♭2",
 	"2",
@@ -15185,7 +15369,7 @@ var wD = [
 	"6",
 	"♭7",
 	"7"
-], TD = {
+], dO = {
 	major: [
 		0,
 		2,
@@ -15289,8 +15473,8 @@ var wD = [
 		9,
 		11
 	],
-	chromatic: wD.map((e, t) => t)
-}, ED = {
+	chromatic: uO.map((e, t) => t)
+}, fO = {
 	"": [
 		0,
 		4,
@@ -15412,7 +15596,7 @@ var wD = [
 		4,
 		10
 	]
-}, eO = {
+}, pO = {
 	C: "x32010",
 	D: "xx0232",
 	Dm: "xx0231",
@@ -15433,7 +15617,7 @@ var wD = [
 	Em7: "020000",
 	"C/G": "332010",
 	"D/F#": "200232"
-}, tO = class extends Error {
+}, mO = class extends Error {
 	issue;
 	constructor(e, t, n = {}) {
 		super(t), this.issue = {
@@ -15444,23 +15628,23 @@ var wD = [
 		};
 	}
 };
-function nO(e, t, n = {}) {
-	if (!e) throw new tO("INVALID_INPUT", t, n);
+function hO(e, t, n = {}) {
+	if (!e) throw new mO("INVALID_INPUT", t, n);
 }
-function rO(e) {
+function gO(e) {
 	if (typeof e == "number" && Number.isInteger(e) && e >= 0 && e <= 127) return e;
 	let t = /^([A-Ga-g])([#b♭♯]?)(-?\d)$/.exec(String(e));
-	if (!t) throw new tO("PITCH", "Use a pitch with an octave such as E4 or a MIDI number.", { original: e });
+	if (!t) throw new mO("PITCH", "Use a pitch with an octave such as E4 or a MIDI number.", { original: e });
 	let n = wt(t[1]) + (t[2] ? "b♭".includes(t[2]) ? -1 : 1 : 0);
 	return 12 * (+t[3] + 1) + n;
 }
-var iO = (e) => typeof e == "object" ? { ...e } : { pitch: e }, aO = (e) => typeof e == "number" ? e : {
+var _O = (e) => typeof e == "object" ? { ...e } : { pitch: e }, vO = (e) => typeof e == "number" ? e : {
 	whole: 4,
 	half: 2,
 	quarter: 1,
 	eighth: .5,
 	sixteenth: .25
-}[e ?? "eighth"], oO = (e) => (e % 12 + 12) % 12, sO = (e, t, n) => (n.tuning ?? vt)[6 - e] + (n.capo ?? 0) + t, cO = (e, t) => wD[oO(e - wt(t))], lO = {
+}[e ?? "eighth"], yO = (e) => (e % 12 + 12) % 12, bO = (e, t, n) => (n.tuning ?? vt)[6 - e] + (n.capo ?? 0) + t, xO = (e, t) => uO[yO(e - wt(t))], SO = {
 	dim7: { 9: "♭♭7" },
 	aug: { 8: "♯5" },
 	"7#5": { 8: "♯5" },
@@ -15471,11 +15655,11 @@ var iO = (e) => typeof e == "object" ? { ...e } : { pitch: e }, aO = (e) => type
 	maj9: { 2: "9" },
 	add9: { 2: "9" }
 };
-function uO(e, t, n) {
-	let r = oO(t - wt(n.root));
+function CO(e, t, n) {
+	let r = yO(t - wt(n.root));
 	if (e.role !== void 0) {
 		let t = /^([♭♯]{0,2})([1-9]|1[0-3])$/.exec(e.role), i = t ? t[1].length * (t[1][0] === "♭" ? -1 : 1) : 0;
-		return nO(t && oO([
+		return hO(t && yO([
 			0,
 			2,
 			4,
@@ -15486,24 +15670,24 @@ function uO(e, t, n) {
 		][(t[2] - 1) % 7] + i) === r, "The degree does not match the note and root.", { eventId: n.id }), e.role;
 	}
 	if (n.input.chord) try {
-		let { q: e } = fO(n.input.chord);
-		return lO[e]?.[r] ?? wD[r];
+		let { q: e } = TO(n.input.chord);
+		return SO[e]?.[r] ?? uO[r];
 	} catch (e) {
 		if (!n.input.frets) throw e;
 	}
-	return wD[r];
+	return uO[r];
 }
-function dO(e, t = vt) {
+function wO(e, t = vt) {
 	let n = [], r = e.split(/\r?\n/).map((e, t) => ({
 		raw: e,
 		line: t + 1
 	})).filter((e) => e.raw.trim());
-	if (!r.length || r.length % 6) throw new tO("TAB_LINES", "Paste complete groups of six strings, high to low.");
+	if (!r.length || r.length % 6) throw new mO("TAB_LINES", "Paste complete groups of six strings, high to low.");
 	for (let e = 0; e < r.length; e += 6) {
 		let i = /* @__PURE__ */ new Map(), a, o;
 		for (let n = 0; n < 6; n++) {
 			let { raw: s, line: c } = r[e + n], l = /^\s*([A-Ga-g][#b♯♭]?)?\s*\|([^\t]*?)\s*$/.exec(s), u = (e, t = 0, n = 1) => {
-				throw new tO("TAB_SYNTAX", e, {
+				throw new mO("TAB_SYNTAX", e, {
 					location: {
 						line: c,
 						column: Math.max(0, s.indexOf("|") + 1) + t + 1,
@@ -15514,7 +15698,7 @@ function dO(e, t = vt) {
 			};
 			if (!l) return u("Use a string label and | followed by frets and dashes.");
 			let d = n + 1;
-			l[1] && wt(l[1]) !== oO(t[6 - d]) && u("String " + d + " does not match this tuning.");
+			l[1] && wt(l[1]) !== yO(t[6 - d]) && u("String " + d + " does not match this tuning.");
 			let f = l[2], p = [...f.matchAll(/\|/g)].map((e) => e.index).join(","), m;
 			a !== void 0 && (a !== f.length || o !== p) && u("Align the six lines and bar lines."), a = f.length, o = p;
 			for (let e = 0; e < f.length;) {
@@ -15549,13 +15733,13 @@ function dO(e, t = vt) {
 		}
 		for (let [, e] of [...i].sort((e, t) => e[0] - t[0])) n.push({ notes: e });
 	}
-	return nO(n.length, "No notes in TAB."), n;
+	return hO(n.length, "No notes in TAB."), n;
 }
-function fO(e) {
+function TO(e) {
 	let t = e.trim().replaceAll("♯", "#").replaceAll("♭", "b"), n = /^([A-Ga-g][b#]?)([^/]*)(?:\/([A-Ga-g][b#]?))?$/.exec(t);
-	if (!n) throw new tO("CHORD", "Unknown chord. Supply a chord symbol or an explicit six-string shape.", { original: e });
+	if (!n) throw new mO("CHORD", "Unknown chord. Supply a chord symbol or an explicit six-string shape.", { original: e });
 	let r = wt(n[1]), i = wt(n[3] ?? r), a = n[2].replace(/^major$|^maj$|^M$/, "").replace(/^minor|^min/, "m").replace(/^M7$/, "maj7").replace(/^sus$/, "sus4");
-	if (!Object.hasOwn(ED, a)) throw new tO("CHORD", "Unknown quality in " + e + ". Supply a six-string shape.", { original: e });
+	if (!Object.hasOwn(fO, a)) throw new mO("CHORD", "Unknown quality in " + e + ". Supply a six-string shape.", { original: e });
 	return {
 		name: t,
 		match: n,
@@ -15564,10 +15748,10 @@ function fO(e) {
 		q: a
 	};
 }
-function pO(e, t, n) {
-	let { name: r, match: i, root: a, bass: o, q: s } = fO(e), c = new Set(ED[s].map((e) => oO(a + e))), l = t.tuning ?? vt;
-	if (!t.position && !t.capo && l.every((e, t) => e === vt[t]) && Object.hasOwn(eO, r)) {
-		let e = Array.from(eO[r], (e) => e === "x" ? null : +e);
+function EO(e, t, n) {
+	let { name: r, match: i, root: a, bass: o, q: s } = TO(e), c = new Set(fO[s].map((e) => yO(a + e))), l = t.tuning ?? vt;
+	if (!t.position && !t.capo && l.every((e, t) => e === vt[t]) && Object.hasOwn(pO, r)) {
+		let e = Array.from(pO[r], (e) => e === "x" ? null : +e);
 		try {
 			return SD([{
 				frets: e,
@@ -15599,7 +15783,7 @@ function pO(e, t, n) {
 				d[i] = null, r(i + 1, a);
 				for (let s = 0; s <= Math.min(n, e + 3); s++) {
 					if (s < e && (s !== 0 || e > 4)) continue;
-					let n = oO(sO(6 - i, s, t));
+					let n = yO(bO(6 - i, s, t));
 					(a.length ? !c.has(n) : n !== o) || (d[i] = s, r(i + 1, [...a, n]));
 				}
 				d[i] = null;
@@ -15617,21 +15801,21 @@ function pO(e, t, n) {
 			root: i[1]
 		};
 	} catch {}
-	throw new tO(u.size ? "SEARCH_LIMIT" : "NO_VOICING", "No verified grip for " + e + ". Try a different position or supply a shape.");
+	throw new mO(u.size ? "SEARCH_LIMIT" : "NO_VOICING", "No verified grip for " + e + ". Try a different position or supply a shape.");
 }
-function mO(e, t) {
-	let n = (e.family ?? "major").toLowerCase().trim().replace(/^natural minor$|^aeolian$/, "minor").replace(/^ionian$/, "major"), r = e.intervals ?? (Object.hasOwn(TD, n) ? TD[n] : void 0);
-	nO(r?.length && r[0] === 0 && r.every((e, t) => Number.isInteger(e) && e < 12 && (!t || e > r[t - 1])), "Supply a known scale or increasing semitones from 0 to 11.");
+function ek(e, t) {
+	let n = (e.family ?? "major").toLowerCase().trim().replace(/^natural minor$|^aeolian$/, "minor").replace(/^ionian$/, "major"), r = e.intervals ?? (Object.hasOwn(dO, n) ? dO[n] : void 0);
+	hO(r?.length && r[0] === 0 && r.every((e, t) => Number.isInteger(e) && e < 12 && (!t || e > r[t - 1])), "Supply a known scale or increasing semitones from 0 to 11.");
 	let i = e.position ?? 1, a = e.octaves ?? 1;
-	nO(Number.isInteger(a) && a >= 1 && a <= 5, "Choose one to five octaves.");
+	hO(Number.isInteger(a) && a >= 1 && a <= 5, "Choose one to five octaves.");
 	let o = [];
 	for (let n = 6; n >= 1; n--) for (let i = 0; i <= t; i++) {
-		let t = sO(n, i, e);
-		r.includes(oO(t - wt(e.root))) && o.push({
+		let t = bO(n, i, e);
+		r.includes(yO(t - wt(e.root))) && o.push({
 			fret: i,
 			string: n,
 			midi: t,
-			role: cO(t, e.root)
+			role: xO(t, e.root)
 		});
 	}
 	let s = o.filter((e) => e.fret >= i && e.fret <= i + 3), c = Array.from({ length: a }, (e, t) => r.map((e) => e + t * 12)).flat().concat(a * 12), l = [...new Set(o.filter((e) => e.role === "1").map((e) => e.midi))].flatMap((e) => {
@@ -15642,9 +15826,9 @@ function mO(e, t) {
 			base: e
 		}] : [];
 	}).sort((e, t) => e.cost - t.cost || t.base - e.base);
-	nO(l.length, "The scale exceeds the fretboard range.");
+	hO(l.length, "The scale exceeds the fretboard range.");
 	let u = l[0].sequence, d = e.direction === "down" ? u.toReversed() : e.direction === "both" ? [...u, ...u.slice(0, -1).reverse()] : u;
-	for (let [t, n] of Object.entries(e.pins ?? {})) nO(Number.isInteger(+t) && +t >= 0 && +t < d.length, "Scale pin outside this phrase.", { original: n }), nO(n.pitch === void 0 || rO(n.pitch) === d[+t], "Pinned pitch conflicts with the requested scale.", { original: n });
+	for (let [t, n] of Object.entries(e.pins ?? {})) hO(Number.isInteger(+t) && +t >= 0 && +t < d.length, "Scale pin outside this phrase.", { original: n }), hO(n.pitch === void 0 || gO(n.pitch) === d[+t], "Pinned pitch conflicts with the requested scale.", { original: n });
 	return {
 		map: s,
 		events: d.map((t, n) => ({ notes: [{
@@ -15653,7 +15837,7 @@ function mO(e, t) {
 		}] }))
 	};
 }
-function hO(e, t) {
+function tk(e, t) {
 	switch (e.kind) {
 		case "tab":
 		case "events": return { events: e.events };
@@ -15665,21 +15849,32 @@ function hO(e, t) {
 			stroke: e.stroke ?? "down",
 			duration: e.timebase === "ms" ? 6e4 / (e.bpm ?? 100) : 1
 		}] };
-		case "scale": return mO(e, t);
-		case "textTab": return { events: dO(e.text, e.tuning) };
+		case "scale": return ek(e, t);
+		case "textTab": return { events: wO(e.text, e.tuning) };
+		case "sheet": {
+			hO(typeof e.text == "string", "Supply the chord sheet as text.");
+			let t = cO(e.text);
+			hO(t.length, "No chords in the sheet. Try [C] or [Am].");
+			let [n, r] = e.meter ?? [4, 4], i = (e.beatUnit ?? r) / 4 * (e.timebase === "ms" ? 6e4 / (e.bpm ?? 100) : 1);
+			return { events: lO(t.join(" "), n * 4 / r).map(({ name: e, beats: t }) => ({
+				chord: e,
+				duration: t * i,
+				stroke: "down"
+			})) };
+		}
 		case "progression": {
 			let t = e.beatsPerChord ?? e.meter?.[0] ?? 4;
-			return nO(Number.isInteger(t) && t > 0 && t <= 128, "Invalid beats per chord."), { events: e.chords.flatMap((n, r) => Array.from({ length: e.pattern === "once" ? 1 : t }, (i, a) => ({
+			return hO(Number.isInteger(t) && t > 0 && t <= 128, "Invalid beats per chord."), { events: e.chords.flatMap((n, r) => Array.from({ length: e.pattern === "once" ? 1 : t }, (i, a) => ({
 				id: "chord-" + (r + 1) + "-" + (a + 1),
 				chord: n,
 				stroke: e.pattern === "alternate" && (a + r * t) % 2 ? "up" : "down",
 				duration: (e.pattern === "once" ? t : 1) * (e.timebase === "ms" ? 6e4 / (e.bpm ?? 100) : 1)
 			}))) };
 		}
-		default: throw new tO("INPUT", "Unknown passage type.");
+		default: throw new mO("INPUT", "Unknown passage type.");
 	}
 }
-function gO(e, t, n, r, i) {
+function nk(e, t, n, r, i) {
 	let a = {
 		tuning: t.tuning,
 		capo: t.capo
@@ -15689,29 +15884,29 @@ function gO(e, t, n, r, i) {
 			location: e.location,
 			original: e
 		};
-		nO(e.finger === void 0 || [
+		hO(e.finger === void 0 || [
 			1,
 			2,
 			3,
 			4,
 			"T"
-		].includes(e.finger), "Choose a fretting finger from 1 to 4 or T.", s), nO(e.player === void 0 || [
+		].includes(e.finger), "Choose a fretting finger from 1 to 4 or T.", s), hO(e.player === void 0 || [
 			"pick",
 			"thumb",
 			"index",
 			"middle",
 			"ring",
 			"pinky"
-		].includes(e.player), "Invalid picking finger.", s), nO(e.velocity === void 0 || e.velocity >= 0 && e.velocity <= 1, "Velocity must be between 0 and 1.", s), nO(e.technique === void 0 || [
+		].includes(e.player), "Invalid picking finger.", s), hO(e.velocity === void 0 || e.velocity >= 0 && e.velocity <= 1, "Velocity must be between 0 and 1.", s), hO(e.technique === void 0 || [
 			"pluck",
 			"dead",
 			"hammer",
 			"pull",
 			"harmonic"
-		].includes(e.technique), "Unknown technique.", s), nO(e.string === void 0 || Number.isInteger(e.string) && e.string >= 1 && e.string <= 6, "String must be 1 through 6.", s), nO(e.fret === void 0 || Number.isInteger(e.fret) && e.fret >= 0 && e.fret <= r, "Fret outside this instrument.", s), nO(e.pitch !== void 0 || e.string !== void 0 && e.fret !== void 0, "Give a pitch or a string and fret.", s);
-		let c = e.pitch === void 0 ? sO(e.string, e.fret, a) : rO(e.pitch), l = [];
+		].includes(e.technique), "Unknown technique.", s), hO(e.string === void 0 || Number.isInteger(e.string) && e.string >= 1 && e.string <= 6, "String must be 1 through 6.", s), hO(e.fret === void 0 || Number.isInteger(e.fret) && e.fret >= 0 && e.fret <= r, "Fret outside this instrument.", s), hO(e.pitch !== void 0 || e.string !== void 0 && e.fret !== void 0, "Give a pitch or a string and fret.", s);
+		let c = e.pitch === void 0 ? bO(e.string, e.fret, a) : gO(e.pitch), l = [];
 		for (let i = 1; i <= 6; i++) {
-			let o = c - sO(i, 0, a);
+			let o = c - bO(i, 0, a);
 			if (!(o < 0 || o > r || (e.bend !== void 0 || e.slideTo !== void 0 || e.finger !== void 0) && o === 0) && !(e.slideTo !== void 0 && (!Number.isInteger(e.slideTo) || e.slideTo < 1 || e.slideTo > r || e.slideTo === o)) && (e.bend === void 0 || e.bend > 0 && e.bend <= 2)) {
 				if (e.technique === "hammer" || e.technique === "pull") {
 					let t = n.find((e) => e.string === i);
@@ -15722,14 +15917,14 @@ function gO(e, t, n, r, i) {
 					string: i,
 					fret: o,
 					midi: c,
-					role: uO(e, c, t)
+					role: CO(e, c, t)
 				});
 			}
 		}
 		let u = (t) => (!e.string || t.string === e.string) && (e.fret === void 0 || e.fret === t.fret), d = t.position ?? n[0]?.fret ?? 1, f = (e) => Math.abs(e.fret - d - 1.25) + (e.fret === 0 && t.position === void 0 ? -3 : 0) + Math.abs((n[0]?.string ?? e.string) - e.string) * .3;
 		l.sort((e, t) => f(e) - f(t));
 		let p = l.filter(u);
-		if (!p.length && !l.length) throw new tO("POSITION", "No legal position for this note or technique. Check the direction, fret, capo and bend range.", s);
+		if (!p.length && !l.length) throw new mO("POSITION", "No legal position for this note or technique. Check the direction, fret, capo and bend range.", s);
 		return {
 			i,
 			meta: s,
@@ -15756,7 +15951,7 @@ function gO(e, t, n, r, i) {
 	}
 	u(!1);
 	let d = !c;
-	if (d && u(!0), !c) throw new tO("UNPLAYABLE", "The notes cannot share this grip. Split the group or change the requested pitches.", o);
+	if (d && u(!0), !c) throw new mO("UNPLAYABLE", "The notes cannot share this grip. Split the group or change the requested pitches.", o);
 	if (l.length > 1) {
 		let e = l.sort((e, t) => e.cost - t.cost);
 		for (let n of e.slice(0, 64)) {
@@ -15786,7 +15981,7 @@ function gO(e, t, n, r, i) {
 	if (d) for (let n of s) {
 		let r = c[n.i];
 		if (n.exact(r)) continue;
-		let { string: a, fret: o } = r, s = new tO(n.pinned.length ? "STRING_CONFLICT" : "POSITION_CONFLICT", "The specified positions conflict. Try string " + a + ", fret " + o + ".", {
+		let { string: a, fret: o } = r, s = new mO(n.pinned.length ? "STRING_CONFLICT" : "POSITION_CONFLICT", "The specified positions conflict. Try string " + a + ", fret " + o + ".", {
 			...n.meta,
 			suggestion: {
 				...e[n.i],
@@ -15800,7 +15995,7 @@ function gO(e, t, n, r, i) {
 	}
 	return c;
 }
-function _O(e, t) {
+function rk(e, t) {
 	let n = [], r = [], i = /* @__PURE__ */ new Set(), a = e.kind === "song" ? e.sections : [{
 		name: "",
 		music: e
@@ -15811,86 +16006,86 @@ function _O(e, t) {
 			...e,
 			...u.music
 		}, f = d.beatUnit ?? d.meter?.[1] ?? 4;
-		nO([
+		hO([
 			1,
 			2,
 			4,
 			8,
 			16
 		].includes(f), "Choose a valid beat unit.");
-		let p = d.bpm ?? 100, m = 6e4 / p, h = aO(d.subdivision) * (typeof d.subdivision == "number" ? 1 : f / 4);
-		nO(Number.isFinite(m) && p >= 1 && p <= 600 && Number.isFinite(h) && h > 0, "Check the tempo and subdivision.");
+		let p = d.bpm ?? 100, m = 6e4 / p, h = vO(d.subdivision) * (typeof d.subdivision == "number" ? 1 : f / 4);
+		hO(Number.isFinite(m) && p >= 1 && p <= 600 && Number.isFinite(h) && h > 0, "Check the tempo and subdivision.");
 		let g = d.instrument ?? "acoustic", _ = d.capo ?? 0, v = d.tuning ?? vt;
-		nO(["acoustic", "electric"].includes(g), "Select an acoustic or electric guitar."), en(v, _);
+		hO(["acoustic", "electric"].includes(g), "Select an acoustic or electric guitar."), en(v, _);
 		let y = (g === "acoustic" ? 20 : 22) - _;
-		nO(d.position === void 0 || Number.isInteger(d.position) && d.position >= 0 && d.position <= y, "Position outside the fretboard."), nO(!d.meter || d.meter.length === 2 && Number.isInteger(d.meter[0]) && d.meter[0] > 0 && [
+		hO(d.position === void 0 || Number.isInteger(d.position) && d.position >= 0 && d.position <= y, "Position outside the fretboard."), hO(!d.meter || d.meter.length === 2 && Number.isInteger(d.meter[0]) && d.meter[0] > 0 && [
 			1,
 			2,
 			4,
 			8,
 			16
-		].includes(d.meter[1]), "Use a meter such as [4,4]."), nO(!d.timebase || ["ms", "beats"].includes(d.timebase), "Use beats or milliseconds."), nO(!d.style || [
+		].includes(d.meter[1]), "Use a meter such as [4,4]."), hO(!d.timebase || ["ms", "beats"].includes(d.timebase), "Use beats or milliseconds."), hO(!d.style || [
 			"hybrid",
 			"fingerstyle",
 			"pick"
 		].includes(d.style), "Invalid playing style.");
-		let b = hO(d, y), x = /* @__PURE__ */ new Map();
+		let b = tk(d, y), x = /* @__PURE__ */ new Map();
 		b.map && a.length === 1 && (o = b.map);
 		let S = u.repeat ?? 1;
-		nO(Number.isInteger(S) && S > 0 && S <= 1024, "Invalid repeat count."), d.onsets && nO(d.onsets.length === b.events.length, "Supply one onset per event.");
+		hO(Number.isInteger(S) && S > 0 && S <= 1024, "Invalid repeat count."), d.onsets && hO(d.onsets.length === b.events.length, "Supply one onset per event.");
 		for (let t = 0; t < S; t++) {
 			let a = s, o = 0;
 			for (let [f, p] of b.events.entries()) {
-				let b = d.timebase === "ms" ? 1 : m, S = d.onsets?.[f] ?? p.at, C = a + (S === void 0 ? o : S * b), w = p.duration === void 0 ? h * m : p.duration * b, T = p.id ?? "event-" + (f + 1), E = e.kind === "song" ? [
-					l,
+				let b = p.id ?? "event-" + (f + 1), S = u.variations?.[t + 1], C = S && Object.hasOwn(S, b) ? S[b] : p, w = d.timebase === "ms" ? 1 : m, T = d.onsets?.[f] ?? C.at, E = a + (T === void 0 ? o : T * w), D = C.duration === void 0 ? h * m : C.duration * w, O = e.kind === "song" ? [
+					u.id ?? l,
 					t,
-					T
-				].join("/") : T;
-				nO(typeof E == "string" && E && !i.has(E), "Each event needs a unique ID.", { eventId: E }), i.add(E), nO(Number.isFinite(C) && C >= 0 && Number.isFinite(w) && w >= 1 && (!n.length || C > n.at(-1).at), "Use increasing onsets and positive durations. Group simultaneous notes.", { eventId: E }), o = C - a + w, s = Math.max(s, C + w);
-				let D = p.root ?? d.root ?? "C", O = p.frets;
-				if (nO(!(p.notes?.length && (p.chord || O)), "Choose notes or a chord shape for one attack.", { eventId: E }), nO(!p.stroke || ["down", "up"].includes(p.stroke), "Invalid stroke direction.", { eventId: E }), nO(p.velocity === void 0 || p.velocity >= 0 && p.velocity <= 1, "Velocity must be between 0 and 1.", { eventId: E }), p.chord && O) {
-					let e = /^[A-Ga-g][#b♯♭]?/.exec(p.chord);
-					e && (D = e[0]);
+					b
+				].join("/") : b;
+				hO(typeof O == "string" && O && !i.has(O), "Each event needs a unique ID.", { eventId: O }), i.add(O), hO(Number.isFinite(E) && E >= 0 && Number.isFinite(D) && D >= 1 && (!n.length || E > n.at(-1).at), "Use increasing onsets and positive durations. Group simultaneous notes.", { eventId: O }), o = E - a + D, s = Math.max(s, E + D);
+				let k = C.root ?? d.root ?? "C", A = C.frets;
+				if (hO(!(C.notes?.length && (C.chord || A)), "Choose notes or a chord shape for one attack.", { eventId: O }), hO(!C.stroke || ["down", "up"].includes(C.stroke), "Invalid stroke direction.", { eventId: O }), hO(C.velocity === void 0 || C.velocity >= 0 && C.velocity <= 1, "Velocity must be between 0 and 1.", { eventId: O }), C.chord && A) {
+					let e = /^[A-Ga-g][#b♯♭]?/.exec(C.chord);
+					e && (k = e[0]);
 				}
-				if (p.chord && !O) {
-					let e = x.get(p.chord) ?? pO(p.chord, d, y);
-					x.set(p.chord, e), D = e.root, O = e.shape;
+				if (C.chord && !A) {
+					let e = x.get(C.chord) ?? EO(C.chord, d, y);
+					x.set(C.chord, e), k = e.root, A = e.shape;
 				}
-				O && nO(O.length === 6, "Use six frets in low-to-high order.", { eventId: E });
-				let k = O ? O.flatMap((e, t) => e === null ? [] : [{
+				A && hO(A.length === 6, "Use six frets in low-to-high order.", { eventId: O });
+				let j = A ? A.flatMap((e, t) => e === null ? [] : [{
 					fret: e,
 					string: 6 - t
-				}]) : p.notes?.map(iO) ?? [], A = p.rest || p.mute;
-				nO(A ? !k.length : k.length >= 1 && k.length <= 6, "Supply at most six notes, or a rest or mute.", { eventId: E });
-				let j = {
-					id: E,
-					sourceId: T,
+				}]) : C.notes?.map(_O) ?? [], M = C.rest || C.mute;
+				hO(M ? !j.length : j.length >= 1 && j.length <= 6, "Supply at most six notes, or a rest or mute.", { eventId: O });
+				let N = {
+					id: O,
+					sourceId: b,
 					section: u.name,
-					at: C,
-					duration: w,
+					at: E,
+					duration: D,
 					beatMs: m,
-					beat: c + (C - a) / m,
-					generated: S === void 0 && p.duration === void 0,
+					beat: c + (E - a) / m,
+					generated: T === void 0 && C.duration === void 0,
 					notes: [],
-					input: structuredClone(p),
+					input: structuredClone(C),
 					instrument: g,
 					tuning: v,
 					capo: _,
-					root: Et(D),
+					root: Et(k),
 					position: d.position,
 					style: d.style,
 					correct: d.correct
 				};
-				if (!A) {
-					j.notes = gO(k, j, n.at(-1)?.notes ?? [], y, r);
-					for (let e of j.notes) e.duration !== void 0 && (e.duration *= b, nO(Number.isFinite(e.duration) && e.duration > 0, "Invalid note duration.", { eventId: E }), s = Math.max(s, C + e.duration));
+				if (!M) {
+					N.notes = nk(j, N, n.at(-1)?.notes ?? [], y, r);
+					for (let e of N.notes) e.duration !== void 0 && (e.duration *= w, hO(Number.isFinite(e.duration) && e.duration > 0, "Invalid note duration.", { eventId: O }), s = Math.max(s, E + e.duration));
 				}
-				n.push(j);
+				n.push(N);
 			}
 			c += (s - a) / m;
 		}
 	}
-	return nO(n.length > 0, "The passage needs at least one event."), vO({
+	return hO(n.length > 0, "The passage needs at least one event."), ik({
 		version: 1,
 		source: e,
 		duration: s,
@@ -15899,8 +16094,8 @@ function _O(e, t) {
 		issues: r
 	});
 }
-var vO = (e) => ch(yO(e));
-function* yO(e) {
+var ik = (e) => ch(ak(e));
+function* ak(e) {
 	let { events: t, duration: n } = e, r = [], i = [], a = Es(t.map((e) => e.notes.map((e) => e.string)), "pick"), o = Es(t.map((e) => e.notes.map((e) => e.string)), "fingerstyle"), s = t.filter((e) => e.notes.length), c = /* @__PURE__ */ new Map(), l = t.flatMap((e) => {
 		if (e.input.mute && c.clear(), !e.notes.length) return [];
 		let t = JSON.stringify([
@@ -15934,7 +16129,7 @@ function* yO(e) {
 		u = yield* CD(l);
 	} catch (e) {
 		let t = String(e.message), n = Number(t.match(/step (\d+)/)?.[1] ?? 0);
-		throw new tO("GRIP", t + ". Try another position or relax a finger instruction.", { eventId: s[n]?.id });
+		throw new mO("GRIP", t + ". Try another position or relax a finger instruction.", { eventId: s[n]?.id });
 	}
 	let d = 0;
 	for (let [e, s] of t.entries()) {
@@ -15957,9 +16152,9 @@ function* yO(e) {
 			vibrato: {}
 		}, _ = t[e + 1]?.at ?? n, v = f.length > 1 && (s.style === "pick" || s.style === "hybrid" && f.length > 3), y = c.stroke ?? (c.chord || c.frets || f.length > 4 ? "down" : v ? a[e][0].direction : void 0), b = [], x = Math.min(s.duration, _ - p), S = {}, C = {};
 		if (y) {
-			nO(!f.some((e) => e.player || e.technique), "A sweep cannot also specify individual attacks.", { eventId: s.id });
+			hO(!f.some((e) => e.player || e.technique), "A sweep cannot also specify individual attacks.", { eventId: s.id });
 			let e = c.spreadMs ?? Math.min(18, x / (2 * f.length));
-			nO(e >= 0 && e * (f.length - 1) < x, "Strum extends past the next event.", { eventId: s.id });
+			hO(e >= 0 && e * (f.length - 1) < x, "Strum extends past the next event.", { eventId: s.id });
 			let t = f.map((e) => e.string).sort((e, t) => y === "up" ? e - t : t - e);
 			b.push({
 				type: "strum",
@@ -15987,10 +16182,10 @@ function* yO(e) {
 				"index",
 				"middle",
 				"ring"
-			]).find((e) => !E.has(e) && !T.has(e)) ?? l), nO(!l || !T.has(l), "One picking finger cannot pluck two strings simultaneously.", {
+			]).find((e) => !E.has(e) && !T.has(e)) ?? l), hO(!l || !T.has(l), "One picking finger cannot pluck two strings simultaneously.", {
 				eventId: s.id,
 				location: t.location
-			}), l && T.add(l), r && nO(i.some((e) => e.string === n && (t.technique === "hammer" ? e.fret < t.fret : e.fret > t.fret)), "Legato requires a preceding note on the same string.", { eventId: s.id }), t.player = l, b.push({
+			}), l && T.add(l), r && hO(i.some((e) => e.string === n && (t.technique === "hammer" ? e.fret < t.fret : e.fret > t.fret)), "Legato requires a preceding note on the same string.", { eventId: s.id }), t.player = l, b.push({
 				type: t.technique ?? "pluck",
 				player: l,
 				string: n,
@@ -16005,7 +16200,7 @@ function* yO(e) {
 			set: g,
 			actions: b
 		};
-		s.section && (D.caption = s.section), r.push(D), (Object.keys(C).length || Object.keys(S).length) && r.push({
+		s.section ? D.caption = s.section : c.chord && (D.caption = c.chord), r.push(D), (Object.keys(C).length || Object.keys(S).length) && r.push({
 			at: p + x * .8,
 			set: {
 				slides: C,
@@ -16025,32 +16220,32 @@ function* yO(e) {
 		cues: r
 	};
 }
-function bO(e) {
+function ok(e) {
 	return {
 		ok: !1,
-		issues: [e instanceof tO ? e.issue : {
+		issues: [e instanceof mO ? e.issue : {
 			code: "INVALID_INPUT",
 			message: e instanceof Error ? e.message : String(e),
 			applied: !1
 		}]
 	};
 }
-function xO(e, t = {}) {
+function sk(e, t = {}) {
 	try {
-		let n = _O(structuredClone(e), structuredClone(t));
+		let n = rk(structuredClone(e), structuredClone(t));
 		return {
 			ok: !0,
 			arrangement: n,
 			issues: n.issues
 		};
 	} catch (e) {
-		return bO(e);
+		return ok(e);
 	}
 }
-function SO(e) {
+function ck(e) {
 	return Object.create(e, { iridescenceThicknessRange: { value: void 0 } });
 }
-var CO = {
+var lk = {
 	acoustic: [.206, .285],
 	electric: [.163, .39],
 	sapele: [.195, .38],
@@ -16060,22 +16255,22 @@ var CO = {
 	veneer: [.18, .23],
 	jacaranda: [.27, .13]
 };
-function wO(e, t, n, r) {
+function uk(e, t, n, r) {
 	let { reflectedLight: i } = t.context;
 	i.indirectSpecular.mulAssign(n), r && i.indirectDiffuse.mulAssign(r);
 	let { clearcoatSpecularIndirect: a } = e;
 	a?.mulAssign(n);
 }
-var TO = class extends e.PhysicalLightingModel {
+var dk = class extends e.PhysicalLightingModel {
 	mirror;
 	room;
 	constructor(e, t, n) {
 		super(t), this.mirror = e, this.room = n;
 	}
 	indirectSpecular(e) {
-		super.indirectSpecular(e), wO(this, e, this.mirror, this.room);
+		super.indirectSpecular(e), uk(this, e, this.mirror, this.room);
 	}
-}, EO = class extends e.PhysicalLightingModel {
+}, fk = class extends e.PhysicalLightingModel {
 	map;
 	width;
 	amount;
@@ -16086,7 +16281,7 @@ var TO = class extends e.PhysicalLightingModel {
 		super(!0), this.map = e, this.width = t, this.amount = n, this.mirror = r, this.calm = i, this.room = a;
 	}
 	indirectSpecular(e) {
-		super.indirectSpecular(e), this.mirror && wO(this, e, this.mirror, this.room);
+		super.indirectSpecular(e), this.mirror && uk(this, e, this.mirror, this.room);
 	}
 	direct(e, t) {
 		let n = K(0).toVar();
@@ -16101,8 +16296,8 @@ var TO = class extends e.PhysicalLightingModel {
 		e.reflectedLight.directDiffuse.addAssign(n.mul(g));
 	}
 };
-function ek(t, n, r, i) {
-	let a = t.userData.stock, o = CO[a];
+function pk(t, n, r, i) {
+	let a = t.userData.stock, o = lk[a];
 	if (!o || !t.map || !t.normalMap || !t.roughnessMap || !t.isMeshPhysicalMaterial) throw Error("Incomplete wood surface " + t.name);
 	for (let e of [
 		t.map,
@@ -16110,36 +16305,36 @@ function ek(t, n, r, i) {
 		t.roughnessMap
 	]) e && e.anisotropy !== 4 && (e.anisotropy = 4, e.needsUpdate = !0);
 	let s = new e.MeshPhysicalNodeMaterial();
-	s.copy(SO(t));
+	s.copy(ck(t));
 	let [c, l] = o;
-	return s.setupLightingModel = () => new EO(t.roughnessMap, c, l, n, a.endsWith("electric") ? r : void 0, i), s;
+	return s.setupLightingModel = () => new fk(t.roughnessMap, c, l, n, a.endsWith("electric") ? r : void 0, i), s;
 }
-var tk = Math.PI * (3 - Math.sqrt(5)), nk = (e) => Array.from({ length: e }, (t, n) => {
+var mk = Math.PI * (3 - Math.sqrt(5)), hk = (e) => Array.from({ length: e }, (t, n) => {
 	let r = Math.sqrt((n + .5) / e);
-	return ft(r * Math.cos(n * tk), r * Math.sin(n * tk));
-}), rk = nk(3), ik = nk(5), ak = nk(9), ok = nk(16);
-function sk({ depthTexture: e, shadowCoord: t }, n, r, i, a, o) {
+	return ft(r * Math.cos(n * mk), r * Math.sin(n * mk));
+}), gk = hk(3), _k = hk(5), vk = hk(9), yk = hk(16);
+function bk({ depthTexture: e, shadowCoord: t }, n, r, i, a, o) {
 	let s = R(0), c = we(et.xy).mul(2 * Math.PI), [l, u] = o ? [N(c).toVar(), rt(c).toVar()] : [];
 	return n.forEach((c, d) => {
 		let f = (l && u ? ft(c.dot(ft(l, u.negate())), c.dot(ft(u, l))) : c).mul(r), p = a ? i.add(f.dot(a)) : i;
 		o && (p = p.sub(o.mul(Math.sqrt((d + .5) / n.length)))), s = s.add(dc(e, t.xy.add(f)).compare(p));
 	}), s.div(n.length);
 }
-var ck = (e) => ft(Te("radius", "float", e)).div(Te("mapSize", "vec2", e)), lk = C((e) => sk(e, ak, ck(e.shadow), e.shadowCoord.z)), uk = 8, dk = [-40, -90], fk = 12, pk = 128, mk = 512, hk = 6, gk = .17;
-function _k() {
-	let t = new e.RenderTarget(mk, mk, {
+var xk = (e) => ft(Te("radius", "float", e)).div(Te("mapSize", "vec2", e)), Sk = C((e) => bk(e, vk, xk(e.shadow), e.shadowCoord.z)), Ck = 8, wk = [-40, -90], Tk = 12, Ek = 128, eA = 512, tA = 6, nA = .17;
+function rA() {
+	let t = new e.RenderTarget(eA, eA, {
 		format: e.RGFormat,
 		depthBuffer: !1,
 		generateMipmaps: !0,
 		minFilter: e.LinearMipmapLinearFilter,
 		magFilter: e.LinearFilter
 	});
-	t.texture.mipmaps = Array.from({ length: hk }, (e, t) => ({
+	t.texture.mipmaps = Array.from({ length: tA }, (e, t) => ({
 		data: null,
-		width: mk >> t,
-		height: mk >> t
+		width: eA >> t,
+		height: eA >> t
 	}));
-	let n = G(new e.Vector3()), r = G(-.001), i = G(new e.Vector2()), a = G(new e.Vector3()), o = (e, t) => t.dot(e.yz).add(e.x), s = (e) => o(n, e).sub(M(o(a, e), 0, 1).mul(r).mul(fk)), c, l, u = new e.NodeMaterial(), d = new e.Matrix4(), f = new e.Vector3(), p = new e.Vector3();
+	let n = G(new e.Vector3()), r = G(-.001), i = G(new e.Vector2()), a = G(new e.Vector3()), o = (e, t) => t.dot(e.yz).add(e.x), s = (e) => o(n, e).sub(M(o(a, e), 0, 1).mul(r).mul(Tk)), c, l, u = new e.NodeMaterial(), d = new e.Matrix4(), f = new e.Vector3(), p = new e.Vector3();
 	return {
 		map: t.texture,
 		depth: s,
@@ -16150,7 +16345,7 @@ function _k() {
 				l = i;
 				let t = R(0), n = s(nt).toVar();
 				for (let e = .5; e > 1 / 80; e /= 2) {
-					let a = dc(i, nt).compare(n.add(r.mul(pk).mul(t.add(e))));
+					let a = dc(i, nt).compare(n.add(r.mul(Ek).mul(t.add(e))));
 					t = t.add(a.lessThan(.5).select(e, 0)).toVar();
 				}
 				let a = t.greaterThan(0).select(1, 0);
@@ -16161,15 +16356,15 @@ function _k() {
 		},
 		follow(e, t) {
 			let o = d.copy(e.matrix).invert().elements;
-			f.set(0, 1, 0).transformDirection(t), p.set(0, uk, 0).applyMatrix4(t);
+			f.set(0, 1, 0).transformDirection(t), p.set(0, Ck, 0).applyMatrix4(t);
 			let s = (e) => f.x * o[e] + f.y * o[e + 1] + f.z * o[e + 2], [c, l, u] = [
 				s(0),
 				s(4),
 				s(8)
 			];
-			n.value.set(f.dot(p) - s(12) - l, -c, l).divideScalar(u), r.value = 1 / u, f.set(1, 0, 0).transformDirection(t), p.set(dk[0], 0, 0).applyMatrix4(t);
+			n.value.set(f.dot(p) - s(12) - l, -c, l).divideScalar(u), r.value = 1 / u, f.set(1, 0, 0).transformDirection(t), p.set(wk[0], 0, 0).applyMatrix4(t);
 			let { x: m, y: h, z: g } = n.value;
-			a.value.set(s(12) - f.dot(p) + s(4) + s(8) * m, s(0) + s(8) * h, s(8) * g - s(4)).divideScalar(dk[1] - dk[0]), f.set(0, 1, 0).transformDirection(t);
+			a.value.set(s(12) - f.dot(p) + s(4) + s(8) * m, s(0) + s(8) * h, s(8) * g - s(4)).divideScalar(wk[1] - wk[0]), f.set(0, 1, 0).transformDirection(t);
 			let _ = e.matrix.elements, v = (e) => _[e] * f.x + _[e + 4] * f.y + _[e + 8] * f.z;
 			i.value.set(v(0), -v(1));
 		},
@@ -16178,7 +16373,7 @@ function _k() {
 		}
 	};
 }
-var vk = class extends e.ShadowNode {
+var iA = class extends e.ShadowNode {
 	after;
 	constructor(e, t) {
 		super(e, e.shadow), this.after = t;
@@ -16191,18 +16386,18 @@ var vk = class extends e.ShadowNode {
 		e.ShadowNode.prototype.updateShadow.call(this, t), this.after(t.renderer, n.shadowMap.depthTexture);
 	}
 };
-function yk(t, n) {
-	let r = G(1), i = G(0), a = G(new e.Vector3()), o = G(new e.Vector3()), s = G(new e.Vector3()), c = G(new e.Vector2()), l = _k(), u = new vk(t, (e, r) => {
+function aA(t, n) {
+	let r = G(1), i = G(0), a = G(new e.Vector3()), o = G(new e.Vector3()), s = G(new e.Vector3()), c = G(new e.Vector2()), l = rA(), u = new iA(t, (e, r) => {
 		i.value && (l.follow(t.shadow, n.matrixWorld), l.draw(e, r));
 	});
 	t.shadow.shadowNode = u;
-	let d = c.x.div(mk);
+	let d = c.x.div(eA);
 	function f(e, t) {
 		let n = (e, t) => dc(l.map, e).level(ee(V(1, t.div(d)))), r = n(e.add(l.straight.mul(25)), R(45)).toVar(), i = r.x.mul(.25).toVar();
 		return w(r.x.greaterThan(0), () => {
-			let a = n(e, R(6)).add(r.mul(.08)), o = a.y.div(a.x.max(.002)).mul(pk), s = t.sub(l.depth(e)).div(l.rise), u = o.sub(s).toVar(), d = V(0, u.sub(9)).mul(gk).add(1.3).toVar(), f = R(0);
-			for (let t of ik) f = f.add(n(e.add(t.mul(d).div(c)), d.mul(.8)).x);
-			i.addAssign(f.div(ik.length).mul(W(3, 10, u)).mul(H(1.35, 1, W(10, 40, u))));
+			let a = n(e, R(6)).add(r.mul(.08)), o = a.y.div(a.x.max(.002)).mul(Ek), s = t.sub(l.depth(e)).div(l.rise), u = o.sub(s).toVar(), d = V(0, u.sub(9)).mul(nA).add(1.3).toVar(), f = R(0);
+			for (let t of _k) f = f.add(n(e.add(t.mul(d).div(c)), d.mul(.8)).x);
+			i.addAssign(f.div(_k.length).mul(W(3, 10, u)).mul(H(1.35, 1, W(10, 40, u))));
 		}), i.min(1.2);
 	}
 	let p = (e, { userData: t }) => {
@@ -16210,26 +16405,26 @@ function yk(t, n) {
 		if (m) {
 			let t = R(0).toVar();
 			return w(u.dot(s).greaterThan(-.15), () => {
-				t.assign(sk(e, ik, ft(28).div(c), n, d, R(28 / gk).div(r)));
+				t.assign(bk(e, _k, ft(28).div(c), n, d, R(28 / nA).div(r)));
 			}), w(i.greaterThan(0), () => {
 				let r = R(0);
-				rk.forEach((t, i) => {
+				gk.forEach((t, i) => {
 					let a = 24 + 40 * i, o = e.shadowCoord.xy.add(l.straight.mul(a)).add(t.mul(.7 * a).div(c));
 					r = r.add(dc(e.depthTexture, o).compare(n.add(l.rise.mul(a))));
-				}), t.subAssign(r.div(rk.length).oneMinus().mul(.4));
+				}), t.subAssign(r.div(gk.length).oneMinus().mul(.4));
 			}), t;
 		}
-		if (!p) return sk(e, ok, ck(e.shadow).mul(5), n, d, R(18).div(r));
+		if (!p) return bk(e, yk, xk(e.shadow).mul(5), n, d, R(18).div(r));
 		let h = p > 12, g = R(1).toVar();
 		return w(i.greaterThan(0), () => {
 			let t = e.shadowCoord.xy;
 			if (h) {
 				let r = dc(l.map, t).level(R(1)).x;
-				g.assign(sk(e, ik, ck(e.shadow).mul(1.6), n, d).add(r));
+				g.assign(bk(e, _k, xk(e.shadow).mul(1.6), n, d).add(r));
 			}
 			g.assign(g.min(f(t, n).oneMinus()));
 		}).Else(() => {
-			g.assign(sk(e, h ? ak : ik, ck(e.shadow), n, d));
+			g.assign(bk(e, h ? vk : _k, xk(e.shadow), n, d));
 		}), g;
 	};
 	return {
@@ -16251,50 +16446,50 @@ function yk(t, n) {
 		dispose: l.dispose
 	};
 }
-var bk = K(.27, .24, .21), xk = /* @__PURE__ */ new WeakMap();
-function Sk(e, t, n) {
-	e.userData.lift = t, xk.has(n) || xk.set(n, /* @__PURE__ */ new Map());
-	let r = xk.get(n);
-	r.has(t) || r.set(t, C(([e]) => H(bk, K(1), R(e).min(n)))), e.receivedShadowNode = r.get(t);
+var oA = K(.27, .24, .21), sA = /* @__PURE__ */ new WeakMap();
+function cA(e, t, n) {
+	e.userData.lift = t, sA.has(n) || sA.set(n, /* @__PURE__ */ new Map());
+	let r = sA.get(n);
+	r.has(t) || r.set(t, C(([e]) => H(oA, K(1), R(e).min(n)))), e.receivedShadowNode = r.get(t);
 }
-var Ck = (t) => dt(t).setInterpolation(e.InterpolationSamplingType.PERSPECTIVE, e.InterpolationSamplingMode.CENTROID), wk = ce.mul(pt(0, 0, 1, 0)).xyz, Tk = U.mul(pt(ye, 1)), Ek = A.mul(Tk).w.mul(2).div(A.mul(pt(0, 1, 0, 0)).y.mul(tt.y)), eA = dt(Ek), tA = ge(Ck(lt(ue))), nA = D("wide", "float"), rA = Ek.div(wk.length()), iA = V(nA, rA.mul(.65)), aA = Ck(nA.div(iA)), oA = dt(nA.mul(2).div(rA)), sA = ye.add(ue.mul(iA.sub(nA))), cA = D("lean", "vec2"), lA = ge(ce.mul(pt(cA, 1, 0)).xyz), uA = (t, n = 0) => new e.BufferAttribute(new Float32Array(t).fill(n), 1), dA = ae.mul(aA);
-function fA(e, t) {
-	e.positionNode = sA, e.castShadowPositionNode = ye, e.opacityNode = dA, e.normalNode = t, e.transparent = !0, e.userData.fine = !0;
+var lA = (t) => dt(t).setInterpolation(e.InterpolationSamplingType.PERSPECTIVE, e.InterpolationSamplingMode.CENTROID), uA = ce.mul(pt(0, 0, 1, 0)).xyz, dA = U.mul(pt(ye, 1)), fA = A.mul(dA).w.mul(2).div(A.mul(pt(0, 1, 0, 0)).y.mul(tt.y)), pA = dt(fA), mA = ge(lA(lt(ue))), hA = D("wide", "float"), gA = fA.div(uA.length()), _A = V(hA, gA.mul(.65)), vA = lA(hA.div(_A)), yA = dt(hA.mul(2).div(gA)), bA = ye.add(ue.mul(_A.sub(hA))), xA = D("lean", "vec2"), SA = ge(ce.mul(pt(xA, 1, 0)).xyz), CA = (t, n = 0) => new e.BufferAttribute(new Float32Array(t).fill(n), 1), wA = ae.mul(vA);
+function TA(e, t) {
+	e.positionNode = bA, e.castShadowPositionNode = ye, e.opacityNode = wA, e.normalNode = t, e.transparent = !0, e.userData.fine = !0;
 }
-var pA = (e) => j.mul(pt(e, 0)).xyz, mA = ge(ie.sub(pe).add(pA(tA))), hA = H(V(oe, .7), oe, W(1, 6, oA)), gA = /^(leader|slot|tail|afterlength)\./;
-function _A(t) {
+var EA = (e) => j.mul(pt(e, 0)).xyz, ej = ge(ie.sub(pe).add(EA(mA))), tj = H(V(oe, .7), oe, W(1, 6, yA)), nj = /^(leader|slot|tail|afterlength)\./;
+function rj(t) {
 	let { geometry: n } = t;
 	n.computeBoundingBox();
 	let { min: r, max: i } = n.boundingBox, { count: a } = n.attributes.position;
-	n.setAttribute("wide", uA(a, (i.x - r.x) / 2));
+	n.setAttribute("wide", CA(a, (i.x - r.x) / 2));
 	let o = new e.MeshStandardNodeMaterial();
-	o.copy(SO(t.material)), /^(tail|afterlength)/.test(t.name) || (o.colorNode = H(K(te(ne)), ne, .68).mul(.74)), o.normalScale.set(.35, .35), fA(o, mA), o.roughnessNode = hA, o.side = e.FrontSide, o.shadowSide = e.DoubleSide, t.material = o, t.renderOrder = .5;
+	o.copy(ck(t.material)), /^(tail|afterlength)/.test(t.name) || (o.colorNode = H(K(te(ne)), ne, .68).mul(.74)), o.normalScale.set(.35, .35), TA(o, ej), o.roughnessNode = tj, o.side = e.FrontSide, o.shadowSide = e.DoubleSide, t.material = o, t.renderOrder = .5;
 }
-function vA(e, t, n) {
-	let r = ge(e.sub(lA.mul(F(e, lA)))), i = P(lA, r), a = W(4, 8, oA).oneMinus(), o = se(1, oA.max(.001).reciprocal()).mul(a), s = M(F(tA, i), -1, 1).mul(o.oneMinus()), c = (e) => {
+function ij(e, t, n) {
+	let r = ge(e.sub(SA.mul(F(e, SA)))), i = P(SA, r), a = W(4, 8, yA).oneMinus(), o = se(1, yA.max(.001).reciprocal()).mul(a), s = M(F(mA, i), -1, 1).mul(o.oneMinus()), c = (e) => {
 		let t = s.add(o.mul(e));
 		return r.mul(ot(V(0, t.mul(t).oneMinus()))).add(i.mul(t));
-	}, l = (e) => pA(e).negate(), u = ie.add(pe).mul(n).add(l(tA));
+	}, l = (e) => EA(e).negate(), u = ie.add(pe).mul(n).add(l(mA));
 	return {
 		half: o,
 		normal: ge(H(ge(u), l(c(0)), a)),
 		around: (e) => Array.from({ length: t }, (n, r) => ge(H(e.negate(), c((2 * r + 1) / t - 1), a)))
 	};
 }
-var yA = /^edge\.1$/;
-function bA(t, n, r, i, a, o) {
+var aj = /^edge\.1$/;
+function oj(t, n, r, i, a, o) {
 	let s = G(new e.Matrix4()).onRenderUpdate(() => r.matrixWorld.clone().invert()), c = s.mul(pt(Ce, 1)).xyz, l = ge(k.sub(Ce)), u = me.mul(F(l, me).mul(2)).sub(l), d = ct(n, c.xz.add(ft(208, 224)).div(ft(416, 1104))).r, f = H(d, R(1), W(2, -4, c.z).mul(R(1).sub(a))), p = i.open(c, s.mul(pt(me, 0)).xyz, W(-38, -14, c.y)), m = i.lamp(c), h = i.mirror(c, s.mul(pt(u, 0)).xyz), g = t === "acoustic", _ = /* @__PURE__ */ new Map(), v = W(.1, .82, me.y), y = I(u.x.add(u.z.mul(.23)).sub(.49).mul(12).pow2().negate()), b = I(u.x.add(u.z.mul(.15)).add(.31).mul(4).pow2().negate()), x = y.add(b.mul(.38)).mul(W(0, .6, u.y)), S = (e, t) => c.x.sub(e).pow2().add(c.z.sub(t).pow2()).sqrt(), C = (e, t, n, r, i) => {
 		let a = V(0, T(c.x.sub(e)).sub(n)), o = V(0, T(c.z.sub(t)).sub(r));
 		return I(a.pow2().add(o.pow2()).div(-i * i));
 	};
 	function w(t) {
 		let n = t.isMeshPhysicalMaterial ? new e.MeshPhysicalNodeMaterial() : new e.MeshStandardNodeMaterial();
-		n.copy(SO(t));
+		n.copy(ck(t));
 		let r = "clearcoat" in t && Number(t.clearcoat) > 0;
-		return n.setupLightingModel = () => new TO(h, r, o), n;
+		return n.setupLightingModel = () => new dk(h, r, o), n;
 	}
 	return { material: (e, t) => {
-		let n = t.name, r = e === "body" || e === "ribs" || e === "interior" || e === "back" || e === "pickguard.2" || yA.test(e) ? e : n;
+		let n = t.name, r = e === "body" || e === "ribs" || e === "interior" || e === "back" || e === "pickguard.2" || aj.test(e) ? e : n;
 		if (_.has(r)) return _.get(r);
 		if (!t.userData.stock && ![
 			"body",
@@ -16313,8 +16508,8 @@ function bA(t, n, r, i, a, o) {
 			"Tortoiseshell",
 			"Champagne"
 		].includes(r)) return t;
-		let i = t.userData.stock ? ek(t, h, a, o) : w(t);
-		Sk(i, 22, m);
+		let i = t.userData.stock ? pk(t, h, a, o) : w(t);
+		cA(i, 22, m);
 		let s = M(c.x.mul(-.0013).add(c.z.sub(584).mul(-45e-5)).add(.97), .59, 1.27), l = _e.rgb;
 		if (r === "body" || r === "back" || r === "ribs") {
 			let e = C(3, 417, 29, g ? 38 : 61, 7), t = C(3, g ? 656 : 654, g ? 75 : 40, g ? 15 : 20, 5.5), n = R(1).sub(t.mul(.18).add(e.mul(.19)).mul(v)), i = I(T(u.x).sub(.75).mul(6.1).pow2().negate()), a = x.mul(g ? .044 : .12).add(i.mul(g ? .055 : .42));
@@ -16343,16 +16538,16 @@ function bA(t, n, r, i, a, o) {
 			let e = I(u.z.sub(.28).mul(4.2).pow2().negate());
 			l = l.mul(.79).add(K(1, .99, .94).mul(x.mul(.99).add(e.mul(.33)).add(.008)));
 		} else r === "Parchment" && (l = l.mul(s).mul(.99).add(K(1, .92, .8).mul(x.mul(.18))));
-		yA.test(r) && (l = l.mul(H(R(.4), R(1), W(1, 3.6, R(.57).div(eA))))), r === "Tortoiseshell" && (l = l.add(K(.092, .081, .073).mul(x)));
+		aj.test(r) && (l = l.mul(H(R(.4), R(1), W(1, 3.6, R(.57).div(pA))))), r === "Tortoiseshell" && (l = l.add(K(.092, .081, .073).mul(x)));
 		let d = W(-.1, .87, me.y).mul(W(-12, -5, c.y));
 		return l = l.mul(H(R(1), f.pow(1.58), d)), l = l.mul(p), i.outputNode = pt(l, _e.a), _.set(r, i), i;
 	} };
 }
-var xA = 28, SA = {
+var sj = 28, cj = {
 	cells: 44,
 	step: 8
-}, CA = 128, wA = 2, TA = 25 * Math.PI / 180, EA = Math.cos(TA), ej = Math.sin(TA);
-function tj({ fingers: e, origin: t, arm: n }) {
+}, lj = 128, uj = 2, dj = 25 * Math.PI / 180, fj = Math.cos(dj), pj = Math.sin(dj);
+function mj({ fingers: e, origin: t, arm: n }) {
 	let r = t.map((e, t) => e + .42 * (n[t] - e)), i = t.map((e, t) => e + 1.5 * (n[t] - e));
 	return [
 		...q.flatMap((t) => [
@@ -16384,8 +16579,8 @@ function tj({ fingers: e, origin: t, arm: n }) {
 		]
 	];
 }
-var nj = (e) => e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e);
-function rj({ cells: t, step: n }, r) {
+var hj = (e) => e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e);
+function gj({ cells: t, step: n }, r) {
 	let i = new Uint8Array(r * t * t), a = new e.DataTexture(i, t, t, r === 2 ? e.RGFormat : e.RGBAFormat);
 	a.magFilter = a.minFilter = e.LinearFilter;
 	let o = G(new e.Vector2());
@@ -16399,17 +16594,17 @@ function rj({ cells: t, step: n }, r) {
 		},
 		rim: Float32Array.from({ length: t * t }, (e, n) => {
 			let r = n % t, i = Math.floor(n / t);
-			return nj((Math.min(r, i, t - 1 - r, t - 1 - i) - .5) / 5);
+			return hj((Math.min(r, i, t - 1 - r, t - 1 - i) - .5) / 5);
 		})
 	};
 }
-function ij(t, n, r = 160) {
+function _j(t, n, r = 160) {
 	let i = {
-		cells: xA,
-		step: 2 * r / xA
-	}, a = rj(i, 2), o = rj(SA, 4), s = [t, n], c = s.map(() => new Float32Array(i.cells ** 2)), l = new Float32Array(SA.cells ** 2), u = new Float32Array(SA.cells ** 2), d = new Float32Array(SA.cells ** 2), f = new Float32Array(SA.cells ** 2);
+		cells: sj,
+		step: 2 * r / sj
+	}, a = gj(i, 2), o = gj(cj, 4), s = [t, n], c = s.map(() => new Float32Array(i.cells ** 2)), l = new Float32Array(cj.cells ** 2), u = new Float32Array(cj.cells ** 2), d = new Float32Array(cj.cells ** 2), f = new Float32Array(cj.cells ** 2);
 	function p() {
-		let { cells: e } = SA, t = .6;
+		let { cells: e } = cj, t = .6;
 		for (let e = 0; e < f.length; e++) f[e] = l[e] + 1e-9, u[e] *= f[e];
 		let n = (n, r) => {
 			for (let i = 1, a = n + r; i < e; i++, a += r) f[a] += t * f[a - r], u[a] += t * u[a - r];
@@ -16438,7 +16633,7 @@ function ij(t, n, r = 160) {
 							y[h] += T;
 							continue;
 						}
-						let E = Math.min(1, Math.max(0, a / f)), D = a < 0 ? C : S < 0 ? w : Math.sqrt(x), O = ((r - E * e) * EA + (s - E * d) * ej) / D;
+						let E = Math.min(1, Math.max(0, a / f)), D = a < 0 ? C : S < 0 ? w : Math.sqrt(x), O = ((r - E * e) * fj + (s - E * d) * pj) / D;
 						y[h] += T * Math.max(0, 1 + _ * O);
 					}
 				}
@@ -16448,10 +16643,10 @@ function ij(t, n, r = 160) {
 		a.map.needsUpdate = !0;
 	}
 	function x([e, t, n], { x: r, y: i }, a, o) {
-		let { cells: s, step: c } = SA, l = t[0] - e[0], u = t[2] - e[2], d = 1 / (l * l + u * u || 1), f = n + a, p = (e, t, n) => Math.max(0, Math.floor((Math.min(e, t) - f - n) / c)), m = (e, t, n) => Math.min(s, Math.ceil((Math.max(e, t) + f - n) / c)), h = p(e[0], t[0], r), g = m(e[0], t[0], r), _ = m(e[2], t[2], i);
+		let { cells: s, step: c } = cj, l = t[0] - e[0], u = t[2] - e[2], d = 1 / (l * l + u * u || 1), f = n + a, p = (e, t, n) => Math.max(0, Math.floor((Math.min(e, t) - f - n) / c)), m = (e, t, n) => Math.min(s, Math.ceil((Math.max(e, t) + f - n) / c)), h = p(e[0], t[0], r), g = m(e[0], t[0], r), _ = m(e[2], t[2], i);
 		for (let n = p(e[2], t[2], i); n < _; n++) for (let t = h; t < g; t++) {
 			let p = r + (t + .5) * c - e[0], m = i + (n + .5) * c - e[2], h = Math.min(1, Math.max(0, (p * l + m * u) * d)), g = p - h * l, _ = m - h * u, v = g * g + _ * _;
-			v >= f * f || o(n * s + t, nj((f - Math.sqrt(v)) / (2 * a)), h);
+			v >= f * f || o(n * s + t, hj((f - Math.sqrt(v)) / (2 * a)), h);
 		}
 	}
 	function S(e, t) {
@@ -16478,7 +16673,7 @@ function ij(t, n, r = 160) {
 			});
 		}
 		p();
-		for (let e = 0; e < o.rim.length; e++) o.data[4 * e] = 255 * l[e] * o.rim[e], o.data[4 * e + 1] = 255 * Math.min(1, Math.max(0, u[e] / CA)), o.data[4 * e + 2] = 255 * d[e] * o.rim[e];
+		for (let e = 0; e < o.rim.length; e++) o.data[4 * e] = 255 * l[e] * o.rim[e], o.data[4 * e + 1] = 255 * Math.min(1, Math.max(0, u[e] / lj)), o.data[4 * e + 2] = 255 * d[e] * o.rim[e];
 		o.map.needsUpdate = !0;
 	}
 	return {
@@ -16494,15 +16689,15 @@ function ij(t, n, r = 160) {
 			}), t;
 		})(),
 		mirror(e, t) {
-			let n = t.xz.div(V(t.y, .25)), r = (t) => o.at(e.xz.add(n.mul(V(t.sub(e.y), 0)))), i = r(r(R(34)).g.mul(CA)).r;
+			let n = t.xz.div(V(t.y, .25)), r = (t) => o.at(e.xz.add(n.mul(V(t.sub(e.y), 0)))), i = r(r(R(34)).g.mul(lj)).r;
 			return R(1).sub(K(.66, .76, .81).mul(i).mul(W(.05, .35, t.y)).mul(m));
 		},
 		direction(e, t = !0, n = !1) {
-			y.value = +!t, _ = n ? wA : 0, h.value.set(-e.x, -e.z).divideScalar(Math.max(1, e.y)), v.value.copy(h.value).multiplyScalar(50);
+			y.value = +!t, _ = n ? uj : 0, h.value.set(-e.x, -e.z).divideScalar(Math.max(1, e.y)), v.value.copy(h.value).multiplyScalar(50);
 		},
 		set(e, t = 1) {
 			if (m.value = e ? t : 0, !e) return;
-			let [n, , i] = e.origin, s = (t) => e.origin[t] + .3 * (e.arm[t] - e.origin[t]), c = tj(e), l = [
+			let [n, , i] = e.origin, s = (t) => e.origin[t] + .3 * (e.arm[t] - e.origin[t]), c = mj(e), l = [
 				...c,
 				...h.value,
 				y.value,
@@ -16515,7 +16710,7 @@ function ij(t, n, r = 160) {
 		}
 	};
 }
-function aj() {
+function vj() {
 	let t = [
 		13,
 		17,
@@ -16548,15 +16743,15 @@ function aj() {
 		}
 	};
 }
-function oj() {
+function yj() {
 	let t = /* @__PURE__ */ new Uint8Array(65536), n = 413;
 	for (let e = 0; e < t.length; e++) n = Math.imul(1664525, n) + 0x3c6ef35f >>> 0, t[e] = n >>> 24;
 	let r = new e.DataTexture(t, 256, 256, e.RedFormat);
 	return r.wrapS = r.wrapT = e.RepeatWrapping, r.generateMipmaps = !0, r.minFilter = e.LinearMipmapLinearFilter, r.magFilter = e.LinearFilter, r.needsUpdate = !0, r;
 }
-var sj = 6.8;
-function cj(t, n) {
-	let r = oj(), i = t.paths.map((t) => ({
+var bj = 6.8;
+function xj(t, n) {
+	let r = yj(), i = t.paths.map((t) => ({
 		start: K(...t.nut),
 		pad: G(new e.Vector3(...t.nut)),
 		contact: G(new e.Vector3(...t.nut)),
@@ -16568,7 +16763,7 @@ function cj(t, n) {
 		shade: G(new e.Vector3(1e3, 1, 0))
 	})), o = Array.from({ length: 5 }, () => G(new e.Vector3(0, 1e3, 0))), s = G(new e.Matrix4()).onRenderUpdate(() => n.matrixWorld.clone().invert()), c = s.mul(pt(Ce, 1)).xyz, l = R(1);
 	for (let { at: e, bone: t, shade: n } of a) {
-		let r = c.sub(e), i = M(F(r, t).div(F(t, t)), 0, 1), a = V(0, r.sub(t.mul(i)).length().sub(sj)), o = V(0, a.sub(n.x)).div(n.y);
+		let r = c.sub(e), i = M(F(r, t).div(F(t, t)), 0, 1), a = V(0, r.sub(t.mul(i)).length().sub(bj)), o = V(0, a.sub(n.x)).div(n.y);
 		l = l.mul(R(1).sub(I(o.pow2().negate()).mul(n.z)).sub(I(a.div(-4)).mul(.15)));
 	}
 	let u = R(1);
@@ -16576,7 +16771,7 @@ function cj(t, n) {
 		let t = c.sub(e), n = I(t.dot(t).div(-77));
 		u = u.mul(R(1).sub(n.mul(.74)));
 	}
-	let d = ij(4, -2), f = ij(3, -16, 240), p = aj(), m = s.mul(pt(me, 0)).xyz, h = f.open(c, m), g = f.lamp(c), _ = d.open(c, m, R(.65)).mul(h), v = d.lamp(c).min(g), y = ge(k.sub(Ce)), b = me, x = b.mul(F(b, y).mul(2)).sub(y), S = d.mirror(c, s.mul(pt(x, 0)).xyz), C = dc(r, c.xz.div(27.8)).r.sub(.5), w = G(new e.Vector3(-.56, 1, -.334).normalize()), E = F(x, w), D = t.id === "acoustic", O = G(.56), A = G(0), P = W(.03, .3, w.y).mul(H(.5, .66, A));
+	let d = _j(4, -2), f = _j(3, -16, 240), p = vj(), m = s.mul(pt(me, 0)).xyz, h = f.open(c, m), g = f.lamp(c), _ = d.open(c, m, R(.65)).mul(h), v = d.lamp(c).min(g), y = ge(k.sub(Ce)), b = me, x = b.mul(F(b, y).mul(2)).sub(y), S = d.mirror(c, s.mul(pt(x, 0)).xyz), C = dc(r, c.xz.div(27.8)).r.sub(.5), w = G(new e.Vector3(-.56, 1, -.334).normalize()), E = F(x, w), D = t.id === "acoustic", O = G(.56), A = G(0), P = W(.03, .3, w.y).mul(H(.5, .66, A));
 	function te(e) {
 		let t = R(1);
 		for (let { start: n, pad: r, contact: a, saddle: o, radius: s } of i) {
@@ -16585,7 +16780,7 @@ function cj(t, n) {
 		}
 		return t;
 	}
-	let ie = G(1), ae = G(new e.Vector3(1, 1, 1)), se = te(!1), U = te(!0), ce = ee(R(t.scale).div(R(t.scale).sub(c.z))).mul(12), le = T(z(ce.add(.5)).sub(.5)).mul(R(t.scale).sub(c.z)).mul(.057762), ue = I(V(0, le.sub(1.08)).mul(-2.5)), de = G(1), fe = R(1).sub(ue.mul(de).mul(.56)), pe = /* @__PURE__ */ new Map(), he = G(1).onObjectUpdate(({ material: e }) => e.userData.winding), ve = B(c.z.mul(he)), ye = R(1).sub(W(.9, 2.3, ve)), xe = R(1).sub(W(.5, 1.2, ve)), Se = vA(y, 7, ye), we = H(oe, V(oe, .7), Se.half), Te = ge(j.mul(pt(tA.mul(L), 0)).xyz), Ee = Ce.add(w.mul(1.6));
+	let ie = G(1), ae = G(new e.Vector3(1, 1, 1)), se = te(!1), U = te(!0), ce = ee(R(t.scale).div(R(t.scale).sub(c.z))).mul(12), le = T(z(ce.add(.5)).sub(.5)).mul(R(t.scale).sub(c.z)).mul(.057762), ue = I(V(0, le.sub(1.08)).mul(-2.5)), de = G(1), fe = R(1).sub(ue.mul(de).mul(.56)), pe = /* @__PURE__ */ new Map(), he = G(1).onObjectUpdate(({ material: e }) => e.userData.winding), ve = B(c.z.mul(he)), ye = R(1).sub(W(.9, 2.3, ve)), xe = R(1).sub(W(.5, 1.2, ve)), Se = ij(y, 7, ye), we = H(oe, V(oe, .7), Se.half), Te = ge(j.mul(pt(mA.mul(L), 0)).xyz), Ee = Ce.add(w.mul(1.6));
 	return {
 		picking: f,
 		calm: ie,
@@ -16602,7 +16797,7 @@ function cj(t, n) {
 			a.forEach(({ at: e, bone: t, shade: n }, r) => {
 				let a = s[r];
 				e.value.fromArray(a?.[3] ?? i), a && t.value.fromArray(a[2]).sub(e.value);
-				let o = Math.max(0, e.value.y - sj);
+				let o = Math.max(0, e.value.y - bj);
 				n.value.set(o, 2.2 + .1 * o, .8 / (1 + .075 * o));
 			});
 			let c = r("pick").map((e) => e[3]);
@@ -16619,8 +16814,8 @@ function cj(t, n) {
 		},
 		finish(n, a) {
 			if (a.userData.stock) {
-				let e = ek(a, S, ie, ae);
-				if (Sk(e, 9, v), n === "board") {
+				let e = pk(a, S, ie, ae);
+				if (cA(e, 9, v), n === "board") {
 					let t = W(.25, .74, T(b.x)), n = I(V(0, le.sub(.16)).mul(-10)).mul(W(-4.3, -2.1, c.y)), r = D ? R(.25) : R(1).sub(n.mul(.43)), i = H(fe, r, t);
 					e.outputNode = pt(_e.rgb.mul(se).mul(i).mul(l).mul(_), _e.a);
 				} else e.outputNode = pt(_e.rgb.mul(p.open(c, m)), _e.a);
@@ -16629,14 +16824,14 @@ function cj(t, n) {
 			let o = n.startsWith("fret."), s = n.startsWith("string.");
 			if (!o && !s && !n.startsWith("inlay.") && n !== "nut") return a.clone();
 			let d = a.isMeshPhysicalMaterial ? new e.MeshPhysicalNodeMaterial() : new e.MeshStandardNodeMaterial();
-			d.copy(SO(a)), Sk(d, 9, s ? g : v);
+			d.copy(ck(a)), cA(d, 9, s ? g : v);
 			let f = n.startsWith("inlay.") && !n.includes("side"), O = 6 - Number(n.split(".")[1]), k = s && O < (D ? 4 : 3);
-			s && (d.receivedShadowPositionNode = Ee, fA(d, Se.normal), d.roughnessNode = we, d.userData.winding = 2 * Math.PI / (t.paths[O].radius * .31 + .097)), o && (d.normalNode = Te);
+			s && (d.receivedShadowPositionNode = Ee, TA(d, Se.normal), d.roughnessNode = we, d.userData.winding = 2 * Math.PI / (t.paths[O].radius * .31 + .097)), o && (d.normalNode = Te);
 			let j = o ? "fret" : k ? "wound" : s ? "plain" : f ? "inlay" : "other";
 			if (pe.has(j)) return d.outputNode = pe.get(j), d;
 			let M = _e.rgb;
 			if (o) {
-				let e = rt(c.x.mul(.7).add(c.z.mul(1.1))).mul(.045).add(C.mul(.092)), n = x.z.add(e).sub(w.z.add(.33).mul(.3)), r = W(.73, .97, y.y), o = W(-.66, -.44, n).mul(R(1).sub(W(.44, .6, n))).mul(W(.83, .98, y.y)), s = eA.mul(1.8), l = (e, t) => {
+				let e = rt(c.x.mul(.7).add(c.z.mul(1.1))).mul(.045).add(C.mul(.092)), n = x.z.add(e).sub(w.z.add(.33).mul(.3)), r = W(.73, .97, y.y), o = W(-.66, -.44, n).mul(R(1).sub(W(.44, .6, n))).mul(W(.83, .98, y.y)), s = pA.mul(1.8), l = (e, t) => {
 					let r = s.mul(t).pow2().div(3).add(1).sqrt();
 					return I(n.sub(e).mul(t).div(r).pow2().negate()).div(r);
 				}, u = l(-.3, 36).mul(.72), d = W(.47, .81, x.y), f = l(.68, 18), p = C.mul(.282).add(.96), m = K(1, .91, .74).mul(o.mul(d).mul(.94).add(f.mul(.17)).add(u)), h = R(0);
@@ -16650,7 +16845,7 @@ function cj(t, n) {
 				}, O = b.yz.length().pow2(), k = D ? K(.035, .022, .014) : K(.13, .075, .024), j = K(1, .965, .9).mul(E(7).mul(1.2).add(E(1.9).mul(.5)).mul(O).add(.18)).add(K(.3, .285, .255).mul(O.oneMinus())).mul(C.mul(.2).add(1)), N = H(k, j, W(.38, .72, b.y).max(O.oneMinus())).mul(a.map ? 1 : ne.div(K(...a.color.toArray()))).add(re.mul(.8));
 				M = H(_, N, A).mul(R(1).sub(h.mul(.18))).mul(U).add(g.mul(D ? .28 : .24).mul(W(0, .6, b.y)));
 			} else if (s) {
-				let e = D && k ? K(1, .699, .389) : K(.99, .955, .885), t = c.z.mul(he), n = I(F(ge(y.add(w)), lA).div(.07).pow2().negate()), r = H(R(1), n.mul(1.5).add(.5), A), i = Se.around(b).map((n) => {
+				let e = D && k ? K(1, .699, .389) : K(.99, .955, .885), t = c.z.mul(he), n = I(F(ge(y.add(w)), SA).div(.07).pow2().negate()), r = H(R(1), n.mul(1.5).add(.5), A), i = Se.around(b).map((n) => {
 					let i = n.mul(F(n, y).mul(2)).sub(y), a = i.div(H(1, i.xy.length().max(.3), k ? .9 : .6)), o = a.x.sub(w.x.add(.48).mul(.33)), s = I(o.mul(k ? 3.1 : 3.6).pow2().negate()).mul(W(.15, .75, a.y)).mul(r).mul(k ? .72 : 1.15).add(W(-.2, .95, a.y).mul(k ? .1 : .17)).add(W(.75, .98, F(a, w)).mul(k ? .2 : .4)), c = M.mul(W(-.3, .6, a.y).mul(.55).add(.13)).add(e.mul(s)).mul(W(.5, 1, y.y).mul(.58).add(.61));
 					if (k) {
 						let e = t.add(n.x.mul(1.4));
@@ -16674,18 +16869,18 @@ function cj(t, n) {
 		}
 	};
 }
-var lj = 81, uj = 21, dj = D("cover", "float").mul(aA), fj = Array.from({ length: uj }, (e, t) => [Math.cos(t * Math.PI / 10), Math.sin(t * Math.PI / 10)]), pj = (e, t) => 1 - J((e / t - .15) / .35);
-function mj(t, n, r) {
+var Sj = 81, Cj = 21, wj = D("cover", "float").mul(vA), Tj = Array.from({ length: Cj }, (e, t) => [Math.cos(t * Math.PI / 10), Math.sin(t * Math.PI / 10)]), Ej = (e, t) => 1 - J((e / t - .15) / .35);
+function eM(t, n, r) {
 	let i = (t) => Math.asin(e.MathUtils.clamp(t / Math.max(n, 1e-6), -1, 1));
 	return ((i(t + r) - i(t - r)) / Math.PI) ** .55;
 }
-function hj(t) {
+function tM(t) {
 	let n = t.geometry.clone(), r = new e.BufferAttribute(/* @__PURE__ */ new Float32Array(1701), 1);
 	n.setAttribute("cover", r);
-	let i = uA(1701);
+	let i = CA(1701);
 	n.setAttribute("wide", i), n.setAttribute("lean", t.geometry.getAttribute("lean"));
 	let a = t.material.clone();
-	a.transparent = !0, a.depthWrite = !1, a.side = e.FrontSide, a.opacityNode = dj;
+	a.transparent = !0, a.depthWrite = !1, a.side = e.FrontSide, a.opacityNode = wj;
 	let o = new e.Mesh(n, a);
 	return o.frustumCulled = !1, o.visible = !1, o.receiveShadow = t.receiveShadow, o.renderOrder = 1, {
 		mesh: o,
@@ -16693,13 +16888,13 @@ function hj(t) {
 			let l = Math.hypot(1, c), [u, d] = [1 / l, -c / l];
 			if (o.visible = !!e && t.visible, !e) return;
 			let { position: f, normal: p } = n.attributes;
-			for (let t = 0; t < lj; t++) {
+			for (let t = 0; t < Sj; t++) {
 				let [n, o] = e[t], m = (o - n) / 2 * l, h = (o + n) / 2, [g, _, v] = a[t], y = m + s;
-				for (let e = 0; e < uj; e++) {
-					let [n, a] = fj[e], o = t * uj + e, l = y * n, b = s * a;
+				for (let e = 0; e < Cj; e++) {
+					let [n, a] = Tj[e], o = t * Cj + e, l = y * n, b = s * a;
 					f.setXYZ(o, (g + h + l * u - b * d) / 1e3, (_ - c * h + l * d + b * u) / 1e3, v / 1e3);
 					let x = n / y, S = a / s, C = Math.hypot(x, S);
-					p.setXYZ(o, (x * u - S * d) / C, (x * d + S * u) / C, 0), r.setX(o, mj(l, m, s)), i.setX(o, y / 1e3);
+					p.setXYZ(o, (x * u - S * d) / C, (x * d + S * u) / C, 0), r.setX(o, eM(l, m, s)), i.setX(o, y / 1e3);
 				}
 			}
 			for (let e of [
@@ -16711,41 +16906,41 @@ function hj(t) {
 		}
 	};
 }
-var gj = 81, _j = 21, vj = Array.from({ length: _j }, (e, t) => [Math.cos(t * Math.PI / 10), Math.sin(t * Math.PI / 10)]);
-function yj() {
+var nM = 81, rM = 21, iM = Array.from({ length: rM }, (e, t) => [Math.cos(t * Math.PI / 10), Math.sin(t * Math.PI / 10)]);
+function aM() {
 	let t = new e.PlaneGeometry(1, 1, 20, 80), n = t.getAttribute("uv"), r = t.getAttribute("normal");
 	for (let e = 0; e < n.count; e++) {
 		n.setY(e, n.getY(e) * 160);
-		let [t, i] = vj[e % _j];
+		let [t, i] = iM[e % rM];
 		r.setXYZ(e, t, i, 0);
 	}
-	return t.setAttribute("wide", uA(n.count)), t.setAttribute("lean", new e.BufferAttribute(new Float32Array(2 * n.count), 2)), t.boundingSphere = new e.Sphere(), t.userData.path = /* @__PURE__ */ new Float64Array(324), t;
+	return t.setAttribute("wide", CA(n.count)), t.setAttribute("lean", new e.BufferAttribute(new Float32Array(2 * n.count), 2)), t.boundingSphere = new e.Sphere(), t.userData.path = /* @__PURE__ */ new Float64Array(324), t;
 }
-function bj(e, { points: t, swing: n }, r) {
+function oM(e, { points: t, swing: n }, r) {
 	let i = e.userData.path, a = !0, o = (e, t) => {
 		i[e] !== t && (i[e] = t, a = !1);
 	};
-	for (let e = 0; e < gj; e++) {
+	for (let e = 0; e < nM; e++) {
 		let [i, a, s] = t[e];
 		o(4 * e, i), o(4 * e + 1, a), o(4 * e + 2, s);
 		let c = n?.[e];
-		o(4 * e + 3, r * (c ? pj((c[1] - c[0]) / 2, r) : 1));
+		o(4 * e + 3, r * (c ? Ej((c[1] - c[0]) / 2, r) : 1));
 	}
 	if (a) return;
 	let { position: s, wide: c, lean: l } = e.attributes, u = s.array, d = c.array, f = l.array;
-	for (let e = 0, t = 0; e < gj; e++) {
+	for (let e = 0, t = 0; e < nM; e++) {
 		let n = 4 * e, r = e ? n - 4 : n, a = e < 80 ? n + 4 : n, o = i[n + 3], s = i[a + 2] - i[r + 2] || 1, c = (i[a] - i[r]) / s, l = (i[a + 1] - i[r + 1]) / s;
-		for (let e = 0; e < _j; e++, t++) u[3 * t] = (i[n] + o * vj[e][0]) / 1e3, u[3 * t + 1] = (i[n + 1] + o * vj[e][1]) / 1e3, u[3 * t + 2] = i[n + 2] / 1e3, d[t] = o / 1e3, f[2 * t] = c, f[2 * t + 1] = l;
+		for (let e = 0; e < rM; e++, t++) u[3 * t] = (i[n] + o * iM[e][0]) / 1e3, u[3 * t + 1] = (i[n + 1] + o * iM[e][1]) / 1e3, u[3 * t + 2] = i[n + 2] / 1e3, d[t] = o / 1e3, f[2 * t] = c, f[2 * t + 1] = l;
 	}
 	s.needsUpdate = c.needsUpdate = l.needsUpdate = !0;
 	let { center: p } = e.boundingSphere;
 	p.set(i[0] + i[320], i[1] + i[321], i[2] + i[322]), p.multiplyScalar(5e-4), e.boundingSphere.radius = Math.abs(i[322] - i[2]) / 2e3 + .03;
 }
-var xj = [
+var sM = [
 	1,
 	.78,
 	.6
-], Sj = 90, Cj = 4, wj = 1e3 / 60, Tj = class {
+], cM = 90, lM = 4, uM = 1e3 / 60, dM = class {
 	level = 0;
 	prior = 0;
 	count = 0;
@@ -16757,7 +16952,7 @@ var xj = [
 	trial;
 	pause = 0;
 	get scale() {
-		return xj[this.level];
+		return sM[this.level];
 	}
 	forget() {
 		this.count = this.time = this.late = 0;
@@ -16766,29 +16961,29 @@ var xj = [
 		let n = e - this.prior;
 		if (this.prior = e, n > 250) return this.forget();
 		this.count++, this.time += n;
-		let r = t > .9 * wj && n < t + 1.25 * wj;
-		if (n > 1.3 * wj && !r && this.late++, this.count < Sj) return;
-		let i = this.time / this.count, a = this.late > Cj;
+		let r = t > .9 * uM && n < t + 1.25 * uM;
+		if (n > 1.3 * uM && !r && this.late++, this.count < cM) return;
+		let i = this.time / this.count, a = this.late > lM;
 		this.forget(), a ? this.lower(i) : this.keep();
 	}
 	lower(e) {
 		this.good = 0, this.pause && this.pause-- || (this.raised && (this.patience = Math.min(40, 2 * this.patience)), this.raised = !1, this.trial && e < .9 * this.trial.took && (this.trial = void 0), this.trial ??= {
 			from: this.level,
 			took: e
-		}, this.level < xj.length - 1 ? this.level++ : (this.trial.from < this.level && (this.pause = 40), this.level = this.trial.from, this.trial = void 0));
+		}, this.level < sM.length - 1 ? this.level++ : (this.trial.from < this.level && (this.pause = 40), this.level = this.trial.from, this.trial = void 0));
 	}
 	keep() {
 		this.trial = void 0, this.raised && (this.patience = 5), this.raised = !1, !this.level || ++this.good < this.patience || (this.good = 0, this.level--, this.raised = !0);
 	}
 };
-async function Ej(e) {
+async function fM(e) {
 	try {
 		return await e();
 	} catch {
 		return await new Promise((e) => setTimeout(e, 250)), e();
 	}
 }
-var eM = 128, tM = 8, nM = 16, rM = 256, iM = 1.2, aM = class {
+var pM = 128, mM = 8, hM = 16, gM = 256, _M = 1.2, vM = class {
 	texture;
 	ctx;
 	faces = /* @__PURE__ */ new Map();
@@ -16798,7 +16993,7 @@ var eM = 128, tM = 8, nM = 16, rM = 256, iM = 1.2, aM = class {
 		t.width = 1024, t.height = 2048, this.ctx = t.getContext("2d"), this.texture = new e.CanvasTexture(t), this.texture.colorSpace = e.SRGBColorSpace, this.texture.anisotropy = 8, this.texture.flipY = !1;
 	}
 	room = (e) => {
-		let t = tM - this.next % tM;
+		let t = mM - this.next % mM;
 		return this.next + (e > t ? t : 0) + e <= 128;
 	};
 	clear() {
@@ -16812,23 +17007,23 @@ var eM = 128, tM = 8, nM = 16, rM = 256, iM = 1.2, aM = class {
 		].join("\n"), i = t ? 3 : 1, a = this.faces.get(r);
 		if (a) return a;
 		if (!this.room(i)) return;
-		this.next % tM + i > tM && (this.next += tM - this.next % tM);
+		this.next % mM + i > mM && (this.next += mM - this.next % mM);
 		let o = [
-			this.next % tM,
-			Math.floor(this.next / tM),
+			this.next % mM,
+			Math.floor(this.next / mM),
 			i
 		];
 		return this.next += i, this.faces.set(r, o), this.draw(e, t, n, o), this.texture.needsUpdate = !0, o;
 	}
 	draw(e, t, n, [r, i, a]) {
-		let { ctx: o } = this, s = eM / 2 / iM, c = r * eM + eM / 2, l = i * eM + eM / 2, u = c + (a - 1) * eM, d = (e) => {
+		let { ctx: o } = this, s = pM / 2 / _M, c = r * pM + pM / 2, l = i * pM + pM / 2, u = c + (a - 1) * pM, d = (e) => {
 			o.beginPath(), o.arc(c, l, e, Math.PI / 2, -Math.PI / 2), o.arc(u, l, e, -Math.PI / 2, Math.PI / 2), o.closePath();
 		};
 		if (!e) {
 			o.fillStyle = n, d(s), o.fill();
 			return;
 		}
-		o.save(), o.shadowColor = "#0009", o.shadowBlur = eM * .05, o.fillStyle = "white", d(s), o.fill(), o.restore(), o.fillStyle = n, o.beginPath(), o.arc(c, l, s * .88, 0, 2 * Math.PI), o.fill(), o.textAlign = "center", o.textBaseline = "middle";
+		o.save(), o.shadowColor = "#0009", o.shadowBlur = pM * .05, o.fillStyle = "white", d(s), o.fill(), o.restore(), o.fillStyle = n, o.beginPath(), o.arc(c, l, s * .88, 0, 2 * Math.PI), o.fill(), o.textAlign = "center", o.textBaseline = "middle";
 		let f = (e, t, n, r) => {
 			let i = (e) => {
 				o.font = `650 ${e}px system-ui, sans-serif`;
@@ -16839,8 +17034,8 @@ var eM = 128, tM = 8, nM = 16, rM = 256, iM = 1.2, aM = class {
 		};
 		o.fillStyle = "white", f(e, c, s * 1.3, s * 1.45), t && (o.fillStyle = n, f(t, (c + s + u + s * .8) / 2, s * 1.1, u - c - s * .4));
 	}
-}, oM = class extends e.Group {
-	sheet = new aM();
+}, yM = class extends e.Group {
+	sheet = new vM();
 	geometry = new e.BufferGeometry();
 	on;
 	through;
@@ -16853,10 +17048,10 @@ var eM = 128, tM = 8, nM = 16, rM = 256, iM = 1.2, aM = class {
 			["uv", 2],
 			["color", 4]
 		]) {
-			let i = new e.BufferAttribute(new Float32Array(4 * rM * r), r);
+			let i = new e.BufferAttribute(new Float32Array(4 * gM * r), r);
 			i.setUsage(e.DynamicDrawUsage), t.setAttribute(n, i);
 		}
-		t.setIndex(Array.from({ length: rM }, (e, t) => [
+		t.setIndex(Array.from({ length: gM }, (e, t) => [
 			0,
 			1,
 			2,
@@ -16894,16 +17089,16 @@ var eM = 128, tM = 8, nM = 16, rM = 256, iM = 1.2, aM = class {
 		let s = o.map((e) => a.face(e));
 		s.includes(void 0) && (a.clear(), s = o.map((e) => a.face(e)));
 		let { position: c, normal: l, uv: u, color: d } = i.attributes, f = 0, p = (e, t, n) => {
-			if (f !== rM) {
+			if (f !== gM) {
 				for (let r = 0; r < 4; r++) {
 					let { at: i, up: a, n: o, u: s } = e[r & 1], p = 4 * f + r, m = r >> 1 ? 1 : -1;
-					c.setXYZ(p, i.x + m * a.x, i.y + m * a.y, i.z + m * a.z), l.setXYZ(p, o.x, o.y, o.z), u.setXY(p, s / tM, (t + +(m < 0)) / nM), d.setXYZW(p, 1, 1, 1, n);
+					c.setXYZ(p, i.x + m * a.x, i.y + m * a.y, i.z + m * a.z), l.setXYZ(p, o.x, o.y, o.z), u.setXY(p, s / mM, (t + +(m < 0)) / hM), d.setXYZW(p, 1, 1, 1, n);
 				}
 				f++;
 			}
 		};
 		for (let [t, { line: r, radius: i, ghost: a }] of n.entries()) {
-			let [n, o] = s[t] ?? [0, 0], c = i * iM, l = n + .5, u = r.map(({ at: t, normal: n }) => ({
+			let [n, o] = s[t] ?? [0, 0], c = i * _M, l = n + .5, u = r.map(({ at: t, normal: n }) => ({
 				at: new e.Vector3(...t),
 				n: new e.Vector3(...n)
 			})), d = u.at(-1).at.clone().sub(u[0].at).normalize(), f = ({ at: t, n }, r, i) => ({
@@ -16923,7 +17118,7 @@ var eM = 128, tM = 8, nM = 16, rM = 256, iM = 1.2, aM = class {
 				0,
 				0,
 				1
-			], c = new e.Vector3(...i.normal), l = new e.Vector3(...i.along).applyAxisAngle(c, i.turn).normalize(), u = new e.Vector3().crossVectors(c, l), d = i.radius * iM;
+			], c = new e.Vector3(...i.normal), l = new e.Vector3(...i.along).applyAxisAngle(c, i.turn).normalize(), u = new e.Vector3().crossVectors(c, l), d = i.radius * _M;
 			u.setLength(d);
 			let f = (t, n) => ({
 				at: new e.Vector3(...i.at).addScaledVector(l, t * d),
@@ -16945,8 +17140,8 @@ var eM = 128, tM = 8, nM = 16, rM = 256, iM = 1.2, aM = class {
 		this.geometry.dispose(), this.sheet.texture.dispose();
 		for (let e of [this.on, this.through]) e.material.dispose();
 	}
-}, sM = ({ picture: e, shadow: t }) => e.size + t.size, cM = 30, { scheduler: lM } = globalThis, uM = () => lM?.postTask?.(() => {}, { priority: "user-visible" }) ?? new Promise((e) => setTimeout(e)), dM = () => lM?.postTask?.(() => {}, { priority: "background" }) ?? new Promise((e) => setTimeout(e)), fM = () => new Promise((e) => setTimeout(e, 2)), pM = () => Promise.race([new Promise((e) => requestAnimationFrame(() => e())), new Promise((e) => setTimeout(e, 100))]), mM = (t) => t instanceof e.OrthographicCamera ? 0 : 1;
-function hM(t, n) {
+}, bM = ({ picture: e, shadow: t }) => e.size + t.size, xM = 30, { scheduler: SM } = globalThis, CM = () => SM?.postTask?.(() => {}, { priority: "user-visible" }) ?? new Promise((e) => setTimeout(e)), wM = () => SM?.postTask?.(() => {}, { priority: "background" }) ?? new Promise((e) => setTimeout(e)), TM = () => new Promise((e) => setTimeout(e, 2)), EM = () => Promise.race([new Promise((e) => requestAnimationFrame(() => e())), new Promise((e) => setTimeout(e, 100))]), eN = (t) => t instanceof e.OrthographicCamera ? 0 : 1;
+function tN(t, n) {
 	let r = t._pipelines;
 	if (!r?.getForRender) return;
 	let i = r.getForRender.bind(r), a = /* @__PURE__ */ new Set(), o = a, s = !1, c = [], l = /* @__PURE__ */ new WeakSet(), u = 0, d = !1;
@@ -16979,7 +17174,7 @@ function hM(t, n) {
 		/* @__PURE__ */ new WeakMap(),
 		/* @__PURE__ */ new WeakMap()
 	], v = (e) => ({
-		picture: mM(e) ? g : h,
+		picture: eN(e) ? g : h,
 		shadow: _
 	});
 	function y({ picture: e, shadow: r }, i, a, o) {
@@ -17036,9 +17231,9 @@ function hM(t, n) {
 	}, { gl: x } = t.backend;
 	async function S(e, t, n) {
 		let r = 1;
-		for (; x && sM(e) && n();) {
+		for (; x && bM(e) && n();) {
 			u = 0;
-			let i = performance.now() + cM;
+			let i = performance.now() + xM;
 			d = !0;
 			try {
 				y(e, t, (e) => e === "picture" && u >= r || performance.now() > i);
@@ -17049,7 +17244,7 @@ function hM(t, n) {
 			x.flush();
 			let o = performance.now();
 			do
-				await fM();
+				await TM();
 			while (a && n() && x.getSyncParameter(a, x.SYNC_STATUS) === x.UNSIGNALED);
 			x.deleteSync(a), r = performance.now() - o < 50 ? 2 * r : 1;
 		}
@@ -17082,9 +17277,9 @@ function hM(t, n) {
 				picture: /* @__PURE__ */ new Map(),
 				shadow: /* @__PURE__ */ new Map()
 			}, u = /* @__PURE__ */ new Set(), d = (async () => {
-				for (; sM(c) && i();) {
+				for (; bM(c) && i();) {
 					o = u;
-					let e = performance.now() + cM;
+					let e = performance.now() + xM;
 					try {
 						y(c, r, () => performance.now() > e, l);
 					} finally {
@@ -17113,40 +17308,40 @@ function hM(t, n) {
 		pending: () => a.size ? Promise.all(a) : void 0
 	};
 }
-var gM = (t) => new e.Vector3(...t), _M = ({ palm: e = [], arm: t = [] }) => [...e, ...t];
-function vM(e, t = !1) {
+var nN = (t) => new e.Vector3(...t), rN = ({ palm: e = [], arm: t = [] }) => [...e, ...t];
+function iN(e, t = !1) {
 	let n = [], r = e.visible;
 	return t && (e.visible = !0), e.traverseVisible((e) => {
 		e.isMesh && n.push(e);
 	}), e.visible = r, n;
 }
-var yM = ({ blurs: e, components: t }) => [...e].filter(([e, { mesh: n }]) => !n.visible && t.get("string." + e).object.visible).map(([, { mesh: e }]) => e), bM = Math.PI, xM = /^(fret|rosette|interior|brace|back\.(seam|panel|slot)|panel|joint|(volume|tone\.\d+)\.(dial|stamp|flute|gold|indicator))|\.cut\d*$/;
-function SM(t) {
+var aN = ({ blurs: e, components: t }) => [...e].filter(([e, { mesh: n }]) => !n.visible && t.get("string." + e).object.visible).map(([, { mesh: e }]) => e), oN = Math.PI, sN = /^(fret|rosette|interior|brace|back\.(seam|panel|slot)|panel|joint|(volume|tone\.\d+)\.(dial|stamp|flute|gold|indicator))|\.cut\d*$/;
+function cN(t) {
 	let { position: n, normal: r } = t.attributes, i = new e.Vector3(), a = new e.Vector3();
 	for (let e = 0; e < n.count; e++) i.fromBufferAttribute(n, e), i.addScaledVector(a.fromBufferAttribute(r, e), 18e-5), n.setXYZ(e, ...i.toArray());
 	n.needsUpdate = !0;
 }
-function CM(e, t = []) {
+function lN(e, t = []) {
 	if (!t.length) return !0;
 	let n = (e) => !t.includes(e);
 	return e.startsWith("string.") ? n("strings") : e.startsWith("fret.") ? n("frets") : e === "nut" ? n("frets") || n("guitar") : n("guitar") && (n("strings") || !/^(leader|afterlength|wind)\./.test(e));
 }
-function wM(e, t, n, r) {
-	let i = gM(t).project(e);
+function uN(e, t, n, r) {
+	let i = nN(t).project(e);
 	return [(i.x + 1) * n / 2, (1 - i.y) * r / 2];
 }
-function TM(t) {
+function dN(t) {
 	if (t.whole) return new e.Vector3(0, 0, 328);
-	if (t.target) return gM(t.target);
+	if (t.target) return nN(t.target);
 	let [n, r] = t.range, i = (St(t.spec.scale, n - 1) + St(t.spec.scale, r)) / 2;
 	return new e.Vector3(0, 0, i);
 }
-function EM(t, n, r) {
-	let [i, a] = t.range, o = St(t.spec.scale, i - 1), s = (St(t.spec.scale, a) - o) * 1.085, c = TM(t), l = Math.max(t.horizontal ? s * r / n : s, t.horizontal ? 81 : 80 * r / n) / (t.zoom || 1);
+function fN(t, n, r) {
+	let [i, a] = t.range, o = St(t.spec.scale, i - 1), s = (St(t.spec.scale, a) - o) * 1.085, c = dN(t), l = Math.max(t.horizontal ? s * r / n : s, t.horizontal ? 81 : 80 * r / n) / (t.zoom || 1);
 	t.ref && (!t.whole && !t.target && (c.z = t.ref === "angle" ? St(t.spec.scale, 5) : t.ref === "12" ? (St(t.spec.scale, 11) + St(t.spec.scale, 15)) / 2 : (St(t.spec.scale, 3) + St(t.spec.scale, 6)) / 2), l = t.ref === "angle" ? 92 : t.ref === "12" ? 104 : 112), t.whole && (l = Math.max(t.horizontal ? 1100 * r / n : 1100, t.horizontal ? 428 : 428 * r / n) / (t.zoom || 1)), t.gallery && (l = t.gallery.span);
 	let u = t.horizontal ? new e.Vector3(1, 0, 0) : new e.Vector3(0, 0, -1), d;
 	if (t.orbit) {
-		let [i, a] = t.orbit, o = t.gallery ? 23 : 36, s = l / 2 / Math.tan(bM * o / 360), f = t.gallery ? 21 : Math.max(.4, s / 100);
+		let [i, a] = t.orbit, o = t.gallery ? 23 : 36, s = l / 2 / Math.tan(oN * o / 360), f = t.gallery ? 21 : Math.max(.4, s / 100);
 		d = new e.PerspectiveCamera(o, n / r, f, 9e3);
 		let p = new e.Vector3(Math.sin(i) * Math.cos(a), Math.cos(i) * Math.cos(a), Math.sin(a));
 		d.position.copy(c).addScaledVector(p, s), u.applyAxisAngle(new e.Vector3(1, 0, 0), a).applyAxisAngle(new e.Vector3(0, 0, 1), -i);
@@ -17155,7 +17350,7 @@ function EM(t, n, r) {
 	let f = t.gallery?.roll ?? t.roll;
 	return f && d.up.applyAxisAngle(d.position.clone().sub(c).normalize(), f), d.lookAt(c), d.updateMatrixWorld(), d;
 }
-var eN = class {
+var pN = class {
 	assets;
 	args;
 	constructor(e = "", t = new URLSearchParams()) {
@@ -17163,7 +17358,7 @@ var eN = class {
 	}
 	light = new e.DirectionalLight(0xfff8ed, 1.32);
 	root = new e.Group();
-	softbox = yk(this.light, this.root);
+	softbox = aA(this.light, this.root);
 	contacts = [];
 	hands;
 	afterRender(e) {
@@ -17174,7 +17369,7 @@ var eN = class {
 	}
 	closed = !1;
 	models = /* @__PURE__ */ new Map();
-	pace = new Tj();
+	pace = new dM();
 	spent = 0;
 	shadows = !0;
 	moved = !0;
@@ -17199,9 +17394,9 @@ var eN = class {
 	fetchGallery(t) {
 		let n = this.assets + "/models/" + t + "-studio";
 		return Promise.all([
-			Ej(() => new gt().loadAsync(n + ".glb")),
-			Ej(() => fetch(n + ".json").then((e) => e.json())),
-			Ej(() => new e.TextureLoader().loadAsync(this.assets + "/models/" + t + "-contact.png"))
+			fM(() => new gt().loadAsync(n + ".glb")),
+			fM(() => fetch(n + ".json").then((e) => e.json())),
+			fM(() => new e.TextureLoader().loadAsync(this.assets + "/models/" + t + "-contact.png"))
 		]);
 	}
 	async loadGallery(t) {
@@ -17228,19 +17423,19 @@ var eN = class {
 			}
 			let c = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Set();
 			o.flipY = !1, this.contacts.push(o);
-			let { picking: u, calm: d, room: f } = n.illumination, p = bA(t, o, this.root, u, d, f);
+			let { picking: u, calm: d, room: f } = n.illumination, p = oj(t, o, this.root, u, d, f);
 			if (s.traverse((e) => {
 				if (!e.isMesh) return;
 				let t = e.userData.part;
 				if (l.has(t) || !a.parts[t]) throw Error("Unregistered part " + t);
 				l.add(t);
 				let r = e;
-				t.startsWith("edge.") && SM(r.geometry), r.material = p.material(t, r.material), gA.test(t) && _A(r), c.set(t, {
+				t.startsWith("edge.") && cN(r.geometry), r.material = p.material(t, r.material), nj.test(t) && rj(r), c.set(t, {
 					object: r,
 					original: r.material,
 					pos: r.position.clone(),
 					q: r.quaternion.clone()
-				}), e.castShadow = !0, e.receiveShadow = !0, xM.test(t) && n.low.push(r);
+				}), e.castShadow = !0, e.receiveShadow = !0, sN.test(t) && n.low.push(r);
 			}), l.size !== Object.keys(a.parts).length) throw Error("Incomplete studio export");
 			s.visible = !1, n.detail = {
 				out: new Set(a.replace),
@@ -17259,9 +17454,9 @@ var eN = class {
 	setLights(t) {
 		let n = this.light, r = !t.gallery && (t.lighting === "player" || !!t.hands && t.hands !== "off");
 		this.scene.environmentIntensity = r ? .36 : .81, n.intensity = r ? 4.2 : 1.32;
-		let i = t.gallery, a = i ? TM(t) : r && t.target ? gM(t.target) : new e.Vector3(0, 0, 205), o = i ? Math.min(680, Math.max(135, i.span * 1.36)) : 0, s = i?.light ?? t.light ?? 0;
-		if (this.scene.environmentRotation.y = bM / 2 + .84 * s, i) {
-			let r = t.orbit?.[0] ?? 0, i = Math.atan2(Math.sin(r), Math.cos(r)), o = -Math.sign(i) * bM * e.MathUtils.smoothstep(Math.abs(i), .89, 2.8);
+		let i = t.gallery, a = i ? dN(t) : r && t.target ? nN(t.target) : new e.Vector3(0, 0, 205), o = i ? Math.min(680, Math.max(135, i.span * 1.36)) : 0, s = i?.light ?? t.light ?? 0;
+		if (this.scene.environmentRotation.y = oN / 2 + .84 * s, i) {
+			let r = t.orbit?.[0] ?? 0, i = Math.atan2(Math.sin(r), Math.cos(r)), o = -Math.sign(i) * oN * e.MathUtils.smoothstep(Math.abs(i), .89, 2.8);
 			n.position.set(-.56 + .87 * s, 1, -.334 + 1.42 * s).applyAxisAngle(new e.Vector3(0, 0, 1), o).setLength(1350).add(a);
 		} else r ? n.position.set(-447 + 357 * s, 410, 117 + 582 * s) : n.position.set(-280 + 357 * s, 410, -135 + 582 * s), (s || r) && n.position.setLength(515), n.position.add(a);
 		for (let e of this.active.low) e.castShadow = !r;
@@ -17318,14 +17513,14 @@ var eN = class {
 	}
 	async warmUp(e, t) {
 		let n = this.ahead, r = () => {
-			let t = EM(e, 4, 3);
+			let t = fN(e, 4, 3);
 			n?.make(n.lacking(this.crew(e), t), t, () => !this.closed && this.ahead === n).ready.catch(() => {});
 		}, i = this.each(e).map((t) => () => void this.play({
 			...e,
 			hands: t
 		}, this.performanceStrings(e))), a = async (e) => {
 			for (let t of e) {
-				if (await dM(), this.closed || this.busy || this.handsMade) return !1;
+				if (await wM(), this.closed || this.busy || this.handsMade) return !1;
 				t();
 			}
 			return !0;
@@ -17363,9 +17558,9 @@ var eN = class {
 		}), a.shadow.normalBias = .3, a.shadow.bias = -18e-6, a.shadow.radius = 4, a.shadow.filterNode = this.softbox.filter, a.castShadow = !0, i.shadowMap.enabled = !0, this.scene.add(a, a.target, this.root);
 		let o = new _t().loadAsync(this.assets + "/studio.hdr").then((t) => {
 			if (this.closed) return t.dispose();
-			t.mapping = e.EquirectangularReflectionMapping, this.scene.environment = t, this.scene.environmentIntensity = .81, this.scene.environmentRotation.y = bM / 2;
+			t.mapping = e.EquirectangularReflectionMapping, this.scene.environment = t, this.scene.environmentIntensity = .81, this.scene.environmentRotation.y = oN / 2;
 		});
-		if (this.background && !this.temporal && (this.ahead = hM(i, this.scene)), r && this.background && (r.hands && r.hands !== "off" && (sS(i), this.warmUp(r, o)), r.detailed)) {
+		if (this.background && !this.temporal && (this.ahead = tN(i, this.scene)), r && this.background && (r.hands && r.hands !== "off" && (sS(i), this.warmUp(r, o)), r.detailed)) {
 			let { id: e } = r.spec, t = this.fetchGallery(e);
 			this.early.set(e, t), t.catch(() => {});
 		}
@@ -17422,12 +17617,12 @@ var eN = class {
 		return !this.ahead || this.seen.has(this.look(e));
 	}
 	*cast() {
-		yield* vM(this.root), yield* yM(this.active), this.hands?.visible && !this.hands.pick.visible && (yield this.hands.pick);
+		yield* iN(this.root), yield* aN(this.active), this.hands?.visible && !this.hands.pick.visible && (yield this.hands.pick);
 	}
 	*understudy(e, t) {
-		yield* vM(e.model), yield* yM(e);
+		yield* iN(e.model), yield* aN(e);
 		let n = this.hands?.visible && this.hands.player(t);
-		n && (yield* vM(n, !0));
+		n && (yield* iN(n, !0));
 	}
 	*crew(e) {
 		let { left: t, right: n, pick: r, capo: i } = this.hands, a = new Set(this.hands.away);
@@ -17447,7 +17642,7 @@ var eN = class {
 	}
 	each = ({ hands: e }) => e === "both" ? ["fret", "pick"] : [e];
 	*holds(e) {
-		for (let t of e.hands === "pick" ? [] : _M(e)) for (let n = !1; !n;) yield () => {
+		for (let t of e.hands === "pick" ? [] : rN(e)) for (let n = !1; !n;) yield () => {
 			n = n3(e, t);
 		};
 		for (let t of this.each(e)) yield () => void this.performance({
@@ -17492,12 +17687,12 @@ var eN = class {
 						picture: new Set([...n].slice(0, 3)),
 						shadow: new Set(n.size ? [] : [...a].slice(0, 3))
 					};
-					if (!sM(o) || (await r.make(o, t, i).ready, this.moved = !0, await dM(), !i())) return;
+					if (!bM(o) || (await r.make(o, t, i).ready, this.moved = !0, await wM(), !i())) return;
 				}
 			};
 			this.tidying = !0;
 			try {
-				await a(() => this.cast()), await a(() => vM(this.makeBadges(), !0));
+				await a(() => this.cast()), await a(() => iN(this.makeBadges(), !0));
 				for (let t of this.rigs.values()) {
 					if (t === this.active || !i()) continue;
 					let n = {
@@ -17525,7 +17720,7 @@ var eN = class {
 			if (this.bare) {
 				await a.built;
 				let n = async () => {
-					await uM(), o && (o = !1, await pM());
+					await CM(), o && (o = !1, await EM());
 				}, c = async (e) => {
 					for (let t of e) {
 						if (!i()) return;
@@ -17551,7 +17746,7 @@ var eN = class {
 			let n = this.models.get(t.id);
 			if (n) return n;
 			let r = (async () => {
-				let n = (await Ej(() => new gt().loadAsync(this.assets + "/models/" + t.id + ".glb"))).scene;
+				let n = (await fM(() => new gt().loadAsync(this.assets + "/models/" + t.id + ".glb"))).scene;
 				if (this.closed) throw n.traverse((t) => {
 					let n = t;
 					if (n.isMesh) {
@@ -17562,14 +17757,14 @@ var eN = class {
 						}
 					}
 				}), Error("Guitar destroyed");
-				let r = /* @__PURE__ */ new Map(), i = [], a = cj(t, this.root);
+				let r = /* @__PURE__ */ new Map(), i = [], a = xj(t, this.root);
 				if (n.scale.setScalar(1e3), n.updateMatrixWorld(!0), n.traverse((n) => {
 					if (!n.isMesh) return;
 					let o = n, s = String(n.userData.part);
 					if (!t.parts[s] || r.has(s)) throw Error("Unknown or duplicate component " + s);
-					if (n.getWorldPosition(new e.Vector3()).distanceTo(gM(t.parts[s].pivot)) > .005) throw Error("Pivot " + s);
+					if (n.getWorldPosition(new e.Vector3()).distanceTo(nN(t.parts[s].pivot)) > .005) throw Error("Pivot " + s);
 					let c = o.material;
-					o.material = a.finish(s, c), gA.test(s) && _A(o), o.receiveShadow = /^(board|body|neck|fret\.|string\.|nut)/.test(s), o.castShadow = s.startsWith("string.") || s.startsWith("fret.") || s === "nut" || s === "board" || s.startsWith("pickup."), o.castShadow && xM.test(s) && i.push(o), s.startsWith("string.") && (o.geometry = yj(), o.position.set(0, 0, 0), o.quaternion.identity(), o.frustumCulled = !1, o.material.shadowSide = e.DoubleSide, o.material.side = e.BackSide, o.renderOrder = .5, o.material.normalScale.set(.18, .18)), r.set(s, {
+					o.material = a.finish(s, c), nj.test(s) && rj(o), o.receiveShadow = /^(board|body|neck|fret\.|string\.|nut)/.test(s), o.castShadow = s.startsWith("string.") || s.startsWith("fret.") || s === "nut" || s === "board" || s.startsWith("pickup."), o.castShadow && sN.test(s) && i.push(o), s.startsWith("string.") && (o.geometry = aM(), o.position.set(0, 0, 0), o.quaternion.identity(), o.frustumCulled = !1, o.material.shadowSide = e.DoubleSide, o.material.side = e.BackSide, o.renderOrder = .5, o.material.normalScale.set(.18, .18)), r.set(s, {
 						object: o,
 						original: c,
 						pos: o.position.clone(),
@@ -17578,7 +17773,7 @@ var eN = class {
 				}), r.size !== Object.keys(t.parts).length) throw Error("Incomplete " + t.id);
 				let o = /* @__PURE__ */ new Map();
 				for (let { string: e } of t.paths) {
-					let t = r.get("string." + e).object, n = hj(t);
+					let t = r.get("string." + e).object, n = tM(t);
 					t.parent.add(n.mesh), o.set(e, n);
 				}
 				this.rigs.set(t.id, {
@@ -17595,8 +17790,8 @@ var eN = class {
 		for (let e of n) if (e.status === "rejected") throw e.reason;
 	}
 	performanceStrings(t) {
-		let { spec: n, edits: r = {} } = t, i = this.rigs.get(n.id)?.detail, a = gM(((t.detailed || t.gallery) && i?.parts.bridge || n.parts.bridge).pivot), o = (r.bridge?.value ?? 0) * bM / 180, s = n.paths.map((t) => {
-			let n = gM(t.saddle);
+		let { spec: n, edits: r = {} } = t, i = this.rigs.get(n.id)?.detail, a = nN(((t.detailed || t.gallery) && i?.parts.bridge || n.parts.bridge).pivot), o = (r.bridge?.value ?? 0) * oN / 180, s = n.paths.map((t) => {
+			let n = nN(t.saddle);
 			return n.z += r["saddle." + t.string]?.value ?? 0, n.sub(a).applyAxisAngle(new e.Vector3(1, 0, 0), o).add(a).toArray();
 		}), c = t.motions ?? t.notes.map((e) => t.motion?.s === e.s ? t.motion : {
 			s: e.s,
@@ -17625,32 +17820,32 @@ var eN = class {
 		i.illumination.hands(o, e.rig?.opacity), i.illumination.frets(!e.without?.includes("frets"));
 		for (let t of a) {
 			let r = t.string, a = n.paths[6 - r], o = i.components.get("string." + r).object;
-			if (i.illumination.pose(6 - r, gM(t.pad), gM(t.wire), gM(t.saddle), o.visible), !o.visible) {
+			if (i.illumination.pose(6 - r, nN(t.pad), nN(t.wire), nN(t.saddle), o.visible), !o.visible) {
 				let e = i.blurs.get(r);
 				e && (e.mesh.visible = !1);
-			} else i.blurs.get(r)?.update(t, a.radius, e.physics?.strings?.[r]?.polarization), bj(o.geometry, t, a.radius);
+			} else i.blurs.get(r)?.update(t, a.radius, e.physics?.strings?.[r]?.polarization), oM(o.geometry, t, a.radius);
 		}
 		return i.model.updateMatrixWorld(), o ?? { strings: a };
 	}
 	arrange(t, n) {
 		let { spec: r, edits: i = {}, relative: a, solo: o, without: s } = n, c = t.detail, l = !!(c && (n.gallery || n.detailed));
 		c && (c.group.visible = l);
-		let u = (i.bridge?.value || 0) * bM / 180, d = gM(l && c?.parts.bridge ? c.parts.bridge.pivot : r.parts.bridge.pivot), f = new e.Vector3(1, 0, 0), p = (e) => e.sub(d).applyAxisAngle(f, u).add(d);
+		let u = (i.bridge?.value || 0) * oN / 180, d = nN(l && c?.parts.bridge ? c.parts.bridge.pivot : r.parts.bridge.pivot), f = new e.Vector3(1, 0, 0), p = (e) => e.sub(d).applyAxisAngle(f, u).add(d);
 		for (let [e, { object: n, original: c, pos: d, q: m }] of t.components) {
 			let h = i[e], g = r.parts[e];
-			n.visible = !(l && t.detail?.out.has(e)) && (!o || e === o) && !h?.hidden && CM(e, s) && (!a || !e.startsWith("inlay"));
+			n.visible = !(l && t.detail?.out.has(e)) && (!o || e === o) && !h?.hidden && lN(e, s) && (!a || !e.startsWith("inlay"));
 			let _ = n.material;
 			_.color.copy(c.color), _.emissive.copy(c.emissive), h?.tint && _.color.set(h.tint), h?.lit && _.emissive.setHex(835248).multiplyScalar(.58), _.roughness = h?.gloss ?? c.roughness;
 			let v = !!h?.ghost, y = v || !!_.userData.fine;
 			if ((_.transparent !== y || _.depthWrite === v) && (_.transparent = y, _.depthWrite = !v, _.needsUpdate = !0), _.opacity = v ? .23 : 1, n.position.copy(d), n.quaternion.copy(m), g.axis) {
-				let e = gM(g.axis), t = h?.value ?? 0;
-				g.unit === "mm" ? n.position.addScaledVector(e, t / 1e3) : n.rotateOnWorldAxis(e, t * bM / 180);
+				let e = nN(g.axis), t = h?.value ?? 0;
+				g.unit === "mm" ? n.position.addScaledVector(e, t / 1e3) : n.rotateOnWorldAxis(e, t * oN / 180);
 			}
 			e.startsWith("saddle.") && u && (p(n.position.multiplyScalar(1e3)).divideScalar(1e3), n.rotateOnWorldAxis(f, u));
 		}
 		if (l && c) for (let [t, { object: n, pos: r, q: a, original: l }] of c.components) {
 			let d = t.match(/^(volume|tone\.\d|pickup\.\d)\./)?.[1] ?? (t === "lever" ? "selector" : t), m = i[t] ?? i[d];
-			if (n.visible = (!o || o === t || o === d) && !m?.hidden && CM(t, s), n.position.copy(r), n.quaternion.copy(a), m && n.material === l && (n.material = l.clone()), n.material !== l) {
+			if (n.visible = (!o || o === t || o === d) && !m?.hidden && lN(t, s), n.position.copy(r), n.quaternion.copy(a), m && n.material === l && (n.material = l.clone()), n.material !== l) {
 				let e = n.material;
 				e.color.copy(l.color), e.emissive.copy(l.emissive), m?.tint && e.color.set(m.tint), m?.lit && e.emissive.setHex(835248).multiplyScalar(.58), e.roughness = m?.gloss ?? l.roughness;
 				let t = !!m?.ghost || !!e.userData.fine;
@@ -17658,11 +17853,11 @@ var eN = class {
 			}
 			let h = c.parts[d], g = i[d]?.value ?? 0;
 			if (g && h?.axis) {
-				let t = gM(h.axis);
+				let t = nN(h.axis);
 				if (h.unit === "mm") n.position.addScaledVector(t, g / 1e3);
 				else {
-					let r = d === "selector" ? new e.Vector3(.076, -.005, .568) : gM(h.pivot).divideScalar(1e3);
-					n.position.sub(r).applyAxisAngle(t, g * bM / 180).add(r), n.rotateOnWorldAxis(t, g * bM / 180);
+					let r = d === "selector" ? new e.Vector3(.076, -.005, .568) : nN(h.pivot).divideScalar(1e3);
+					n.position.sub(r).applyAxisAngle(t, g * oN / 180).add(r), n.rotateOnWorldAxis(t, g * oN / 180);
 				}
 			}
 			u && /^(arm\.|bridge\.|saddle\.|spring\.)/.test(t) && (p(n.position.multiplyScalar(1e3)).divideScalar(1e3), n.rotateOnWorldAxis(f, u));
@@ -17672,7 +17867,7 @@ var eN = class {
 		let n = this.active;
 		if (!n) return null;
 		let r = (n.detail?.group.visible && n.detail.components.get(e) || n.components.get(e))?.object;
-		return r?.visible ? r.localToWorld(gM(t).multiplyScalar(.001)).toArray() : null;
+		return r?.visible ? r.localToWorld(nN(t).multiplyScalar(.001)).toArray() : null;
 	}
 	pick(t, n, r) {
 		if (!this.active) return;
@@ -17710,7 +17905,7 @@ var eN = class {
 		r !== this.labelled && this.makeBadges().show(t, n, !!e.through), this.labelled = r;
 	}
 	makeBadges() {
-		return this.badges || (this.badges = new oM(), this.badges.visible = !1, this.root.add(this.badges)), this.badges;
+		return this.badges || (this.badges = new yM(), this.badges.visible = !1, this.root.add(this.badges)), this.badges;
 	}
 	lastPoseKey;
 	pose(e) {
@@ -17726,21 +17921,21 @@ var eN = class {
 		let n = (e.capo || e.hands && e.hands !== "off") && !e.solo;
 		if (this.practising) return !1;
 		if (this.bare = !!n && !e.gallery && !this.handsMade, n && !e.gallery && !this.bare && !this.busy && !e.shutter && !this.known.has(this.player(e)) && !this.known.has(this.player(e, !0))) return this.practise(e, this.rehearsal(e)), !1;
-		if (n && e.hands !== "pick" && !e.shutter && _M(e).some((t) => !n3(e, t))) return this.practise(e, this.holds(e)), !1;
+		if (n && e.hands !== "pick" && !e.shutter && rN(e).some((t) => !n3(e, t))) return this.practise(e, this.holds(e)), !1;
 		this.pose(e);
 		let r = this.ahead;
 		clearTimeout(this.rest), this.rest = void 0;
-		let i = r.lacking(this.cast(), t), a = sM(i) ? r.inView(i, t, this.light) : i;
-		if (!this.busy && (sM(a) || this.bare)) {
+		let i = r.lacking(this.cast(), t), a = bM(i) ? r.inView(i, t, this.light) : i;
+		if (!this.busy && (bM(a) || this.bare)) {
 			let n = this.look(e), r = !this.bare && !!e.detailed && !e.gallery && !this.seen.has(n) && this.seen.has(this.look(this.plain(e)));
 			r && (this.finer = n), this.open(e, t, r ? i : a);
 		}
-		return !sM(a) && (this.busy || this.later(e, t), !0);
+		return !bM(a) && (this.busy || this.later(e, t), !0);
 	}
 	draw(e, t, n = !1) {
 		let r = e.clientWidth, i = e.clientHeight;
 		if (!r || !i) return;
-		let a = EM(t, r, i), o = this.renderer, s = o && !n && this.adaptive, c = performance.now();
+		let a = fN(t, r, i), o = this.renderer, s = o && !n && this.adaptive, c = performance.now();
 		s && (this.pace.picture(c, this.spent), this.shadows = this.pace.level < 2);
 		let l = n ? Math.max(2, Math.min(3, devicePixelRatio)) : Math.min(2, Math.max(t.gallery ? 1.65 : 1.25, devicePixelRatio)) * (s ? this.pace.scale : 1), u = Math.round(r * l), d = Math.round(i * l), f = n || !o ? void 0 : this.ahead;
 		if (f) {
@@ -17795,7 +17990,7 @@ var eN = class {
 		} else {
 			p.save(), p.scale(l, l);
 			let e = (e, t, n, o) => {
-				let s = wM(a, e, r, i), c = wM(a, t, r, i);
+				let s = uN(a, e, r, i), c = uN(a, t, r, i);
 				p.strokeStyle = n, p.lineWidth = o, p.beginPath(), p.moveTo(s[0], s[1]), p.lineTo(c[0], c[1]), p.stroke();
 			}, n = (e) => !t.without?.includes(e);
 			for (let r = t.range[0] - 1; n("frets") && r <= t.range[1]; r++) {
@@ -17825,10 +18020,7 @@ var eN = class {
 		}
 		return a;
 	}
-}, tN = class {
-	index;
-	failure;
-	assets;
+}, mN = class {
 	ctx;
 	bank = /* @__PURE__ */ new Map();
 	pending = /* @__PURE__ */ new Map();
@@ -17895,6 +18087,9 @@ var eN = class {
 	mix(e, t) {
 		this.output && this.filter && (this.output.gain.setTargetAtTime(e, this.now, .012), this.filter.frequency.setTargetAtTime(t, this.now, .012));
 	}
+	index;
+	failure;
+	assets;
 	constructor(e, t, n = "") {
 		this.index = e, this.failure = t, this.assets = n;
 	}
@@ -18048,18 +18243,36 @@ var eN = class {
 			age: (this.now - e.start) * 1e3
 		}));
 	}
-}, nN = [
+};
+function hN(e, t, n = !1) {
+	let r = 0, i = e.length;
+	for (; r < i;) {
+		let a = r + i >>> 1, o = e[a].at;
+		o < t || !n && o === t ? r = a + 1 : i = a;
+	}
+	return r;
+}
+var gN = /* @__PURE__ */ new WeakMap();
+function _N(e, t, n) {
+	let r = gN.get(e);
+	if (!r) {
+		let t = -1e400;
+		r = e.map((e) => ({ at: t = Math.max(t, e.end) })), gN.set(e, r);
+	}
+	return e.slice(hN(r, t), hN(e, n));
+}
+var vN = [
 	6,
 	5,
 	4,
 	3,
 	2,
 	1
-], rN = (e, t, n) => Number.isFinite(e) && e >= t && e <= n, iN = (...e) => ch(aN(...e));
-function* aN(e, t, n, r) {
-	let i = yield* Ch(e, t, n), a = [], o = [], s = e, c = i.duration;
-	for (let { at: e, state: t, actions: n } of i.keys) {
-		for (let n of nN) (t.instrument !== s.instrument || t.frets[6 - n] !== s.frets[6 - n] || t.capo !== s.capo || t.tuning[6 - n] !== s.tuning[6 - n]) && a.push({
+], yN = (e, t, n) => Number.isFinite(e) && e >= t && e <= n, bN = /* @__PURE__ */ new WeakMap(), xN = (...e) => ch(SN(...e));
+function* SN(e, t, n, r, i = !1) {
+	let a = yield* Ch(e, t, n), o = [], s = [], c = e, l = a.duration;
+	for (let { at: e, state: t, actions: n } of a.keys) {
+		for (let n of vN) (t.instrument !== c.instrument || t.frets[6 - n] !== c.frets[6 - n] || t.capo !== c.capo || t.tuning[6 - n] !== c.tuning[6 - n]) && o.push({
 			at: e,
 			s: n
 		});
@@ -18073,41 +18286,41 @@ function* aN(e, t, n, r) {
 				"pull",
 				"harmonic"
 			].includes(r.type)) throw RangeError("Unknown action");
-			let n = r.velocity ?? .85, l = r.type === "strum" ? r.spread ?? 22 : 0;
-			if (!rN(n, 0, 1) || !rN(l, 0, 1e3) || r.duration !== void 0 && !rN(r.duration, 1, 12e4)) throw RangeError("Invalid dynamics or duration");
+			let n = r.velocity ?? .85, i = r.type === "strum" ? r.spread ?? 22 : 0;
+			if (!yN(n, 0, 1) || !yN(i, 0, 1e3) || r.duration !== void 0 && !yN(r.duration, 1, 12e4)) throw RangeError("Invalid dynamics or duration");
 			if (r.player !== void 0 && !hu(r.player) || r.hybrid !== void 0 && typeof r.hybrid != "boolean" || r.direction !== void 0 && !["up", "down"].includes(r.direction)) throw RangeError("Invalid strum");
-			let u = r.type === "strum" ? r.strings ?? (r.direction === "up" ? [...nN].reverse() : nN) : r.type === "mute" && r.string === void 0 ? nN : [r.string];
+			let u = r.type === "strum" ? r.strings ?? (r.direction === "up" ? [...vN].reverse() : vN) : r.type === "mute" && r.string === void 0 ? vN : [r.string];
 			if (!Array.isArray(u) || !u.length || new Set(u).size !== u.length) throw RangeError("Invalid string pattern");
-			r.type === "mute" && o.push({
+			r.type === "mute" && s.push({
 				at: e,
 				strings: u
 			});
-			let d = u.filter((e) => t.frets[6 - e] !== null).length, f = (e) => rc(e, d, l, r.direction === "up", t.physics), p = d > 1 ? f(d - 1) : 0, m = 0;
-			for (let o of u) {
-				if (!nN.includes(o)) throw RangeError("Invalid action string");
+			let d = u.filter((e) => t.frets[6 - e] !== null).length, f = (e) => rc(e, d, i, r.direction === "up", t.physics), p = d > 1 ? f(d - 1) : 0, m = 0;
+			for (let i of u) {
+				if (!vN.includes(i)) throw RangeError("Invalid action string");
 				if (r.type === "mute") {
-					a.push({
+					o.push({
 						at: e,
-						s: o
+						s: i
 					});
 					continue;
 				}
-				let l = t.frets[6 - o];
-				if (l === null) {
+				let s = t.frets[6 - i];
+				if (s === null) {
 					if (r.type === "strum") continue;
 					throw RangeError("Attack on a muted string");
 				}
 				if (r.type === "hammer" || r.type === "pull") {
-					let e = s.frets[6 - o];
-					if (e === null || (r.type === "hammer" ? e >= l : e <= l)) throw RangeError("Invalid legato direction");
+					let e = c.frets[6 - i];
+					if (e === null || (r.type === "hammer" ? e >= s : e <= s)) throw RangeError("Invalid legato direction");
 				}
 				let u = e + f(m), h = d < 2 ? 0 : m === 0 ? f(1) : f(m) - f(m - 1), g = h ? Math.sqrt(22 / Math.max(6, h)) : 1;
 				m++;
 				let _ = r.type === "dead" ? u + Math.min(r.duration ?? 75, 120) : r.duration ? u + r.duration : 1e400;
-				c = Math.max(c, Number.isFinite(_) ? _ : u >= i.duration ? u + 1200 : i.duration);
+				l = Math.max(l, Number.isFinite(_) ? _ : u >= a.duration ? u + 1200 : a.duration);
 				let v = {
-					s: o,
-					f: l || t.capo,
+					s: i,
+					f: s || t.capo,
 					kind: t.instrument,
 					at: u,
 					sweep: p ? {
@@ -18121,42 +18334,47 @@ function* aN(e, t, n, r) {
 					player: r.player ?? t.rig.plectrum?.player,
 					hybrid: t.rig.plectrum?.hybrid ?? r.hybrid,
 					direction: r.direction ?? (r.type !== "strum" && (r.player ?? t.rig.plectrum?.player) ? Ts(r.player ?? t.rig.plectrum?.player) : void 0),
-					hold: r.type === "hammer" && s.frets[6 - o] ? {
-						finger: s.fingers[o] ?? 1,
-						fret: s.frets[6 - o]
+					hold: r.type === "hammer" && c.frets[6 - i] ? {
+						finger: c.fingers[i] ?? 1,
+						fret: c.frets[6 - i]
 					} : void 0,
 					type: r.type,
 					skip: r.type === "hammer" ? .043 : r.type === "pull" ? .022 : 0
 				};
-				a.push({
+				o.push({
 					at: u,
-					s: o,
+					s: i,
 					voice: v
 				});
 			}
 		}
-		s = t;
+		c = t;
 	}
-	let l = /* @__PURE__ */ new Map(), u = /* @__PURE__ */ new Map(), d = [];
-	for (let { s: e, at: t, voice: r } of a.sort((e, t) => e.at - t.at)) {
-		let a = l.get(e);
-		if (a && (a.end = Math.min(a.end, t)), l.delete(e), r) {
-			let a = i.sample(t);
-			if (a.instrument !== r.kind || a.frets[6 - e] === null || (a.frets[6 - e] || a.capo) !== r.f) throw RangeError("Strum crosses a chord change");
-			r.type === "pluck" && r.player && r.player !== "pick" && (r.release = oc(r.kind, n[r.kind].scale, r.f, r.velocity, a.rig, r.player), r.missed = r.release.energy === 0), Sh(a, e, r.velocity, r.type).contact === "hover" && (r.recording = a.capo), r.end = Math.min(r.end, c), u.set(r, r.end), l.set(e, r), d.push(r);
+	let u = /* @__PURE__ */ new Map(), d = /* @__PURE__ */ new Map(), f = [];
+	for (let { s: e, at: t, voice: r } of o.sort((e, t) => e.at - t.at)) {
+		let i = u.get(e);
+		if (i && (i.end = Math.min(i.end, t)), u.delete(e), r) {
+			let i = a.sample(t);
+			if (i.instrument !== r.kind || i.frets[6 - e] === null || (i.frets[6 - e] || i.capo) !== r.f) throw RangeError("Strum crosses a chord change");
+			r.type === "pluck" && r.player && r.player !== "pick" && (r.release = oc(r.kind, n[r.kind].scale, r.f, r.velocity, i.rig, r.player), r.missed = r.release.energy === 0), Sh(i, e, r.velocity, r.type).contact === "hover" && (r.recording = i.capo), r.end = Math.min(r.end, l), d.set(r, r.end), u.set(e, r), f.push(r);
 		}
 	}
-	for (let e of d) {
-		let t = e.s + (e.direction === "up" ? 1 : -1), n = d.some((n) => n.at === e.at && n.s === t && n.release && n.direction !== e.direction);
+	let p = /* @__PURE__ */ new Map();
+	for (let e of f) {
+		let t = p.get(e.at) ?? [];
+		t.push(e), p.set(e.at, t);
+	}
+	for (let e of f) {
+		let t = e.s + (e.direction === "up" ? 1 : -1), n = p.get(e.at).some((n) => n.at === e.at && n.s === t && n.release && n.direction !== e.direction);
 		e.release && n && (e.room = .65);
 	}
-	let f = /* @__PURE__ */ new WeakMap();
-	function p(e, t) {
-		let r = f.get(e);
-		r || f.set(e, r = [0]);
-		let a = Math.floor(t / 8);
-		for (let t = r.length - 1; t <= a; t++) {
-			let a = Math.min(e.end - 1e-5, e.at + (t + .5) * 8), o = i.sample(a);
+	let m = /* @__PURE__ */ new WeakMap();
+	function h(e, t) {
+		let r = m.get(e);
+		r || m.set(e, r = [0]);
+		let i = Math.floor(t / 8);
+		for (let t = r.length - 1; t <= i; t++) {
+			let i = Math.min(e.end - 1e-5, e.at + (t + .5) * 8), o = a.sample(i);
 			if (e.recording !== void 0) {
 				r.push(r[t] + 3.52 * 2 ** ((o.tuning[6 - e.s] + e.recording - 69) / 12));
 				continue;
@@ -18164,65 +18382,72 @@ function* aN(e, t, n, r) {
 			let s = xh(o, n[e.kind].scale).find((t) => t.s === e.s);
 			r.push(r[t] + 3.52 * 2 ** (((s?.midi ?? 69) + (s?.cents ?? 0) / 100 - 69) / 12));
 		}
-		return r[a] + (r[a + 1] - r[a]) * (t / 8 - a);
+		return r[i] + (r[i + 1] - r[i]) * (t / 8 - i);
 	}
-	let m = (e, t, n) => {
+	let g = (e, t, n) => {
 		let r = t.frets[n], i = 6 - n;
 		return r !== e.frets[n] && (!r || r !== e.slides[i]) || r && t.fingers[i] !== e.fingers[i];
-	}, h = i.keys.flatMap((e, t) => {
-		let r = i.keys[t - 1]?.state;
+	}, _ = a.keys.flatMap((e, t) => {
+		let r = a.keys[t - 1]?.state;
 		if (!r || r.instrument !== e.state.instrument || e.actions.some((e) => e.type === "hammer" || e.type === "pull")) return [];
-		let a = e.state.frets.map((t, n) => m(r, e.state, n));
-		if (!a.some(Boolean)) return [];
-		let o = d.findLast((t) => t.at < e.at && (t.type === "strum" || a[6 - t.s])), s = i.keys.slice(0, t).findLast((e, t) => !t || e.state.frets.some((n, r) => m(i.keys[t - 1].state, e.state, r))), c = n[e.state.instrument], l = (e) => {
+		let i = e.state.frets.map((t, n) => g(r, e.state, n)), o;
+		if (!i.some(Boolean)) return [];
+		for (let t = hN(f, e.at, !0) - 1; t >= 0; t--) {
+			let e = f[t];
+			if (e.type === "strum" || i[6 - e.s]) {
+				o = e;
+				break;
+			}
+		}
+		let s = a.keys.slice(0, t).findLast((e, t) => !t || e.state.frets.some((n, r) => g(a.keys[t - 1].state, e.state, r))), c = n[e.state.instrument], l = (e) => {
 			let t = e.frets.flatMap((t, n) => t ? [c.frames[6 - n + ":" + Math.round(e.slides[6 - n] ?? t)].contact[2]] : []);
 			return t.length ? t.reduce((e, t) => e + t, 0) / t.length : void 0;
-		}, u = l(r), f = l(e.state), p = Math.abs((u ?? c.scale * .28) - (f ?? c.scale * .28)), h = (e) => e.frets.filter((e) => e !== null).length, g = h(r) === 1 != (h(e.state) === 1), _ = Math.min(420, Math.max(182, p * 1.55 + 40) * (g || u === void 0 || f === void 0 ? 1.14 : 1)), v = Math.max(e.at - _, s?.at ?? 0, o?.at ?? 0), y = (e) => {
+		}, u = l(r), d = l(e.state), p = Math.abs((u ?? c.scale * .28) - (d ?? c.scale * .28)), m = (e) => e.frets.filter((e) => e !== null).length, h = m(r) === 1 != (m(e.state) === 1), _ = Math.min(420, Math.max(182, p * 1.55 + 40) * (h || u === void 0 || d === void 0 ? 1.14 : 1)), v = Math.max(e.at - _, s?.at ?? 0, o?.at ?? 0), y = (e) => {
 			let t = e.frets.flatMap((t, n) => t && e.fingers[6 - n] === 1 ? [n] : []), n = t[t.length - 1];
 			return t.length > 1 && n - t[0] >= 2 && e.frets[t[0]] === e.frets[n];
 		}, b = y(r) && y(e.state), x = p / Math.max(1, e.at - v) > .68;
 		return [{
 			key: e,
-			moving: a,
+			moving: i,
 			fast: x,
 			start: v,
 			glide: b,
 			land: e.at - (x ? Math.min(5, (e.at - v) * .035) : b ? Math.min(14, (e.at - v) * .055) : Math.min(27, (e.at - v) * .14))
 		}];
 	});
-	function g(e, t) {
+	function v(e, t) {
 		let n = Math.min(1, Math.max(0, (t - e.start) / (e.land - e.start))), r = e.fast ? .12 : .2, i = (e) => e * e / (2 * r * (1 - r)), a = n < r ? i(n) : n > 1 - r ? 1 - i(1 - n) : (n - r / 2) / (1 - r);
 		return e.glide || e.fast ? a : .45 * J(n) + .2 * nc(n) + .35 * a;
 	}
-	let _ = xg(i, n, (e) => {
-		let t = h.find((t) => t.key === e);
+	let y = new Map(_.map((e) => [e.key, e])), b = xg(a, n, (e) => {
+		let t = y.get(e);
 		return t && {
 			...t,
-			amount: (e) => g(t, e)
+			amount: (e) => v(t, e)
 		};
-	}), v = d.filter((e) => e.type !== "hammer" && e.type !== "pull" && e.end > e.at), y = v.filter((e) => !e.player || e.player === "pick"), b = (e) => e.player === "middle" || e.player === "ring" || e.player === "pinky", x = (e) => e.player === "thumb" || e.player === "index", S = y.length > 0 && v.some(b) && !v.some(x), C = new Set(y.map((e) => e.at)), w = new Set(v.filter((e) => b(e) && C.has(e.at)).map((e) => e.at));
-	for (let e of v) {
-		if (x(e) && (e.hybrid || C.has(e.at))) throw RangeError("Thumb and index cannot pluck while holding a pick");
-		if (w.has(e.at) && e.hybrid === !1) throw RangeError("Simultaneous pick and finger attacks require hybrid picking");
-		(S || w.has(e.at)) && (e.hybrid ??= !0);
+	}), x = f.filter((e) => e.type !== "hammer" && e.type !== "pull" && e.end > e.at), S = x.filter((e) => !e.player || e.player === "pick"), C = (e) => e.player === "middle" || e.player === "ring" || e.player === "pinky", w = (e) => e.player === "thumb" || e.player === "index", T = S.length > 0 && x.some(C) && !x.some(w), E = new Set(S.map((e) => e.at)), D = new Set(x.filter((e) => C(e) && E.has(e.at)).map((e) => e.at));
+	for (let e of x) {
+		if (w(e) && (e.hybrid || E.has(e.at))) throw RangeError("Thumb and index cannot pluck while holding a pick");
+		if (D.has(e.at) && e.hybrid === !1) throw RangeError("Simultaneous pick and finger attacks require hybrid picking");
+		(T || D.has(e.at)) && (e.hybrid ??= !0);
 	}
-	for (let e of d) e.hybrid && e.player !== "pick" && d.some((t) => t.at === e.at && t.s === e.s + 1 && t.hybrid && t.player !== "pick") && (e.crowded = !0);
-	let T = /* @__PURE__ */ new Map(), E = /* @__PURE__ */ new Map();
-	for (let e of v) E.set(e.at, (E.get(e.at) ?? 0) + 1);
-	let D = /* @__PURE__ */ new Map();
-	for (let e = v.length - 1; e >= 0; e--) {
-		let t = v[e], n = D.get(t.player);
-		n && T.set(t, {
+	for (let e of f) e.hybrid && e.player !== "pick" && p.get(e.at).some((t) => t.at === e.at && t.s === e.s + 1 && t.hybrid && t.player !== "pick") && (e.crowded = !0);
+	let O = /* @__PURE__ */ new Map(), k = /* @__PURE__ */ new Map();
+	for (let e of x) k.set(e.at, (k.get(e.at) ?? 0) + 1);
+	let A = /* @__PURE__ */ new Map();
+	for (let e = x.length - 1; e >= 0; e--) {
+		let t = x[e], n = A.get(t.player);
+		n && O.set(t, {
 			gap: n.at - t.at,
 			string: n.s,
-			pinch: E.get(n.at) > 1,
+			pinch: k.get(n.at) > 1,
 			brush: n.type === "strum"
-		}), D.set(t.player, t);
+		}), A.set(t.player, t);
 	}
-	let O = o.flatMap(({ at: e, strings: t }) => {
-		let n = v.findLast((t) => t.at < e);
+	let j = s.flatMap(({ at: e, strings: t }) => {
+		let n = x.findLast((t) => t.at < e);
 		if (!n?.player || n.player === "pick" || n.hybrid) return [];
-		let r = t.filter((t) => d.some((n) => !n.missed && n.s === t && n.at < e && n.end >= e));
+		let r = t.filter((t) => f.some((n) => !n.missed && n.s === t && n.at < e && n.end >= e));
 		!r.length && t.includes(n.s) && r.push(n.s);
 		let i = [
 			"thumb",
@@ -18230,7 +18455,7 @@ function* aN(e, t, n, r) {
 			"middle",
 			"ring",
 			"pinky"
-		], a = v.findLast((t) => t.at < e), o = v.find((t) => t.at >= e), s = Math.min(200, e - (a?.at ?? 0)), c = Math.min(300, (o?.at ?? 1e400) - e);
+		], a = x.findLast((t) => t.at < e), o = x.find((t) => t.at >= e), s = Math.min(200, e - (a?.at ?? 0)), c = Math.min(300, (o?.at ?? 1e400) - e);
 		if (s < 1 || c < 1) return [];
 		let l = -1;
 		return r.sort((e, t) => t - e).slice(0, 5).map((t, n) => {
@@ -18244,15 +18469,15 @@ function* aN(e, t, n, r) {
 			};
 		});
 	});
-	function k(e, t) {
-		let n = v.filter((n) => n.at >= e && n.at < t), r = n.filter((e) => !e.player || e.player === "pick"), i = t - e, a = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Map();
+	function M(e, t) {
+		let n = x.filter((n) => n.at >= e && n.at < t), r = n.filter((e) => !e.player || e.player === "pick"), i = t - e, a = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Map();
 		for (let e of n) o.has(e.player) || o.set(e.player, e);
 		for (let e of n) {
-			let n = T.get(e), r = o.get(e.player);
+			let n = O.get(e), r = o.get(e.player);
 			a.set(e, n && e.at + n.gap < t - 1e-6 ? n : {
 				gap: i + r.at - e.at,
 				string: r.s,
-				pinch: E.get(r.at) > 1,
+				pinch: k.get(r.at) > 1,
 				brush: r.type === "strum"
 			});
 		}
@@ -18267,9 +18492,9 @@ function* aN(e, t, n, r) {
 			late: n.filter((e) => e.at > t - 400 || e === n.at(-1) || e === r.at(-1))
 		};
 	}
-	let A;
-	function j(e, t = !1) {
-		let n = _(e), r = O.flatMap(({ at: t, string: n, player: r, lead: i, release: a }) => {
+	let N;
+	function P(e, t = !1) {
+		let n = b(e), r = j.flatMap(({ at: t, string: n, player: r, lead: i, release: a }) => {
 			let o = e - t;
 			return o <= -i || o >= a ? [] : [{
 				string: n,
@@ -18279,9 +18504,9 @@ function* aN(e, t, n, r) {
 				velocity: nc(o < 0 ? 1 + o / i : 1 - Math.max(0, (o / a - .28) / .72))
 			}];
 		}), i = [];
-		t && (A?.start !== t[0] || A?.end !== t[1]) && (A = k(...t));
-		let a = t && A, o = a ? a.picks : y, s = a ? a.notes : v, c = o.findLast((t) => t.at <= e), l = o.find((t) => t.at > e), u = s.findLast((t) => t.at <= e), f = s.find((t) => t.at > e);
-		function m(t, n, r = !1) {
+		t && (N?.start !== t[0] || N?.end !== t[1]) && (N = M(...t));
+		let a = t && N, o = a ? a.picks : S, s = a ? a.notes : x, c = hN(o, e), l = hN(s, e), u = o[c - 1], d = o[c], p = s[l - 1], m = s[l];
+		function g(t, n, r = !1) {
 			i.push({
 				string: t.s,
 				type: t.type,
@@ -18291,143 +18516,155 @@ function* aN(e, t, n, r) {
 				speed: t.speed,
 				age: n,
 				player: t.player,
-				following: a ? a.links.get(t) : T.get(t),
+				following: a ? a.links.get(t) : O.get(t),
 				hybrid: t.hybrid,
 				direction: t.direction,
 				hold: t.hold,
 				room: t.room,
 				crowded: t.crowded,
 				ended: t.missed || r && n >= 0 || !r && e >= t.end,
-				cycles: !r && n >= 0 && e < t.end && n < 6e3 ? p(t, n) : void 0
+				cycles: !r && n >= 0 && e < t.end && n < 6e3 ? h(t, n) : void 0
 			});
 		}
-		let b = a ? Math.ceil(400 / Math.max(50, a.span)) : 0;
-		if (a) for (let t = b; t >= 1; t--) for (let n of a.late) {
+		let y = a ? Math.ceil(400 / Math.max(50, a.span)) : 0;
+		if (a) for (let t = y; t >= 1; t--) for (let n of a.late) {
 			let r = e + t * a.span - n.at;
-			n.at < a.end && n.end > n.at && (r < 400 || t === 1 && !u && n === s.at(-1) || t === 1 && !c && n === o.at(-1)) && m(n, r, !0);
+			n.at < a.end && n.end > n.at && (r < 400 || t === 1 && !p && n === s.at(-1) || t === 1 && !u && n === o.at(-1)) && g(n, r, !0);
 		}
-		for (let t of d) {
+		for (let t of f) {
 			if (a && (t.at < a.start || t.at >= a.end)) continue;
 			let n = e - t.at;
-			t.end <= t.at || u !== t && f !== t && c !== t && l !== t && (n < -400 || e >= t.end && n > 400) || m(t, n);
+			t.end <= t.at || p !== t && m !== t && u !== t && d !== t && (n < -400 || e >= t.end && n > 400) || g(t, n);
 		}
-		if (a) for (let t = 1; t <= b; t++) for (let n of a.early) {
+		if (a) for (let t = 1; t <= y; t++) for (let n of a.early) {
 			let r = e - t * a.span - n.at;
-			r <= 0 && n.end > n.at && (r > -400 || t === 1 && !f && n === s[0] || t === 1 && !l && n === o[0]) && m(n, r, !0);
+			r <= 0 && n.end > n.at && (r > -400 || t === 1 && !m && n === s[0] || t === 1 && !d && n === o[0]) && g(n, r, !0);
 		}
-		let x = h.find((t) => e >= t.start && e < t.key.at);
-		if (!x) return {
+		let C = _.find((t) => e >= t.start && e < t.key.at);
+		if (!C) return {
 			strokes: i,
 			damping: r,
 			...n
 		};
-		let S = x.key.state, C = xh(S).map((e) => ({
+		let w = C.key.state, T = xh(w).map((e) => ({
 			s: e.s,
 			fret: e.actual,
-			bend: S.bends[e.s] ?? 0
+			bend: w.bends[e.s] ?? 0
 		}));
 		return {
 			strokes: i,
 			damping: r,
 			...n,
 			transition: {
-				motions: C,
-				fingers: S.fingers,
+				motions: T,
+				fingers: w.fingers,
 				previous: !1,
-				amount: g(x, e),
-				duration: x.land - x.start
+				amount: v(C, e),
+				duration: C.land - C.start
 			}
 		};
 	}
 	if (r) {
-		let e = /* @__PURE__ */ new Map();
-		for (let t of v) {
-			if (t.missed) continue;
-			let n = e.get(t.at) ?? [];
-			n.push(t), e.set(t.at, n);
+		let o = i && !f.some((e) => e.missed) ? JSON.stringify([e, t.map(({ actions: e, ...t }) => [t, e?.map(({ velocity: e, ...t }) => t)])]) : void 0, s = o && bN.get(n), c = s && s.probe === r && o === s.key ? f.filter((e, t) => e.velocity !== s.velocities[t]) : void 0, l = !0;
+		function u(e) {
+			if (!c || !l) return !0;
+			let t = hN(x, e), n = hN(S, e);
+			return c.some((r) => r === x[t - 1] || r === x[t] || r === S[n - 1] || r === S[n] || r.at <= e + 400 && (e < r.end || r.at >= e - 400));
 		}
-		for (let [t, a] of e) {
+		let d = /* @__PURE__ */ new Map();
+		for (let e of x) {
+			if (e.missed) continue;
+			let t = d.get(e.at) ?? [];
+			t.push(e), d.set(e.at, t);
+		}
+		for (let [e, t] of d) {
 			yield;
-			let e = (e, t) => {
-				let a = i.sample(Math.max(0, e)), o = n[a.instrument], s = xh(a, o.scale).map((e) => ({
+			let i = (e, t) => {
+				if (!u(e)) return;
+				let i = a.sample(Math.max(0, e)), o = n[i.instrument], s = xh(i, o.scale).map((e) => ({
 					s: e.s,
 					fret: e.actual,
-					bend: a.bends[e.s] ?? 0,
+					bend: i.bends[e.s] ?? 0,
 					hz: 440 * 2 ** ((e.midi + e.cents / 100 - 69) / 12)
 				})), c = r({
 					spec: o,
-					...a,
+					...i,
 					motions: s,
-					...j(e)
+					...P(e)
 				}, t);
 				t.forEach((e, t) => {
-					c[t] || (e.missed = !0);
+					c[t] || (e.missed = !0, l = !1);
 				});
-			}, o = a.filter((e) => e.player === "thumb" && e.type === "pluck" && !e.hybrid);
-			o.length && e(t - Su({
+			}, o = t.filter((e) => e.player === "thumb" && e.type === "pluck" && !e.hybrid);
+			o.length && i(e - Su({
 				string: o[0].s,
 				age: 0,
 				player: "thumb",
 				type: "pluck"
-			}), o), e(t, a);
+			}), o), i(e, t);
 		}
+		l && o && bN.set(n, {
+			key: o,
+			probe: r,
+			velocities: f.map((e) => e.velocity)
+		});
 	}
-	if (d.some((e) => e.missed)) {
-		l.clear();
-		for (let { s: e, at: t, voice: n } of a) {
+	if (f.some((e) => e.missed)) {
+		u.clear();
+		for (let { s: e, at: t, voice: n } of o) {
 			if (n?.missed) continue;
-			let r = l.get(e);
-			r && (r.end = Math.min(r.end, t)), l.delete(e), n && (n.end = u.get(n), l.set(e, n));
+			let r = u.get(e);
+			r && (r.end = Math.min(r.end, t)), u.delete(e), n && (n.end = d.get(n), u.set(e, n));
 		}
 	}
-	if (i.keys.some((e) => Object.values(e.state.rig.fret?.fingers ?? {}).some((e) => e.lift !== void 0 || e.pressure !== void 0))) for (let e of d) {
-		let t = (t) => Sh(i.sample(t), e.s, e.velocity, e.type).contact, n = t(e.at);
+	if (a.keys.some((e) => Object.values(e.state.rig.fret?.fingers ?? {}).some((e) => e.lift !== void 0 || e.pressure !== void 0))) for (let e of f) {
+		let t = (t) => Sh(a.sample(t), e.s, e.velocity, e.type).contact, n = t(e.at);
 		if (n !== "pressed" && n !== "hover") continue;
 		let r = e.at;
-		for (let a of i.keys) {
-			if (a.at <= r) continue;
-			let i = Math.min(e.end, a.at);
-			for (let a of [
-				(r + i) / 2,
-				i - .001,
-				i
-			]) if (!(a <= r || a >= e.end)) {
-				if (t(a) !== n) {
-					let i = a;
-					for (; i - r > .25;) {
-						let e = (r + i) / 2;
-						t(e) === n ? r = e : i = e;
+		for (let i of a.keys) {
+			if (i.at <= r) continue;
+			let a = Math.min(e.end, i.at);
+			for (let i of [
+				(r + a) / 2,
+				a - .001,
+				a
+			]) if (!(i <= r || i >= e.end)) {
+				if (t(i) !== n) {
+					let a = i;
+					for (; a - r > .25;) {
+						let e = (r + a) / 2;
+						t(e) === n ? r = e : a = e;
 					}
-					e.end = i;
+					e.end = a;
 					break;
 				}
-				r = a;
+				r = i;
 			}
-			if (a.at >= e.end) break;
+			if (i.at >= e.end) break;
 		}
 	}
-	let M = t.every((e, t) => (!t || !e.set) && (e.actions ?? []).every((e) => e.type === "pluck" && e.duration === void 0)) ? Math.min(400, d.find((e) => !e.missed)?.at ?? 0) : 0, N = i.keys.filter((e) => e.caption !== void 0);
+	let F = t.every((e, t) => (!t || !e.set) && (e.actions ?? []).every((e) => e.type === "pluck" && e.duration === void 0)) ? Math.min(400, f.find((e) => !e.missed)?.at ?? 0) : 0, I = a.keys.filter((e) => e.caption !== void 0);
 	return {
-		sample: i.sample,
+		sample: a.sample,
 		lead(e) {
-			let t = h.find((t) => t.key.at === e);
+			let t = _.find((t) => t.key.at === e);
 			return t ? e - t.start : 0;
 		},
-		gestures: j,
-		tail: M,
+		gestures: P,
+		tail: F,
 		releaseAt(e, t, n) {
-			let r = h.find((r) => r.key.at > t && r.start < n && r.moving[6 - e]);
+			let r = _.find((r) => r.key.at > t && r.start < n && r.moving[6 - e]);
 			if (!r) return;
 			let i = r.start + (r.land - r.start) * .18;
 			return Math.max(t, Math.min(r.key.at, i + 200));
 		},
-		duration: c,
-		voices: d.filter((e) => e.end > e.at && !e.missed),
-		caption: (e) => N.findLast((t) => t.at <= e)?.caption ?? ""
+		duration: l,
+		voices: f.filter((e) => e.end > e.at && !e.missed),
+		caption: (e) => I[hN(I, e) - 1]?.caption ?? ""
 	};
 }
-function oN(e, t, n, r, i, a, o = !1, s = -1e400, c = 1e400) {
-	for (let l of t.voices) {
+function CN(e, t, n, r, i, a, o = !1, s = -1e400, c = 1e400) {
+	for (let l of _N(t.voices, n, Math.min(r, c))) {
 		if (l.at < s || l.at >= c) continue;
 		let u = Math.max(n, l.at), d = Math.min(l.end, r);
 		if (d <= u) continue;
@@ -18448,14 +18685,14 @@ function oN(e, t, n, r, i, a, o = !1, s = -1e400, c = 1e400) {
 		e.damp(y, C, w ? cc.struck : T ? cc.last : l.f > m.capo ? cc.lifted : cc.laid);
 	}
 }
-async function sN({ model: t, assets: n, initial: r = {}, gpuHands: i = !1 }) {
+async function wN({ model: t, assets: n, initial: r = {}, gpuHands: i = !1 }) {
 	if (t !== "acoustic" && t !== "electric") throw RangeError("Unknown guitar");
 	let a = new URL(n ?? ".", n ? document.baseURI : import.meta.url).href.replace(/\/$/, ""), o = await fetch(a + "/models/" + t + ".json");
 	if (!o.ok) throw Error("Missing instrument specification");
 	let s = await o.json(), c = {
 		acoustic: s,
 		electric: s
-	}, l = new eN(a);
+	}, l = new pN(a);
 	l.compute = i;
 	let { root: u } = l;
 	u.name = t;
@@ -18582,7 +18819,7 @@ async function sN({ model: t, assets: n, initial: r = {}, gpuHands: i = !1 }) {
 		program(e) {
 			b();
 			for (let t of e) f(t.set ?? {});
-			h = iN(p, e, c, SE), S.clear();
+			h = xN(p, e, c, SE), S.clear();
 			for (let e of v) e.destroy();
 			w(0);
 		},
@@ -18595,7 +18832,7 @@ async function sN({ model: t, assets: n, initial: r = {}, gpuHands: i = !1 }) {
 			let i = await fetch(a + "/audio/index.json");
 			if (!i.ok) throw Error("Missing recording index");
 			b();
-			let o = new tN(await i.json(), () => {}, a);
+			let o = new mN(await i.json(), () => {}, a);
 			o.attach(e, n);
 			try {
 				if (await Promise.all(r.voices.map((e) => o.load(t, e.s, e.recording ?? e.f))), b(), h !== r) throw Error("The program changed while preparing audio");
@@ -18612,7 +18849,7 @@ async function sN({ model: t, assets: n, initial: r = {}, gpuHands: i = !1 }) {
 						i
 					].every(Number.isFinite) || e < 0 || t < 0 || t >= n || n > r.duration || i < .05 || i > 4) throw RangeError("Invalid performance window");
 					let a = y.size ? r.voices.filter((e) => e.type !== "pluck" || e.hybrid || e.at >= n || e.end <= t || C(e.at, e.s, e.player)) : r.voices;
-					oN(o, {
+					CN(o, {
 						...r,
 						voices: a
 					}, t, n, e, i);
@@ -18665,4 +18902,4 @@ async function sN({ model: t, assets: n, initial: r = {}, gpuHands: i = !1 }) {
 		}
 	};
 }
-export { sN as createInstrument, sc as excitation, dO as parseTextTab, SD as planFingerings, Es as planPicking, xO as resolveMusic, lk as softShadow, rc as sweepAt, lc as voiceTone };
+export { wN as createInstrument, sc as excitation, wO as parseTextTab, SD as planFingerings, Es as planPicking, sk as resolveMusic, Sk as softShadow, rc as sweepAt, lc as voiceTone };

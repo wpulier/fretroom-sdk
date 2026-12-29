@@ -62,7 +62,7 @@ export declare const score: (...args: Parameters<typeof scoring>) => {
     caption: (ms: number) => string;
 };
 /** The same in steps. A song has hundreds of hands to pose, each a few milliseconds. */
-export declare function scoring(base: GuitarState, cues: readonly Cue[], specs: Record<Kind, Spec>, probe?: Probe): Generator<void, {
+export declare function scoring(base: GuitarState, cues: readonly Cue[], specs: Record<Kind, Spec>, probe?: Probe, reuseDynamics?: boolean): Generator<void, {
     sample: (ms: number) => GuitarState;
     lead(at: number): number;
     gestures: (time: number, loop?: ClockState['loop']) => Pick<Playing, 'strokes' | 'transition' | 'damping' | 'palm' | 'arm' | 'legato' | 'places'>;
@@ -77,6 +77,9 @@ export declare function scoring(base: GuitarState, cues: readonly Cue[], specs: 
 }, any>;
 export type Score = ReturnType<typeof score>;
 export interface MutableProgram extends Program {
+    redraw(): void;
+    resumeLoop(from: number, to: number, at: number, rate: number): Promise<void>;
+    loopBuffer?: (from: number, to: number, speed: number) => Promise<AudioBuffer>;
     replace(next: Score, boundary: number): void;
     cursor(): number;
     /** Counts the changes of transport that call off an edit. */

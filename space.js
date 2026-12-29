@@ -1,10 +1,10 @@
 // Somebody's own space: the examples in the first tab, and a tab for every lesson they
 // make. A lesson is a list of pieces in a file of its own, so that an agent can add to it
 // while the page is open.
-import { catalog, own, rowOf, titleOf } from './pieces.js?v=16a2cb9eae6f'
-import { content, fromFile, named, toFile } from './lesson-file.js?v=16a2cb9eae6f'
-import { catchUp, openKeep } from './keep.js?v=16a2cb9eae6f'
-import { invitation, request } from './ask.js?v=16a2cb9eae6f'
+import { catalog, own, rowOf, titleOf } from './pieces.js?v=d4f50858ac2c'
+import { content, fromFile, named, toFile } from './lesson-file.js?v=d4f50858ac2c'
+import { catchUp, openKeep } from './keep.js?v=d4f50858ac2c'
+import { invitation, request } from './ask.js?v=d4f50858ac2c'
 
 const $ = (id) => document.getElementById(id)
 const make = (tag, props = {}, ...inside) => {
@@ -43,7 +43,7 @@ const itemsOf = (l, versions) =>
     (l.items ?? []).filter((x) => x && typeof x === 'object'),
     versions,
   )
-const lessonName = (l) => String(l.name || 'Untitled lesson')
+const lessonName = (l) => String(l.name || 'Untitled set')
 const how = { content, title: (item) => nameOf(fromFile(item)) }
 /**
  * `app` lends `play(piece, slot)`, which puts a piece on the stage, `way()`, the way of
@@ -279,7 +279,7 @@ export async function createSpace(app) {
   }
   // What somebody has changed by now is theirs, and on its way first.
   const settle = () => open !== 'examples' && app.keep()
-  const busy = () => waiting.size || sending.size || app.busy()
+  const busy = () => publishing || waiting.size || sending.size || app.busy()
   // What an agent has written since the last look.
   async function look() {
     // Nobody loses the name that they are typing.
@@ -305,7 +305,10 @@ export async function createSpace(app) {
     apply(now, versions)
     if (gone.length) deleted(gone[0], lessons.length)
   }
-  setInterval(look, 1500)
+  let publishing = false
+  setInterval(() => {
+    if (!publishing) look()
+  }, 1500)
   // The versions of every lesson that can be read.
   const past = async (list) =>
     new Map(
@@ -319,7 +322,7 @@ export async function createSpace(app) {
   /* ----------------------------------------------------------- the message */
 
   let fading
-  const unread = 'Not saved: the file of this lesson cannot be read.'
+  const unread = 'Not saved: the file of this set cannot be read.'
   function toast(text, action, act, stays) {
     const [words, button] = $('toast').children
     words.textContent = text
@@ -426,7 +429,7 @@ export async function createSpace(app) {
           'button',
           {
             className: 'x',
-            title: 'Delete lesson',
+            title: 'Delete set',
             ariaLabel: `Delete ${l.name}`,
           },
           icon(cross),
@@ -464,16 +467,79 @@ export async function createSpace(app) {
       show(l.id)
     })
   }
-  function create(items = []) {
+  function create(items = [], baseName = 'Untitled set') {
     const names = lessons.map((l) => l.name)
-    let name = 'Untitled lesson'
-    for (let n = 2; names.includes(name); n++) name = 'Untitled lesson ' + n
+    let name = baseName
+    for (let n = 2; names.includes(name); n++) name = baseName + ' ' + n
     const l = { id: 'lesson-' + short(), name, created: Date.now(), items }
     lessons.push(l)
     save(l, 0)
     if (!keep.files && lessons.length === 1)
-      toast('Your lesson is kept in this browser.')
+      toast('Your set is kept in this browser.')
     return l
+  }
+  // Import into a new set, so a file can never overwrite existing work.
+  $('importSet').onclick = () => $('setFile').click()
+  $('setFile').onchange = async () => {
+    const file = $('setFile').files[0]
+    $('setFile').value = ''
+    if (!file) return
+    try {
+      if (file.size > 1000000) throw Error('Choose a JSON file up to 1 MB.')
+      const data = JSON.parse(await file.text())
+      const name = file.name.replace(/\.json$/i, '')
+      const raw = data.items ?? [
+        data.version === 2
+          ? { play: 'cues', title: name, cues: data }
+          : data.music
+            ? { play: 'music', ...data }
+            : data.kind
+              ? { play: 'music', music: data, title: name }
+              : data,
+      ]
+      if (
+        !Array.isArray(raw) ||
+        !raw.length ||
+        raw.some((x) => !x || typeof x.play !== 'string')
+      )
+        throw Error(
+          'Choose a set, a piece or a music score exported by the SDK.',
+        )
+      const items = named(raw)
+      for (const piece of items) {
+        if (piece.play === 'music' && piece.cues !== undefined)
+          throw Error('Choose either music or cues for a piece.')
+        await app.validatePiece(piece)
+      }
+      const pieces = items.map(fromFile)
+      if (pieces.some((p) => p.key === 'unknown'))
+        throw Error('This file contains an unsupported piece.')
+      const set = create(
+        pieces,
+        String(data.name || data.title || name).trim() || 'Imported music',
+      )
+      show(set.id)
+      toast('Imported “' + set.name + '”.')
+    } catch (e) {
+      toast(e.message)
+    }
+  }
+  function downloadSet(l) {
+    app.keep()
+    const json = JSON.stringify(
+      { name: l.name, items: l.items.map(toFile) },
+      null,
+      2,
+    )
+    const url = URL.createObjectURL(
+      new Blob([json], { type: 'application/json' }),
+    )
+    const a = make('a', {
+      href: url,
+      download: l.name.replace(/[^a-zA-Z0-9_-]+/g, '-') + '.json',
+    })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10000)
   }
   $('newLesson').onclick = () => {
     const l = create()
@@ -612,7 +678,7 @@ export async function createSpace(app) {
       'button',
       { className: 'more', ariaHasPopup: 'dialog' },
       icon(plus),
-      'Add a step',
+      'Add a piece',
     )
     more.onclick = () => ask(adding ? undefined : 'choose')
     return [
@@ -620,11 +686,11 @@ export async function createSpace(app) {
         make(
           'p',
           { className: 'unread', title: l.broken.why },
-          'The file of this lesson cannot be read right now. Nothing is written over it.',
+          'The file of this set cannot be read right now. Nothing is written over it.',
         ),
       rows.length
         ? make('div', { className: 'rows' }, ...rows)
-        : !l.broken && make('p', { className: 'unread' }, 'No steps yet.'),
+        : !l.broken && make('p', { className: 'unread' }, 'No pieces yet.'),
       !l.broken && rows.length && more,
       // Something is wrong, and an agent can repair it.
       faults.length && repair(l, faults),
@@ -649,8 +715,8 @@ export async function createSpace(app) {
   function repair(l, faults) {
     const all = faults.map((x) => `“${x.title}”`).join(', ')
     const words = l.broken
-      ? `Repair the file of my lesson “${l.name}”.`
-      : `Repair ${all} in my lesson “${l.name}”.`
+      ? `Repair the file of my set “${l.name}”.`
+      : `Repair ${all} in my set “${l.name}”.`
     return make(
       'div',
       { className: 'agent' },
@@ -682,7 +748,7 @@ export async function createSpace(app) {
         make(
           'h3',
           {},
-          l.items.length ? `Add a step to “${l.name}”` : 'Add the first step',
+          l.items.length ? `Add a piece to “${l.name}”` : 'Add the first piece',
         ),
         choice(
           ...['examples', 'Pick an example'],
@@ -719,8 +785,8 @@ export async function createSpace(app) {
       const words = make('textarea', {
         ariaLabel: 'What you want',
         value: l.items.length
-          ? `Add a solo that fits my lesson “${l.name}”.`
-          : `Add a blues lick in A to my lesson “${l.name}”.`,
+          ? `Add a solo that fits my set “${l.name}”.`
+          : `Add a blues lick in A to my set “${l.name}”.`,
         rows: 3,
       })
       return [
@@ -973,7 +1039,7 @@ export async function createSpace(app) {
   }
   const foldLessons = menu($('keep'), $('lessons'), () => [
     ...lessons.map((l) => row(l.name, () => put(l))),
-    last(plus, 'New lesson', () => put(create())),
+    last(plus, 'New set', () => put(create())),
   ])
 
   /* ---------------------------------------- the name of what is on, and the rest */
@@ -987,6 +1053,21 @@ export async function createSpace(app) {
           row(nameOf(x), () => select(x.id), x.id === on[open]),
         ),
         last(pencil, 'Rename this', renameItem),
+        ...(item() && !l.broken
+          ? [
+              last(plus, 'Save a copy', () => {
+                app.keep()
+                const x = item()
+                insert(l, {
+                  ...structuredClone(x),
+                  title: nameOf(x) + ' (copy)',
+                })
+              }),
+            ]
+          : []),
+        ...(l.items.length && !l.broken
+          ? [row('Download set', () => downloadSet(l))]
+          : []),
       ]
     return catalog.flatMap((c) => [
       make('h3', {}, c.title),
@@ -1052,6 +1133,76 @@ export async function createSpace(app) {
     },
     leave,
     toast,
+    get local() {
+      return keep.files
+    },
+    library() {
+      return lessons.map((l) => ({
+        id: l.id,
+        name: l.name,
+        rev: l.rev,
+        pieces: l.items.map((x) => ({
+          id: x.id,
+          title: nameOf(x),
+          play: toFile(x).play,
+        })),
+      }))
+    },
+    async openPiece(id, selected) {
+      const l = lesson(id)
+      if (!l || l.broken) throw Error('Unknown or unavailable set')
+      const x =
+        selected === undefined
+          ? l.items[0]
+          : l.items.find((x) => x.id === selected)
+      if (!x) throw Error('Choose an existing piece')
+      settle()
+      open = l.id
+      adding = undefined
+      seen(open)
+      tabs()
+      if (!(await stage(x.id))) throw Error('The piece could not be opened')
+    },
+    read(id = open) {
+      const l = lesson(id)
+      return (
+        l && {
+          id: l.id,
+          rev: l.rev,
+          created: l.created,
+          name: l.name,
+          items: l.items.map(toFile),
+        }
+      )
+    },
+    async publish(doc, selected) {
+      settle()
+      if (busy() || document.querySelector('.rename'))
+        throw Error('A local edit is pending. Inspect again.')
+      const l = lesson(doc.id)
+      if (l?.broken || l?.rev !== doc.rev)
+        throw Error('Lesson changed. Inspect again.')
+      publishing = true
+      sent++
+      try {
+        const saved = await keep.put(doc)
+        if (saved.conflict) throw Error('Lesson changed. Inspect again.')
+        const next = l ?? { id: doc.id }
+        if (!l) lessons.push(next)
+        Object.assign(next, doc, saved, { items: doc.items.map(fromFile) })
+        open = doc.id
+        adding = undefined
+        seen(open)
+        tabs()
+        if (!(await stage(selected)))
+          throw Error(
+            'Lesson saved but could not be displayed. Inspect before retrying.',
+          )
+        return saved.rev
+      } finally {
+        publishing = false
+      }
+    },
     /** Takes down what somebody has made of a piece, in the place that it has. */
     keep(piece, slot) {
       if (!slot) {

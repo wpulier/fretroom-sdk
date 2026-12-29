@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.14.1.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.14.1.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.14.2.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.14.2.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -486,3 +486,69 @@ light.shadow.filterNode = softShadow
 One hand, made in Blender, serves both sides. The player mirrors it for picking. It is embedded in both SDK entry points. `rig.pick`, `rig.plectrum` and the digit controls drive it. The four reported points still mark the start of each link and the endpoint. For the default grip, leave the thumb and index unassigned and set the other fingers individually. Explicit joint locations or targets can deliberately break the grip. For hybrid picking use middle, ring or pinky alongside the blade.
 
 [Edit or replace the Blender hands](https://github.com/wpulier/fretroom-sdk/blob/v3.13.0/authoring/HANDS.md) or [get the hand and both player scenes](https://github.com/wpulier/fretroom-sdk/releases/download/v3.13.0/fretroom-hands-3.13.0.zip). Personal footage and reference photos are excluded.
+
+## Save music in sets
+
+A set is an ordered list of editable pieces. Import a set, one piece or a standalone MusicInput with **Import** in the Playground. In the local app sets are saved in `lessons/`. The browser version uses local storage. The piece title menu offers **Save a copy** and **Download set**.
+
+```js
+import { createPerformanceSession, createMusicSet } from '@fretroom/guitar'
+const session = createPerformanceSession(guitar)
+const score = {kind:'scale', root:'C', family:'major'}
+const result = await session.apply(score)
+if (!result.ok) throw Error(result.issues[0].message)
+const piece = session.exportPiece('scale', 'C major')
+const json = JSON.stringify(createMusicSet('Warmups', [piece]))
+// Save json to a file or your application storage.
+await session.apply(JSON.parse(json).items[0], 'open')
+session.direct({view:'fret', labels:'interval'})
+session.direct({camera:{orbit:[-0.45,-0.28],zoom:0.55}})
+```
+
+The same `MusicInput` works with `session.validate(score)`, `session.apply(score)`, `createMusicPiece(score)`, and `createMusicSet('Warmups', [score])`. Titles and unique piece IDs are optional on creation. The set stores editable notation. Playback resolves timing, tuning, strings, grips, picking, sound, TAB and labels. Omit any view or camera directions to keep the 3D view under live control.
+
+A chord sheet uses `{kind:'sheet', text:'[C:2] [G:2]\n[Am]', bpm:90}`. It shares the editor’s bracketed chord and chord-over-words parser. Each chord gets one downstroke. An unmarked chord fills a bar. A suffix such as `:2` gives a length in quarter notes, and each bar must add up. For exact picking and fingering use `events` or `tab`. A song can mix passage types in its sections.
+
+In the local player use MCP `save_music` with `{music:score}`. It validates and saves the piece in one call. The reply includes `file`, `url`, `set`, `pieceId` and `rev`. The link works while the local server is running at that address. Supply the last three fields with the revised music to update the same piece. Omit the ID to keep both versions. A raw score saved as a new JSON file under `lessons/` also opens directly. The first saved change converts that file to a set.
+
+Pieces loop by default. Song sections supply the loop menu automatically when no custom phrases are present. The source, live controls and playback clock are independent. `direct` merges controls. A new preset clears custom lens settings. Use `releaseCamera()` to keep the labels or `direct(null)` to clear all overrides. Editing the current score preserves the controls. Opening a different piece resets them. Only the authored score and optional directions and phrases go into `exportPiece`.
+
+With Web Audio, sessions pre-render a stereo loop of up to 30 seconds at the selected speed. The audio thread repeats this buffer even when drawing stalls. Longer ranges use the progressive scheduler. For live per-string MIDI takeover or muting, pass `{bufferLoops:false}` to `createPerformanceSession` so the player retains independent voices.
+
+## Direct a performance
+
+```js
+import { createPerformanceSession } from '@fretroom/guitar'
+const session = createPerformanceSession(guitar)
+const source = {
+  music: {kind:'song', bpm:90, sections:[
+    { id:'intro', name:'Introduction', repeat:2, music:{
+      kind:'events', events:[
+        {id:'first', notes:['C4'], duration:1},
+        {id:'last', notes:['E4'], duration:1}
+      ]
+    }}
+  ]},
+  directions: [
+    {at:0, view:'front', labels:'note'},
+    {at:{event:'intro/1/first'}, view:'fret', glide:300, caption:'Repeat slowly.'}
+  ],
+  phrases:[{id:'intro', title:'Introduction', from:0, to:{beat:5}}]
+}
+const result = await session.apply(source)
+if (result.ok) playButton.onclick = () => session.transport({action:'play', phrase:'intro'})
+// On a later edit
+await session.apply([{section:'intro',event:'last',occurrence:2,patch:{notes:['F4']}}])
+const editable = session.inspect().source
+// On teardown, destroy the session before the guitar.
+```
+
+`validate(source)` performs the same musical and physical checks without taking over playback. Both validate and apply return `ok` and `issues` with an event ID or source location where available. Call `undo()` for the preceding revision. The session keeps up to twenty edits in memory. Use `apply(source, 'open')` to start another document. The host owns persistence. Keep the editable source. The resolved copy in `session.player.arrangement` includes the chosen notes, string assignments and generated cues.
+
+Use `validate(source, {events:true})` to inspect resolved notes before applying. To make an editable copy of a scale, progression or six-line text TAB, call `editPerformance(source, [{expand:true}])`. For a song, specify the section with `{section:'intro', expand:true}`. Generated scale overlays are omitted when converted to individual events. The original remains unchanged.
+
+Use milliseconds, one-based global beats or resolved event IDs as anchors. A song event is identified by section ID, zero-based repeat index and source event ID separated by slashes. The edit option `occurrence` counts from one. Omit it to edit every repeat. Specify a new passage in a section edit to replace its music and clear its variations. For legacy inputs, the session assigns IDs on first use. Save them before rearranging sections.
+
+Each direction is a complete shot until the next point. Set `view` to front, own, fret, pick, thumb, side or neck. Override the camera with a partial SDK Camera. Add labels, markers, guides, lighting, hands, hiddenLayers, callouts, octaves or labelStyle. A glide is measured in score milliseconds. Sample the timed caption with `session.track.caption(time)`. Call `session.direct(shot)` for a temporary override, then `session.direct(null)` to resume. `session.preview('frame', 0)` returns a JPEG data URL when paused. `session.preview('audio', 0, 3000)` gives a stereo AudioBuffer rendered at 48 kHz. Use `player.renderAudio()` for the full performance. The host must provide a visible mount for frame capture.
+
+`session.transport` accepts an action (play, pause, stop, seek), at, speed, phrase and loop. A phrase selects its range and loops unless loop is false. Start live audio from a gesture. Use `guitar.audioState()` to check audio availability and `session.capabilities()` to discover supported controls. See session.d.ts for the complete types.

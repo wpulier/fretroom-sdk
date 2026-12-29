@@ -20,9 +20,6 @@ type Voice = {
     bias: number;
 };
 export declare class Sound {
-    index: Record<string, Sample>;
-    failure: () => void;
-    private assets;
     ctx: AudioContext | OfflineAudioContext;
     bank: Map<string, AudioBuffer>;
     pending: Map<string, Promise<void>>;
@@ -45,6 +42,9 @@ export declare class Sound {
     output?: GainNode;
     filter?: BiquadFilterNode;
     mix(level: number, cutoff: number): void;
+    index: Record<string, Sample>;
+    failure: () => void;
+    private assets;
     constructor(index: Record<string, Sample>, failure: () => void, assets?: string);
     get now(): number;
     unlock(): void;

@@ -1,11 +1,15 @@
 // A piece of a lesson, the way a person or an agent writes it down, and the way the page
 // holds it. Nothing that this page does not know gets lost between the two.
 // `format.json` says the same for the check in `start.py`.
-import { needs, songOf, techniques, tempoOf, viewOf, ways } from './pieces.js?v=16a2cb9eae6f'
-import { chordsIn } from './harmony.js?v=16a2cb9eae6f'
+import { needs, songOf, techniques, tempoOf, viewOf, ways } from './pieces.js?v=d4f50858ac2c'
+import { chordsIn } from './harmony.js?v=d4f50858ac2c'
 
 // What a piece is called in a file, and what its fields are called there.
 const plain = {
+  music: [
+    'music',
+    { music: 'music', phrases: 'phrases', directions: 'directions' },
+  ],
   tab: [
     'tab',
     {
@@ -184,6 +188,10 @@ export function fromFile(item) {
     notes: text('notes'),
     shapes: take('shapes', isObject),
     paper: paperOf([show].flat()),
+  }
+  if (key === 'music') {
+    piece.style = fields.music?.style ?? piece.style
+    piece.kind = fields.music?.instrument ?? piece.kind
   }
   // Fingers beside cues are not the page's own.
   if (!piece.value) piece.fingers = take('fingers', Array.isArray)

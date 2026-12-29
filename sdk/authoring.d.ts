@@ -85,13 +85,21 @@ export type Passage = Options & ({
 } | {
     kind: 'textTab';
     text: string;
+}
+/** A chord sheet. Each symbol lasts a bar unless a length is written. */
+ | {
+    kind: 'sheet';
+    text: string;
 });
 export type MusicInput = Passage | (Options & {
     kind: 'song';
     sections: {
+        id?: string;
         name: string;
         music: Passage;
         repeat?: number;
+        /** One-based repetition, then source event ID. */
+        variations?: Record<number, Record<string, LessonEvent>>;
     }[];
 });
 export type MusicIssue = {
@@ -150,6 +158,7 @@ export type MusicResult = {
 export declare function chordNames(): string[];
 /** Text TAB uses columns for order and simultaneous notes, never for duration. */
 export declare function parseTextTab(text: string, tuning?: readonly number[]): LessonEvent[];
+export declare function explicitPassage(p: Passage, parent?: Options): Passage;
 type Pending = Omit<Arrangement, 'cues'>;
 export declare const buildArrangement: (data: Pending) => Arrangement;
 /** The same in steps, one for every grip that has to be tried on the hand. */
