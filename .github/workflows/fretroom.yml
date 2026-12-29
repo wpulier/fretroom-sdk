@@ -38,6 +38,9 @@ jobs:
     timeout-minutes: 15
     concurrency:
       group: fretroom-production
+      # Tests can finish out of order. Keep the newest commit in the queue
+      # even when an older commit finishes testing after it.
+      queue: max
       cancel-in-progress: false
     permissions:
       contents: read

@@ -53,6 +53,8 @@ export function writeBatch() {
 export async function runTransaction(db, fn) {
   const tx = writeBatch()
   const result = await fn(tx)
+  if (globalThis.failMusicSave)
+    throw Object.assign(Error('offline'), { code: 'unavailable' })
   await tx.commit()
   return result
 }

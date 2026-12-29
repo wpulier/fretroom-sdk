@@ -272,8 +272,13 @@ export async function connect(place) {
 
   const db = getFirestore(app)
   if (__EMULATOR__) connectFirestoreEmulator(db, '127.0.0.1', 8189)
+  let waitingToSignOut = false
   const store = storage(db, user.uid, (text) => {
     $('savedWhere').textContent = $('shelfPlace').textContent = text
+    if (waitingToSignOut && !store.pending()) {
+      waitingToSignOut = false
+      issue('Changes saved. You can sign out now.')
+    }
   })
   let timeout
   try {
@@ -338,11 +343,18 @@ export async function connect(place) {
         'These sets were already imported. Your account copies are unchanged.',
       )
   })
+  let flushEdits
   add(panel, 'button', 'Sign out', async () => {
-    await store.settle()
+    try {
+      await store.settle(flushEdits)
+    } catch (error) {
+      waitingToSignOut = store.pending()
+      throw error
+    }
     await logout()
   })
   place.onStudio = (space) => {
+    flushEdits = space.leave
     cloud.ready(space)
     offerCopy(store, space, user.uid)
     const home = !location.search && !location.hash
