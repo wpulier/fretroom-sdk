@@ -4,6 +4,43 @@
 const letters = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 const names = 'C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' ')
 const strings = [40, 45, 50, 55, 59, 64] // From the low E string up.
+const degrees = '1 ♭2 2 ♭3 3 4 ♭5 5 ♭6 6 ♭7 7'.split(' ')
+// The same pitch can have different jobs. Keep the spelling when a chord
+// supplies it, including on a string that rings across a change.
+const extensions = {
+  dim7: { 9: '♭♭7' },
+  aug: { 8: '♯5' },
+  '7#5': { 8: '♯5' },
+  '7b9': { 1: '♭9' },
+  '7#9': { 3: '♯9' },
+  9: { 2: '9' },
+  m9: { 2: '9' },
+  maj9: { 2: '9' },
+  add9: { 2: '9' },
+}
+export function degreeOf(distance, quality) {
+  const step = ((distance % 12) + 12) % 12
+  return extensions[quality]?.[step] ?? degrees[step]
+}
+export function chordQuality(quality) {
+  return quality
+    .replace(/^major$|^maj$|^M$/, '')
+    .replace(/^minor|^min/, 'm')
+    .replace(/^M7$/, 'maj7')
+    .replace(/^sus$/, 'sus4')
+}
+function writtenSymbol(name) {
+  return name
+    .trim()
+    .replace(
+      /^([A-Ga-g][#b♯♭]?)([^/]*)(.*)$/,
+      (_, root, kind, bass) =>
+        root[0].toUpperCase() +
+        root.slice(1) +
+        chordQuality(kind) +
+        bass.replace(/^\/[a-g]/, (s) => s.toUpperCase()),
+    )
+}
 export const pretty = (name) =>
   name.replace(/([A-G])b/g, '$1♭').replace(/([A-G])#/g, '$1♯')
 export const plain = (name) => name.replaceAll('♭', 'b').replaceAll('♯', '#')
@@ -178,11 +215,13 @@ const kinds = Object.entries({
   9: [0, 2, 4, 7, 10],
 }).map(([name, steps]) => [name, String(steps)])
 /** What the notes of a shape are called, or nothing when that is not beyond doubt. */
-export function nameOf(frets) {
-  const notes = frets.flatMap((f, i) => (f === null ? [] : [strings[i] + f]))
-  if (notes.length < 4) return
+export function nameOf(frets, tuning = strings, capo = 0, block = false) {
+  const notes = frets.flatMap((f, i) =>
+    f === null ? [] : [tuning[i] + (f || capo)],
+  )
+  if (notes.length < (block ? 3 : 4)) return
   const set = [...new Set(notes.map((n) => n % 12))],
-    bass = notes[0] % 12
+    bass = Math.min(...notes) % 12
   const over = (root) =>
     kinds.find(
       ([, steps]) =>
@@ -204,21 +243,98 @@ export function nameOf(frets) {
  * `shapes` are the grips of the left hand. A piece that names its chords has one for each
  * bar. In any other the same chord goes on until another one comes.
  */
-export function harmony(cues, shapes, duration) {
+export function harmony(cues, shapes, duration, events) {
+  const written = events && new Map(events.map((e) => [e.at, e]))
   const out = []
-  for (const { at, index, frets, fingers } of shapes) {
+  const planned = new Map(shapes?.map((s) => [s.index, s.fingers]))
+  let tuning = strings,
+    capo = 0
+  for (const [index, { at, set, caption, actions }] of cues.entries()) {
     if (at >= duration && duration) break
-    const { caption } = cues[index],
-      stated = caption && isChord(plain(caption))
-    if (frets.filter((f) => f !== null).length < 3) continue
-    const name = stated ? pretty(caption) : nameOf(frets)
-    if (name) out.push({ at, name, frets, fingers, stated })
+    tuning = set?.tuning ?? tuning
+    capo = set?.capo ?? capo
+    const frets = set?.frets
+    if (!frets) continue
+    // A section called "A" is a caption too. Structured music has its own
+    // chord field, independent of whatever caption the section displays.
+    const event = written?.get(at)
+    const symbol = written
+      ? event?.input.chord && writtenSymbol(event.input.chord)
+      : caption
+    const stated = typeof symbol === 'string' && isChord(plain(symbol))
+    // A written symbol may deliberately omit notes. A lone caption such
+    // as "A" on a legacy scale is simply the name of that note.
+    if (!(written && stated) && frets.filter((f) => f !== null).length < 3)
+      continue
+    const block =
+      actions?.some((a) => a.type === 'strum' && a.strings?.length >= 3) ||
+      actions?.filter((a) => a.string && a.type !== 'mute').length >= 3
+    const name = stated
+      ? pretty(symbol.replace(length, ''))
+      : nameOf(frets, tuning, capo, block)
+    const fingers = planned.get(index) ?? set.fingers
+    if (!name) continue
+    out.push({
+      at,
+      name,
+      frets,
+      fingers,
+      stated,
+      block,
+      from: event?.inferFrom,
+    })
   }
   // A melody makes other chords in passing. Nobody would write those down.
-  const lasts = ({ at, stated }, i, list) =>
-    stated || (list[i + 1]?.at ?? Infinity) - at > 400
-  const joined = (c, i, list) => c.stated || list[i - 1]?.name !== c.name
+  const lasts = ({ at, stated, block }, i, list) =>
+    stated ||
+    block ||
+    list[i + 1]?.from !== list[i].from ||
+    (list[i + 1]?.at ?? Infinity) - at > 400
+  const joined = (c, i, list) =>
+    c.stated || list[i - 1]?.name !== c.name || list[i - 1]?.from !== c.from
   return out.filter(joined).filter(lasts).filter(joined)
+}
+
+/** The note before the quality is the root, even with a different bass. */
+export function chordLabels(name, frets, tuning = strings, capo = 0) {
+  const match = /^([A-Ga-g][#b]?)([^/]*)/.exec(plain(name.trim()))
+  if (!match) return {}
+  const root = match[1][0].toUpperCase() + match[1].slice(1)
+  const quality = chordQuality(match[2])
+  const home =
+    letters[root[0]] + (root[1] === '#' ? 1 : root[1] === 'b' ? -1 : 0)
+  const roles = {}
+  frets.forEach((f, i) => {
+    if (f === null) return
+    const distance = tuning[i] + (f || capo) - home
+    const degree = degreeOf(distance, quality)
+    if (degree !== degreeOf(distance)) roles[6 - i] = degree
+  })
+  return Object.keys(roles).length ? { root, roles } : { root }
+}
+
+/** Give plain, unkeyed cues the changes written over their TAB. A root
+ * supplied by the author stays in force across subsequent fret changes. */
+export function withHarmony(cues, duration) {
+  const changes = harmony(cues, undefined, duration)
+  let next = 0,
+    name,
+    tuning = strings,
+    capo = 0,
+    authored = false
+  return cues.map((cue) => {
+    const { at, set } = cue
+    if (set?.root !== undefined) authored = true
+    if (authored || !set) return cue
+    tuning = set.tuning ?? tuning
+    capo = set.capo ?? capo
+    if (changes[next]?.at === at) name = changes[next++].name
+    if (!name || !set.frets) return cue
+    return {
+      ...cue,
+      set: { ...chordLabels(name, set.frets, tuning, capo), ...set },
+    }
+  })
 }
 /** Each different chord once. */
 export const different = (list) =>

@@ -423,6 +423,22 @@ try {
   assert.equal(stored().items[1].music.text, sheet.text)
   assert.equal(stored().items[1].sheet, undefined)
   assert.match(await page.locator('#onSheet').innerText(), /Finish/)
+  // The same G reads as the fifth of C and the root of G as the sheet changes.
+  const intervals = await cli('direct', { shot: { view: 'fret', labels: 'interval' } })
+  assert.equal(intervals.ok, true, JSON.stringify(intervals))
+  for (const [at, degree] of [
+    [0, '5'],
+    [1000, '1'],
+    [0, '5'],
+  ]) {
+    await page.evaluate((ms) => player.seek(ms), at)
+    await page.waitForFunction(
+      (degree) =>
+        document.querySelector('#stage [data-string="3"][data-fret="0"]')
+          ?.dataset.text === degree,
+      degree,
+    )
+  }
   const updated = {
     music: { kind: 'scale', root: 'D' },
     set: other.set,

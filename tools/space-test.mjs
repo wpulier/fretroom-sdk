@@ -98,7 +98,7 @@ async function open(
     reducedMotion: 'reduce',
   })
   const page = await context.newPage()
-  page.setDefaultTimeout(20_000)
+  page.setDefaultTimeout(process.env.SOFTWARE_GL ? 180_000 : 20_000)
   page.errors = []
   page.on('pageerror', (e) => page.errors.push(e.message))
   await page.goto(at + 'playground.html?' + query)
@@ -211,7 +211,50 @@ const views = (p) =>
       .join(' '),
   )
 
+const neckLabels = (p, words) =>
+  p.waitForFunction(
+    (words) =>
+      [...document.querySelectorAll('#stage svg [data-string][data-text]')]
+        .sort((a, b) => b.dataset.string - a.dataset.string)
+        .map((el) => el.dataset.text)
+        .join(' ') === words,
+    words,
+  )
 const checks = {
+  async 'the intervals on the neck follow the chord over the TAB'() {
+    const p = await open('play=moonrise&labels=interval&through=1&view=neck', {
+      width: 1000,
+      height: 680,
+    })
+    const labels = (words) => neckLabels(p, words)
+    assert.deepEqual(
+      (await p.locator('#tab .over').allTextContents()).slice(0, 4),
+      ['G', 'Cadd9', 'Em7', 'D'],
+    )
+    await labels('1 3 5 1 5 1')
+    await p.evaluate(() => player.seek(3000))
+    await labels('1 3 5 9 5')
+    await p.selectOption('#labels', 'note')
+    await labels('C E G D G')
+    await p.evaluate(() => player.seek(8100))
+    await labels('D A D F♯')
+    await p.selectOption('#labels', 'interval')
+    await labels('1 5 1 3')
+    await p.evaluate(() => player.seek(0))
+    await labels('1 3 5 1 5 1')
+    return p
+  },
+  async 'tapping away the bass changes the grip from Em7 to G/B'() {
+    const p = await open()
+    await p.keep([
+      { id: 'grip', play: 'notes', labels: 'interval', frets: [0, 2, 0, 0, 3, 3] },
+    ])
+    await p.lessonAt('grip')
+    await neckLabels(p, '1 5 ♭7 ♭3 ♭7 ♭3')
+    await p.click('#stage svg [data-string="6"]')
+    await neckLabels(p, '3 5 1 5 1')
+    return p
+  },
   ...Object.fromEntries(
     Object.keys(ways).map((way) => [
       `every example plays with ${way}`,

@@ -1,3 +1,4 @@
+import { degreeOf } from '../site/harmony.js'
 import { fingering, planFingerings } from './fingering.ts'
 import { finish } from './turns.ts'
 import { padLoad, type Excitation } from './touch.ts'
@@ -436,20 +437,6 @@ export function tuningOffset(
   )
 }
 export function sounding(st: GuitarState, scale = 647.7) {
-  const intervals = [
-    '1',
-    '♭2',
-    '2',
-    '♭3',
-    '3',
-    '4',
-    '♭5',
-    '5',
-    '♭6',
-    '6',
-    '♭7',
-    '7',
-  ]
   return st.frets.flatMap((f, i) => {
     if (f === null) return []
     const s = 6 - i,
@@ -472,7 +459,7 @@ export function sounding(st: GuitarState, scale = 647.7) {
         : undefined
     const role =
       (nearest === midi ? st.roles[s] : lowered) ??
-      intervals[(nearest - st.root + 12) % 12]
+      degreeOf(nearest - st.root)
     return [
       {
         s,

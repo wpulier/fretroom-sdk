@@ -21,6 +21,8 @@ Choose the shortest representation that keeps the intended music.
 - `notes` with a list of pitches for an arpeggio, or `events` for timed attacks and rests. An individual note can specify `string`, `fret`, `finger`, picking `player`, velocity and technique.
 - `song` with `sections` for a whole piece. Each section has a name, music and an optional repeat count. Fretroom builds the loop menu from these.
 
+For interval labels, keep the chord symbols when you know them. An event can include both `"chord":"G/B"` and `frets` to show an exact inversion. For melodic or arpeggiated notes, give the passage or event a `root`. For example, `{"root":"G","notes":[{"pitch":"A3","role":"9"}]}` teaches A as the ninth of G. Without a written root or chord, the player infers the harmony from recognizable grips and starts from C until it finds one.
+
 See [the SDK music reference](../sdk/README.md#save-music-in-sets) for the full model. The controls below are optional for editing, playback and live views.
 
 ## Music sets

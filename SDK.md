@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.14.3.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.14.3.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.14.4.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.14.4.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -212,6 +212,12 @@ guitar.set({ labelStyle: 'flat' }) // labels lie over the picture, as in 2D
 ```
 
 `labels: 'note'` writes the name of a note, such as G. Add `octaves: true` for G3.
+
+`labels: 'interval'` counts from the current root. In a G chord, G, B and D read **1, 3 and 5**. In G/B the bass B reads **3**. A written chord also gives extensions their spelling, so D reads **9** in Cadd9.
+
+For `MusicInput`, name each chord with `chord`. Include `frets` on the event to keep a particular voicing. For a melody, partial chord or key-relative exercise, set `root` on the passage or individual note group. A note can specify its exact `role`, such as `'9'` for A over G. The SDK checks that it fits the pitch.
+
+For unkeyed TAB and events, the player looks for a recognizable grip using the tuning, capo and ringing strings. It keeps the last recognized chord through passing notes within that section and repetition. With no context the initial root is C. For low-level `guitar.set` and `guitar.program` calls, supply `root` on each change and optional `roles` by string alongside `frets`.
 
 With `labels: 'all'` a disc shows the interval, and a plate beside it the note and the finger. Where strings are too close together on the screen for that, only the disc is left. Marker texts of four or more characters stand beside the neck on a line. Every label keeps a button for touch and keyboard, with its text in `data-text`.
 

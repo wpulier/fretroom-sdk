@@ -76,6 +76,7 @@ try {
       temp + '/' + to,
       readFileSync('examples/' + from, 'utf8')
         .replace('../../site/camera.js', './camera.js')
+        .replace('../../site/harmony.js', './harmony.js')
         .replace('../performance-lab/scores.js', './scores.js'),
     )
   // Pages that are part of the Playground now. Links to them still arrive there.

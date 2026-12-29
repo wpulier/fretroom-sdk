@@ -220,7 +220,12 @@ export async function prepareMusic(
           !view.camera?.range &&
           !explicitMap
         )
-        ? mapMarkers(current, view.labels ?? base.labels)
+        ? mapMarkers(
+            current,
+            view.labels ?? base.labels,
+            view.octaves ?? base.octaves,
+            base.spelling,
+          )
         : []
     }
     let markers = overlay()
@@ -430,7 +435,7 @@ export async function prepareMusic(
             capo: target.capo,
             style: target.style,
             position: target.position,
-            root: target.root,
+            root: target.inferFrom === undefined ? target.root : undefined,
             correct: options.correct ?? target.correct,
           })
           if (!next.ok) return reject(next.issues)
@@ -492,6 +497,7 @@ export async function prepareMusic(
           ev.beat = target.beat + (at - target.at) / target.beatMs
           ev.section = target.section
           ev.sourceId = target.sourceId
+          if (ev.inferFrom !== undefined) ev.inferFrom = target.inferFrom
           // Keep all untouched choices fixed. A chord change lasts until the
           // next authored change, while edit(id, ...) changes one event.
           if (!id && target.input.chord) {
@@ -545,10 +551,12 @@ export async function prepareMusic(
             continue
           const prior = current
           current = candidate
+          markers = overlay()
           try {
             raw.replace(checked.plan, at)
           } catch (error) {
             current = prior
+            markers = overlay()
             throw error
           }
           const deferred = !now && index > 0

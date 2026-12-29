@@ -1,7 +1,14 @@
 import { checkSetup, pitchClass, tonicName, type Shape } from './chart.ts'
-import { tuning as standard, names, type Kind } from './music.ts'
+import { tuning as standard, spell, type Kind } from './music.ts'
 import { fingering, planFingerings } from './fingering.ts'
-import { chordsIn, lengths } from '../site/harmony.js'
+import {
+  chordLabels,
+  chordQuality,
+  chordsIn,
+  degreeOf,
+  harmony,
+  lengths,
+} from '../site/harmony.js'
 import { finish } from './turns.ts'
 import { planPicking } from './touch.ts'
 import type { Action, Cue, Finger, GuitarState, Patch } from './program.ts'
@@ -124,6 +131,8 @@ export type ResolvedEvent = {
   tuning: readonly number[]
   capo: number
   root: string
+  /** Earliest applicable change for an unkeyed attack, in milliseconds. */
+  inferFrom?: number
   section?: string
   position?: number
   style?: Options['style']
@@ -141,20 +150,6 @@ export type Arrangement = {
 export type MusicResult =
   | { ok: true; arrangement: Arrangement; issues: MusicIssue[] }
   | { ok: false; issues: MusicIssue[] }
-const intervals = [
-  '1',
-  '♭2',
-  '2',
-  '♭3',
-  '3',
-  '4',
-  '♭5',
-  '5',
-  '♭6',
-  '6',
-  '♭7',
-  '7',
-]
 const modes: Record<string, number[]> = {
   major: [0, 2, 4, 5, 7, 9, 11],
   minor: [0, 2, 3, 5, 7, 8, 10],
@@ -168,7 +163,7 @@ const modes: Record<string, number[]> = {
   locrian: [0, 1, 3, 5, 6, 8, 10],
   'harmonic minor': [0, 2, 3, 5, 7, 8, 11],
   'melodic minor': [0, 2, 3, 5, 7, 9, 11],
-  chromatic: intervals.map((_, i) => i),
+  chromatic: Array.from({ length: 12 }, (_, i) => i),
 }
 const qualities: Record<string, number[]> = {
   '': [0, 4, 7],
@@ -272,20 +267,6 @@ const frac = (s: Timing['subdivision']) =>
 const mod = (n: number) => ((n % 12) + 12) % 12
 const indexOfNote = (s: number, fret: number, o: Options) =>
   (o.tuning ?? standard)[6 - s] + (o.capo ?? 0) + fret
-const role = (pitch: number, root: string) =>
-  intervals[mod(pitch - pitchClass(root))]
-
-const extensions: Record<string, Record<number, string>> = {
-  dim7: { 9: '♭♭7' },
-  aug: { 8: '♯5' },
-  '7#5': { 8: '♯5' },
-  '7b9': { 1: '♭9' },
-  '7#9': { 3: '♯9' },
-  9: { 2: '9' },
-  m9: { 2: '9' },
-  maj9: { 2: '9' },
-  add9: { 2: '9' },
-}
 function degree(n: LessonNote, pitch: number, e: ResolvedEvent) {
   const delta = mod(pitch - pitchClass(e.root))
   if (n.role !== undefined) {
@@ -302,12 +283,12 @@ function degree(n: LessonNote, pitch: number, e: ResolvedEvent) {
     // Explicit voicings may have a custom name outside the symbol grammar.
     try {
       const { q } = parseChord(e.input.chord)
-      return extensions[q]?.[delta] ?? intervals[delta]
+      return degreeOf(delta, q)
     } catch (err) {
       if (!e.input.frets) throw err
     }
   }
-  return intervals[delta]
+  return degreeOf(delta)
 }
 
 /** Text TAB uses columns for order and simultaneous notes, never for duration. */
@@ -432,11 +413,7 @@ function parseChord(symbol: string) {
     )
   const root = pitchClass(match[1]),
     bass = pitchClass(match[3] ?? root)
-  const q = match[2]
-    .replace(/^major$|^maj$|^M$/, '')
-    .replace(/^minor|^min/, 'm')
-    .replace(/^M7$/, 'maj7')
-    .replace(/^sus$/, 'sus4')
+  const q = chordQuality(match[2])
   if (!Object.hasOwn(qualities, q))
     throw new Problem(
       'CHORD',
@@ -548,12 +525,22 @@ function scale(p: Extract<Passage, { kind: 'scale' }>, limit: number) {
     Number.isInteger(octaves) && octaves >= 1 && octaves <= 5,
     'Choose one to five octaves.',
   )
+  const home = pitchClass(p.root)
+  // The tritone in Lydian is a raised fourth. Other built-in scales
+  // containing that pitch use a diminished fifth.
+  const raisedFourth = (pitch: number) =>
+    !p.intervals && alias === 'lydian' && mod(pitch - home) === 6
   const points: ResolvedNote[] = []
   for (let s = 6; s >= 1; s--)
     for (let f = 0; f <= limit; f++) {
       const n = indexOfNote(s, f, p)
-      if (steps.includes(mod(n - pitchClass(p.root))))
-        points.push({ fret: f, string: s, midi: n, role: role(n, p.root) })
+      if (steps.includes(mod(n - home)))
+        points.push({
+          fret: f,
+          string: s,
+          midi: n,
+          role: raisedFourth(n) ? '♯4' : degreeOf(n - home),
+        })
     }
   const map = points.filter((n) => n.fret >= pos && n.fret <= pos + 3)
   // Prefer the highest octave fully available in the selected box.
@@ -602,7 +589,9 @@ function scale(p: Extract<Passage, { kind: 'scale' }>, limit: number) {
     )
   }
   const events = pitches.map((pitch, i) => ({
-    notes: [{ ...p.pins?.[i], pitch }],
+    notes: [
+      { ...(raisedFourth(pitch) && { role: '♯4' }), ...p.pins?.[i], pitch },
+    ],
   }))
   return { map, events }
 }
@@ -1074,6 +1063,12 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
           tuning,
           capo,
           root: tonicName(root),
+          ...(!e.chord &&
+            e.root === undefined &&
+            p.root === undefined &&
+            !raw.some((n: LessonNote) => n.role !== undefined) && {
+              inferFrom: offset,
+            }),
           position: p.position,
           style: p.style,
           correct: p.correct,
@@ -1170,7 +1165,9 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
       frets,
       root: e.root,
       fingers,
-      roles: {},
+      roles: input.chord
+        ? (chordLabels(input.chord, frets, e.tuning, e.capo).roles ?? {})
+        : {},
       vibrato: {},
     }
     const next = events[i + 1]?.at ?? duration
@@ -1301,6 +1298,31 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
   }
   if (cues[0].at > 0) cues.unshift({ at: 0 })
   if (cues.at(-1)!.at < duration) cues.push({ at: duration })
+  // Infer only after assembling the real grips and attacks, so the TAB and
+  // the player see identical ringing strings, strums and passing notes.
+  if (sounding.some((e) => e.inferFrom !== undefined)) {
+    const changes = harmony(cues, undefined, duration, sounding)
+    const byTime = new Map(cues.map((cue) => [cue.at, cue.set]))
+    let change = -1
+    for (const e of sounding) {
+      if (e.inferFrom === undefined) continue
+      while (changes[change + 1]?.at <= e.at) change++
+      const active = changes[change]
+      const set = byTime.get(e.at)!
+      const labels =
+        active && active.at >= e.inferFrom
+          ? chordLabels(active.name, set.frets!, e.tuning, e.capo)
+          : {}
+      e.root = tonicName(labels.root ?? 'C')
+      set.root = e.root
+      set.roles = labels.roles ?? {}
+      const home = pitchClass(e.root)
+      for (const n of e.notes) {
+        n.role = set.roles[n.string] ?? degreeOf(n.midi - home)
+        set.roles[n.string] = n.role
+      }
+    }
+  }
   return { ...data, cues }
 }
 
@@ -1335,15 +1357,36 @@ export function resolveMusic(
   }
 }
 
-export function mapMarkers(a: Arrangement, labels: GuitarState['labels']) {
-  return labels === 'none'
-    ? []
-    : a.map.map((n) => ({
-        string: n.string,
-        fret: n.fret ? n.fret + (a.events[0].capo ?? 0) : 0,
-        text: labels === 'note' ? names[mod(n.midi)] : n.role,
-        ghost: true,
-        hideOnNote: true,
-        layer: 'scale',
-      }))
+export function mapMarkers(
+  a: Arrangement,
+  labels: GuitarState['labels'],
+  octaves = false,
+  spelling: GuitarState['spelling'] = 'degree',
+) {
+  const name = (n: ResolvedNote) => {
+    const note = spell(n.midi, a.events[0].root, n.role, spelling)
+    return octaves ? note : note.replace(/-?\d+$/, '')
+  }
+  if (labels === 'none' || !a.map.length) return []
+  const capo = a.events[0].capo
+  const fingers = new Map<string, Finger>()
+  if (labels === 'finger')
+    for (const { notes } of a.events)
+      for (const n of notes)
+        if (n.finger) fingers.set(n.string + ':' + n.fret, n.finger)
+  return a.map.map((n) => ({
+    string: n.string,
+    fret: n.fret ? n.fret + capo : 0,
+    text:
+      labels === 'note'
+        ? name(n)
+        : labels === 'finger'
+          ? n.fret
+            ? String(fingers.get(n.string + ':' + n.fret) ?? '·')
+            : 'O'
+          : n.role,
+    ghost: true,
+    hideOnNote: true,
+    layer: 'scale',
+  }))
 }

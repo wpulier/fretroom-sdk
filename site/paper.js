@@ -186,7 +186,12 @@ export function createPaper(app, tab, writer, pane) {
       mine = !!state.slot
     const known = tab.write(current, state.kind, !!worn.paper.fingers)
     document.documentElement.style.setProperty('--stems', tab.under + 'px')
-    list = harmony(cues, known.shapes, duration)
+    list = harmony(
+      cues,
+      known.shapes,
+      duration,
+      current.directed ? current.events : undefined,
+    )
     notes = known.notes
     // What a piece does not have cannot be on.
     const usual = viewOf(state),

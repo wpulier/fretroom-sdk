@@ -1,12 +1,12 @@
 # Fretroom Guitar SDK
 
-[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.14.3](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.14.3.tgz)
+[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.14.4](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.14.4.tgz)
 
 Turn chords, note events and timed gestures into a playable guitar in a browser. Drive an acoustic or electric instrument, position fingers, bend and pick strings, overlay intervals and respond to taps or MIDI messages. The SDK provides rendering and playback. Your app decides what to teach, what to score and when to advance.
 
 ## Play it in a minute
 
-[Download the music player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.14.3.zip). It is the [Playground](https://wpulier.github.io/fretroom-sdk/playground.html) on your own computer, where every set is a file that you or your coding agent can write. Both 3D guitars, hands, lighting and sounds are included. It needs Python 3.9 or newer, and no package, account or API key.
+[Download the music player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.14.4.zip). It is the [Playground](https://wpulier.github.io/fretroom-sdk/playground.html) on your own computer, where every set is a file that you or your coding agent can write. Both 3D guitars, hands, lighting and sounds are included. It needs Python 3.9 or newer, and no package, account or API key.
 
 1. Verify your download against [SHA256SUMS](SHA256SUMS) before unpacking.
 2. Extract the ZIP and run `python3 start.py` inside the Fretroom-lessons folder.
@@ -62,11 +62,11 @@ Try [songs, chords, structured events, pasted TAB and live edits](SDK.md#from-a-
 
 ## Start with JavaScript
 
-Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.14.3.tgz), then extract it into your web root.
+Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.14.4.tgz), then extract it into your web root.
 
 ```sh
 mkdir -p public/sdk
-tar -xzf fretroom-guitar-3.14.3.tgz --strip-components=1 -C public/sdk
+tar -xzf fretroom-guitar-3.14.4.tgz --strip-components=1 -C public/sdk
 ```
 
 Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`. Open [the local demo](http://127.0.0.1:8000/).
@@ -89,7 +89,7 @@ Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127
 </script>
 ```
 
-TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.14.3.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
+TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.14.4.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
 
 ## Explore
 
