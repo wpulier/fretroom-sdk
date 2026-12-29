@@ -38,6 +38,10 @@ try {
     const renderer = new T.WebGPURenderer({ antialias: false })
     renderer.setSize(320, 200)
     await renderer.init()
+    // Buffer readback needs a render pass, but no canvas presentation. This
+    // also works on headless adapters that cannot share swap-chain images.
+    const target = new T.RenderTarget(320, 200)
+    renderer.setRenderTarget(target)
     const device = renderer.backend.device
     if (!device) throw Error('This comparison needs WebGPU.')
     const scene = new T.Scene()
@@ -168,6 +172,7 @@ try {
       gpu.destroy()
     }
     GPUCommandEncoder.prototype.copyBufferToBuffer = copy
+    target.dispose()
     renderer.dispose()
     return data
   })

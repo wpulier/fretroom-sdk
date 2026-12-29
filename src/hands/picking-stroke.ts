@@ -490,7 +490,19 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
       part = short / own
       own = short
     }
-    const speed = 10 / Math.max(6, crossing)
+    // Carry the actual sideways speed through the end of a full sweep.
+    // The outer wires sit at different heights and do not release 10 mm
+    // apart. Fade the correction before the neighbour leaves the score.
+    let distance = 10
+    if (
+      h.sweep?.count === 6 &&
+      raked &&
+      Math.abs(h.string - beside.string) === 1
+    ) {
+      const step = Math.abs(at(beside).point.x - at(h).point.x)
+      distance = mix(step, distance, smooth((Math.abs(beside.age) - 80) / 220))
+    }
+    const speed = distance / Math.max(6, crossing)
     const reach = mix(own, smaller((speed * turn) / 1.6, brush.reach), wide)
     const pace = mix(struck, speed, wide)
     return { turn, reach, pace, wide, sink, part, strum: brushes(h) }
@@ -509,12 +521,15 @@ export function pickStroke(o: Playing, strings: StringPose[]) {
     const up = Math.tanh(x / 9) ** 2
     p.point.x += p.stroke * x
     if (h && by.strum) {
-      // It leaves the strings in a wide bow, as a tight one would jolt the arm. Only with
-      // more strings to pass, further on or on its way back, does it rise at once.
+      // Beyond the outside string there is room to turn. A tight lift there
+      // throws the wrist up on entry, especially on accelerated sweeps. Keep
+      // the steep return over unplayed wires and on the way to a single note.
       const beyond = h.string - Math.sign(age) * direction(h)
+      const crosses = beyond > 0 && beyond < 7
       const back = other ? smooth(0.5 - runOut(h, other) / lane) : 0
-      const over = beyond > 0 && beyond < 7 ? 1 : back
-      const [slope, bow] = [0.5 + 0.2 * over, 14 - 8 * over]
+      const over = crosses ? 1 : back
+      const slope = 0.5 + 0.2 * over
+      const bow = crosses || (other && !brushes(other)) ? 14 - 8 * over : 21
       p.point.y += slope * (Math.hypot(x, bow) - bow)
       // It goes on along the slant, and back to the middle when nothing follows for long.
       const was = p.round ?? 0

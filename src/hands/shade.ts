@@ -1,3 +1,4 @@
+import { kernels } from './kernels.ts'
 import * as T from 'three/webgpu'
 import {
   digits,
@@ -43,13 +44,14 @@ export function segments(fingers: HandReport['fingers']): Segment[] {
 // Eight numbers for each vertex: its place, how much light the contact takes,
 // its place in the bind pose, and its digit. The fraction of the digit is how
 // much blood the contact has pressed out.
-export function surface(mesh: Mesh): Float32Array {
+export function surface(mesh: Mesh, transient = false): Float32Array {
   return (
     computeFor(mesh)?.source ??
+    (transient ? kernels()?.scratch : undefined) ??
     (mesh.userData.surface ??= new Float32Array(8 * anatomy().n))
   )
 }
-const cubic = Float64Array.from(bounces.flat())
+const cubic = bounces.flat()
 const bounce = (c: number, v: number) => {
   const bright =
     ((v * cubic[3 * c] + cubic[3 * c + 1]) * v + cubic[3 * c + 2]) * v
@@ -220,8 +222,8 @@ export function paint(
   turns: Float64Array,
   from = 0,
   to = anatomy().n,
+  source = surface(mesh),
 ) {
-  const source = surface(mesh)
   const { flush, nail, parents } = anatomy()
   const root = thumbRoot()
   const colors = mesh.geometry.attributes.color
@@ -229,16 +231,23 @@ export function paint(
   const coarse = master().cage.n
   let seen = lights.get(mesh)
   if (!seen) lights.set(mesh, (seen = new Float32Array(coarse)))
+  if (from < coarse) lay(near)
+  const fast = kernels()
+  if (fast && color instanceof Float32Array) {
+    fast.paint(source, turns, spine, balls, shares, cubic, seen, from, to, color)
+    if (to === anatomy().n) colors.needsUpdate = true
+    return
+  }
   if (from < coarse) {
-    lay(near)
     light(mesh, seen, turns, from, Math.min(to, coarse))
   }
   for (let k = from; k < to; k++) {
     const s = 8 * k,
       x = source[s + 4],
       z = source[s + 6]
-    const digit = Math.floor(source[s + 7])
-    const pale = (source[s + 7] - digit) / 0.9
+    const press = source[s + 7]
+    const digit = Math.floor(press)
+    const pale = (press - digit) / 0.9
     const visibility =
       k < coarse
         ? seen[k]
@@ -262,30 +271,23 @@ export function paint(
     const red = bounce(0, visibility),
       green = bounce(1, visibility),
       blue = bounce(2, visibility)
+    // Keep the common skin path free of per-vertex closures.
+    let r = 0.548 + 0.02 * warm + 0.045 * cool + 0.03 * palm,
+      g = 0.282 - 0.062 * warm + 0.03 * cool + 0.008 * palm,
+      b = 0.2 - 0.036 * warm + 0.02 * cool + 0.022 * palm
+    let pg = 0.12,
+      pb = 0.08
     if (nail[k]) {
       const bed = nail[k] / 255
-      const mix = (skin: number, plate: number) => skin + (plate - skin) * bed
-      color[c] =
-        bare * mix(0.548 + 0.02 * warm + 0.045 * cool + 0.03 * palm, 0.61) * red
-      color[c + 1] =
-        bare *
-        mix(0.282 - 0.062 * warm + 0.03 * cool + 0.008 * palm, 0.335) *
-        (green + mix(0.12, 0.115) * pale)
-      color[c + 2] =
-        bare *
-        mix(0.2 - 0.036 * warm + 0.02 * cool + 0.022 * palm, 0.28) *
-        (blue + mix(0.08, 0.05) * pale)
-    } else {
-      color[c] = bare * (0.548 + 0.02 * warm + 0.045 * cool + 0.03 * palm) * red
-      color[c + 1] =
-        bare *
-        (0.282 - 0.062 * warm + 0.03 * cool + 0.008 * palm) *
-        (green + 0.12 * pale)
-      color[c + 2] =
-        bare *
-        (0.2 - 0.036 * warm + 0.02 * cool + 0.022 * palm) *
-        (blue + 0.08 * pale)
+      r += (0.61 - r) * bed
+      g += (0.335 - g) * bed
+      b += (0.28 - b) * bed
+      pg += (0.115 - pg) * bed
+      pb += (0.05 - pb) * bed
     }
+    color[c] = bare * r * red
+    color[c + 1] = bare * g * (green + pg * pale)
+    color[c + 2] = bare * b * (blue + pb * pale)
   }
   if (to === anatomy().n) colors.needsUpdate = true
 }
@@ -309,14 +311,15 @@ export function finish(mesh: Mesh, near: Segment[], o: Playing, neckEnd = 0) {
   askFor(nailFronts())
   nailFronts().forEach(shaded)
   const compute = computeFor(mesh)
-  if (compute) compute.touch(laid())
-  else paint(mesh, near, laid().turns)
-  show(mesh, laid(), near, o, neckEnd)
+  const hand = laid()
+  if (compute) compute.touch(hand)
+  else paint(mesh, near, hand.turns, 0, anatomy().n, hand.shading)
+  show(mesh, hand, near, o, neckEnd)
 }
 /** Puts the skin on screen where the bones are, with what is known of its contacts. */
 export function show(
   mesh: Mesh,
-  hand: Pick<ReturnType<typeof laid>, 'turns' | 'offsets' | 'arm' | 'mirror'>,
+  hand: ReturnType<typeof laid>,
   near: Segment[],
   o: Playing,
   neckEnd = 0,
@@ -329,10 +332,9 @@ export function show(
     compute.run(hand, near, neckEnd ? neck : [0, 0, 0])
   } else {
     mesh.geometry.attributes.position.needsUpdate = true
-    if (turned) skinNormals(mesh)
   }
   const bends = mesh.userData.bends.array as T.Vector3[]
-  const source = surface(mesh)
+  const source = hand.shading ?? surface(mesh)
   digits.forEach((_, d) => {
     const [a, b, c] = near.slice(3 * d, 3 * d + 3).map((s) => s.line)
     const tip = source[8 * nailFronts()[d] + 7]
@@ -343,6 +345,8 @@ export function show(
       press,
     )
   })
+  // The picking surface can now be reused for normal accumulation.
+  if (!compute && turned) skinNormals(mesh)
   // The cords on the back of the hand, slack in a bent finger, tight in a lifted.
   const [i, m, r, l] = rootBends(near).map(
     (bend) => 1 - 0.72 * smooth(bend / 0.75),

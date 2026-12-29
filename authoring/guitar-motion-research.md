@@ -34,6 +34,24 @@ The links below are for study at the source. The first-party Fender and Jenseniu
 | When does the wire separate and rebound? | [Jensenius’s open-string strum and motiongram](https://www.arj.no/2012/08/13/hi-speed-guitar-recording/) describes a Phantom setup capable of 7,500 fps at that resolution. In the [companion video](https://www.youtube.com/watch?v=vCm7o_r7hbY), the bass strings appear at the bottom. Compare [600 and 1,200 fps guitar footage](https://www.youtube.com/watch?v=6sgI7S_G-XI), [Dan Russell’s fixed string at 1,000 and 4,000 fps](https://www.youtube.com/watch?v=2QR-jA_rh-I) and [Jost Fischer’s 10,000 fps string study](https://www.youtube.com/watch?v=LNNQvG0jWtw). Use these clips to study wire motion. |
 | Does a pose prior improve idle digits? | [Handrix animation gallery](https://www.dgp.toronto.edu/~gelkoura/handrix/videos.html), with paired legacy AVI examples of [ring IK](https://www.dgp.toronto.edu/~gelkoura/videos/ring-wiggle.avi) and [coupled ring](https://www.dgp.toronto.edu/~gelkoura/videos/ring-wiggle-hik.avi), [chord IK](https://www.dgp.toronto.edu/~gelkoura/videos/ct_real.avi) and [coupled chords](https://www.dgp.toronto.edu/~gelkoura/videos/ct-hik_real.avi), [scale IK](https://www.dgp.toronto.edu/~gelkoura/videos/cmaj_real.avi) and [coupled scale](https://www.dgp.toronto.edu/~gelkoura/videos/cmaj-hik_real.avi), plus [barres](https://www.dgp.toronto.edu/~gelkoura/videos/bc_real.avi). These are synthetic comparisons. |
 
+## Strumming evidence for 3.14.0
+
+The two checks below use measurements in the guitar's own frame and event intervals. The SDK contains no reference recordings, marker paths, sensor streams or fitted poses. Keep those files outside the checkout and respect each collection's terms. To reproduce the summaries with NumPy, point the script at a local marker file and the folder containing the ten sensor CSVs and matching label files.
+
+```sh
+python3 authoring/tools/strum_reference.py /path/to/Strum.csv /path/to/KLANGIO-GST-MM-T/dataset
+```
+
+| Reference | Measured | What it can test |
+| --- | --- | --- |
+| [Xu and Wang, Strum.csv](https://github.com/xupei0610/guitar/tree/e97867fcec0d4d12f1a44e845632f5dc89a96e38/dataset), 120 Hz, one electric player, CC BY-NC-ND 4.0 | Frames 720–1799 give a wrist to hand travel ratio of 0.413, a slant of 27.4° and 40 substantial reversals at a median interval of 217 ms. The earlier and later windows give 0.466 and 0.442, at 24.6° and 27.5°. | Check direction and relative motion. Skin markers approximate joints. A reversal need not be a played stroke. There are no shoulder or elbow tracks. Windows of the same take share a player. |
+| [Klangio, acoustic](https://github.com/Klangio/KLANGIO-GST-MM-T/tree/b64b4c1ae136e6855c479a41a90d0a9e8459fd7b/dataset) | 590 annotated strokes. Within recordings, the 5th, 50th and 95th percentiles of the intervals are 247, 418 and 976 ms. No interval is shorter than 180 ms. Median sensor interval is 53.35 ms. | Check timing coverage. The sensor rate cannot resolve contact, 4 ms acceleration or the quickest lesson strokes. Ten files do not establish ten distinct guitarists. |
+| Earlier front-view film in this project | Two to three strokes per second, 15–35° slant. The earlier report used 0.5–0.66 for wrist travel relative to knuckles. | Keep the slow checks. The ratios use a different projection from the marker calculation. The earlier elbow check divides by knuckle travel. It now reports elbow over wrist separately. At 60 BPM on electric, that ratio is 0.29, outside the 0.1–0.2 film estimate. |
+
+For the marker check the vector from Marker3 to Marker1 gives the longitudinal axis. The orthogonal component toward Marker2 gives the transverse axis. Take the mean of the four right wrist markers and the midpoint of R-B3 and R-C3 for the hand. Compare their transverse standard deviations. Fit the hand's longitudinal position against its transverse position for the angle. Require at least 5 mm of travel on either side of a reversal within eight frames. No player-specific parameters enter the solver.
+
+The Oslo pilot was unavailable for a fresh measurement. The other studies listed above provide context only. A player-independent validation still needs identified, permissioned takes with the picking shoulder, elbow, wrist, knuckles, guitar and chest visible together. Include both guitars, light and accented playing, repeated downstrokes, mixed strokes, stops and tempo changes. Keep players used to tune the motion out of the final comparison. Report coverage by player, instrument and speed before pooling. A threshold on the SDK's own acceleration is a regression limit. It cannot establish human realism at 220 BPM.
+
 ## Measurements and access limits
 
 | Source | Useful evidence and limit |

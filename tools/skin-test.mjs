@@ -7,9 +7,9 @@ import { readFileSync } from 'node:fs'
 import * as T from 'three/webgpu'
 import { MeshBVH } from 'three-mesh-bvh'
 import './hand-fixture.mjs'
-const { anatomy } = await import('../src/hands/bind.ts')
+const { anatomy, forearm } = await import('../src/hands/bind.ts')
 const { frame, pose } = await import('../src/hands/joints.ts')
-const { flexes, cage, place } = await import('../src/hands/flesh.ts')
+const { flexes, cage, place, carry } = await import('../src/hands/flesh.ts')
 const { master } = await import('../src/hands/master.ts')
 const rad = T.MathUtils.degToRad
 const digits = ['thumb', 'index', 'middle', 'ring', 'pinky']
@@ -127,6 +127,28 @@ assert.ok(
   `skin is ${worst.toFixed(4)} mm from the Blender master`,
 )
 hand.p.set(drawn)
+
+// Whole CPU meshes must agree with the patch path used for contacts. Ask
+// the latter for every vertex in reverse order, including under the sleeve.
+const reverse = Uint16Array.from({ length: hand.n }, (_, i) => hand.n - i - 1)
+for (const mirror of [1, -1]) {
+  const arm = forearm(254, mirror === 1 ? 0.8 : undefined)
+  for (const { pose: angles } of [poses[0], poses.at(-1)]) {
+    const bones = bonesFor(angles, moved)
+    const offsets = cage(flexes(bones))
+    const skin = (only) => {
+      const to = new Float32Array(3 * hand.n)
+      const shading = new Float32Array(8 * hand.n)
+      carry(bones, offsets, arm, to, mirror, shading, only)
+      return [to, shading]
+    }
+    const sparse = skin(reverse)
+    skin().forEach((array, i) => {
+      const wrong = array.findIndex((x, j) => x !== sparse[i][j])
+      assert.equal(wrong, -1, 'Whole skin differs at buffer ' + i + ', offset ' + wrong)
+    })
+  }
+}
 // Skin never tears: neighbours stay neighbours, in poses nobody fitted.
 let seed = 5
 const random = (low, high) => {

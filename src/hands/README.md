@@ -23,7 +23,8 @@ Start with [the Blender workflow](../../authoring/HANDS.md) for shape, topology 
 | Rest mesh, joints, fingertip triangles | [master.ts](master.ts) unpacks `hand.bin` and [bind.ts](bind.ts) finds the fingertip triangles. Both sides use the same hand |
 | Flesh, webbing, compression, self-intersection | [flesh.ts](flesh.ts) shapes the flesh from the joint angles. [deform.ts](deform.ts) dispatches to [picking-skin.ts](picking-skin.ts) or [fretting-skin.ts](fretting-skin.ts). [pad-spacing.ts](pad-spacing.ts) separates pads |
 | Skin color, nails, how light passes through the edges | [skin.ts](skin.ts) and [skin-light.ts](skin-light.ts). [shade.ts](shade.ts) darkens skin that faces other skin |
-| Normals or GPU work | [compute.ts](compute.ts) |
+| Whole hands on the CPU | [kernels.ts](kernels.ts) runs the embedded [SIMD kernels](../../authoring/tools/skin.c). The JavaScript equivalents are in [flesh.ts](flesh.ts), [shade.ts](shade.ts) and [skin.ts](skin.ts) |
+| Normals or GPU work | [skin.ts](skin.ts) and [compute.ts](compute.ts) |
 
 ## Rules the solver keeps
 
@@ -36,3 +37,7 @@ Start with [the Blender workflow](../../authoring/HANDS.md) for shape, topology 
 `npm run test:posture`, `test:playing`, `test:pluck`, `test:pick-motion`, `test:thumb` and `test:anatomy` check these rules. [HANDS.md](../../authoring/HANDS.md#make-a-first-edit) lists what each one proves.
 
 Contact probes and visible meshes share the same pose and deformation functions. Keep that invariant when optimizing. The solver works in instrument millimetres. Camera changes belong in the renderer. Lesson content belongs in consumer apps.
+
+## Updating CPU skin calculations
+
+Keep the two CPU paths in sync. With Zig 0.14.1 available, run `sh authoring/tools/skin.sh` to rebuild the embedded module after editing the C source. Building the SDK itself needs no compiler for this file. Use `FULL=1 npm run test:skin-parity` after building to compare every vertex, normal, colour, joint report and scene transform with WebAssembly enabled and blocked. Run `npm run test:skin`, `npm run test:contact` and the performance lab's GPU readback check separately.

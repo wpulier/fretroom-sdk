@@ -12,7 +12,11 @@ const shelf = () => {
     setItem: (k, v) => all.set(k, String(v)),
   }
 }
-const web = async () => new Response('{"files":false,"version":"1.2.3"}')
+const web = async (url, options) => {
+  assert.equal(url, 'space.json')
+  assert.equal(options.cache, 'no-cache')
+  return new Response('{"files":false,"version":"1.2.3"}')
+}
 
 check('a browser keeps lessons from one visit to the next', async () => {
   const storage = shelf()

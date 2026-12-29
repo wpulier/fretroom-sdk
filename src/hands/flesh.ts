@@ -1,3 +1,4 @@
+import { kernels } from './kernels.ts'
 import * as T from 'three/webgpu'
 import { rig } from './assets/rig.ts'
 import { anatomy, type forearm } from './bind.ts'
@@ -739,7 +740,7 @@ export function carry(
   } else if (only) {
     for (let l = 0; l < only.length; l++) asked[l] = row[only[l]]
     lay(asked, 0, only.length)
-  } else lay(undefined, 0, vertex.length)
+  } else layAll()
 }
 /** Has the skin of these patches carried, unless it is already, to move it. */
 export function ask(some: ArrayLike<number>) {
@@ -877,7 +878,67 @@ export const laid = () => {
   const { vertex, digit } = rows!
   return { ...laying, turns, asked, count, plain, isShaded, vertex, digit }
 }
-function lay(list: Uint16Array | undefined, first: number, last: number) {
+// For whole hands, work in mesh order. The sparse path below keeps vertices
+// grouped by contact patch, which scatters writes across the entire mesh.
+function layAll() {
+  const { n, p, id, parents, links } = anatomy()
+  const { start, bone, share } = links
+  const { turns } = now
+  const { offsets, arm, to, mirror, shading } = now.laying
+  const fast = kernels()
+  if (fast) return fast.carry(turns, offsets, arm.numbers, mirror, to, shading)
+  const { from, along, girth } = arm
+  for (let i = 0; i < n; i++) {
+    const j = 3 * i,
+      k = 4 * i
+    const a = 3 * parents[k],
+      b = 3 * parents[k + 1],
+      c = 3 * parents[k + 2],
+      d = 3 * parents[k + 3]
+    let x = p[j] + (offsets[a] + offsets[b] + offsets[c] + offsets[d]) / 4
+    let y =
+      p[j + 1] +
+      (offsets[a + 1] + offsets[b + 1] + offsets[c + 1] + offsets[d + 1]) / 4
+    let z =
+      p[j + 2] +
+      (offsets[a + 2] + offsets[b + 2] + offsets[c + 2] + offsets[d + 2]) / 4
+    if (x < from) {
+      x = along(x)
+      const by = girth(x)
+      if (by < 1) {
+        y *= by
+        z *= by
+      }
+    }
+    let X = 0,
+      Y = 0,
+      Z = 0
+    for (let l = start[i], end = start[i + 1]; l < end; l++) {
+      const m = bone[l] * 12,
+        w = share[l]
+      X +=
+        w * (x * turns[m] + y * turns[m + 1] + z * turns[m + 2] + turns[m + 3])
+      Y +=
+        w * (x * turns[m + 4] + y * turns[m + 5] + z * turns[m + 6] + turns[m + 7])
+      Z +=
+        w * (x * turns[m + 8] + y * turns[m + 9] + z * turns[m + 10] + turns[m + 11])
+    }
+    to[j] = X
+    to[j + 1] = Y
+    to[j + 2] = mirror * Z
+    if (!shading) continue
+    const o = 8 * i
+    shading[o] = X
+    shading[o + 1] = Y
+    shading[o + 2] = Z
+    shading[o + 3] = 0
+    shading[o + 4] = x
+    shading[o + 5] = y
+    shading[o + 6] = z
+    shading[o + 7] = digitOf[id[k]]
+  }
+}
+function lay(list: Uint16Array, first: number, last: number) {
   const { vertex, rest, parents, many, bones, start, share, digit } = rows!
   const { turns, partly, plain } = now
   const { offsets, arm, to, mirror, shading } = now.laying
@@ -910,7 +971,7 @@ function lay(list: Uint16Array | undefined, first: number, last: number) {
     S = 0,
     U = 0
   for (let i = first; i < last; i++) {
-    const r = list ? list[i] : i
+    const r = list[i]
     if (bones[r] !== same) {
       same = bones[r]
       on = sets[same]

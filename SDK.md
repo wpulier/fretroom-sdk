@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.13.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.13.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.14.1.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.14.1.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -127,6 +127,8 @@ Serve `planner.js` beside `guitar.js` with the same version and asset root. The 
 `createGuitar` and `switchInstrument` settle once the guitar can be drawn, so the page stays free to answer while shaders compile. They don't wait for Studio detail that is still loading, and neither does `play`. `await guitar.shown()` settles once the canvas shows everything that was last asked for, Studio detail included. Use it before you take a picture or lift a cover. Don't make playing wait for it: on a slow computer the last details may only arrive once the music pauses. In a tab that lies in the background, or a frame that is scrolled out of view, it waits until the guitar is seen.
 
 For a close view automatic loading can request Studio detail. `guitar.prepareQuality(kind)` explicitly preloads it and allows a retry. `quality: 'studio'` requests it for the current view. Study remains visible while it loads. Adaptive rendering only steps in when the graphics cannot keep up. It then draws fewer pixels, and as a last step leaves out the shadows. It goes back up once there is time again. Pose, timing and sound never change with it. `adaptive: false` keeps rendering quality fixed. `gpuHands: false` keeps all deformation on the CPU. For compatibility the default loading mode is `'eager'`. Automatic mode enables adaptive rendering and, where supported, WebGPU shading and normals for both hands. WebGPU also smooths the picking mesh. Fretting geometry, pad pressure and the contact decisions that drive playback stay on the CPU. If compute setup fails, the renderer keeps the CPU path.
+
+The CPU path uses a small WebAssembly SIMD module embedded in the JavaScript bundle. It needs no external download, worker, cross-origin isolation or additional server configuration. If the browser or its content security policy blocks the module, JavaScript performs the same skinning, lighting and normal calculations. Mesh density and animation timing stay the same.
 
 In a Three.js host, set `gpuHands: true` on creation and call `instrument.afterRender(renderer)` after rendering the scene so the instrument can acquire its GPU buffers. In that mode the JavaScript copy of both skins is only partly up to date. Use CPU mode for raycasts against the hands or to read their current positions, normals and colors. Contact decisions use the CPU in both modes.
 
@@ -464,7 +466,9 @@ A pluck gets the skin behind the string, pulls it aside and lets go. At full str
 
 With a pick, the arm follows the notes and the wrist makes the strokes. The free fingers hang half open above the strings.
 
-While a string rings, the player draws the soft band an eye or a camera would see. A paused picture shows the string sharp. In a Three.js host, pass `shutter` to `updateAt` for the same band.
+While a string rings, the player draws the soft band an eye or a camera would see. A paused picture shows the string sharp. The CPU path uses a small WebAssembly SIMD module embedded in the JavaScript bundle. It needs no external download, worker, cross-origin isolation or additional server configuration. If the browser or its content security policy blocks the module, JavaScript performs the same skinning, lighting and normal calculations. Mesh density and animation timing stay the same.
+
+In a Three.js host, pass `shutter` to `updateAt` for the same band.
 
 ### Soft shadows in your own scene
 

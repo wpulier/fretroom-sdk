@@ -192,6 +192,30 @@ function hang({ bones, report, goal }: Pose, o: Playing) {
     arm: pt(at.addScaledVector(direction, 120)),
   })
 }
+
+// The shoulder starts to turn before a brush and settles after it. Spread
+// the load over the whole sweep, with each string contributing an equal
+// share. Both tails die inside the score's 400 ms window, including on loops.
+function shoulderTurn(o: Playing, pick: AttackPose) {
+  const direct = Math.tanh((pick.hold ?? pick.point).x / 40)
+  const hand = o.rig?.pick
+  if (hand?.arm || hand?.origin || hand?.wrist || o.rig?.plectrum?.target)
+    return direct
+  let turn = 0,
+    free = 1
+  for (const h of o.strokes ?? []) {
+    if (!h.sweep || (h.player ?? o.rig?.plectrum?.player ?? 'pick') !== 'pick')
+      continue
+    const age = Math.abs(h.age)
+    if (age >= 380) continue
+    const by = h.direction === 'up' ? -1 : 1
+    const load = (h.velocity ?? 0.85) / h.sweep.count
+    turn += by * load * (h.age / 100) * (1 - (age / 380) ** 2) ** 3
+    free *= smooth((age - 80) / 290)
+  }
+  return T.MathUtils.lerp(Math.tanh(turn), direct, free)
+}
+
 export function perform(o: Playing, strings: StringPose[], mode?: string) {
   const report: PerformanceFrame = { strings }
   const group = gripChange(o, strings)
@@ -233,7 +257,7 @@ export function perform(o: Playing, strings: StringPose[], mode?: string) {
     // down. It does not give with the other hand, or that arm shakes to every strum.
     const body = o.rig!.body!
     const lean = fret ? Math.tanh((fret.report.origin[2] - 90) / 150) : 0
-    const stroke = Math.tanh((pick.hold ?? pick.point).x / 40)
+    const stroke = shoulderTurn(o, pick)
     const give = vv(0.25, 0.55, -0.4).multiplyScalar(stroke * follow)
     const after = vv(-1.6, -4, 11).multiplyScalar(lean * follow)
     const leaning = (by: Vec) => {

@@ -5,7 +5,7 @@ import { invitation } from './ask.js'
 const $ = (id) => document.getElementById(id)
 const modal = $('agentDialog')
 // The folder that this very website has, with its digest.
-const ready = fetch('space.json')
+const ready = fetch('space.json', { cache: 'no-cache' })
   .then((answer) => answer.json())
   .then(({ version, zip, sha256 }) => {
     const text = invitation({

@@ -157,7 +157,9 @@ export function deformPicking(
   const out = digits.map((name, i) =>
     targetWire[4 + 3 * i] ? meeting(o, rows, name).out : undefined,
   )
-  const source = probe ? undefined : surface(mesh)
+  // This hand always paints to completion before another hand is posed.
+  // The fretting hand keeps its own surface for paint spread across frames.
+  const source = probe ? undefined : surface(mesh, true)
   const { pressed: squeeze, wall } = grasp
   while (grasp.count) {
     const k = grasp.at[--grasp.count]

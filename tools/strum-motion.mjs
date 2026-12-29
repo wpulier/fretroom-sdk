@@ -149,7 +149,7 @@ for (const spec of models) {
       text.push(
         `the wrist swings ${beside.toFixed(2)} times as far as the knuckles`,
         `it goes ${least.toFixed(2)} times as fast at least`,
-        `the elbow swings ${slides.toFixed(2)} times as far`,
+        `the elbow swings ${slides.toFixed(2)} times as far as the knuckles and ${(slides / beside).toFixed(2)} times as far as the wrist`,
         `the hand comes down ${slant.toFixed(0)} degrees toward the bridge`,
       )
       must(beside > (slow ? 0.5 : 0.4) && beside < 0.7, label + text[1])

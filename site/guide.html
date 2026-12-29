@@ -179,7 +179,7 @@ if (lesson.ok) {
         <p>
           The Playground also runs on your own computer, where every lesson is a
           file that you or your agent can write. Download the
-          <a href="downloads/fretroom-lessons-3.13.0.zip" download
+          <a href="downloads/fretroom-lessons-3.14.1.zip" download
             >lesson space</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -196,7 +196,7 @@ if (lesson.ok) {
         <h3>Add the SDK to an existing site</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.13.0.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.14.1.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -886,6 +886,12 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.14.1</dt>
+          <dd>
+            The wrist turns more gently past the outside strings. The picking
+            shoulder follows the whole stroke. Browsers that draw the hands
+            on the CPU use the same mesh with less work per frame.
+          </dd>
           <dt>3.13.0</dt>
           <dd>
             Both arms move like a player's. In strums the forearm swings from an

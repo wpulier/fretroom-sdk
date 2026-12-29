@@ -259,10 +259,12 @@ for (const spec of models) {
     assert.ok(
       // In the opposed grip the blade leans toward the index. The
       // bevel-to-wire check above verifies the actual release surface.
-      check.normal[0] > 0.65 &&
-        check.normal[2] > 0.12 &&
-        check.direction[1] < -0.7 &&
-        check.direction[2] < 0 &&
+      check.normal[0] > 0.75 &&
+        check.normal[2] > 0.25 &&
+        check.direction[1] < -0.9 &&
+        // The pick can pass vertical briefly on the return stroke.
+        check.direction[2] > -0.3 &&
+        check.direction[2] < 0.07 &&
         Math.abs(
           new T.Vector3(...check.normal).dot(new T.Vector3(...check.direction)),
         ) < 1e-5 &&
@@ -270,23 +272,27 @@ for (const spec of models) {
       details(),
     )
     assert.ok(
-      // Independent bounds preserve the staggered curl. The original
-      // uniform minimum forced the free little finger into a tight fist.
+      // The index wraps around the pick. The three free fingers form a
+      // loose fist, each successively more open toward the little finger.
+      // These are angles between the posed links, in degrees.
       Object.entries(check.turns).every(([digit, [pip, dip]]) => {
         const [low, high, minEnd, maxEnd] = {
-          index: [59, 60, 31, 33],
-          middle: [53, 73, 30, 50],
-          ring: [53, 80, 26, 53],
-          pinky: [30, 62, 15, 44],
+          index: [88, 95, 44, 55],
+          middle: [83, 100, 37, 41],
+          ring: [72, 97, 35, 41],
+          pinky: [58, 73, 30, 37],
         }[digit]
         return pip >= low && pip <= high && dip >= minEnd && dip <= maxEnd
       }) &&
-        check.turns.middle[0] > check.turns.pinky[0] + 5 &&
+        check.turns.middle[0] > check.turns.ring[0] + 3 &&
         check.turns.ring[0] > check.turns.pinky[0] + 10,
       details(),
     )
     assert.ok(
-      Math.abs(check.width - 418) < 0.001 &&
+      // With follow enabled the shoulders move independently. In this
+      // first-position phrase the fretting shoulder leans toward the nut.
+      check.width > 420 &&
+        check.width < 422 &&
         check.arms.every(
           (a) =>
             a.error < 0.001 &&
@@ -347,11 +353,17 @@ const configure = (body) => {
 // Each guitar has its own player. One of them is seen at most.
 const seen = () =>
   hands.children.filter((c) => c.name === 'posture' && c.visible).length
+const from = (h, key) => new T.Vector3(...h[key])
+// Without follow, the rig must preserve both default and custom widths.
+for (const body of [{}, custom]) {
+  const { pick, fret } = configure(body)
+  const width = from(pick, 'shoulder').distanceTo(from(fret, 'shoulder'))
+  assert.ok(Math.abs(width - (body.shoulderWidth ?? 418)) < 0.001)
+}
 const shown = configure({ ...custom, visible: true })
 assert.equal(seen(), 1)
 assert.deepEqual(configure(custom), shown)
 assert.equal(seen(), 0)
-const from = (h, key) => new T.Vector3(...h[key])
 assert.ok(
   Math.abs(
     from(shown.pick, 'elbow').distanceTo(from(shown.pick, 'wrist')) - 248,
@@ -415,11 +427,16 @@ for (const spec of models) {
       })
       assert.ok(gap !== null && gap >= -0.2 && gap < 0.07, diagnostic)
       if (tap) {
+        // The second hand taps high while the first holds fret five.
+        // Test the skin against the held string, not the tip bone's Z.
+        const held = sample(0).rows[6 - attack.string]
+        assert.equal(held.fret, 5)
+        const [x, y] = held.pad
+        const z = spec.frames[held.string + ':' + held.fret].contact[2] - 5
+        const heldGap = clearance(hands.left, [x, y, z], held.radius, 'index')
         assert.ok(
-          Math.abs(
-            p.fret.fingers.index[3][2] - spec.frames['2:5'].contact[2] + 5,
-          ) < 0.1,
-          diagnostic,
+          heldGap !== null && heldGap >= -0.18 && heldGap < 0.055,
+          JSON.stringify({ model: spec.id, text, at, heldGap }),
         )
       }
       if (attack.player) assert.equal(p.plectrum, undefined)

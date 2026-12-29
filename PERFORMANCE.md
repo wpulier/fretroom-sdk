@@ -1,4 +1,72 @@
-# Fretroom Guitar 3.13.0 performance report
+# Fretroom Guitar 3.14.1 performance report
+
+## Strumming in lessons
+
+The default **Strumming** example uses a different spread on upstrokes, accelerates across the strings and caps the spread at high tempo. The earlier evenly spaced test missed an abrupt lift just outside the first and last strings. The pick now has room to turn beyond those strings. A full sweep enters and leaves at a speed derived from the actual release spacing. The shoulder anticipates and settles over a stroke, evaluated from the score at the requested time. A single note or an unplayed string beside a partial sweep still calls for the tighter lift.
+
+These are peak wrist accelerations in m/s² on the looping pattern `D - D U - U D U` over `0 2 2 0 0 0`. The same probe measured both builds with body follow at 1. The central differences use 4 ms on either side, centred every 1 ms including across the loop.
+
+| BPM | Electric 3.13.0 | Electric 3.14.1 | Acoustic 3.13.0 | Acoustic 3.14.1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 60 | 59.33 | 28.12 | 57.84 | 26.97 |
+| 96 | 59.67 | 28.37 | 58.19 | 27.19 |
+| 140 | 60.80 | 28.98 | 59.34 | 27.81 |
+| 180 | 65.35 | 34.82 | 63.48 | 32.23 |
+| 220 | 80.40 | 40.84 | 78.76 | 40.43 |
+
+At 96 BPM the electric elbow goes from 16.56 to 16.00 m/s² and the acoustic from 14.65 to 13.63. Peak picking shoulder acceleration goes from 0.42 and 0.47 to 0.09 on each. Across the ten default loops the largest elbow reading is 18.67 and the largest shoulder reading is 0.13. In the held-chord checks the chest travels 0.7 mm and the opposite shoulder 0.1 mm.
+
+After building, run `SHOW=1 npm run test:lesson-strum`. It tests the pattern above, mixed bass and strums, and repeated partial upstrokes at all five tempos on both instruments. Five short patterns at 220 BPM bring the total to 858 releases. It checks their order and contact, both at scoring and in the loop. A loop shorter than the score's 400 ms look-ahead now supplies enough adjacent copies for the arm to rehearse without adding sound events. A single downstroke at 220 BPM previously jumped 0.725 mm at the shoulder with the new motion. After extending the rehearsal, all tested seam differences are below 0.000004 mm. Acceleration limits of 45, 20 and 0.2 apply to the default pattern only. Repeated full downstrokes and rapid bass-to-strum returns can still exceed those limits. Keep `test:strum`, `test:body`, `test:arms`, `test:pick-motion`, `test:grip` and `test:pluck` as separate checks. See the [reference coverage](authoring/guitar-motion-research.md#strumming-evidence-for-3140) for what has actually been measured on players.
+
+## Drawing and playback
+
+CPU drawing uses an embedded 5,107-byte WebAssembly SIMD module for whole-hand skinning, lighting, colour and area-weighted normals. It uses double arithmetic and preserves the order of additions and the rounding of each buffer write. One scratch area serves both hands and all instruments. The picking hand finishes painting and reads nail pressure before normals reuse its surface. The fretting hand retains a separate surface for painting across frames. Contact probes retain their patch order. The JavaScript fallback uses mesh order for whole hands and the same equations. Neither path changes body motion, frame cadence, skin density, contact sampling, lighting detail, shutter or render quality. WebGPU compute is unchanged.
+
+On Node 24, run `BASELINE=/path/to/3.13.0 CHECK=1 npm run benchmark:strum` with dependencies installed in both checkouts. Both versions play the same default pattern with the player visible and follow set to 1. The test warms one bar per build and alternates which version updates first on every frame for the next five bars. It measures 750 updates per build per guitar at the same score times. It checks for a 20% reduction in mean main-thread CPU time per update and no increase in median or p95 elapsed time. The CPU mean includes all updates including expensive chord and lighting refreshes. It avoids relying on the median of a coarse thread clock.
+
+The following comparison ran on shared Linux with concurrent browser and test jobs. All times are milliseconds per update. The measurements cover `Hands.update` including the body, both hands and pick. They exclude browser rendering, the rest of the instrument, canvas copies and audio.
+
+| Guitar | Mean CPU 3.13.0 | Mean CPU 3.14.1 | Saved | Median elapsed, old → new | p95 elapsed, old → new |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Electric | 31.61 | 22.25 | 29.6% | 44.72 → 28.15 | 85.68 → 67.53 |
+| Acoustic | 34.11 | 24.64 | 27.7% | 60.33 → 43.23 | 130.98 → 107.03 |
+
+Before removing the picking surface copies, a separate paired run against the earlier 3.14.0 candidate also passed. Electric CPU time went from 31.02 to 24.19 ms (22.0% saved) and acoustic from 31.56 to 24.19 ms (23.4% saved). The elapsed median and p95 fell in both comparisons.
+
+### Inside the downloadable lesson
+
+Run `PREVIOUS_DIST=/path/to/3.13.0/dist CHECK=1 npm run benchmark:instrument`. The check verifies both ZIP digests, unpacks the archives and imports each copy of `sdk/instrument.js` in the same Chromium page. It calls the public `updateAt` API for the full instrument with CPU hands, the body visible and a shutter of 1/60 second. After one warm-up bar it measures five bars, alternating the order every 15 updates. It reads the renderer main thread's CPU clock (`ThreadTime`) around each batch. The threshold is 20% on each guitar. This includes the guitar, strings, player and contacts. It excludes GPU rendering, display and audio.
+
+The table shows mean CPU milliseconds per update over 750 updates per instrument on Linux Chromium 156. A separate software rendering test ran concurrently.
+
+| Model | 3.13.0 CPU ms | 3.14.1 CPU ms | Saved |
+| --- | ---: | ---: | ---: |
+| Electric | 36.45 | 27.20 | 25.4% |
+| Acoustic | 32.00 | 24.03 | 24.9% |
+
+An earlier build still copied each picking surface out of and back into WebAssembly. In two separate comparisons with 3.13.0 it saved 26.7% and 27.8% on electric and 30.5% and 22.0% on acoustic. Against the faster unpublished 3.14.0 candidate, it missed the 20% target on electric by 0.05 percentage points. With those copies removed, the same comparison against 3.14.0 passed on both guitars.
+
+| Model | 3.14.0 CPU ms | Final 3.14.1 CPU ms | Saved |
+| --- | ---: | ---: | ---: |
+| Electric | 30.55 | 24.02 | 21.4% |
+| Acoustic | 33.45 | 25.98 | 22.3% |
+
+## Local verification
+
+- `FULL=1 npm run test:skin-parity` compared 1,920 hand meshes across both guitars and pick, hybrid and fingerstyle modes, including held chords, seeks, loop boundaries and still pictures. The accelerated and blocked-WebAssembly runs matched byte for byte on positions, normals and colours. Joint reports, nail pressure, finger bends and scene transforms also matched. The Blender reference check measured a worst difference of 0.002 mm. A separate comparison in Chromium against the 3.14.0 candidate also found identical joint reports and mesh values on 600 hand meshes. The WebAssembly memory occupied 7.56 MiB for the whole module.
+- The WebGPU readback check rendered into an offscreen target because this Chromium software adapter cannot present a swap-chain image. All 96 samples passed the existing limits. The largest differences were 0.000184 mm in position, 0.00178 in a normal component and 0.00000433 in colour, rounded up.
+- All 484 skin contact samples passed on 3.13.0 and 3.14.1 with the corrected checks. They measure the opposed grip, staggered finger curl, independent moving shoulders, fixed widths with follow off, and skin clearance on the string held during a tap. The older check expected a 59–60° index joint even though the released grip already measured 88.95°.
+- The built homepage, clipboard, saved Markdown, ZIP and SHA-256 agreed. In separate installations, upgrading 3.13.0 and the earlier 3.14.0 candidate kept an agent lesson byte for byte. The offline fallback played and sought through the new strum. Both the homepage and the lesson editor revalidate the download metadata when opened.
+- The WebGL starter suite passed with `STARTER_MODE=webgl STARTER_TIMEOUT_MS=120000` on Chromium with SwiftShader. The default 15.5 second startup and 3.5 second lesson detection timeouts were too short here. These overrides only affect the test harness. The separate fresh app check installed and type-checked the archive, built an app and played it with the 2D fallback.
+- The rig measurements alone cannot establish a 16.7 ms budget for the full page. Physical laptop and phone playback checks are still outstanding.
+
+## Verification before release
+
+- Use `PREVIOUS_DIST=/path/to/3.13.0/dist npm run test:starter` to check a real upgrade, the agent-written strum, playback and seeking with external requests blocked. Test the browser clipboard against the archive advertised by `space.json`. The ZIP must include the same SDK as the website. Keep the old pair of archives and their matching site available together for rollback.
+- Use `npm run benchmark:lesson` with the extracted ZIP workflow and `HOSTED=1 npm run benchmark:lesson` for the built site. Pass another dist directory after `--` to compare versions. Set `MODEL=electric` or `acoustic`, `RENDERER=webgpu` or `webgl` and repeat from a cold browser. Each run warms one loop, then measures 60 seconds. The benchmark counts completed 3D frames copied to the visible canvas. Display scanout can differ. `PHONE=1` selects a phone viewport. Physical iOS and Android playback still needs a device run. For laptop and phone review target 60 and 30 frames per second respectively, with p95 frame intervals within 5% of the frame budget. Check startup, stalls, plucks and seeks as well. Software rendering cannot establish those targets.
+- Use `MODEL=electric BPM=220 npm run review:strum -- old/dist dist test-results/fast` to make a silent, randomized left/right comparison with the same camera, score times and frame count. This needs Chrome and FFmpeg. Keep `key.json` private until the reviews are recorded. Repeat with acoustic, slow and default speeds, `VIEW=pick`, mixed `STRINGS` and stops. Watch a loop at speed first, then slow it down. Have a guitarist judge stroke timing, string choice and grip, and an animator judge wrist reversals, elbow support, chest motion and clipping. Record independent preferences and 10-point scores on the [review sheet](authoring/strum-review.md) before revealing the key. Keep any rating pending until both reviews and player-independent validation are in.
+
+## Earlier reports
 
 ## What changed in 3.13.0
 

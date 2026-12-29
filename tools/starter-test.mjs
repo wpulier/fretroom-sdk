@@ -14,23 +14,66 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { preview } from 'vite'
+import { invitation } from '../site/ask.js'
 import { choose, settled } from './on-page.mjs'
 const version = JSON.parse(readFileSync('sdk-manifest.json', 'utf8')).version
 const root = mkdtempSync(join(tmpdir(), 'fretroom-lessons-'))
 const home = join(root, 'Fretroom-lessons')
 const zip = `downloads/fretroom-lessons-${version}.zip`
+const archive = join(root, 'lessons.zip')
+const modes = ['auto', 'webgl', 'flat']
+const selected = process.env.STARTER_MODE
+if (selected) assert.ok(modes.includes(selected), 'Unknown STARTER_MODE')
 const unpack = () =>
-  execFileSync('python3', ['-m', 'zipfile', '-e', 'dist/' + zip, root])
+  execFileSync('python3', ['-m', 'zipfile', '-e', archive, root])
 let server, browser
 try {
   // Verify the paths and contents before extraction.
   execFileSync('python3', ['tools/release.py', 'dist'])
-  assert.deepEqual(JSON.parse(readFileSync('dist/space.json', 'utf8')), {
+  const offer = JSON.parse(readFileSync('dist/space.json', 'utf8'))
+  assert.deepEqual(offer, {
     ...{ files: false, version, zip },
     sha256: createHash('sha256')
       .update(readFileSync('dist/' + zip))
       .digest('hex'),
   })
+  browser = await chromium.launch({
+    channel: 'chrome',
+    args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
+  })
+  // Start with the exact bytes offered to an agent by the built homepage.
+  const site = await preview({
+    configFile: false,
+    preview: { host: '127.0.0.1', port: 0 },
+  })
+  try {
+    const url = 'http://127.0.0.1:' + site.httpServer.address().port + '/'
+    const page = await browser.newPage({
+      permissions: ['clipboard-read', 'clipboard-write'],
+    })
+    await page.goto(url)
+    await page.click('#copyAgent')
+    await page.getByText('Copied ✓', { exact: true }).waitFor()
+    const text = await page.evaluate(() => navigator.clipboard.readText())
+    assert.equal(text, invitation({ ...offer, zip: url + zip }))
+    assert.equal(await page.inputValue('#prompt'), text)
+    assert.equal(
+      await page
+        .locator('#savePrompt')
+        .evaluate(async (link) => (await fetch(link.href)).text()),
+      text,
+    )
+    const response = await page.request.get(url + zip)
+    assert.equal(response.status(), 200)
+    const bytes = await response.body()
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), offer.sha256)
+    writeFileSync(archive, bytes)
+    await page.close()
+    console.log('Verified the clipboard and downloaded lesson archive', version)
+  } finally {
+    await site.close()
+  }
   unpack()
   // Everything that the page needs, and nothing that only the website has.
   for (const name of ['start.py', 'check.py', 'README.md', 'lessons/README.md'])
@@ -46,17 +89,42 @@ try {
       ...{ cwd: home, encoding: 'utf8' },
     }).trim()
   assert.equal(python('version'), version)
-  server = spawn('python3', ['start.py', '--port', '5331'], {
+  // Exercise a genuine upgrade too if a verified earlier build is available.
+  const old = process.env.PREVIOUS_DIST
+  if (old) {
+    execFileSync('python3', ['tools/release.py', old])
+    const offer = JSON.parse(readFileSync(join(old, 'space.json')))
+    assert.notEqual(offer.version, version)
+    const prior = join(root, 'prior')
+    const extract = (file) =>
+      execFileSync('python3', ['-m', 'zipfile', '-e', file, prior])
+    extract(join(old, offer.zip))
+    const cwd = join(prior, 'Fretroom-lessons')
+    const installed = () =>
+      execFileSync('python3', ['start.py', 'version'], {
+        cwd,
+        encoding: 'utf8',
+      }).trim()
+    assert.equal(installed(), offer.version)
+    const lesson = join(cwd, 'lessons', 'keep.json')
+    const data = JSON.stringify({
+      name: 'Keep',
+      items: [{ play: 'strum', strings: 'D U', frets: '0 2 2 0 0 0', bpm: 96 }],
+    })
+    writeFileSync(lesson, data)
+    extract(archive)
+    assert.equal(installed(), version)
+    assert.equal(readFileSync(lesson, 'utf8'), data)
+    execFileSync('python3', ['start.py', 'check', 'keep'], { cwd })
+    console.log('Upgrade kept the lesson from', offer.version)
+  }
+  server = spawn('python3', ['start.py', '--port', '0'], {
     ...{ cwd: home, stdio: ['ignore', 'pipe', 'inherit'] },
   })
   const [said] = await once(server.stdout.setEncoding('utf8'), 'data')
   const { origin, pathname } = new URL(said.match(/http:\/\/\S+/)[0])
   assert.equal(pathname, '/')
-  browser = await chromium.launch({
-    channel: 'chrome',
-    args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
-  })
-  for (const mode of ['auto', 'webgl', 'flat']) {
+  for (const mode of selected ? [selected] : modes) {
     const page = await browser.newPage({
       viewport:
         mode === 'auto'
@@ -66,7 +134,7 @@ try {
     })
     const failures = [],
       loaded = new Set()
-    page.setDefaultTimeout(15500)
+    page.setDefaultTimeout(Number(process.env.STARTER_TIMEOUT_MS || 15500))
     page.on('pageerror', (err) => failures.push(err.message))
     page.on('console', (msg) => {
       if (msg.type() === 'error') failures.push(msg.text().slice(0, 128))
@@ -229,15 +297,41 @@ async function lessons(page, mode, origin) {
   }
   const text = JSON.stringify({
     name: 'By an agent ' + mode,
-    items: [{ title: 'A scale', play: 'scale', root: 'A', type: 'minor' }],
+    items: [
+      { title: 'A scale', play: 'scale', root: 'A', type: 'minor' },
+      {
+        title: 'A strum',
+        play: 'strum',
+        strings: 'D - D U - U D U',
+        frets: '0 2 2 0 0 0',
+        bpm: 96,
+        guitar: mode === 'webgl' ? 'electric' : 'acoustic',
+        way: 'pick',
+      },
+    ],
   })
   const file = join(folder, `agent-${mode}.json`)
   writeFileSync(file, text)
   const tab = page.locator('#tabs .label', { hasText: 'By an agent ' + mode })
-  await tab.waitFor({ timeout: 3500 })
+  await tab.waitFor({ timeout: Number(process.env.STARTER_TIMEOUT_MS || 3500) })
   await tab.click()
   await settled(page)
-  assert.equal(await page.locator('#list .piece > span').innerText(), 'A scale')
+  const titles = page.locator('#list .piece > span')
+  assert.deepEqual(await titles.allInnerTexts(), ['A scale', 'A strum'])
+  await titles.last().click()
+  await settled(page)
+  assert.equal(await page.evaluate(() => player.duration()), 2500)
+  if (mode !== 'flat') {
+    const on = await page.evaluate(() => player.layers())
+    assert.ok(on.player && on.guitar && on.hands)
+  }
+  await page.evaluate(() => (window.plucks = 0))
+  await page.click('#play')
+  await page.waitForFunction(() => window.plucks >= 6 && player.time() > 180)
+  await page.click('#play')
+  await page.evaluate(() => player.seek(200))
+  assert.ok(Math.abs((await page.evaluate(() => player.time())) - 200) < 1)
+
   // A newer version is unpacked over the old one. The lessons stay.
   const kept = readFileSync(file, 'utf8')
   unpack()
@@ -246,6 +340,6 @@ async function lessons(page, mode, origin) {
     execFileSync('python3', ['start.py', 'check', `agent-${mode}`], {
       ...{ cwd: home, encoding: 'utf8' },
     }),
-    /^1 lesson, 1 piece\. All fine\./,
+    /^1 lesson, 2 pieces\. All fine\./,
   )
 }

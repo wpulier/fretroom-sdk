@@ -1,3 +1,4 @@
+import { kernels } from './kernels.ts'
 import * as T from 'three/webgpu'
 import { smooth, type Playing } from '../performance.ts'
 import {
@@ -925,6 +926,12 @@ export function skinNormals(mesh: ReturnType<typeof skin>) {
     mesh.geometry.setAttribute('normal', normalAttr)
   }
   const ns = normalAttr.array
+  const fast = kernels()
+  if (fast && index === anatomy().index && dst instanceof Float32Array && ns instanceof Float32Array) {
+    fast.normals(dst, ns)
+    normalAttr.needsUpdate = true
+    return normalAttr
+  }
   ns.fill(0)
   for (let i = 0; i < index.length; i += 3) {
     const a = 3 * index[i],

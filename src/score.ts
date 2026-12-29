@@ -579,18 +579,23 @@ export function* scoring(
             : undefined,
       })
     }
+    // A short loop can fit several times inside the arm's 400 ms window.
+    // Rehearse in score order on both sides without creating extra voices.
+    // Only the immediately adjacent copy supplies a distant nearest note.
+    const copies = cycle ? Math.ceil(400 / Math.max(50, cycle.span)) : 0
     if (cycle)
-      for (const v of cycle.late) {
-        const age = time + cycle.span - v.at
-        if (
-          v.at < cycle.end &&
-          v.end > v.at &&
-          (age < 400 ||
-            (!past && v === notes.at(-1)) ||
-            (!lastBlade && v === picks.at(-1)))
-        )
-          stroke(v, age, true)
-      }
+      for (let n = copies; n >= 1; n--)
+        for (const v of cycle.late) {
+          const age = time + n * cycle.span - v.at
+          if (
+            v.at < cycle.end &&
+            v.end > v.at &&
+            (age < 400 ||
+              (n === 1 && !past && v === notes.at(-1)) ||
+              (n === 1 && !lastBlade && v === picks.at(-1)))
+          )
+            stroke(v, age, true)
+        }
     for (const v of voices) {
       if (cycle && (v.at < cycle.start || v.at >= cycle.end)) continue
       const age = time - v.at
@@ -606,17 +611,18 @@ export function* scoring(
       stroke(v, age)
     }
     if (cycle)
-      for (const v of cycle.early) {
-        const age = time - cycle.span - v.at
-        if (
-          age <= 0 &&
-          v.end > v.at &&
-          (age > -400 ||
-            (!future && v === notes[0]) ||
-            (!nextBlade && v === picks[0]))
-        )
-          stroke(v, age, true)
-      }
+      for (let n = 1; n <= copies; n++)
+        for (const v of cycle.early) {
+          const age = time - n * cycle.span - v.at
+          if (
+            age <= 0 &&
+            v.end > v.at &&
+            (age > -400 ||
+              (n === 1 && !future && v === notes[0]) ||
+              (n === 1 && !nextBlade && v === picks[0]))
+          )
+            stroke(v, age, true)
+        }
     const move = changes.find((c) => time >= c.start && time < c.key.at)
     if (!move) return { strokes, damping, ...plan }
     const alt = move.key.state
