@@ -1872,19 +1872,15 @@ dd {
     padding-inline: 8px;
   }
 }
-@container room (max-width: 835px) {
+/* Leave room for the guitar beside an open sidebar. Use the compact controls
+   before moving the tempo and labels onto their own line. */
+@container room (width < 650px) {
   .playSettings:has(.tempo:not([hidden])) {
     flex: 1 0 100%;
-    padding: 0;
-    border: 0;
     justify-content: space-between;
   }
-  .playSettings:has(.tempo[hidden]) {
-    border: 0;
-    padding: 0;
-  }
 }
-@container room (max-width: 600px) {
+@container room (max-width: 835px) {
   .room > .bar {
     gap: 7px 10px;
     padding: 8px 12px;
@@ -1903,9 +1899,35 @@ dd {
   }
   .playSettings {
     gap: 7px;
+    padding-left: 0;
+    border: 0;
   }
   .stepper button {
     width: 32px;
+  }
+}
+@container room (650px <= width <= 835px) {
+  .room > .bar {
+    column-gap: 7px;
+  }
+  #labels label {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .stepper .value {
+    min-width: 70px;
+    padding-inline: 3px;
+  }
+  #bpm {
+    font-size: 18px;
+  }
+}
+@container room (650px <= width < 700px) {
+  #play {
+    width: 78px;
+  }
+  #labels label {
+    padding-inline: 3px;
   }
 }
 @container room (max-width: 520px) {

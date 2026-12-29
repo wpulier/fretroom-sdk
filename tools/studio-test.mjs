@@ -306,6 +306,16 @@ try {
   const labels = page.locator('.bar').getByRole('radiogroup', { name: 'Label with' })
   await labels.getByRole('radio', { name: 'Notes' }).check()
   assert.ok(await page.isVisible('#octaves'))
+  // With the sidebar open both rows must still leave room for the guitar.
+  // A second line in each used to cost the stage 84 px on a small laptop.
+  const viewport = page.viewportSize()
+  await page.setViewportSize({ width: 1024, height: 768 })
+  for (const selector of ['#practiceRow', '.room > .bar']) {
+    const row = page.locator(selector)
+    assert.ok((await row.boundingBox()).height <= 56, selector + ' wrapped')
+    assert.ok(await row.evaluate((el) => el.scrollWidth <= el.clientWidth))
+  }
+  await page.setViewportSize(viewport)
   await labels.getByRole('radio', { name: 'Notes' }).press('ArrowRight')
   assert.ok(await labels.getByRole('radio', { name: 'Intervals' }).isChecked())
   assert.ok(await page.isHidden('#octaves'))

@@ -441,7 +441,7 @@
     padding-inline: 8px;
   }
 }
-@container room (max-width: 810px) {
+@container room (width < 700px) {
   #practiceRow {
     flex-wrap: wrap;
   }
@@ -456,7 +456,13 @@
     left: 0;
   }
 }
-@container room (max-width: 520px) {
+@container room (650px <= width < 700px) {
+  #practiceRow {
+    row-gap: 4px;
+    padding-block: 4px;
+  }
+}
+@container room (max-width: 520px) or (700px <= width <= 810px) {
   #practiceRow #showLayers {
     gap: 3px;
     padding-inline: 8px;
@@ -473,14 +479,14 @@
     margin-left: auto;
   }
 }
-@container room (max-width: 414px) {
+@container room (max-width: 414px) or (700px <= width <= 810px) {
   .displaySettings {
     flex-wrap: wrap;
     gap: 6px 10px;
     font-size: 12px;
   }
 }
-@container room (max-width: 400px) {
+@container room (max-width: 400px) or (700px <= width <= 810px) {
   #practiceRow, .practiceOptions, .loop, #practiceRow .tick {
     column-gap: 4px;
   }

@@ -611,6 +611,35 @@ const checks = {
     await tap(0.62)
     return p
   },
+  async 'the guitar and camera selectors above the practice controls'() {
+    const p = await open('playground.html#v1=scale/60/C/major/Major-scale', {
+      viewport: { width: 1024, height: 768 },
+    })
+    await p.check('#labels [value=note]')
+    await p.evaluate(() => player.seek(2250))
+    const stage = await p.locator('#stage').boundingBox()
+    assert.ok(stage.height >= 387, 'the practice controls crowded the guitar')
+    const cameras = new Set()
+    for (const view of ['neck', 'own', 'fret', 'pick', 'front']) {
+      await p.click(`#views [data-view="${view}"]`)
+      await p.settled()
+      assert.equal(await p.view(), view)
+      assert.equal(await p.getAttribute('#views [aria-pressed=true]', 'data-view'), view)
+      cameras.add(await p.evaluate(() => JSON.stringify(player.camera())))
+      const kind = view === 'fret' ? 'electric' : view === 'pick' ? 'acoustic' : null
+      if (kind) {
+        await p.click(`#kinds [data-kind="${kind}"]`)
+        await p.settled()
+        assert.equal(await p.evaluate(() => player.instrument()), kind)
+        assert.equal(await p.getAttribute('#kinds [aria-pressed=true]', 'data-kind'), kind)
+        assert.equal(await p.view(), view)
+        assert.equal(await p.evaluate(() => player.time()), 2250)
+      }
+      assert.deepEqual(await p.locator('#stage').boundingBox(), stage)
+    }
+    assert.equal(cameras.size, 5)
+    return p
+  },
   async 'far away and turned'() {
     const p = await open('play=romance')
     const box = await p.locator('#stage').boundingBox()
