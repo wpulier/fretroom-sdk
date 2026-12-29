@@ -1,7 +1,7 @@
 import { createMusicPiece } from './sdk/guitar.js'
 import { invitation, setup } from './ask.js'
 import { isInstructions, readReply } from './handoff.js'
-import { content, emptyLesson, fromFile, toFile, variation } from './lesson-file.js'
+import { content, displayName, emptyLesson, fromFile, toFile, variation } from './lesson-file.js'
 
 const $ = (id) => document.getElementById(id)
 const uid = () => 'p-' + crypto.getRandomValues(new Uint32Array(3)).join('-')
@@ -176,22 +176,15 @@ export async function installLibrary(space, app, keep) {
       : [...data.favorites, key]
     store(data)
   }
-  // Both the sidebar and library dialog act on the original storage key.
-  function pieceActions(p, { rename, version, remove, group, archived }, data = get()) {
+  // File management stays in the library dialog, away from the player.
+  function pieceActions(p, { group, archived }, data) {
     const menu = element('select')
-    menu.setAttribute('aria-label', (rename ? 'Actions for ' : 'Manage ') + p.title)
-    if (rename) menu.className = 'editName'
-    menu.add(new Option(rename ? 'More' : 'More…', ''))
+    menu.setAttribute('aria-label', 'Manage ' + p.title)
+    menu.add(new Option('Edit', ''))
     menu.add(new Option('Rename', 'rename'))
-    if (version) menu.add(new Option('New version', 'version'))
-    if (rename) {
-      const favorite = data.favorites.includes(p.key)
-      menu.add(new Option(favorite ? 'Remove from favorites' : 'Add to favorites', 'favorite'))
-      menu.add(new Option('New folder…', 'create'))
-    } else {
-      menu.add(new Option('Duplicate', 'duplicate'))
-    }
-    const destinations = new Map(data.groups.map((g) => [g.id, g.name]))
+    menu.add(new Option('Duplicate', 'duplicate'))
+    menu.add(new Option('New folder…', 'create'))
+    const destinations = new Map(data.groups.map((g) => [g.id, displayName(g.name)]))
     for (const f of space.folderNames()) destinations.set(f.id, f.name)
     for (const [id, name] of destinations)
       if (id !== p.set && !data.groups.find((g) => g.id === id)?.pieces.includes(p.key))
@@ -206,19 +199,14 @@ export async function installLibrary(space, app, keep) {
       new Option('Version history', 'history'),
       new Option(archived ? 'Restore' : 'Archive', 'archive'),
     )
-    if (remove) menu.add(new Option('Delete lesson', 'delete'))
     menu.onchange = guarded(async () => {
       const action = menu.value
       menu.value = ''
       if (!action) return
-      if (action === 'rename' && rename) return rename()
-      if (action === 'version') return version()
-      if (action === 'delete') return remove()
-      if (action === 'favorite') return toggleFavorite(p.key)
       if (action === 'history') return versions(p)
-      if (action === 'create')
-        return createGroup(prompt('Folder name'), [p.key])
-      if (action === 'archive') {
+      if (action === 'create') {
+        createGroup(prompt('Folder name'), [p.key])
+      } else if (action === 'archive') {
         const latest = get()
         latest.archived = archived
           ? latest.archived.filter((key) => key !== p.key)
@@ -236,18 +224,24 @@ export async function installLibrary(space, app, keep) {
         if (action === 'rename') {
           const title = prompt('Piece name', p.title)?.trim()
           if (!title) return
+          if (title === p.title) return
           item.title = title
           await space.publish(doc, p.id, current()?.key === p.key)
         } else if (action === 'duplicate') {
-          doc.items.push({ ...item, id: uid(), title: p.title + ' (copy)' })
-          await space.publish(doc, p.id, false)
+          const copy = { ...item, id: uid(), title: p.title + ' (copy)' }
+          if (space.isStandalone(p.set)) {
+            delete copy.variationOf
+            await space.publish({ ...newDoc('file-' + crypto.randomUUID(), copy.title), items: [copy] }, copy.id, false)
+          } else {
+            doc.items.push(copy)
+            await space.publish(doc, p.id, false)
+          }
         }
       }
       if (shelf.open) show()
     })
     return menu
   }
-  space.pieceActions = pieceActions
   const show = (filter = $('filterMusic').value || 'all') => {
     const data = get()
     const selectFilter = $('filterMusic')
@@ -330,7 +324,7 @@ export async function installLibrary(space, app, keep) {
       row.append(
         element(
           'span',
-          'Revision −' + (seen.size - 1) + ' · ' + (item.title || p.title),
+          'Revision −' + (seen.size - 1) + ' · ' + displayName(item.title || p.title),
         ),
         button('Download', () => download(item, p.title)),
         button('Restore', async () => {
@@ -464,7 +458,7 @@ export async function installLibrary(space, app, keep) {
     $('destination').querySelector('[value=variation]').disabled = !target
     const add = $('destination').querySelector('[value=add]')
     add.disabled = !destinationId || space.isStandalone(destinationId)
-    add.textContent = add.disabled ? 'Add to folder' : 'Add to ' + space.read(destinationId).name
+    add.textContent = add.disabled ? 'Add to folder' : 'Add to ' + displayName(space.read(destinationId).name)
     const draft = target && emptyLesson(pieceFor(target))
     $('destination').querySelector('[value=replace]').textContent =
       draft ? 'Fill ' + target.title : 'Update this piece'
@@ -601,7 +595,7 @@ export async function installLibrary(space, app, keep) {
           ? entries().filter(
               (x) =>
                 x.play === 'music' &&
-                x.title === chosen.title &&
+                (x.title === chosen.title || pieceFor(x).title === chosen.title) &&
                 !archived.includes(x.key),
             )
           : []
@@ -619,9 +613,9 @@ export async function installLibrary(space, app, keep) {
         const choice = $('editChoice')
         $('changeName').textContent =
           '“' +
-          chosen.title +
+          displayName(chosen.title) +
           '”' +
-          (space.isStandalone(previous.id) ? '' : ' in ' + previous.name) +
+          (space.isStandalone(previous.id) ? '' : ' in ' + displayName(previous.name)) +
           ' has changed. Update it to keep your practice settings, save a new version alongside it, or keep both as separate pieces.'
         choice.returnValue = ''
         $('replaceMusic').onclick = () => choice.close('replace')

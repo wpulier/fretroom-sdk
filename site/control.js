@@ -239,6 +239,7 @@ export function connectControl({
         )
       let item = {
         ...(!draft && old),
+        ...(draft && old.variationOf && { variationOf: old.variationOf }),
         ...createMusicPiece(music, {
           id: pieceId,
           title: title ?? (draft && /^Lesson \d+$/.test(old.title) ? undefined : old?.title),

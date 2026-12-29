@@ -18,7 +18,7 @@ If you paste without a request, the assistant should offer the [Practice Studio]
 
 [Open My Pieces](https://fretroom-b4428cdf.firebaseapp.com/playground.html#my-music) to sign in with Google and sync across devices. Choose **Local → Continue with Google** in the tab with your local piece to choose **Save to My Pieces** or **Keep local**. Chat links work without an account. On supported browsers, **Account → Connect assistant** lets you approve live editing for the current tab. Sign-in alone gives no assistant access.
 
-Choose **Create**, name the folder and open the blank lesson with **Add music** or **Ask AI**. Under **Add music**, choose **Paste or open music** to use a reply or file. Open a folder to choose a lesson or select **Add lesson**. Use the folder menu to rename it. Hover over a lesson, focus it or tap it to reveal **More** for renaming, saving a version or linking to another folder. **Examples** is at the bottom left. Choose **My music** to return.
+Choose **New file** and type a name. Add music or ask your AI to fill the file. **Add version** makes an editable copy under the original. Click the selected name or press F2 to rename it. **Add music → Paste or open music** accepts a reply or file. **Examples** is at the bottom left. Choose **My music** to return.
 
 Type a tempo in **BPM** or use **−** and **+**. To play a 60 BPM piece at half speed, enter 30. Choose **Notes**, **Intervals**, **Fingers** or **All** beside the tempo to label the fretboard. Choose **None** to hide the labels. The written music stays unchanged.
 
@@ -26,7 +26,7 @@ Use the repeat arrows to turn looping on or off. Choose **Set range** to repeat 
 
 Open the piece title menu to find **Ask about this piece** and **History**. **Ask about this piece** copies the selected music and practice settings. When you open or paste a revision with the same title, confirm **Update this piece**, **Save as new version** or **Keep both**. If the title changed, open the original, paste your reply into the studio and select **Update this piece** before confirming. **History** restores an earlier version. The studio validates changes before saving.
 
-Signed-out web music is stored in this browser on this site. Clearing site data can erase it. Use **More → Download** for a portable copy. A saved bookmark depends on that library. An original music link contains the notes in its fragment, so share it only with the intended recipients. Browser history and chat providers may retain links.
+Signed-out web music is stored in this browser on this site. Clearing site data can erase it. Open the title menu and choose **Download file** for a portable copy. A saved bookmark depends on that library. An original music link contains the notes in its fragment, so share it only with the intended recipients. Browser history and chat providers may retain links.
 
 ## Optional live editing
 

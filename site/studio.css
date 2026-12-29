@@ -694,10 +694,6 @@
   line-height: 1.55;
   text-wrap: pretty;
 }
-#emptyCatalog strong {
-  font-size: 16px;
-  letter-spacing: -0.02em;
-}
 #emptyCatalog p {
   margin-top: 8px;
 }
@@ -735,8 +731,7 @@
 #library,
 #startSearch,
 #endSearch,
-.shelfLink,
-.catalogRow .editName {
+.shelfLink {
   border: 0;
   padding: 0 7px;
   font-size: 13px;
@@ -747,8 +742,7 @@
 #library:hover,
 #startSearch:hover,
 #endSearch:hover,
-.shelfLink:hover,
-.catalogRow .editName:is(:hover, :focus-visible) {
+.shelfLink:hover {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -879,28 +873,23 @@
   color: white;
   font-weight: 550;
 }
-#pieceRows .catalogRow:has([aria-current='true']) :is(.editName, small) {
+#pieceRows .catalogRow:has([aria-current='true']) small {
   color: #e2e3e5;
 }
-.catalogRow select.editName {
-  appearance: none;
-  width: 48px;
-  cursor: pointer;
+.addVersion {
+  display: flex;
+  justify-content: flex-start;
+  min-height: 34px;
+  padding-inline: 8px;
+  border: 0;
+  color: #21594d;
+  font-size: 13px;
+  font-weight: 500;
+  background: transparent;
 }
-/* A hidden menu shouldn't force a lesson title onto an extra line. */
-@media (hover: hover) {
-  .folderBody .catalogRow:not(:hover, :focus-within) .editName {
-    position: absolute;
-    right: 0;
-  }
-}
-.catalogRow .editName {
-  opacity: 0;
-  pointer-events: none;
-}
-.catalogRow:is(:hover, :focus-within) .editName {
-  opacity: 1;
-  pointer-events: auto;
+.addVersion:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .branches {
   margin: 0 0 10px 8px;
@@ -917,12 +906,6 @@
   display: flex;
   margin-top: 12px;
 }
-@media (hover: none) {
-  .catalogRow:has([aria-current='true']) .editName {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
 @container (max-width: 242px) {
   #libraryTools,
   #librarySearch {
@@ -933,10 +916,6 @@
   #library {
     padding-inline: 7px;
     font-size: 13px;
-  }
-  .catalogRow .editName {
-    font-size: 12px;
-    padding-inline: 3px;
   }
   .branches {
     margin-left: 4px;
@@ -967,20 +946,6 @@
   .catalogRow .piece,
   .catalogRow .musicName {
     flex-basis: 100%;
-  }
-  .catalogRow .editName {
-    margin-left: auto;
-    min-height: 0;
-    height: 0;
-    overflow: hidden;
-  }
-  .catalogRow:is(:hover, :focus-within) .editName {
-    height: 30px;
-  }
-  @media (hover: none) {
-    .catalogRow:has([aria-current='true']) .editName {
-      height: 30px;
-    }
   }
 }
 #access {
@@ -1015,7 +980,7 @@
   }
   #libraryTools button,
   #list .catalogRow button,
-  #list .catalogRow select {
+  #list .addVersion {
     min-height: 40px;
   }
   #list[data-mode='examples'] #pieceRows {

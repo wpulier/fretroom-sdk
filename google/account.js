@@ -190,7 +190,7 @@ function offerCopy(storage, space, uid) {
     'Signed in · This piece is still on this device.'
   const box = add($('libraryPrompts'), 'section', '')
   box.className = 'accountCard'
-  add(box, 'h3', 'Save “' + (piece.title || 'this piece') + '” to My Pieces?')
+  add(box, 'h3', 'Save “' + space.displayName(piece.title || 'this piece') + '” to My Pieces?')
   const message = add(
     box,
     'p',

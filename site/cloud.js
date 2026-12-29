@@ -263,13 +263,14 @@ export async function cloudKeep(place) {
       .find((set) => set.id === returning.set)
       ?.items?.find((item) => item.id === returning.item)
     if (piece) {
+      const { displayName } = await import('./lesson-file.js')
       const offer = document.createElement('div')
       panel.prepend(offer)
       add(
         offer,
         'p',
         'Copy “' +
-          piece.title +
+          displayName(piece.title) +
           '” to your account and keep practicing? The original stays here.',
       )
       add(offer, 'button', 'Copy and continue', async () => {
