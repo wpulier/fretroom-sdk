@@ -40,7 +40,7 @@
               <button id="newLesson" role="menuitem" class="fresh">New set</button>
             </div>
           </div>
-          <button id="organize" aria-haspopup="dialog" title="Favorites, collections and archived pieces">Organize</button>
+          <button id="startSearch" aria-controls="librarySearch" hidden>Search</button>
           <button id="library" aria-controls="pieceRows" hidden>All pieces</button>
           <input type="file" id="setFile" accept=".json,.txt,.md,application/json,text/plain" hidden />
         </div>
@@ -48,7 +48,7 @@
           <input
             id="searchPieces"
             type="search"
-            aria-label="Search pieces, variations and sets"
+            aria-label="Search pieces and sets"
             placeholder="Search pieces"
             autocomplete="off"
             aria-controls="pieceRows"
@@ -578,7 +578,7 @@
       <p id="changeName"></p>
       <div class="actions">
         <button class="accent" id="replaceMusic">Update this piece</button>
-        <button id="variationMusic">Save as variation</button>
+        <button id="variationMusic">Save as new version</button>
         <button id="separateMusic">Keep both</button>
       </div>
     </dialog>
@@ -587,7 +587,7 @@
       <p>Paste your chat reply, copy the link address or drop a music file here.</p>
       <textarea id="reply" rows="6" aria-label="Music from chat" placeholder="Your music link or reply" spellcheck="false"></textarea>
       <div class="actions">
-        <select id="destination" aria-label="Save to"><option value="new">My Pieces</option><option value="replace">Update this piece</option><option value="variation">Save as variation</option><option value="add">Add to current set</option></select>
+        <select id="destination" aria-label="Save to"><option value="new">My Pieces</option><option value="replace">Update this piece</option><option value="variation">Save as new version</option><option value="add">Add to current set</option></select>
         <button id="readMusic" class="accent">Import music</button><button id="browseMusic">Choose file</button>
       </div>
       <p role="alert" id="importError"></p>

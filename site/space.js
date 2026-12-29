@@ -1,6 +1,6 @@
 // The sidebar can browse My Pieces or Examples independently from playback.
 import { catalog, own, rowOf, titleOf } from './pieces.js'
-import { content, fromFile, named, toFile, variation } from './lesson-file.js'
+import { content, fromFile, named, toFile, variation, versionTitle } from './lesson-file.js'
 import { catchUp, openKeep } from './keep.js'
 import { invitation } from './ask.js'
 import { installLibrary, copyText } from './library.js'
@@ -31,8 +31,10 @@ const cross = 'M6 6l12 12M6 18L18 6',
 const phone = matchMedia('(max-width: 700px)')
 const short = () => Math.random().toString(36).slice(2, 8)
 // The list counts the steps. An agent may have counted them in their names as well.
-export const nameOf = (item) =>
-  String(item.title ?? '').replace(/^\d+[.)]\s+/, '') || titleOf(item)
+export function nameOf(item) {
+  const title = String(item.title ?? '').replace(/^\d+[.)]\s+/, '') || titleOf(item)
+  return item.rest?.variationOf ? versionTitle(title) : title
+}
 
 /* --------------------------------------------------------------- the files */
 
@@ -491,12 +493,9 @@ export async function createSpace(app) {
   }
 
   const search = $('searchPieces')
-  // A disclosure changes the list only. Picking a score reveals its own branch.
-  const expanded = new Map()
   function resetSearch() {
     search.value = ''
     $('librarySearch').hidden = true
-    expanded.clear()
   }
   function startSearch() {
     $('librarySearch').hidden = false
@@ -508,9 +507,9 @@ export async function createSpace(app) {
     side()
     $('startSearch')?.focus()
   }
+  $('startSearch').onclick = startSearch
   $('endSearch').onclick = endSearch
   search.oninput = () => {
-    expanded.clear()
     $('pieceRows').scrollTop = 0
     side()
   }
@@ -543,7 +542,7 @@ export async function createSpace(app) {
     }
     currentRow()?.focus({ preventScroll: true })
   }
-  function catalogRow(l, x, label, selected, { nested, toggle } = {}) {
+  function catalogRow(l, x, label, selected, nested = false) {
     const title = x ? nameOf(x) : l.name
     const issue = x && trouble(l, x)
     const button = make(
@@ -559,31 +558,20 @@ export async function createSpace(app) {
       issue && make('small', {}, issue),
     )
     const row = make('div', { className: 'catalogRow' }, button)
-    const rename = () => (x ? namePiece(l, x, row) : nameLesson(l, row))
-    row.append(toggle ?? editButton(title, rename, true))
+    if (x && api.pieceActions) {
+      row.append(
+        api.pieceActions(
+          { set: l.id, id: x.id, title, key: placeOf(l, x) },
+          {
+            rename: () => namePiece(l, x, row),
+            version: !l.broken && !x.raw ? () => newVersion(l, x) : undefined,
+          },
+        ),
+      )
+    } else if (!x) {
+      row.append(editButton(title, () => nameLesson(l, row), true))
+    }
     return row
-  }
-  function disclosure(key, title, count, shown) {
-    const label = count + (count === 1 ? ' variation' : ' variations')
-    return make(
-      'button',
-      {
-        className: 'disclose',
-        data: { key },
-        ariaExpanded: String(shown),
-        title: shown ? 'Hide variations' : 'Show variations',
-        ariaLabel: (shown ? 'Hide ' : 'Show ') + label + ' for ' + title,
-        onclick() {
-          expanded.set(key, !shown)
-          side()
-          const buttons = $('pieceRows').querySelectorAll('.disclose')
-          Array.from(buttons)
-            .find((b) => b.dataset.key === key)
-            ?.focus({ preventScroll: true })
-        },
-      },
-      label,
-    )
   }
   function pieceGroup(l, root, children, hits) {
     const title = root ? nameOf(root) : l.name
@@ -591,44 +579,27 @@ export async function createSpace(app) {
     const active =
       l === lesson() &&
       (!root || root === current || children.includes(current))
-    const key = root && placeOf(l, root)
-    const versions = root && children.length > 0
-    const shown = versions && (expanded.get(key) ?? (active || !!hits))
-    const toggle = versions
-      ? disclosure(key, title, children.length, shown)
-      : undefined
     const group = make('div', { className: 'pieceGroup', data: { active } })
-    if (shown) {
-      toggle.prepend(make('span', { className: 'label' }, title))
-      group.append(toggle)
-    } else {
-      group.append(catalogRow(l, root, title, active && !hits, { toggle }))
-    }
-    const branch = make('div', {
-      className: 'branches',
-      role: 'group',
-      ariaLabel: title,
-    })
-    if (shown || (!root && hits)) {
-      if (root)
-        branch.append(
-          catalogRow(l, root, 'Original', current === root, { nested: true }),
-        )
-      for (const part of hits ?? children) {
+    // The parent title plays the original. Only distinct versions need another row.
+    group.append(catalogRow(l, root, title, root ? current === root : active && !hits))
+    const parts = hits ?? (root ? children : [])
+    if (parts.length) {
+      const branch = make('div', {
+        className: 'branches',
+        role: 'group',
+        ariaLabel: title,
+      })
+      const prefix = title + ' · '
+      for (const part of parts) {
         const full = nameOf(part)
-        const prefix = title + ' · '
         const label =
           root && full.startsWith(prefix)
             ? full.slice(prefix.length) || full
             : full
-        branch.append(
-          catalogRow(l, part, label, current === part, { nested: true }),
-        )
+        branch.append(catalogRow(l, part, label, current === part, true))
       }
+      group.append(branch)
     }
-    if (root && active && (!versions || shown) && !hits)
-      branch.append(...variationButton(l, current))
-    if (branch.childElementCount) group.append(branch)
     return group
   }
   function catalogRows() {
@@ -667,12 +638,16 @@ export async function createSpace(app) {
         { className: 'sectionTitle' },
         make('h3', {}, title),
       )
-      if (!rows.length && $('librarySearch').hidden)
-        heading.append(
-          make('button', { id: 'startSearch', onclick: startSearch }, 'Search'),
-        )
       rows.push(heading, ...items)
     }
+    const shelfLink = (filter, title, className) =>
+      make(
+        'button',
+        { className, ariaHasPopup: 'dialog', onclick: () => api.openShelf(filter) },
+        title,
+      )
+    if (!query && !$('librarySearch').hidden)
+      rows.push(shelfLink('recent', 'Recently played', 'shelfLink'))
     section('Pieces', pieces)
     section('Sets', sets)
     if (!query) {
@@ -682,18 +657,10 @@ export async function createSpace(app) {
         collections.unshift({ id: 'favorites', name: 'Favorites' })
       section(
         'Collections',
-        collections.map(({ id, name }) =>
-          make(
-            'button',
-            {
-              className: 'collection',
-              ariaHasPopup: 'dialog',
-              onclick: () => api.organize(id),
-            },
-            name,
-          ),
-        ),
+        collections.map(({ id, name }) => shelfLink(id, name, 'collection')),
       )
+      if (archived?.length)
+        rows.push(shelfLink('archived', 'Archived', 'shelfLink'))
     }
     if (rows.length) return rows
     if (query)
@@ -710,7 +677,7 @@ export async function createSpace(app) {
         make(
           'p',
           { className: 'noResults' },
-          'No visible pieces. Open Organize to restore archived music.',
+          'No saved pieces.',
         ),
       ]
     return [
@@ -736,7 +703,7 @@ export async function createSpace(app) {
   }
   function inside(l) {
     const label = make('span', { id: 'folderTitle' }, l.name)
-    return [
+    const rows = [
       make(
         'div',
         { className: 'folderHeading' },
@@ -754,32 +721,26 @@ export async function createSpace(app) {
         ),
       ),
       ...lessonList(l),
-      ...variationButton(l, item()),
     ]
+    const x = item()
+    if (x && !l.broken && !x.raw)
+      rows.push(
+        make('button', { id: 'addVariation', onclick: () => newVersion(l, x) }, 'New version'),
+      )
+    return rows
   }
-  function variationButton(l, x) {
-    if (!x || l.broken || x.raw) return []
-    return [
-      make(
-        'button',
-        {
-          id: 'addVariation',
-          title: 'Make a copy of “' + nameOf(x) + '”',
-          onclick() {
-            app.keep()
-            const copy = variation(
-              l.items.map(toFile),
-              toFile(x),
-              structuredClone(toFile(x)),
-            )
-            const added = insert(l, fromFile(copy))
-            const row = currentRow()
-            if (row) namePiece(l, added, row.parentElement)
-          },
-        },
-        'Add variation',
-      ),
-    ]
+  function newVersion(l, x) {
+    app.keep()
+    const source = toFile(x)
+    const copy = variation(l.items.map(toFile), source, structuredClone(source))
+    if (l.id === open) view = viewFor(l)
+    const added = insert(l, fromFile(copy))
+    if (l.id !== open) {
+      on[l.id] = added.id
+      show(l.id)
+    }
+    const row = currentRow()
+    if (row) namePiece(l, added, row.parentElement)
   }
   function drop(l) {
     const at = lessons.indexOf(l)
@@ -1206,7 +1167,7 @@ export async function createSpace(app) {
           : catalogRows()),
     )
     $('libraryTools').hidden = !$('librarySearch').hidden
-    $('organize').hidden = view !== 'library'
+    $('startSearch').hidden = view !== 'library' || !lessons.length
     $('library').hidden = view === 'library'
     $('examples').ariaPressed = String(view === 'examples')
     $('pieceRows').scrollTop = top
@@ -1435,6 +1396,9 @@ export async function createSpace(app) {
     download: downloadSet,
     async start() {
       await installLibrary(api, app, keep)
+      // Row actions can wrap long titles. Reveal the bookmark at its final height.
+      side()
+      reveal()
       keep.subscribe?.(look)
     },
     /** Only open explicitly requested music. */

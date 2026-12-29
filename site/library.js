@@ -114,11 +114,11 @@ export async function installLibrary(space, app, keep) {
       $('continue').onclick = guarded(() => select(p))
     }
   }
-  const createGroup = (name) => {
+  const createGroup = (name, pieces = []) => {
     if (!name?.trim()) return
     const data = get()
     const id = uid()
-    data.groups.push({ id, name: name.trim(), pieces: [] })
+    data.groups.push({ id, name: name.trim(), pieces })
     store(data)
     return id
   }
@@ -142,6 +142,81 @@ export async function installLibrary(space, app, keep) {
     }
     return { collections: get().groups }
   }
+  function toggleFavorite(key) {
+    const data = get()
+    data.favorites = data.favorites.includes(key)
+      ? data.favorites.filter((x) => x !== key)
+      : [...data.favorites, key]
+    store(data)
+  }
+  // Both the sidebar and collection dialog act on the original storage key.
+  function pieceActions(p, { rename, version, group, archived }, data = get()) {
+    const menu = element('select')
+    menu.setAttribute('aria-label', (rename ? 'Actions for ' : 'Manage ') + p.title)
+    if (rename) menu.className = 'editName'
+    menu.add(new Option(rename ? 'More' : 'More…', ''))
+    menu.add(new Option('Rename', 'rename'))
+    if (version) menu.add(new Option('New version', 'version'))
+    if (rename) {
+      const favorite = data.favorites.includes(p.key)
+      menu.add(new Option(favorite ? 'Remove from favorites' : 'Add to favorites', 'favorite'))
+      menu.add(new Option('New collection…', 'create'))
+    } else {
+      menu.add(new Option('Duplicate', 'duplicate'))
+    }
+    for (const g of data.groups)
+      if (!g.pieces.includes(p.key))
+        menu.add(new Option('Add to ' + g.name, g.id))
+    if (group)
+      menu.append(
+        new Option('Move up', 'up'),
+        new Option('Remove from collection', 'remove'),
+      )
+    menu.append(
+      new Option('Download', 'download'),
+      new Option('Version history', 'history'),
+      new Option(archived ? 'Restore' : 'Archive', 'archive'),
+    )
+    menu.onchange = guarded(async () => {
+      const action = menu.value
+      menu.value = ''
+      if (!action) return
+      if (action === 'rename' && rename) return rename()
+      if (action === 'version') return version()
+      if (action === 'favorite') return toggleFavorite(p.key)
+      if (action === 'history') return versions(p)
+      if (action === 'create')
+        return createGroup(prompt('Collection name'), [p.key])
+      if (action === 'archive') {
+        const latest = get()
+        latest.archived = archived
+          ? latest.archived.filter((key) => key !== p.key)
+          : [...latest.archived, p.key]
+        store(latest)
+        resume()
+      } else if (action === 'up' || action === 'remove') {
+        membership(group.id, p.key, action)
+      } else if (action.startsWith('p-')) {
+        membership(action, p.key, 'add')
+      } else {
+        const doc = documentFor(p)
+        const item = doc.items.find((x) => x.id === p.id)
+        if (action === 'download') return download(item, p.title)
+        if (action === 'rename') {
+          const title = prompt('Piece name', p.title)?.trim()
+          if (!title) return
+          item.title = title
+          await space.publish(doc, p.id, current()?.key === p.key)
+        } else if (action === 'duplicate') {
+          doc.items.push({ ...item, id: uid(), title: p.title + ' (copy)' })
+          await space.publish(doc, p.id, false)
+        }
+      }
+      if (shelf.open) show()
+    })
+    return menu
+  }
+  space.pieceActions = pieceActions
   const show = (filter = $('filterMusic').value || 'all') => {
     const data = get()
     const selectFilter = $('filterMusic')
@@ -200,78 +275,26 @@ export async function installLibrary(space, app, keep) {
       const row = element('div', null, 'studioRow')
       const fav = data.favorites.includes(p.key)
       const star = button(fav ? '★' : '☆', () => {
-        data.favorites = fav
-          ? data.favorites.filter((x) => x !== p.key)
-          : [...data.favorites, p.key]
-        store(data)
+        toggleFavorite(p.key)
         show()
       })
       star.setAttribute(
         'aria-label',
         (fav ? 'Unfavorite ' : 'Favorite ') + p.title,
       )
-      const menu = element('select')
-      menu.setAttribute('aria-label', 'Manage ' + p.title)
-      menu.append(
-        new Option('More…', ''),
-        new Option('Rename', 'rename'),
-        new Option('Duplicate', 'duplicate'),
-        new Option('Download', 'download'),
-        new Option(filter === 'archived' ? 'Restore' : 'Archive', 'archive'),
-        new Option('Version history', 'history'),
-      )
-      if (group)
-        menu.append(
-          new Option('Move up', 'up'),
-          new Option('Remove from collection', 'remove'),
-        )
-      for (const g of data.groups)
-        if (!g.pieces.includes(p.key))
-          menu.append(new Option('Add to ' + g.name, g.id))
-      menu.onchange = guarded(async () => {
-        const action = menu.value
-        menu.value = ''
-        const doc = documentFor(p)
-        const item = doc.items.find((x) => x.id === p.id)
-        if (action === 'download') return download(item, p.title)
-        if (action === 'history') return versions(p)
-        if (action === 'rename') {
-          const title = prompt('Piece name', p.title)?.trim()
-          if (!title) return
-          item.title = title
-          await space.publish(doc, p.id, current()?.key === p.key)
-        } else if (action === 'duplicate') {
-          doc.items.push({ ...item, id: uid(), title: p.title + ' (copy)' })
-          await space.publish(doc, p.id, false)
-        } else if (action === 'archive') {
-          data.archived =
-            filter === 'archived'
-              ? data.archived.filter((x) => x !== p.key)
-              : [...data.archived, p.key]
-          store(data)
-          resume()
-        } else if (action)
-          membership(
-            ['up', 'remove'].includes(action) ? filter : action,
-            p.key,
-            action.startsWith('p-') ? 'add' : action,
-          )
-        show()
-      })
       row.append(
         button(p.title, () => select(p), 'musicName'),
         star,
-        menu,
+        pieceActions(p, { group, archived: filter === 'archived' }, data),
       )
       list.append(row)
     }
     if (!shelf.open) shelf.showModal()
   }
-  space.organize = (filter = 'all') => {
+  space.openShelf = (filter) => {
     $('findMusic').value = ''
     show(filter)
   }
-  $('organize').onclick = () => space.organize()
   space.refreshLibrary = () => {
     if (shelf.open) show()
     space.draw()
@@ -585,7 +608,7 @@ export async function installLibrary(space, app, keep) {
           chosen.title +
           '”' +
           (space.isStandalone(previous.id) ? '' : ' in ' + previous.name) +
-          ' has changed. Update it to keep your practice settings, save a variation alongside it, or keep both as separate pieces.'
+          ' has changed. Update it to keep your practice settings, save a new version alongside it, or keep both as separate pieces.'
         choice.returnValue = ''
         $('replaceMusic').onclick = () => choice.close('replace')
         $('variationMusic').onclick = () => choice.close('variation')

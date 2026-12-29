@@ -276,17 +276,14 @@ try {
   assert.equal(await page.textContent('#actualTempo'), '36 BPM · 60%')
   assert.equal(await page.textContent('#points'), '13.33s – 26.67s')
   await shot('play')
-  await click('organize')
-  await page.getByLabel('Favorite Gentle Morning', { exact: true }).click()
+  const originalRow = page.locator('#pieceRows [aria-current=true]')
+  const actions = page.getByLabel('Actions for Gentle Morning', { exact: true })
+  await originalRow.hover()
+  await actions.selectOption('favorite')
   page.once('dialog', (d) => d.accept('Warmups'))
-  await click('addCollection')
-  await page.selectOption('#filterMusic', 'all')
-  await page
-    .getByLabel('Manage Gentle Morning')
-    .selectOption({ label: 'Add to Warmups' })
-  await page.selectOption('#filterMusic', { label: 'Warmups' })
-  assert.equal(await page.locator('#contents .studioRow').count(), 1)
-  await page.keyboard.press('Escape')
+  await originalRow.hover()
+  await actions.selectOption('create')
+  assert.ok(await page.isHidden('#shelf'))
   assert.deepEqual(await page.locator('#list .collection').allTextContents(), [
     'Favorites',
     'Warmups',

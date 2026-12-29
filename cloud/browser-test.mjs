@@ -155,7 +155,9 @@ try {
     .getByText('Sync across devices', { exact: true })
     .waitFor({ state: 'attached' })
   await settled(page)
-  await page.click('#organize')
+  await page.click('#startSearch')
+  await page.getByRole('button', { name: 'Recently played' }).click()
+  await page.selectOption('#filterMusic', 'all')
   await page.locator('#contents .musicName').waitFor()
   assert.deepEqual(
     await page.locator('#contents .musicName').allTextContents(),

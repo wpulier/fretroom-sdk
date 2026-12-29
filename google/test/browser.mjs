@@ -362,7 +362,7 @@ try {
   await settled(page)
   assert.deepEqual(
     await page.locator('#pieceRows [data-active=true] :is(.label, .partName)').allTextContents(),
-    ['In the studio', 'Original', 'Another key'],
+    ['In the studio', 'Another key'],
   )
   assert.deepEqual(
     await page.locator('#pieceRows .label').allTextContents(),
@@ -379,7 +379,7 @@ try {
   assert.equal(fresh.url(), saved.url)
   assert.deepEqual(
     await fresh.locator('#pieceRows [data-active=true] :is(.label, .partName)').allTextContents(),
-    ['In the studio', 'Original', 'Another key'],
+    ['In the studio', 'Another key'],
   )
   await fresh
     .locator('#pieceRows .partName', { hasText: 'Another key' })
@@ -398,10 +398,10 @@ try {
   const legacy = crypto.randomUUID()
   const copied = await call('apply', {
     set: legacy,
-    name: 'Sync Check',
+    name: 'C major scale',
     piece: {
       id: 'check',
-      title: 'Sync Check',
+      title: 'C major scale',
       play: 'music',
       music: { kind: 'scale', root: 'C', family: 'major' },
     },
@@ -410,7 +410,7 @@ try {
   await settled(page)
   assert.equal(page.url(), studio + '?lesson=' + legacy + '&item=check')
   assert.ok(await page.isVisible('#list[data-mode=library] #newPiece'))
-  assert.equal(await page.innerText('#pieceRows [aria-current=true]'), 'Sync Check')
+  assert.equal(await page.innerText('#pieceRows [aria-current=true]'), 'C major scale')
   console.log(
     'PASS single-piece sets from earlier sign-ins retain their bookmarks under My Pieces',
   )
@@ -424,7 +424,7 @@ try {
   )
   await page.reload()
   await settled(page)
-  assert.equal(await page.innerText('#title'), 'Sync Check')
+  assert.equal(await page.innerText('#title'), 'C major scale')
   await onlyRequest()
   await button('Account').click()
   console.log(
@@ -458,7 +458,7 @@ try {
   assert.equal(await page.isVisible('#access'), false)
   assert.deepEqual(
     (await page.locator('#pieceRows .label').allTextContents()).sort(),
-    ['In the studio', 'Local', 'Sync Check'],
+    ['C major scale', 'In the studio', 'Local'],
   )
   assert.equal(await page.locator('dialog[open]').count(), 0)
   if (process.env.TEST_STORAGE === 'fixture') {
@@ -468,7 +468,7 @@ try {
     })
     const pieces = page.locator('#pieceRows')
     await pieces.getByRole('button', { name: 'Local', exact: true }).hover()
-    await button('Rename Local').click()
+    await pieces.getByLabel('Actions for Local').selectOption('rename')
     await page.fill('#pieceRows .rename', 'Recovered edit')
     await page.keyboard.press('Enter')
     await page.waitForFunction(() =>
@@ -489,12 +489,12 @@ try {
     await settled(page)
     await page.goto(studio + '#my-music')
     await reuse(await popup())
-    await button('Rename Recovered edit').waitFor()
+    await pieces.getByLabel('Actions for Recovered edit').waitFor()
     console.log('PASS sign-out waits for the failed rename to retry and reopen')
 
     // Start sign-out in the very same task as blur, before the save timer runs.
     await pieces.getByRole('button', { name: 'Recovered edit', exact: true }).hover()
-    await button('Rename Recovered edit').click()
+    await pieces.getByLabel('Actions for Recovered edit').selectOption('rename')
     await page.fill('#pieceRows .rename', 'Last edit')
     await page.evaluate(() => {
       document.querySelector('#pieceRows .rename').blur()
@@ -517,7 +517,7 @@ try {
   await button('Sign out').click()
   await page.locator('#connect[data-local]').waitFor()
   await settled(page)
-  await page.locator('#list[data-mode=library] #organize').waitFor()
+  await page.locator('#list[data-mode=library] #startSearch').waitFor()
   assert.ok(
     (await page.locator('#pieceRows .label').allTextContents()).includes('Private'),
   )

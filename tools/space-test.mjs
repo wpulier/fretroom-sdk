@@ -1656,7 +1656,7 @@ const checks = {
       const p = await open('lesson=l&item=a', { at: local.url })
       const list = async () =>
         (await p.locator('#pieceRows').innerText()).split('\n').filter(Boolean)
-      const mine = ['Licks', 'Lick A', 'Lick B', 'Add a piece', 'Add variation']
+      const mine = ['Licks', 'Lick A', 'Lick B', 'Add a piece', 'New version']
       assert.deepEqual(await list(), mine)
       // A name of a usual length has the whole width, and stays on one line.
       const high = await p.evaluate(() => {
@@ -1711,13 +1711,13 @@ const checks = {
       await p.click('#list .more')
       await p.openFolder('m')
       assert.ok(await p.isHidden('#adder'))
-      assert.deepEqual(await list(), ['Other', 'Lick D', 'Add a piece', 'Add variation'])
+      assert.deepEqual(await list(), ['Other', 'Lick D', 'Add a piece', 'New version'])
       await p.openFolder('l')
       assert.deepEqual(await list(), mine)
       // Also after somebody has thought about another name.
       await p.click('.folderHeading [title=Rename]')
       await p.openFolder('m')
-      assert.deepEqual(await list(), ['Other', 'Lick D', 'Add a piece', 'Add variation'])
+      assert.deepEqual(await list(), ['Other', 'Lick D', 'Add a piece', 'New version'])
       // What somebody adds is on, in the lesson.
       await p.add('scales', 'Minor pentatonic')
       assert.deepEqual(await p.rows(), ['Lick D', 'A minor pentatonic scale'])
