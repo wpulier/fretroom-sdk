@@ -52,14 +52,21 @@ const saveName = async (text) => {
   )
 }
 const names = async () => page.locator('#pieceRows .label').allTextContents()
-const back = () => page.click('#pieceRows .back')
-const parts = () => page.locator('#pieceRows .partName').allTextContents()
+const parts = () =>
+  page
+    .locator('#pieceRows [data-active=true] :is(.label, .partName)')
+    .allTextContents()
+const selected = page.locator('#pieceRows [aria-current=true]')
+const search = page.locator('#searchPieces')
 try {
   await go()
   await shot('empty')
   assert.ok(await page.isVisible('#emptyCatalog'))
   assert.equal(await page.isVisible('#importSet'), false)
   assert.equal(await page.locator('dialog[open]').count(), 0)
+  await page.getByRole('button', { name: 'Paste or import' }).click()
+  assert.ok(await page.isVisible('#musicDialog'))
+  await page.keyboard.press('Escape')
   assert.deepEqual(await page.locator('#tabs button').allTextContents(), [
     'My Pieces',
     'Examples',
@@ -80,20 +87,20 @@ try {
     if (width === 375) await shot('phone')
   }
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.click('#examples')
+  await page.getByRole('button', { name: 'Browse examples' }).click()
   assert.equal(await page.locator('#pieceRows .category').count(), 5)
   await page.click('#library')
   await go('#v1=scale/60/C/major/First')
   await title('First')
   const original = page.url()
-  await back()
+  assert.ok(await search.isVisible())
   assert.deepEqual(await names(), ['First'])
-  await page.click('#pieceRows .editName')
+  await selected.hover()
+  await page.getByRole('button', { name: 'Rename First' }).click()
   await saveName('Morning warmup')
   await title('Morning warmup')
   await go('#v1=scale/60/D/major/Second')
   await title('Second')
-  await back()
   assert.deepEqual(await names(), ['Morning warmup', 'Second'])
   await page.locator('#pieceRows .musicName').first().click()
   await title('Morning warmup')
@@ -105,7 +112,12 @@ try {
   assert.notEqual(alternative, original)
   await page.reload()
   await title('Slower ending')
-  assert.deepEqual(await parts(), ['Morning warmup', 'Slower ending'])
+  assert.deepEqual(await parts(), [
+    'Morning warmup',
+    'Original',
+    'Slower ending',
+  ])
+  assert.equal(await selected.innerText(), 'Slower ending')
   await page.locator('#pieceRows .partName').first().click()
   await title('Morning warmup')
   await page.goto(studio + '#v1=scale/60/G/major/Morning-warmup')
@@ -113,13 +125,37 @@ try {
   await title('Morning warmup · Variation 1')
   assert.deepEqual(await parts(), [
     'Morning warmup',
+    'Original',
     'Slower ending',
-    'Morning warmup · Variation 1',
+    'Variation 1',
   ])
+  assert.equal(
+    await selected.getAttribute('title'),
+    'Morning warmup · Variation 1',
+  )
+  assert.deepEqual(await names(), ['Morning warmup', 'Second'])
   await shot('variations')
   await page.click('#play')
   await page.waitForFunction(() => player.time() > 50)
-  await back()
+  const playing = page.url()
+  await page
+    .getByRole('button', { name: 'Collapse for Morning warmup' })
+    .click()
+  assert.deepEqual(await parts(), ['Morning warmup'])
+  await page.keyboard.press('Enter')
+  assert.equal(await selected.innerText(), 'Variation 1')
+  await search.fill('  SLOWER ')
+  assert.deepEqual(await names(), ['Morning warmup'])
+  assert.deepEqual(await parts(), [
+    'Morning warmup',
+    'Original',
+    'Slower ending',
+  ])
+  await search.fill('nonexistent')
+  assert.ok(await page.getByText('No matches').isVisible())
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  assert.equal(await selected.innerText(), 'Variation 1')
+  assert.equal(page.url(), playing)
   await page.click('#examples')
   await page.click('#library')
   const clock = await page.evaluate(() => player.time())
@@ -128,7 +164,7 @@ try {
   await page.click('#newPiece')
   await page.click('#newLesson')
   await saveName('Fingerstyle studies')
-  await back()
+  await page.click('#pieceRows .back')
   assert.deepEqual(await names(), [
     'Morning warmup',
     'Second',
@@ -142,15 +178,32 @@ try {
     'Fingerstyle studies',
   ])
   await shot('catalog')
-  await page.locator('#pieceRows .musicName').first().click()
-  await title('Morning warmup')
-  await page.locator('#pieceRows .partName').nth(1).click()
+  await page.setViewportSize({ width: 320, height: 740 })
+  await search.fill('Second')
+  assert.deepEqual(await names(), ['Second'])
+  await search.press('Escape')
+  assert.equal(await search.inputValue(), '')
+  await page
+    .getByRole('button', { name: 'Show 2 variations for Morning warmup' })
+    .click()
+  assert.equal(page.url(), studio)
+  await page.locator('.partName', { hasText: 'Slower ending' }).click()
   await title('Slower ending')
   assert.equal(page.url(), alternative)
+  assert.ok(
+    await page.evaluate(() => {
+      const list = document.querySelector('#list')
+      return (
+        list.scrollWidth <= list.clientWidth &&
+        document.documentElement.scrollWidth <= innerWidth
+      )
+    }),
+  )
+  await shot('mobile-library')
+  await page.setViewportSize({ width: 1280, height: 800 })
   await page.click('#newPiece')
   await page.getByRole('menuitem', { name: 'Write TAB' }).click()
   await page.waitForFunction((url) => location.href !== url, alternative)
-  await back()
   assert.equal((await names()).length, 4)
   await page.click('#organize')
   await page
@@ -172,8 +225,7 @@ try {
   await settled(page)
   await page.click('#keep')
   await page.locator('#lessons').getByText('My Pieces', { exact: true }).click()
-  await page.locator('#pieceRows .partName').waitFor()
-  await back()
+  await selected.waitFor()
   assert.equal((await names()).length, 5)
   assert.deepEqual(errors, [])
   console.log(

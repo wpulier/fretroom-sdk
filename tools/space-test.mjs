@@ -2199,7 +2199,9 @@ const checks = {
       assert.ok((await wide()) <= 0, `${await wide()} pixels too wide`)
       const play = await p.box('#play')
       assert.ok(play.y + play.height <= height, 'Play is out of sight')
-      assert.ok(await p.isVisible('.docs'))
+      assert.equal(await p.isVisible('.docs'), width > 700)
+      assert.ok(await p.isVisible('#library'))
+      assert.ok(await p.isVisible('#newPiece'))
       await p.lesson('A lesson with a rather long name')
       assert.ok((await wide()) <= 0, `with a lesson at ${width}`)
       // What goes first is asked in full sight.

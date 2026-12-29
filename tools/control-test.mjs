@@ -516,7 +516,7 @@ try {
   assert.equal(stored().items[2].music.root, 'C')
   assert.equal((await cli('save_music', variation)).ok, false)
   assert.equal(stored().items.length, 4)
-  assert.deepEqual(await page.locator('#list .partName').allTextContents(), [one.title, 'Alternative'])
+  assert.deepEqual(await page.locator('#list [data-active=true] :is(.label, .partName)').allTextContents(), [one.title, 'Original', 'Alternative'])
   assert.equal((await cli('undo', {})).pieceId, one.pieceId)
   assert.equal(stored().items.length, 3)
   console.log('PASS connected variation, original, stale revision, Undo and sidebar')

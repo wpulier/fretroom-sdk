@@ -361,12 +361,11 @@ try {
   assert.ok(variation.ok, JSON.stringify(variation))
   await settled(page)
   assert.deepEqual(
-    await page.locator('#pieceRows .partName').allTextContents(),
-    ['In the studio', 'Another key'],
+    await page.locator('#pieceRows [data-active=true] :is(.label, .partName)').allTextContents(),
+    ['In the studio', 'Original', 'Another key'],
   )
-  await page.click('#pieceRows .back')
   assert.deepEqual(
-    await page.locator('#pieceRows .musicName').allTextContents(),
+    await page.locator('#pieceRows .label').allTextContents(),
     ['Local', 'In the studio'],
   )
   console.log('PASS authorized assistant adds a variation to the correct row')
@@ -379,8 +378,8 @@ try {
   await settled(fresh)
   assert.equal(fresh.url(), saved.url)
   assert.deepEqual(
-    await fresh.locator('#pieceRows .partName').allTextContents(),
-    ['In the studio', 'Another key'],
+    await fresh.locator('#pieceRows [data-active=true] :is(.label, .partName)').allTextContents(),
+    ['In the studio', 'Original', 'Another key'],
   )
   await fresh
     .locator('#pieceRows .partName', { hasText: 'Another key' })
@@ -461,7 +460,7 @@ try {
   await onlyRequest()
   assert.equal(await page.isVisible('#access'), false)
   assert.deepEqual(
-    (await page.locator('.musicName').allTextContents()).sort(),
+    (await page.locator('#pieceRows .label').allTextContents()).sort(),
     ['In the studio', 'Local', 'Sync Check'],
   )
   assert.equal(await page.locator('dialog[open]').count(), 0)
@@ -471,7 +470,7 @@ try {
   await settled(page)
   await page.click('#library')
   assert.ok(
-    (await page.locator('.musicName').allTextContents()).includes('Private'),
+    (await page.locator('#pieceRows .label').allTextContents()).includes('Private'),
   )
   console.log(
     'PASS assistant-initiated sign-in preserves intent, explicit refusals leave the new piece local and tools unavailable',

@@ -339,30 +339,97 @@
   color: var(--muted);
   text-wrap: pretty;
 }
-#emptyCatalog svg {
-  display: block;
-  width: 26px;
-  height: 26px;
-  color: #21594d;
-  stroke-width: 1.65;
-  margin-bottom: 15px;
-}
 #emptyCatalog strong {
   font-size: 17px;
   color: var(--ink);
   letter-spacing: -0.025em;
 }
 #emptyCatalog p {
-  margin: 8px 0 0;
+  margin: 8px 0 16px;
+}
+#emptyCatalog button {
+  width: 100%;
+  vertical-align: middle;
+  white-space: normal;
+}
+#emptyCatalog button + button {
+  margin-top: 6px;
+  border: none;
+  color: var(--muted);
+}
+#list[data-mode='library'] {
+  container-type: inline-size;
+  scroll-padding-top: 60px;
+  padding-top: 0;
+}
+#libraryTools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 0;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+  background: white;
+}
+#searchPieces {
+  font:
+    450 14px/1.4 DM,
+    system-ui,
+    sans-serif;
+  min-width: 0;
+  width: 100%;
+  height: 34px;
+  padding-inline: 10px;
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+#searchPieces::placeholder {
+  color: var(--muted);
+}
+#searchPieces:focus {
+  background: white;
+  border-color: var(--ink);
+  outline: none;
+}
+#organize,
+.catalogRow :is(.disclose, .editName) {
+  border: 0;
+  padding: 0 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+}
+#organize:hover,
+.catalogRow :is(.disclose, .editName):is(:hover, :focus-visible) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.noResults {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px 5px;
+  text-align: center;
+  font-size: 14px;
+}
+#pieceRows .pieceGroup + h3 {
+  border-top: 1px solid var(--rule);
+  margin-top: 12px;
 }
 .catalogRow,
 .folderHeading {
   display: flex;
   align-items: center;
-  min-height: 43px;
-  gap: 3px;
+  min-height: 40px;
+  border-radius: 6px;
 }
-.catalogRow:has(.rename),
 .folderHeading {
   padding-inline: 10px 0;
 }
@@ -378,61 +445,124 @@
   color: var(--ink);
   padding: 5px;
   margin: 0;
-  outline: 2px solid #21594d;
+  outline: 2px solid var(--ink);
   background: white;
 }
-.catalogRow button,
-#list .editName,
-#organize {
-  border: 0;
-  min-width: 0;
+.catalogRow .rename {
+  flex: 1;
+  margin-inline: 5px;
+  font-size: 14px;
 }
 .catalogRow .musicName,
-.catalogRow .partName,
-#organize {
+.catalogRow > .label,
+.catalogRow .partName {
+  display: grid;
   flex: 1;
-  gap: 9px;
   justify-content: start;
   text-align: left;
+  min-width: 0;
   min-height: 40px;
-  padding: 9px 8px;
-  font-weight: 550;
+  border: none;
+  background: transparent;
+  padding: 9px 10px;
   font-size: 15px;
+  font-weight: 560;
   line-height: 1.35;
   white-space: normal;
   overflow-wrap: anywhere;
+  letter-spacing: -0.012em;
 }
-.catalogRow .musicName[aria-current='true'] {
-  background: var(--soft);
+.catalogRow > .label {
+  font-weight: 680;
 }
-.catalogRow .musicName .label {
-  flex: 1;
-}
-.catalogRow svg,
-#list .editName svg,
-#organize svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--muted);
-  stroke-width: 1.7;
-}
-.catalogRow .partName {
-  display: grid;
-}
-.catalogRow .partName small {
+.catalogRow small {
   color: #962d20;
 }
-#list .editName {
+.catalogRow:has(button:first-child):hover {
+  background: var(--soft);
+}
+#pieceRows .catalogRow:has([aria-current='true']) {
+  background: #ecedef;
+}
+#pieceRows .catalogRow [aria-current='true'] {
+  font-weight: 650;
+}
+.catalogRow .editName {
+  opacity: 0;
+  pointer-events: none;
+}
+.catalogRow:is(:hover, :focus-within) .editName {
+  opacity: 1;
+  pointer-events: auto;
+}
+.branches {
+  margin: 0 0 8px 16px;
+}
+.branches .catalogRow,
+.branches .partName,
+.branches #addVariation {
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 450;
+}
+.branches #addVariation {
+  color: #21594d;
+  font-weight: 500;
+  white-space: normal;
+}
+.branches #addVariation:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (hover: none) {
+  .catalogRow:has([aria-current='true']) .editName {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@container (max-width: 200px) {
+  #libraryTools {
+    display: grid;
+    gap: 0;
+    padding-bottom: 0;
+  }
+  #organize {
+    justify-self: end;
+  }
+  .catalogRow:has(.disclose) {
+    flex-wrap: wrap;
+  }
+  .catalogRow .disclose {
+    padding-left: 10px;
+  }
+  .catalogRow:has(.disclose) .musicName,
+  .catalogRow > .label {
+    flex-basis: 80px;
+  }
+  .catalogRow .editName {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .catalogRow {
+    scroll-margin-top: 24px;
+  }
+  .branches {
+    margin-left: 8px;
+  }
+}
+#list :where(.row, .folderHeading) .editName {
+  border: 0;
   flex: none;
   padding: 0;
   width: 30px;
   min-height: 32px;
-  opacity: 0.7;
+  color: var(--muted);
 }
-#list .editName:hover,
-#list .editName:focus-visible {
-  opacity: 1;
+#list .editName svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.7;
 }
 #pieceRows .row .editName {
   position: absolute;
@@ -446,12 +576,10 @@
 #pieceRows .row:is(:hover, :focus-within) .editName {
   opacity: 1;
 }
-#organize {
-  width: 100%;
-  margin-top: 12px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
+@media (hover: hover) {
+  .folderHeading:not(:hover, :focus-within) .editName {
+    opacity: 0;
+  }
 }
 #access {
   width: min(94vw, 495px);
@@ -466,23 +594,42 @@
   #list {
     max-height: max(150px, 32svh);
   }
+  #list[data-mode='library'] {
+    display: block;
+    scroll-padding-top: 54px;
+    max-height: max(190px, 36svh);
+  }
+  #libraryTools {
+    padding-block: 8px;
+    margin-bottom: 4px;
+  }
+  #searchPieces {
+    font-size: 16px;
+    height: 38px;
+  }
+  #list .catalogRow button,
+  #list .branches #addVariation {
+    min-height: 40px;
+  }
   #list[data-mode='examples'] #pieceRows {
     display: flex;
     flex-wrap: wrap;
   }
   #emptyCatalog {
-    padding: 6px 8px;
+    padding: 14px 8px;
     line-height: 1.4;
   }
   #emptyCatalog p {
-    margin: 4px 0 0;
+    margin: 6px 0 10px;
   }
-  #emptyCatalog svg {
-    display: inline;
-    vertical-align: -3px;
-    width: 18px;
-    height: 18px;
-    margin: 0 8px 0 0;
+  #emptyCatalog button {
+    width: auto;
+    min-height: 40px;
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  #emptyCatalog button + button {
+    margin: 0 0 0 6px;
   }
   #pieceRows .row .editName {
     opacity: 1;

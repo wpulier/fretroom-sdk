@@ -81,6 +81,7 @@ export async function createSpace(app) {
       l.items.length > 0 &&
       l.name === l.items[0].title &&
       l.items.slice(1).every((x) => x.rest?.variationOf === l.items[0].id))
+  const viewFor = (l) => (standalone(l) ? 'library' : 'inside')
   const item = () => lesson()?.items.find((x) => x.id === on[open])
   // Where a piece is. Pieces of two lessons may have the same id: an agent writes none, and
   // whoever copies a lesson copies them.
@@ -435,20 +436,19 @@ export async function createSpace(app) {
     // Programmatic clicks and some touch browsers don't move focus.
     $('pieceRows').querySelector('.rename')?.blur()
     view = next
+    search.value = ''
+    expanded.clear()
     adding = undefined
     if ($('fold').ariaExpanded === 'false') $('fold').click()
     foldTitles()
     foldLessons()
     tabs()
     side()
+    reveal()
   }
   $('library').onclick = () => browse('library')
   $('examples').onclick = $('fromExample').onclick = () => browse('examples')
 
-  const note =
-    'M9 17V5l11-2v12M9 9l11-2M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M20 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0'
-  const folder =
-    'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'
   function visibleItems(l) {
     const hidden = new Set(keep.prefs.get('library', {}).archived)
     return l.items.filter((x) => !hidden.has(placeOf(l, x)))
@@ -477,7 +477,7 @@ export async function createSpace(app) {
       api.refreshLibrary()
     })
   }
-  function editButton(title, act) {
+  function editButton(title, act, text = false) {
     return make(
       'button',
       {
@@ -486,156 +486,264 @@ export async function createSpace(app) {
         ariaLabel: 'Rename ' + title,
         onclick: act,
       },
-      icon(pencil),
+      text ? 'Rename' : icon(pencil),
     )
   }
-  function catalogRow(l, x, current) {
+
+  const search = $('searchPieces')
+  // A disclosure changes the list only. Picking a score reveals its own branch.
+  const expanded = new Map()
+  search.oninput = () => {
+    expanded.clear()
+    $('list').scrollTop = 0
+    side()
+  }
+  function clearSearch() {
+    search.value = ''
+    search.oninput()
+    search.focus()
+  }
+  search.onkeydown = (e) => {
+    if (e.key === 'Escape' && search.value) {
+      e.preventDefault()
+      e.stopPropagation()
+      clearSearch()
+    }
+  }
+  const currentRow = () =>
+    $('pieceRows').querySelector(
+      '[aria-current="true"], [data-item][aria-pressed="true"]',
+    )
+  const reveal = () =>
+    currentRow()?.scrollIntoView({ block: 'nearest', container: 'nearest' })
+
+  function pick(l, x) {
+    if (x && l === lesson() && x === item()) {
+      // Revealing the current piece must not restart it.
+      browse(standalone(l) ? 'library' : 'inside')
+    } else {
+      if (x) on[l.id] = x.id
+      show(l.id)
+    }
+    currentRow()?.focus({ preventScroll: true })
+  }
+  function catalogRow(l, x, label, selected, { nested, toggle } = {}) {
     const title = x ? nameOf(x) : l.name
-    const active = l === lesson() && (!x || current === x)
-    const label = make('span', { className: 'label' }, title)
-    const main = make(
+    const issue = x && trouble(l, x)
+    const button = make(
       'button',
       {
-        className: 'musicName',
+        className: nested ? 'partName' : 'musicName',
         title,
-        ariaCurrent: active ? 'true' : 'false',
+        ariaCurrent: String(selected),
         data: { file: l.id, ...(x && { piece: x.id }) },
+        onclick: () => pick(l, x),
+      },
+      make('span', { className: nested ? '' : 'label' }, label),
+      issue && make('small', {}, issue),
+    )
+    const row = make('div', { className: 'catalogRow' }, button)
+    const rename = () => (x ? namePiece(l, x, row) : nameLesson(l, row))
+    row.append(toggle ?? editButton(title, rename, true))
+    return row
+  }
+  function disclosure(key, title, count, shown) {
+    const label = shown
+      ? 'Collapse'
+      : count + (count === 1 ? ' variation' : ' variations')
+    return make(
+      'button',
+      {
+        className: 'disclose',
+        data: { key },
+        ariaExpanded: String(shown),
+        ariaLabel: (shown ? 'Collapse' : 'Show ' + label) + ' for ' + title,
         onclick() {
-          if (x) on[l.id] = x.id
-          show(l.id)
+          expanded.set(key, !shown)
+          side()
+          const buttons = $('pieceRows').querySelectorAll('.disclose')
+          Array.from(buttons)
+            .find((b) => b.dataset.key === key)
+            ?.focus({ preventScroll: true })
         },
       },
-      icon(x ? note : folder),
       label,
-      icon(chevron),
     )
-    const box = make(
-      'div',
-      { className: 'catalogRow' },
-      main,
-      editButton(title, () => (x ? namePiece(l, x, box) : nameLesson(l, box))),
+  }
+  function pieceGroup(l, root, children, hits) {
+    const title = root ? nameOf(root) : l.name
+    const current = l === lesson() ? item() : undefined
+    const active =
+      l === lesson() &&
+      (!root || root === current || children.includes(current))
+    const key = root && placeOf(l, root)
+    const versions = root && children.length > 0
+    const shown = versions && (expanded.get(key) ?? (active || !!hits))
+    const toggle = versions
+      ? disclosure(key, title, children.length, shown)
+      : undefined
+    const group = make('div', { className: 'pieceGroup', data: { active } })
+    group.append(
+      shown
+        ? make(
+            'div',
+            { className: 'catalogRow' },
+            make('span', { className: 'label' }, title),
+            toggle,
+          )
+        : catalogRow(l, root, title, active && !hits, { toggle }),
     )
-    return box
+    const branch = make('div', {
+      className: 'branches',
+      role: 'group',
+      ariaLabel: title,
+    })
+    if (shown || (!root && hits)) {
+      if (root)
+        branch.append(
+          catalogRow(l, root, 'Original', current === root, { nested: true }),
+        )
+      for (const part of hits ?? children) {
+        const full = nameOf(part)
+        const prefix = title + ' · '
+        const label =
+          root && full.startsWith(prefix)
+            ? full.slice(prefix.length) || full
+            : full
+        branch.append(
+          catalogRow(l, part, label, current === part, { nested: true }),
+        )
+      }
+    }
+    if (root && active && (!versions || shown) && !hits)
+      branch.append(...variationButton(l, current))
+    if (branch.childElementCount) group.append(branch)
+    return group
   }
   function catalogRows() {
-    const rows = lessons.flatMap((l) => {
+    const query = search.value.trim().toLowerCase()
+    const matches = (name) => name.toLowerCase().includes(query)
+    const pieces = [],
+      sets = []
+    function include(l, root, children) {
+      const hits = matches(root ? nameOf(root) : l.name)
+        ? undefined
+        : children.filter((x) => matches(nameOf(x)))
+      if (hits && !hits.length) return
+      const rows = root ? pieces : sets
+      rows.push(pieceGroup(l, root, children, hits))
+    }
+    for (const l of lessons) {
       const visible = visibleItems(l)
-      if (!standalone(l))
-        return !l.items.length || visible.length ? [catalogRow(l)] : []
-      const roots = new Set(
-        visible.filter((x) => !x.rest?.variationOf).map((x) => x.id),
+      if (!standalone(l)) {
+        if (!l.items.length || visible.length) include(l, undefined, visible)
+        continue
+      }
+      // Group by ID within this file. An orphan is still a playable top-level piece.
+      const roots = new Map(
+        visible.filter((x) => !x.rest?.variationOf).map((x) => [x.id, []]),
       )
-      const current =
-        l === lesson() && item() ? family(l, item())[0] : undefined
-      return visible
-        .filter((x) => !roots.has(x.rest?.variationOf))
-        .map((x) => catalogRow(l, x, current))
-    })
-    if (rows.length) return rows
+      for (const x of visible) roots.get(x.rest?.variationOf)?.push(x)
+      for (const x of visible)
+        if (!roots.has(x.rest?.variationOf))
+          include(l, x, roots.get(x.id) ?? [])
+    }
+    if (sets.length) sets.unshift(make('h3', {}, 'Sets'))
+    if (pieces.length || sets.length) return [...pieces, ...sets]
+    if (query)
+      return [
+        make(
+          'div',
+          { className: 'noResults', role: 'status' },
+          make('strong', {}, 'No matches'),
+          make('button', { onclick: clearSearch }, 'Clear search'),
+        ),
+      ]
+    if (lessons.length)
+      return [
+        make(
+          'p',
+          { className: 'noResults' },
+          'No visible pieces. Open Organize to restore archived music.',
+        ),
+      ]
     return [
       make(
         'div',
         { id: 'emptyCatalog' },
-        icon(note),
         make('strong', {}, 'Add your first piece'),
         make(
           'p',
           {},
-          'Ask your AI for a song or exercise. Open its Fretroom link, then ask for a variation or a new piece.',
+          'Ask your AI for a song or exercise. Open its Fretroom link or paste the reply here.',
         ),
         make(
-          'p',
-          {},
-          keep.place.temporary
-            ? 'Download your work before closing this tab.'
-            : 'Your pieces and variations save automatically ' +
-                (keep.cloud
-                  ? 'to your account.'
-                  : keep.files
-                    ? 'on this computer.'
-                    : 'in this browser.'),
+          'button',
+          { className: 'accent', onclick: () => $('importSet').click() },
+          'Paste or import',
         ),
+        make(
+          'button',
+          { onclick: () => browse('examples') },
+          'Browse examples',
+        ),
+        keep.place.temporary &&
+          make('p', {}, 'Download your work before closing this tab.'),
       ),
     ]
   }
   function inside(l) {
-    const back = make(
-      'button',
-      { className: 'back', onclick: () => browse('library') },
-      icon('M20 12H4m7-7-7 7 7 7'),
-      'My Pieces',
-    )
-    const single = standalone(l)
-    const x = item()
-    const rows = [back]
-    if (single && x) {
-      const parts = family(l, x)
-      for (const part of parts) {
-        if (part === parts[1]) rows.push(make('h3', {}, 'Variations'))
-        const box = make(
-          'div',
-          { className: 'catalogRow' },
-          make(
-            'button',
-            {
-              className: 'partName',
-              data: { item: part.id },
-              onclick: () => select(part.id),
-            },
-            ...line(nameOf(part), trouble(l, part)),
-          ),
-          editButton(nameOf(part), () => namePiece(l, part, box)),
-        )
-        rows.push(box)
-      }
-    } else {
-      const label = make('span', { id: 'folderTitle' }, l.name)
-      rows.push(
-        make(
-          'div',
-          { className: 'folderHeading' },
-          label,
-          editButton(l.name, () => nameLesson(l, label)),
-          make(
-            'button',
-            {
-              className: 'editName',
-              title: 'Delete set',
-              ariaLabel: 'Delete ' + l.name,
-              onclick: () => drop(l),
-            },
-            icon(cross),
-          ),
-        ),
-      )
-      rows.push(...lessonList(l))
-    }
-    if (x && !l.broken && !x.raw) {
-      rows.push(
+    const label = make('span', { id: 'folderTitle' }, l.name)
+    return [
+      make(
+        'button',
+        { className: 'back', onclick: () => browse('library') },
+        icon('M20 12H4m7-7-7 7 7 7'),
+        'My Pieces',
+      ),
+      make(
+        'div',
+        { className: 'folderHeading' },
+        label,
+        editButton(l.name, () => nameLesson(l, label)),
         make(
           'button',
           {
-            id: 'addVariation',
-            onclick() {
-              app.keep()
-              const copy = variation(
-                l.items.map(toFile),
-                toFile(x),
-                structuredClone(toFile(x)),
-              )
-              const added = insert(l, fromFile(copy))
-              const row = [
-                ...$('pieceRows').querySelectorAll('[data-item]'),
-              ].find((el) => el.dataset.item === added.id)
-              if (row) namePiece(l, added, row.parentElement)
-            },
+            className: 'editName',
+            title: 'Delete set',
+            ariaLabel: 'Delete ' + l.name,
+            onclick: () => drop(l),
           },
-          icon(plus),
-          'Add variation',
+          icon(cross),
         ),
-      )
-    }
-    return rows
+      ),
+      ...lessonList(l),
+      ...variationButton(l, item()),
+    ]
+  }
+  function variationButton(l, x) {
+    if (!x || l.broken || x.raw) return []
+    return [
+      make(
+        'button',
+        {
+          id: 'addVariation',
+          title: 'Make a copy of “' + nameOf(x) + '”',
+          onclick() {
+            app.keep()
+            const copy = variation(
+              l.items.map(toFile),
+              toFile(x),
+              structuredClone(toFile(x)),
+            )
+            const added = insert(l, fromFile(copy))
+            const row = currentRow()
+            if (row) namePiece(l, added, row.parentElement)
+          },
+        },
+        'Add variation',
+      ),
+    ]
   }
   function drop(l) {
     const at = lessons.indexOf(l)
@@ -834,7 +942,6 @@ export async function createSpace(app) {
     const more = make(
       'button',
       { className: 'more', ariaHasPopup: 'dialog' },
-      icon(plus),
       'Add a piece',
     )
     more.onclick = () => ask(adding ? undefined : 'choose')
@@ -1052,7 +1159,8 @@ export async function createSpace(app) {
     if (held) return void late.add(side)
     if ($('pieceRows').querySelector('.rename')) return
     const l = lesson()
-    const top = $('list').dataset.mode === view ? $('list').scrollTop : 0
+    const entering = $('list').dataset.mode !== view
+    const top = entering ? 0 : $('list').scrollTop
     $('list').dataset.mode = view
     $('pieceRows').replaceChildren(
       ...(view === 'examples'
@@ -1061,9 +1169,10 @@ export async function createSpace(app) {
           ? inside(l)
           : catalogRows()),
     )
-    $('organize').hidden = view !== 'library' || !lessons.length
+    $('libraryTools').hidden = view !== 'library' || !lessons.length
     $('list').scrollTop = top
     mark()
+    if (entering) reveal()
     question()
   }
   function mark() {
@@ -1081,7 +1190,7 @@ export async function createSpace(app) {
   function show(id) {
     app.keep()
     open = id
-    view = id === 'examples' ? 'examples' : 'inside'
+    view = id === 'examples' ? 'examples' : viewFor(lesson())
     if ($('fold').ariaExpanded === 'false') $('fold').click()
     adding = undefined
     foldLessons()
@@ -1103,8 +1212,11 @@ export async function createSpace(app) {
     const l = lesson(),
       x = l.items.find((y) => y.id === id) ?? l.items[0]
     on[open] = x?.id
+    search.value = ''
+    expanded.clear()
     if (x) news.delete(placeOf(l, x))
     side()
+    reveal()
     if (x) return app.play(x, placeOf(l, x))
     return app.play({ ...blank, style: app.way() })
   }
@@ -1120,9 +1232,6 @@ export async function createSpace(app) {
     if (l.id !== open) return x
     adding = undefined
     select(x.id)
-    $('list')
-      .querySelector(`[data-item="${x.id}"]`)
-      ?.scrollIntoView({ block: 'nearest' })
     return x
   }
   function remove(l, x) {
@@ -1317,7 +1426,7 @@ export async function createSpace(app) {
       }
       if (l) {
         open = l.id
-        view = 'inside'
+        view = viewFor(l)
         seen(l.id)
         const x = l.items.find((y) => y.id === query.get('item')) ?? l.items[0]
         on[open] = x?.id
@@ -1363,7 +1472,7 @@ export async function createSpace(app) {
       if (!x) throw Error('Choose an existing piece')
       settle()
       open = l.id
-      view = 'inside'
+      view = viewFor(l)
       adding = undefined
       seen(open)
       tabs()
@@ -1415,7 +1524,7 @@ export async function createSpace(app) {
           return saved.rev
         }
         open = doc.id
-        view = 'inside'
+        view = viewFor(next)
         adding = undefined
         seen(open)
         tabs()

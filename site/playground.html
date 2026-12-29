@@ -46,11 +46,18 @@
     </header>
     <main>
       <nav id="list" aria-label="What to play">
+        <div id="libraryTools" hidden>
+          <input
+            id="searchPieces"
+            type="search"
+            aria-label="Search pieces, variations and sets"
+            placeholder="Search pieces"
+            autocomplete="off"
+            aria-controls="pieceRows"
+          />
+          <button id="organize" aria-haspopup="dialog" title="Favorites, collections and archived pieces">Organize</button>
+        </div>
         <div id="pieceRows"></div>
-        <button id="organize" hidden>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5.5 5.5"/></svg>
-          Search &amp; organize
-        </button>
       </nav>
       <div
         id="listEdge"
