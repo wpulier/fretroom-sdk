@@ -1,5 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { parse } from 'yaml'
 import { productionSettings, releaseCommit, verify } from '../deploy.mjs'
 
 const env = {
@@ -20,6 +22,21 @@ const settings = {
   apiKey: 'AIza' + 'x'.repeat(35),
 }
 const origin = 'https://' + settings.authDomain
+
+test('out-of-order checks cannot replace a pending production release', () => {
+  const file = new URL('../../.github/workflows/fretroom.yml', import.meta.url)
+  const { publish } = parse(readFileSync(file, 'utf8')).jobs
+  assert.equal(publish.needs, 'check')
+  assert.equal(publish.concurrency.group, 'fretroom-production')
+  assert.equal(publish.concurrency.queue, 'max')
+  assert.equal(publish.concurrency['cancel-in-progress'], false)
+  const head = publish.steps.findIndex((step) => step.id === 'head')
+  const deploy = publish.steps.findIndex((step) =>
+    step.run?.includes('--hosting-only'),
+  )
+  assert.ok(head >= 0 && deploy > head)
+  assert.equal(publish.steps[deploy].if, "steps.head.outputs.current == 'true'")
+})
 
 test('release metadata only comes from the production workflow on main', () => {
   assert.equal(releaseCommit({}), undefined)

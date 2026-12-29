@@ -465,6 +465,55 @@ try {
     ['In the studio', 'Local', 'Sync Check'],
   )
   assert.equal(await page.locator('dialog[open]').count(), 0)
+  if (process.env.TEST_STORAGE === 'fixture') {
+    // Fail the music transaction alone. Preferences can still flush on sign-out.
+    await page.evaluate(() => {
+      window.failMusicSave = true
+    })
+    await button('Rename Local').click()
+    await page.fill('#pieceRows .rename', 'Recovered edit')
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() =>
+      document.getElementById('shelfPlace').textContent.includes('Couldn’t sync'),
+    )
+    await button('Account').click()
+    await button('Sign out').click()
+    const info = page.locator('#connectionInfo')
+    const saved = info.filter({ hasText: /you can sign out now/i })
+    await info.filter({ hasText: /wait for sync/i }).waitFor()
+    assert.equal(await button('Sign out').isVisible(), true)
+    await page.evaluate(() => {
+      window.failMusicSave = false
+    })
+    await saved.waitFor()
+    await button('Sign out').click()
+    await page.locator('#connect[data-local]').waitFor()
+    await settled(page)
+    await page.goto(studio + '#my-music')
+    await reuse(await popup())
+    await button('Rename Recovered edit').waitFor()
+    console.log('PASS sign-out waits for the failed rename to retry and reopen')
+
+    // Start sign-out in the very same task as blur, before the save timer runs.
+    await button('Rename Recovered edit').click()
+    await page.fill('#pieceRows .rename', 'Last edit')
+    await page.evaluate(() => {
+      document.querySelector('#pieceRows .rename').blur()
+      document.getElementById('connect').click()
+      Array.from(document.querySelectorAll('#account button'))
+        .find((el) => el.textContent === 'Sign out')
+        .click()
+    })
+    await saved.waitFor()
+    assert.ok(
+      Object.values(mockDatabase).some(
+        (row) =>
+          row.body && JSON.parse(row.body).items.some((p) => p.title === 'Last edit'),
+      ),
+    )
+    await page.keyboard.press('Escape')
+    console.log('PASS sign-out flushes an edit still waiting on its save timer')
+  }
   await button('Account').click()
   await button('Sign out').click()
   await page.locator('#connect[data-local]').waitFor()
