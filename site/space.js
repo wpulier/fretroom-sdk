@@ -1233,6 +1233,8 @@ export async function createSpace(app) {
         last(pencil, 'Rename this', renameItem),
         ...(item() && !l.broken
           ? [
+              row('Ask about this piece', api.askAboutPiece),
+              row('History', api.showHistory),
               last(plus, 'Save a copy', () => {
                 app.keep()
                 const x = item()
@@ -1247,12 +1249,15 @@ export async function createSpace(app) {
           ? [row('Download set', () => downloadSet(l))]
           : []),
       ]
-    return catalog.flatMap((c) => [
-      make('h3', {}, c.title),
-      ...c.items.map((entry) =>
-        row(entry.title, () => choose(entry), entry.id === now),
-      ),
-    ])
+    return [
+      ...($('play').hidden ? [] : [row('Ask about this piece', api.askAboutPiece)]),
+      ...catalog.flatMap((c) => [
+        make('h3', {}, c.title),
+        ...c.items.map((entry) =>
+          row(entry.title, () => choose(entry), entry.id === now),
+        ),
+      ]),
+    ]
   })
   function renameItem() {
     const l = lesson(),

@@ -49,6 +49,8 @@ import { pane } from './panes.js'
 const $ = (id) => document.getElementById(id)
 // The page also runs on somebody's computer, where the Docs are not beside it.
 const docs = document.querySelector('.docs').getAttribute('href')
+const labelKind = $('labels').elements.namedItem('labelKind')
+const motionRate = $('speed').elements.namedItem('motionRate')
 const room = document.querySelector('.room')
 const query = new URLSearchParams(location.search)
 const press = (group, test) => {
@@ -294,7 +296,6 @@ function fields(key) {
     $('unit').textContent = inBeats ? 'BPM' : '%'
     $('slower').title = current.directed ? 'Decrease tempo by 1 BPM' : 'Slower'
     $('faster').title = current.directed ? 'Increase tempo by 1 BPM' : 'Faster'
-    $('relative').hidden = $('normal').hidden = !current.directed
     showTempo(program.snapshot(), rehearsal.tempo(app.time))
   }
 }
@@ -319,7 +320,7 @@ const pace = () => within(hasBeat() ? state.fields.bpm : state.pace)
 function rate() {
   const { tempo = pace() } = current
   const asked = hasBeat() ? pace() / tempo : pace() / 100
-  return Math.max(0.1, Math.min(3, asked * $('speed').value))
+  return Math.max(0.1, Math.min(3, asked * motionRate.value))
 }
 const settings = () => ({
   ...state.fields,
@@ -368,7 +369,7 @@ const [firstPiece, firstSlot] = await (async () => {
       named()
       marked()
       // How slowly somebody has looked at one piece says nothing about the next.
-      if (!editing) $('speed').value = '1'
+      if (!editing) motionRate.value = '1'
       return work(load({ fresh: true }))
     },
   })
@@ -970,10 +971,7 @@ async function load({
       )
       if (editing) made.transportMode = current.transportMode
       made.once = editing ? !session.player.snapshot().loop : false
-      if (!editing) {
-        $('phrase').value = ''
-        $('resumeCamera').hidden = true
-      }
+      if (!editing) $('resumeCamera').hidden = true
     }
     current = made
     cast = list
@@ -992,6 +990,7 @@ async function load({
       else if (slot && state.sheet === sample) paper.edit('sheet')
     }
     if (!editing) {
+      rehearsal.selectSection()
       program.speed(rate())
       round()
       program.seek(Math.max(0, Math.min(place, made.duration - 1)))
@@ -1081,20 +1080,6 @@ function face() {
   $('rehearsal').hidden = !current.directed
   $('ways').hidden = !!current.directed
   $('leadIn').hidden = !current.directed
-  if (current.directed) {
-    const prior = $('phrase').value
-    const phrases = session.track.phrases
-    $('phrase').replaceChildren(
-      new Option('Choose section', ''),
-      ...phrases.map((p) => new Option(p.title, p.id)),
-    )
-    $('phrase').options[0].disabled = true
-    if (phrases.some((p) => p.id === prior)) $('phrase').value = prior
-    $('phrase').hidden = !phrases.length
-  } else {
-    $('phrase').replaceChildren()
-    $('phrase').hidden = true
-  }
   room.toggleAttribute('data-empty', empty)
   delete room.dataset.fault
   named()
@@ -1164,7 +1149,7 @@ function marked() {
     $('words').hidden = !on.labels
     $('shine').hidden = !on.labels || !on.hands || flat
     const { labels } = current?.directed ? guitar.snapshot() : cast[0].set
-    $('labels').value = labels === 'none' ? 'note' : labels
+    labelKind.value = labels === 'none' ? 'note' : labels
     $('named').hidden = !on.labels || !['note', 'all'].includes(labels)
     $('stage').parentElement.dataset.flat = flat
   }
@@ -1282,14 +1267,15 @@ const app = {
   get midi() {
     return state.key === 'board.midi'
   },
+  motionRate,
   /** What stands on the notes. */
   get words() {
-    return $('labels').value
+    return labelKind.value
   },
   /** Slow motion is for looking at the hands, and is put away with the rest of that. */
   fullSpeed() {
-    if ($('speed').value === '1') return
-    $('speed').value = '1'
+    if (motionRate.value === '1') return
+    motionRate.value = '1'
     paced()
   },
   get taps() {
@@ -1409,8 +1395,8 @@ guitar.subscribe((e) => {
   if (current.directed) {
     showView(time)
     const { labels, octaves, labelStyle } = guitar.snapshot()
-    if (labels !== 'none' && $('labels').value !== labels)
-      $('labels').value = labels
+    if (labels !== 'none' && labelKind.value !== labels)
+      labelKind.value = labels
     $('named').hidden = !['note', 'all'].includes(labels)
     $('octaves').checked = !!octaves
     $('through').checked = labelStyle === 'through'
@@ -1446,11 +1432,7 @@ function tapped(e) {
   if (e.type === 'position' && current.input === 'fret') taps()
 }
 function practiceRange() {
-  if (rehearsal?.range()) return rehearsal.range()
-  const p =
-    current.directed &&
-    session.track.phrases.find((p) => p.id === $('phrase').value)
-  return p ? [p.from, p.to] : [0, current.duration]
+  return rehearsal.range() ?? [0, current.duration]
 }
 function releaseCamera() {
   state.led = false
@@ -1463,8 +1445,10 @@ $('resumeCamera').onclick = () => {
   session.releaseCamera()
   releaseCamera()
 }
-$('phrase').onchange = () => {
-  rehearsal.clear()
+$('phrase').onclick = (event) => {
+  const section = event.target.closest('button')
+  if (!section) return
+  rehearsal.selectSection(section.value)
   cancelCount()
   $('loop').checked = true
   current.once = false
@@ -1551,94 +1535,78 @@ function paced() {
   if (program.snapshot().playing) label(true)
   else look()
 }
-// Imported music keeps its authored tempo changes. The two fields describe
-// one playback rate, relative to the beat at the playhead.
+// Changing the BPM scales the whole piece relative to the beat at the playhead.
 const decimal = (n) => Math.round(n * 10) / 10
-let draft
+const bpm = $('bpm')
+let draft = false
 function showTempo({ speed }, beat) {
   const directed = current.directed
-  const slow = !directed && $('speed').value !== '1'
+  const slow = !directed && motionRate.value !== '1'
   const inBeats = directed || hasBeat()
+  $('tempoLabel').hidden = inBeats && !slow
   $('tempoLabel').textContent = inBeats
     ? (slow ? 'Base tempo' : 'Tempo')
     : (slow ? 'Base speed' : 'Speed')
   const value = directed ? decimal(beat * speed) : pace()
   const [min, max] = directed ? [decimal(beat / 10), decimal(beat * 3)] : limits()
-  const bpm = $('bpm')
   bpm.min = min
   bpm.max = max
   bpm.title = `Type a value from ${min} to ${max} ${$('unit').textContent}`
-  if (draft !== bpm) bpm.value = value
-  if (draft !== $('percent')) $('percent').value = decimal(speed * 100)
+  if (!draft) bpm.value = value
   $('slower').disabled = value <= min
   $('faster').disabled = value >= max
-  $('half').ariaPressed = String(directed ? speed === 0.5 : slow)
-  $('normal').ariaPressed = String(speed === 1)
-  $('half').textContent = slow ? 'Full speed' : 'Half speed'
-  $('half').title = slow ? 'Turn off slow motion' : 'Play at half speed'
   $('actualTempo').hidden = !slow
   if (slow)
     $('actualTempo').textContent = inBeats
       ? 'Playing at ' + decimal(beat * speed) + ' BPM'
       : 'Playing at ' + decimal(speed * 100) + '%'
 }
-function changeTempo(input, value) {
-  draft = undefined
+function changeTempo(value) {
+  draft = false
   if (pending || still()) return
   const beat = rehearsal.tempo(app.time)
   if (Number.isFinite(value)) {
-    if (value < +input.min || value > +input.max) {
-      const unit = input === $('percent') ? '%' : $('unit').textContent
+    if (value < +bpm.min || value > +bpm.max)
       space.toast(
-        `Playback is limited to ${input.min}–${input.max} ${unit} for this piece.`,
+        `Playback is limited to ${bpm.min}–${bpm.max} ${$('unit').textContent} for this piece.`,
       )
-    }
     if (current.directed) {
-      const percent = input === $('percent') ? value : (100 * value) / beat
-      $('speed').value = '1'
+      motionRate.value = '1'
       cancelCount()
-      state.pace = within(percent)
+      state.pace = within((100 * value) / beat)
       if (program.snapshot().speed !== rate()) paced()
       rehearsal.save()
     } else hurry(Math.round(value))
   }
   showTempo(program.snapshot(), beat)
 }
-for (const input of [$('bpm'), $('percent')]) {
-  input.onfocus = () => input.select()
-  input.oninput = () => {
-    draft = input
-  }
-  input.onchange = () => changeTempo(input, input.valueAsNumber)
-  input.onblur = () => {
-    if (draft === input) input.onchange()
-  }
-  input.onkeydown = (event) => {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      changeTempo(input)
-    } else if (event.key === 'Enter') {
-      event.preventDefault()
-      if (draft === input) input.onchange()
-    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      event.preventDefault()
-      changeTempo(input, input.valueAsNumber + (event.key === 'ArrowUp' ? 1 : -1))
-    }
+bpm.onfocus = () => bpm.select()
+bpm.oninput = () => {
+  draft = true
+}
+bpm.onchange = () => changeTempo(bpm.valueAsNumber)
+bpm.onblur = () => {
+  if (draft) bpm.onchange()
+}
+bpm.onkeydown = (event) => {
+  if (event.key === 'Escape') {
+    event.stopPropagation()
+    changeTempo()
+  } else if (event.key === 'Enter') {
+    event.preventDefault()
+    if (draft) bpm.onchange()
+  } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    event.preventDefault()
+    changeTempo(bpm.valueAsNumber + (event.key === 'ArrowUp' ? 1 : -1))
   }
 }
-$('half').onclick = () => {
-  if (current.directed) return changeTempo($('percent'), 50)
-  $('speed').value = $('speed').value === '1' ? '0.5' : '1'
-  paced()
-}
-$('normal').onclick = () => changeTempo($('percent'), 100)
 for (const [id, way] of [
   ['slower', -1],
   ['faster', 1],
 ])
   $(id).onclick = () => {
     if (current.directed)
-      return changeTempo($('bpm'), $('bpm').valueAsNumber + way)
+      return changeTempo(bpm.valueAsNumber + way)
     const by = way * (hasBeat() ? 5 : 10)
     return hurry((Math.floor(pace() / by) + 1) * by)
   }
@@ -1927,7 +1895,45 @@ function cover() {
     ...(current.mapped && { markers }),
   })
 }
-for (const b of $('layers').children)
+// Keep the list open for multiple changes. Escape dismisses just this
+// popover, even when the code editor is also open.
+const layerList = $('layers')
+const showLayers = $('showLayers')
+const layerButtons = () => [...layerList.querySelectorAll('button:not([hidden])')]
+showLayers.onkeydown = (event) => {
+  if (event.key === 'Escape' && layerList.matches(':popover-open'))
+    event.stopPropagation()
+  if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return
+  event.preventDefault()
+  layerList.showPopover({ source: showLayers })
+  layerButtons().at(event.key === 'ArrowDown' ? 0 : -1)?.focus()
+}
+layerList.onfocusout = ({ relatedTarget }) => {
+  if (relatedTarget && relatedTarget !== showLayers && !layerList.contains(relatedTarget))
+    layerList.hidePopover()
+}
+layerList.onkeydown = (event) => {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    layerList.hidePopover()
+    showLayers.focus()
+    return
+  }
+  const buttons = layerButtons()
+  const i = buttons.indexOf(document.activeElement)
+  const next = {
+    ArrowDown: buttons[i + 1] ?? buttons[0],
+    ArrowUp: buttons[i - 1] ?? buttons.at(-1),
+    Home: buttons[0],
+    End: buttons.at(-1),
+  }[event.key]
+  if (next) {
+    event.preventDefault()
+    next.focus()
+  }
+}
+for (const b of layerList.children)
   b.onclick = () => {
     if (pending) return
     const { switched } = mine(current),
@@ -1954,8 +1960,8 @@ function relabel() {
   editor.soon(true)
 }
 $('labels').onchange = () => {
-  if (current.directed) return session.direct({ labels: $('labels').value })
-  mine(current).words = $('labels').value
+  if (current.directed) return session.direct({ labels: labelKind.value })
+  mine(current).words = labelKind.value
   relabel()
   // The diagram of a scale says the same.
   if (current.mapped) paper.write()

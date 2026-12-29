@@ -323,17 +323,18 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           You can also paste the reply or open a music file in <a href="playground.html#paste">New piece → Paste reply or import file</a>.
         </p>
         <p>
-          Enter a <strong>Tempo</strong> in BPM or use <strong>−</strong> and <strong>+</strong>.
-          For music from chat, you can also enter a percentage in <strong>Speed</strong>.
-          Both change playback together. At 60 BPM, <strong>Half speed</strong> plays at 30 BPM.
-          Press <strong>Original</strong> to return to the written tempo.
-          Next to <strong>Loop</strong>, open <strong>Whole piece</strong> to choose bars or
+          Enter a tempo in <strong>BPM</strong> or use <strong>−</strong> and <strong>+</strong>.
+          For half speed on a 60 BPM piece, enter 30. Choose <strong>Notes</strong>,
+          <strong>Intervals</strong>, <strong>Fingers</strong> or <strong>All</strong>
+          beside the tempo. Use <strong>Show</strong> to turn fretboard labels and guitar layers on or off.
+          Next to <strong>Loop</strong>, use <strong>Set range</strong> to choose a section, enter bars or
           mark a passage with <strong>Set start</strong> and <strong>Set end</strong>.
+          Select <strong>Done</strong> to keep the range or <strong>Whole piece</strong> to clear it.
           <strong>Zoom</strong> changes the sheet size.
         </p>
         <p>
           Open a row in <strong>My Pieces</strong> to see its variations or the pieces in a set. Use the pencil to rename it and the back arrow to return to your catalog. Choose <strong>Search &amp; organize</strong> for recent pieces, favorites and optional collections.
-          Choose <strong>Ask about this piece</strong> to copy just that music and your practice settings.
+          In the piece title menu, choose <strong>Ask about this piece</strong> to copy just that music and your practice settings.
           Confirm an update to keep your place. <strong>History</strong> lets you restore earlier versions.
           Download your music before clearing browser storage or changing devices.
           On the Google studio, <strong>Sign in</strong> opens your private library.
@@ -372,7 +373,7 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           stay as they are until you choose another view.
         </p>
         <p>
-          Open <strong>Code</strong> to change the JSON and play it.
+          Select the <strong>&lt;/&gt;</strong> code icon to change the JSON and play it.
           JavaScript shows the code for your app. Hands moves a single finger,
           and Inspect reports the current string and hand positions. <strong>Export cues</strong>
           downloads a version 2 document for <a href="#lessons">createLesson</a>.
@@ -1006,7 +1007,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
-          <dt>3.15.6</dt><dd>Set the tempo in BPM, adjust practice speed, and choose a loop. Drag the playhead to jump ahead while playing. Short exercises use more of the sheet.</dd>
+          <dt>3.15.6</dt><dd>Set the tempo in BPM and choose fret labels beside Play. Use Show to switch guitar layers and Set range to loop bars or sections. Drag the playhead to jump ahead while playing. Short exercises use more of the sheet.</dd>
           <dt>3.15.5</dt><dd>Browse My Pieces and Examples in the sidebar. Rename pieces and keep playable variations alongside the original.</dd>
           <dt>3.15.4</dt><dd>Google sign-in opens My Music. Choose which local piece to save and when to allow a browser assistant to edit music in this tab.</dd>
           <dt>3.15.3</dt><dd>Choose Acoustic or Electric and a camera angle as soon as the studio opens. Use Loop passage for a count-in or metronome.</dd>

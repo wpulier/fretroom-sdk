@@ -325,7 +325,7 @@ export async function installLibrary(space, app, keep) {
       )
     $('versions').showModal()
   }
-  $('history').onclick = guarded(() => versions(current()))
+  space.showHistory = guarded(() => versions(current()))
   space.restorePrior = async () => {
     const p = current()
     if (!p) throw Error('Select music first.')
@@ -342,7 +342,7 @@ export async function installLibrary(space, app, keep) {
       p.id,
     )
   }
-  $('piecePrompt').onclick = () => {
+  space.askAboutPiece = () => {
     const p = current()
     const piece = p ? pieceFor(p) : toFile(app.toLesson())
     copyText(

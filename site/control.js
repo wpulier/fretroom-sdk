@@ -408,14 +408,12 @@ export function connectControl({
           app.current.transportMode = args.mode
           if (!snapshot.playing) session.player.seek(snapshot.time)
         }
-        if (args.phrase || args.mode || args.loop !== undefined) {
-          $('phrase').value = args.phrase ?? ''
-          rehearsal.clear()
-        }
+        if (args.phrase || args.mode || args.loop !== undefined)
+          rehearsal.selectSection(args.phrase)
         $('loop').checked = !!snapshot.loop
         app.current.once = !snapshot.loop
         if (args.speed) {
-          $('speed').value = '1'
+          app.motionRate.value = '1'
           app.state.pace = 100 * snapshot.speed
           rehearsal.update(snapshot)
         }

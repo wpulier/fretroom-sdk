@@ -40,6 +40,7 @@ export function practice(app, space, session, controls) {
   const { prefs, toast } = space
   let points,
     bars,
+    section,
     starts = [],
     slot,
     played,
@@ -91,7 +92,7 @@ export function practice(app, space, session, controls) {
     ...clock(),
     bars,
     view: $('views').dataset.active,
-    labels: $('labels').value,
+    labels: app.words,
     bpm: Math.round(tempo(clock().time) * clock().speed),
   })
   let lastTempo, lastSpeed
@@ -142,17 +143,27 @@ export function practice(app, space, session, controls) {
   const times = (speed) => points.map((ms) => secs(ms / speed)).join(' – ')
   function labels() {
     $('points').textContent = points ? times(clock().speed) : ''
-    const phrase = $('phrase').selectedOptions[0]
+    for (const button of $('phrase').children)
+      button.ariaPressed = String(button.value === section?.id)
+    $('whole').ariaPressed = String(!points && !section)
     $('range').textContent = !points
-      ? (phrase?.value ? phrase.textContent : 'Whole piece')
+      ? (section?.title ?? 'Set range')
       : bars
         ? bars[0] === bars[1]
           ? 'Bar ' + bars[0]
           : 'Bars ' + bars.join('–')
         : 'Custom passage'
+    $('range').title = points || section
+      ? 'Edit loop range · ' + $('range').textContent
+      : 'Choose a passage to loop'
     $('range').setAttribute('aria-expanded', String(!$('rangePanel').hidden))
   }
-  function clear() {
+  const findSection = (id) =>
+    id && app.current.directed
+      ? session.track.phrases.find((p) => p.id === id)
+      : undefined
+  function selectSection(id) {
+    section = findSection(id)
     points = bars = undefined
     labels()
   }
@@ -169,7 +180,7 @@ export function practice(app, space, session, controls) {
     }
     bars = selected
     points = range
-    $('phrase').value = ''
+    section = undefined
     $('loop').checked = true
     app.current.once = false
     app.program.loop(points)
@@ -193,7 +204,7 @@ export function practice(app, space, session, controls) {
       time,
       loop,
       speed,
-      slowMotion: app.current.directed ? undefined : $('speed').value,
+      slowMotion: app.current.directed ? undefined : app.motionRate.value,
       view,
       turn,
       zoom,
@@ -202,7 +213,7 @@ export function practice(app, space, session, controls) {
       points,
       manual: app.current.directed ? session.controls : undefined,
       paper: app.worn.paper,
-      phrase: $('phrase').value,
+      phrase: section?.id,
       count: $('countIn').checked,
       click: $('clickBeat').checked,
     }
@@ -220,21 +231,23 @@ export function practice(app, space, session, controls) {
     if (!editing) {
       played = false
       $('rangePanel').hidden = true
-      clear()
     }
+    const phrases = current.directed ? session.track.phrases : []
+    $('phrase').hidden = !phrases.length
+    $('phrase').replaceChildren(
+      ...phrases.map(({ id, title }) => {
+        const button = document.createElement('button')
+        button.value = id
+        button.textContent = title
+        return button
+      }),
+    )
+    if (editing) section = findSection(section?.id)
     $('welcome').hidden = current.key !== 'board.empty' || !!space.lesson
-    $('practiceRow').hidden = !current.duration
+    $('practiceRow').hidden = current.key === 'board.empty'
+    document.querySelector('.beatOptions').hidden = !current.duration
     $('undoMusic').hidden = true
-    $('history').hidden = !slot
-    $('savedWhere').textContent = !slot
-      ? 'Example'
-      : space.temporary
-        ? 'Temporary · Download to keep'
-        : space.cloud
-          ? 'Synced'
-          : space.local
-            ? 'Saved on this computer'
-            : 'Saved in this browser'
+    $('savedWhere').textContent = slot && space.temporary ? 'Temporary · Download to keep' : ''
     if (!current.duration) return
     starts = boundaries(
       events(),
@@ -262,9 +275,9 @@ export function practice(app, space, session, controls) {
         if (current.directed) {
           if (p.manual && Object.keys(p.manual).length)
             session.direct(p.manual, true)
-          $('phrase').value = p.phrase || ''
+          section = findSection(p.phrase)
           state.pace = 100 * p.speed
-        } else $('speed').value = p.slowMotion || '1'
+        } else app.motionRate.value = p.slowMotion || '1'
         if (p.paper) Object.assign(app.worn.paper, p.paper)
         program.speed(p.speed)
         const range = p.loop && p.loop[1] <= current.duration ? p.loop : false
@@ -280,7 +293,7 @@ export function practice(app, space, session, controls) {
       points &&
       (!(points[1] <= current.duration) || !(points[1] > points[0]))
     ) {
-      clear()
+      selectSection()
       toast(
         'The previous selection no longer fits this piece. Choose a new passage.',
       )
@@ -298,13 +311,18 @@ export function practice(app, space, session, controls) {
     $('rangePanel').hidden = !$('rangePanel').hidden
     labels()
     if (!$('rangePanel').hidden && event.detail === 0)
-      ($('phrase').hidden ? $('firstBar') : $('phrase')).focus()
+      ($('phrase').querySelector('[aria-pressed=true]') ??
+        $('phrase').firstElementChild ?? $('firstBar')).focus()
+  }
+  $('rangeDone').onclick = () => {
+    $('rangePanel').hidden = true
+    labels()
+    $('range').focus()
   }
   $('rangePanel').onkeydown = (event) => {
     if (event.key === 'Escape') {
       event.stopPropagation()
-      $('range').click()
-      $('range').focus()
+      $('rangeDone').click()
     }
   }
   $('loopBars').onclick = () => {
@@ -316,8 +334,8 @@ export function practice(app, space, session, controls) {
     set([clock().time, points?.[1] ?? app.current.duration])
   $('setB').onclick = () => set([points?.[0] ?? 0, clock().time])
   $('whole').onclick = () => {
-    $('phrase').value = ''
-    clear()
+    $('rangePanel').hidden = true
+    selectSection()
     $('loop').checked = true
     $('loop').onchange()
   }
@@ -345,5 +363,6 @@ export function practice(app, space, session, controls) {
     if ($('audioInfo').textContent !== status)
       $('audioInfo').textContent = status
   }, 1000)
-  return { load, save, update, clear, selection, tempo, range: () => points }
+  const range = () => points ?? (section && [section.from, section.to])
+  return { load, save, update, selectSection, selection, tempo, range }
 }

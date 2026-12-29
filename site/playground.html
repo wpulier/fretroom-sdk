@@ -190,6 +190,8 @@
             </button>
             <div id="lessons" class="menu" role="menu" hidden></div>
           </div>
+          <button id="undoMusic" hidden title="Restore the previous version of this piece">Undo</button>
+          <span id="savedWhere" role="status"></span>
         </div>
         <p id="fallback" hidden>
           2D fretboard. Enable hardware acceleration for 3D
@@ -260,9 +262,60 @@
                 </svg>
                 Loop <input id="loop" type="checkbox" checked />
               </label>
-              <button id="range" aria-expanded="false" aria-controls="rangePanel"
-                title="Choose a passage to loop">Whole piece</button>
+              <div class="segments" role="group" aria-label="Loop range">
+                <button id="whole" aria-pressed="true">Whole piece</button>
+                <button id="range" aria-expanded="false" aria-controls="rangePanel"
+                  title="Choose a passage to loop">Set range</button>
+              </div>
             </div>
+            <button id="showLayers" popovertarget="layers" aria-controls="layers" disabled>
+              Show
+              <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </button>
+            <div id="layers" popover role="group" aria-label="Layers">
+              <button data-layer="strings" disabled>
+                <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M3 6h18M3 12h18M3 18h18"/>
+                </svg>
+                Strings
+              </button>
+              <button data-layer="frets" disabled>
+                <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M3 5h18v14H3zM10 5v14m6-14v14M3 12h18"/>
+                </svg>
+                Frets
+              </button>
+              <button data-layer="labels" disabled>
+                <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M3 4h9l9 9-8 8-10-10z"/>
+                  <circle cx="8" cy="8.5" r="1.25"/>
+                </svg>
+                Labels
+              </button>
+              <button data-layer="guitar" disabled>
+                <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="m13 9 6-6h2v2l-6 6c.7 2.1-.4 3.6-2.4 4.3-.8.3-1.1.7-1.3 1.7-.9 4.2-4.5 5.4-7.5 2.6s-1.6-6.8 2.4-7.6c1-.2 1.6-.6 1.8-1.5.6-1.7 2.4-2.8 5-1.5ZM6.6 16.5l1.2 1.2M11 13.2l-.8.8"/>
+                </svg>
+                Guitar
+              </button>
+              <button data-layer="hands" disabled>
+                <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M8 12V5a1.5 1.5 0 0 1 3 0v6m0-6V3.5a1.5 1.5 0 0 1 3 0V11m0-6a1.5 1.5 0 0 1 3 0v7m0-5a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7c-3 0-4.8-1.6-6-3.5L3.6 12a1.6 1.6 0 0 1 2.5-2Z"/>
+                </svg>
+                Hands
+              </button>
+              <button data-layer="player" disabled>
+                <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
+                  <circle cx="12" cy="7.5" r="4"/>
+                  <path d="M4 21v-1.5C4 16 7 14 12 14s8 2 8 5.5V21z"/>
+                </svg>
+                Player
+              </button>
+            </div>
+          </div>
+          <div class="beatOptions">
             <label id="leadIn" class="tick" hidden>
               <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
                 <circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 2M10 2h4m-2 0v4m6 2 2-2"/>
@@ -276,33 +329,30 @@
               Metronome <input id="clickBeat" type="checkbox" />
             </label>
           </div>
-          <div class="pieceActions">
-            <span id="savedWhere"></span>
-            <button id="piecePrompt" title="Copies this piece and practice selection only">
-              <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M20.5 11.3c0 4.4-3.9 8-8.6 8-1.4 0-2.7-.3-3.9-.8l-5 2 1.6-4.9a7.6 7.6 0 0 1-1.3-4.3c0-4.4 3.9-8 8.6-8s8.6 3.6 8.6 8ZM8.5 10h7m-7 3.5h4"/>
-              </svg>
-              Ask about this piece
-            </button>
-            <button id="undoMusic" hidden title="Restore the previous version of this piece">Undo</button>
-            <button id="history" hidden>
-              <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M3 4v6h6M3.5 10A8.5 8.5 0 1 1 5 17m7-10v5l3.5 2"/>
-              </svg>
-              History
-            </button>
+          <div class="displaySettings">
+            <label class="tick" id="shine" hidden
+              title="Keep fret labels visible when a finger covers them."
+              >Show through fingers <input id="through" type="checkbox" /></label>
+            <label class="tick" id="named" hidden title="Show pitch with octave, such as G3"
+              >Octaves <input id="octaves" type="checkbox" /></label>
           </div>
+          <button id="tools" aria-expanded="false" aria-controls="editor" disabled
+            title="Code" aria-label="Code">
+            <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/>
+            </svg>
+          </button>
         </div>
         <div id="rangePanel" role="group" aria-label="Loop passage" hidden>
+          <div id="phrase" class="actions" role="group" aria-label="Loop section" hidden></div>
           <div class="actions">
-            <select aria-label="Loop section" id="phrase" hidden></select>
             <label>From bar <input type="number" min="1" id="firstBar" value="1" /></label>
             <label>To bar <input type="number" min="1" id="lastBar" value="2" /></label>
             <button id="loopBars">Loop bars</button>
             <button id="setA" title="Start the loop at the playhead">Set start</button>
             <button id="setB" title="End the loop at the playhead">Set end</button>
             <output id="points"></output>
-            <button id="whole">Whole piece</button>
+            <button id="rangeDone">Done</button>
           </div>
         </div>
         <div class="strip">
@@ -419,9 +469,11 @@
               d="M3 9h4l5-4v14l-5-4H3z"/><path
               class="waves" d="M16 8a6 6 0 0 1 0 8m3-11a10.5 10.5 0 0 1 0 14"/><path
               class="muted" d="m16 9 6 6m0-6-6 6"/></svg><span>Sound on</span></button>
-          <div id="tempo" class="tempo" role="group" aria-label="Tempo">
-            <div class="tempoField">
-              <label id="tempoLabel" for="bpm">Tempo</label>
+          <button id="strum" class="accent" hidden disabled>Strum ↓</button>
+          <button id="up" hidden disabled>Strum ↑</button>
+          <div class="playSettings">
+            <div id="tempo" class="tempo" role="group" aria-label="Tempo">
+              <label id="tempoLabel" for="bpm" hidden>Tempo</label>
               <div class="stepper">
                 <button id="slower" aria-label="Slower" title="Slower" disabled>−</button>
                 <label class="value">
@@ -431,112 +483,34 @@
                 </label>
                 <button id="faster" aria-label="Faster" title="Faster" disabled>+</button>
               </div>
+              <span id="actualTempo" hidden></span>
             </div>
-            <div id="relative" class="tempoField" hidden>
-              <label for="percent">Speed</label>
-              <label class="value">
-                <input id="percent" type="number" inputmode="decimal" step="any"
-                  min="10" max="300" aria-label="Speed in percent"
-                  title="Enter 10–300% of the original tempo" />
-                <span>%</span>
-              </label>
+            <div id="words" hidden>
+              <span>Label</span>
+              <form id="labels" class="segments" role="radiogroup" aria-label="Label with">
+                <label><input type="radio" name="labelKind" value="note" checked />Notes</label>
+                <label><input type="radio" name="labelKind" value="interval" />Intervals</label>
+                <label><input type="radio" name="labelKind" value="finger" />Fingers</label>
+                <label><input type="radio" name="labelKind" value="all" />All</label>
+              </form>
             </div>
-            <div class="presets">
-              <button id="half" title="Play at half speed">Half speed</button>
-              <button id="normal" title="Restore the original tempo" hidden>Original</button>
-            </div>
-            <span id="actualTempo" hidden></span>
           </div>
-          <button id="strum" class="accent" hidden disabled>Strum ↓</button>
-          <button id="up" hidden disabled>Strum ↑</button>
           <span id="audioInfo" role="status"></span>
         </div>
         <div id="fine" hidden>
           <button id="back" aria-label="Back 10 milliseconds">−10 ms</button>
           <output id="millis"></output>
           <button id="next" aria-label="On 10 milliseconds">+10 ms</button>
-          <label title="To look at the hands. The tempo stays the same."
-            >Slow motion
-            <select id="speed">
-              <option value="1" selected>Off</option>
-              <option value="0.5">½×</option>
-              <option value="0.25">¼×</option>
-              <option value="0.1">1/10×</option>
-            </select></label
-          >
+          <div class="motion" title="To look at the hands. The tempo stays the same.">
+            Slow motion
+            <form id="speed" class="segments" role="radiogroup" aria-label="Slow motion">
+              <label><input type="radio" name="motionRate" value="1" checked />Off</label>
+              <label><input type="radio" name="motionRate" value="0.5" />½×</label>
+              <label><input type="radio" name="motionRate" value="0.25" />¼×</label>
+              <label><input type="radio" name="motionRate" value="0.1" />1/10×</label>
+            </form>
+          </div>
           <span id="spoken"></span>
-        </div>
-        <div class="layers">
-          <span class="showLabel">Show</span>
-          <div id="layers" role="group" aria-label="Layers">
-            <button data-layer="strings" disabled>
-              <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M3 6h18M3 12h18M3 18h18"/>
-              </svg>
-              Strings
-            </button>
-            <button data-layer="frets" disabled>
-              <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M3 5h18v14H3zM10 5v14m6-14v14M3 12h18"/>
-              </svg>
-              Frets
-            </button>
-            <button data-layer="labels" disabled>
-              <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M3 4h9l9 9-8 8-10-10z"/>
-                <circle cx="8" cy="8.5" r="1.25"/>
-              </svg>
-              Labels
-            </button>
-            <button data-layer="guitar" disabled>
-              <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
-                <path d="m13 9 6-6h2v2l-6 6c.7 2.1-.4 3.6-2.4 4.3-.8.3-1.1.7-1.3 1.7-.9 4.2-4.5 5.4-7.5 2.6s-1.6-6.8 2.4-7.6c1-.2 1.6-.6 1.8-1.5.6-1.7 2.4-2.8 5-1.5ZM6.6 16.5l1.2 1.2M11 13.2l-.8.8"/>
-              </svg>
-              Guitar
-            </button>
-            <button data-layer="hands" disabled>
-              <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M8 12V5a1.5 1.5 0 0 1 3 0v6m0-6V3.5a1.5 1.5 0 0 1 3 0V11m0-6a1.5 1.5 0 0 1 3 0v7m0-5a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7c-3 0-4.8-1.6-6-3.5L3.6 12a1.6 1.6 0 0 1 2.5-2Z"/>
-              </svg>
-              Hands
-            </button>
-            <button data-layer="player" disabled>
-              <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
-                <circle cx="12" cy="7.5" r="4"/>
-                <path d="M4 21v-1.5C4 16 7 14 12 14s8 2 8 5.5V21z"/>
-              </svg>
-              Player
-            </button>
-          </div>
-          <div class="displaySettings">
-            <div class="marks">
-              <label
-                id="shine"
-                title="Labels lie on the neck. Fingers on top of them cover them or let them through."
-                hidden
-                ><input id="through" type="checkbox" /> Show through
-                fingers</label
-              >
-              <label id="words" hidden
-                ><span>Label with</span>
-                <select id="labels" aria-label="Label with">
-                  <option value="note">Notes</option>
-                  <option value="interval">Intervals</option>
-                  <option value="finger">Fingers</option>
-                  <option value="all">Everything</option>
-                </select>
-              </label>
-              <label id="named" title="How high a note is: G3 instead of G" hidden
-                ><input id="octaves" type="checkbox" /> Octaves</label
-              >
-            </div>
-            <button id="tools" aria-expanded="false" aria-controls="editor" disabled>
-              <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
-                <path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/>
-              </svg>
-              Code
-            </button>
-          </div>
         </div>
       </section>
       <aside id="editor" aria-label="Edit and code" hidden>

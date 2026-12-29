@@ -166,11 +166,11 @@ try {
   await page.waitForFunction(
     () =>
       window.player.state.key === 'music' &&
-      document.querySelector('#phrase option[value=upper]'),
+      document.querySelector('#phrase button[value=upper]'),
   )
   assert.equal(await page.locator('#mode').count(), 0)
   await page.click('#range')
-  await page.locator('#phrase').selectOption('upper')
+  await page.click('#phrase button[value=upper]')
   current = await inspect()
   assert.equal(current.duration, 6000)
   assert.equal(
@@ -251,7 +251,7 @@ try {
       })
     await upload(file)
     await page.waitForFunction(() =>
-      document.querySelector('#phrase option[value=b]'),
+      document.querySelector('#phrase button[value=b]'),
     )
     await page.waitForFunction(async () =>
       (await (await fetch('lessons')).json()).some(
@@ -284,7 +284,7 @@ try {
     assert.deepEqual(now.clock.loop, [3200, 6400])
     now = await cli('direct', { shot: patch })
     assert.deepEqual(now.controls, patch)
-    assert.equal(await page.locator('#labels').inputValue(), 'interval')
+    assert.equal(await page.locator('#labels :checked').inputValue(), 'interval')
     const requests = []
     page.on('request', (r) => {
       if (new URL(r.url()).pathname.includes('/audio/')) requests.push(r.url())
@@ -329,7 +329,7 @@ try {
       (await cli('direct', { shot: { labels: 'note' } })).controls.view,
       'pick',
     )
-    assert.equal(await page.locator('#labels').inputValue(), 'note')
+    assert.equal(await page.locator('#labels :checked').inputValue(), 'note')
     await cli('transport', { action: 'pause' })
     assert.equal((await cli('undo')).ok, true)
     const choose = async (text) => {
@@ -560,7 +560,8 @@ try {
     await page.press('#bpm', 'Enter')
     assert.equal(await page.innerText('#play'), 'Pause')
     assert.equal((await inspect()).clock.speed, 1.2)
-    await page.click('#normal')
+    await page.fill('#bpm', '60')
+    await page.press('#bpm', 'Enter')
     assert.equal((await inspect()).clock.speed, 1)
     const simple = structuredClone(exercise)
     for (let i = 17; i < 32; i += 2)
@@ -574,7 +575,7 @@ try {
     await page.click('#loopBars')
     await cli('transport', { speed: 0.6 })
     assert.equal(await page.inputValue('#bpm'), '36')
-    assert.equal(await page.inputValue('#percent'), '60')
+    assert.equal((await inspect()).clock.speed, 0.6)
     const before = await inspect()
     assert.equal(before.clock.playing, true)
     assert.deepEqual(before.clock.loop, [8000, 16000])

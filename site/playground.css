@@ -682,7 +682,7 @@ main:has(#editor:not([hidden])) {
 }
 /* An empty lesson is a player who waits. */
 .room[data-empty]
-  :is(.head, .layers, .strip, #paper, .bar, #fine, #waiting) {
+  :is(.head, #practiceRow, .strip, #paper, .bar, #fine, #waiting) {
   display: none;
 }
 /* What is still on belongs to the piece before. TAB is there to be corrected. */
@@ -884,9 +884,8 @@ main:has(#editor:not([hidden])) {
 }
 
 /* Controls shared by the sheet, playback and guitar. */
-.room {
-  --pine: #126751;
-  --wash: #e8f5ef;
+.room :is(#practiceRow, #rangePanel, .strip, #fine) :focus-visible {
+  outline-color: var(--ink);
 }
 .controlIcon {
   flex: none;
@@ -898,24 +897,24 @@ main:has(#editor:not([hidden])) {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.room :is(.tick, .marks label) {
+.room .tick {
   min-height: 34px;
   cursor: pointer;
 }
-.room :is(.tick, .marks) input[type='checkbox'] {
+.room .tick input[type='checkbox'] {
   flex: none;
   appearance: none;
   width: 30px;
   height: 18px;
   margin: 0;
   border-radius: 10px;
-  background: #b1babd;
+  background: #aaa;
   cursor: pointer;
 }
-.room :is(.tick, .marks) input[type='checkbox']:checked {
-  background-color: var(--pine);
+.room .tick input[type='checkbox']:checked {
+  background-color: var(--ink);
 }
-.room :is(.tick, .marks) input[type='checkbox']::before {
+.room .tick input[type='checkbox']::before {
   content: '';
   display: block;
   width: 14px;
@@ -929,11 +928,11 @@ main:has(#editor:not([hidden])) {
   transform: translateX(12px);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .room :is(.layers, .bar, #practiceRow, #rangePanel, .strip) :is(button, input[type='checkbox'], .value),
+  .room :is(.bar, #practiceRow, #rangePanel, .strip) :is(button, input[type='checkbox'], .value),
   .room input[type='checkbox']::before {
     transition: background-color .16s, color .16s, border-color .16s, transform .16s;
   }
-  .room :is(.layers, .bar, #practiceRow, #rangePanel, .strip) button:enabled:active {
+  .room :is(.bar, #practiceRow, #rangePanel, .strip) button:enabled:active {
     transform: scale(.96);
   }
   #time::-webkit-slider-thumb {
@@ -944,90 +943,78 @@ main:has(#editor:not([hidden])) {
   }
 }
 @media (forced-colors: active) {
-  .room :is(.tick, .marks) input[type='checkbox'], #time {
+  .room .tick input[type='checkbox'], #time {
     appearance: auto;
   }
   .room input[type='checkbox']::before {
     display: none;
   }
 }
-/* What is in the picture */
-.layers {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  padding: 10px 22px;
-  font-size: 13px;
-  background: #f8faf9;
-}
-.showLabel {
-  color: #535f60;
-  font-weight: 600;
-}
-#layers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-#layers button, #tools {
-  min-height: 34px;
-  padding: 0 10px;
-  gap: 6px;
-  font-size: 13px;
-  color: #646e72;
-  background: white;
-  border-radius: 8px;
-}
-#layers button[aria-pressed='true'] {
-  background: var(--wash);
-  color: #185744;
-  border-color: #c6e2d6;
-}
-#layers button[aria-pressed='false'] .controlIcon {
-  opacity: .55;
-}
-#layers button[aria-pressed='false'] {
-  border-style: dashed;
-  border-color: #a8b3b0;
-}
-#layers button:hover:enabled {
-  border-color: #6da391;
-  color: var(--pine);
-}
-#tools {
-  padding-inline: 8px;
-  border-color: transparent;
-  background: transparent;
-}
-#tools:hover:enabled,
-#tools[aria-expanded='true'] {
-  color: var(--ink);
-  background: #e9eeec;
-}
-.displaySettings {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 14px;
+/* Fixed choices are visible together. Native radios keep arrow-key navigation. */
+.segments {
+  display: inline-flex;
+  align-items: stretch;
   min-width: 0;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: none;
+  border-radius: 9px;
+  background: #f0f0f0;
 }
-.marks, .marks label {
+.segments label,
+#practiceRow .segments button {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: #535f60;
-  font-weight: 500;
-}
-.marks {
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-left: auto;
-}
-#words select {
-  min-height: 34px;
+  justify-content: center;
+  min-height: 28px;
+  border: 0;
+  padding: 0 10px;
+  background: transparent;
+  border-radius: 6px;
+  color: #5c5c5c;
   font-size: 13px;
-  border-radius: 8px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.segments input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segments label:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.segments label:hover, #practiceRow .segments button:hover {
+  background: #e5e5e5;
+  color: #111;
+}
+.segments label:has(:checked),
+#practiceRow .segments [aria-pressed='true'],
+#practiceRow #whole[aria-pressed='false'] + #range {
+  color: #111;
+  background: white;
+  box-shadow: 0 1px 3px #0002, 0 0 0 1px #00000008;
+  font-weight: 650;
+}
+@media (forced-colors: active) {
+  .segments label:has(:checked),
+  #practiceRow .segments [aria-pressed='true'],
+  #practiceRow #whole[aria-pressed='false'] + #range {
+    outline: 2px solid Highlight;
+  }
+}
+.motion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
 }
 /* Everything on the sheet is measured in its own letters, so that it grows as one. */
 #paper {
@@ -1092,8 +1079,8 @@ main:has(#editor:not([hidden])) {
   fill: white;
 }
 #tab [data-on] rect {
-  fill: var(--pine);
-  stroke: var(--pine);
+  fill: var(--ink);
+  stroke: var(--ink);
   stroke-width: 2;
 }
 #tab [data-on] text {
@@ -1127,7 +1114,7 @@ main:has(#editor:not([hidden])) {
   stroke-width: 0.7;
 }
 #tab .cursor {
-  stroke: #14866b;
+  stroke: var(--ink);
   stroke-width: 1.8;
   stroke-linecap: round;
   pointer-events: none;
@@ -1504,7 +1491,7 @@ main:has(#editor:not([hidden])) {
   flex-wrap: wrap;
   min-height: 32px;
   gap: 0 6px;
-  color: #566163;
+  color: var(--muted);
   font-weight: 500;
 }
 /* What somebody can write, and how large it is, at the end of the strip. */
@@ -1546,12 +1533,12 @@ main:has(#editor:not([hidden])) {
   margin-inline: 6px 8px;
 }
 .tools > button {
-  color: var(--pine);
+  color: var(--ink);
   font-weight: 620;
 }
 #zoom button {
   color: var(--ink);
-  background: #f5f7f7;
+  background: #f5f5f5;
 }
 #zoom button {
   border-radius: 0;
@@ -1574,39 +1561,38 @@ main:has(#editor:not([hidden])) {
   font-size: 17px;
 }
 
-/* Playback. Keep time, tempo and relative speed together on the dark strip. */
+/* Playback, tempo and fret labels. */
 .room > .bar {
-  --mint: #8de8c4;
-  --faint: #b6c6c5;
+  --faint: #c4c4c4;
   --line: #ffffff26;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 16px;
-  padding: 13px 22px;
-  background: linear-gradient(105deg, #172e2c, #192326 66%);
+  gap: 8px 16px;
+  padding: 9px 22px;
+  background: #141414;
   color: white;
   font-size: 13px;
   font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
 .bar :focus-visible {
-  outline-color: var(--mint);
+  outline-color: white;
 }
 #play {
   flex: none;
-  width: 106px;
-  min-height: 44px;
+  width: 94px;
+  min-height: 38px;
   border: 0;
   border-radius: 24px;
-  background: var(--mint);
-  color: #102f26;
-  font-weight: 720;
-  font-size: 15px;
+  background: white;
+  color: #101010;
+  font-weight: 680;
+  font-size: 14px;
   gap: 7px;
 }
 #play:hover:enabled {
-  background: #acffda;
+  background: #e8e8e8;
 }
 #play svg {
   width: 18px;
@@ -1614,56 +1600,56 @@ main:has(#editor:not([hidden])) {
   fill: currentColor;
 }
 #time {
-  --track: linear-gradient(to right, var(--mint) var(--played, 0%), #526160 var(--played, 0%));
+  --track: linear-gradient(to right, white var(--played, 0%), #515151 var(--played, 0%));
   flex: 1 1 80px;
   height: 36px;
   background: transparent;
   appearance: none;
 }
 #time::-webkit-slider-runnable-track {
-  height: 5px;
+  height: 4px;
   border-radius: 5px;
   background: var(--track);
 }
 #time::-moz-range-track {
-  height: 5px;
+  height: 4px;
   border-radius: 5px;
   background: var(--track);
 }
 #time::-webkit-slider-thumb {
   appearance: none;
   margin-top: -4px;
-  height: 13px;
-  width: 13px;
+  height: 12px;
+  width: 12px;
   border-radius: 50%;
-  background: var(--mint);
+  background: white;
   box-shadow: 0 1px 4px #0003;
 }
 #time::-moz-range-thumb {
-  height: 13px;
-  width: 13px;
+  height: 12px;
+  width: 12px;
   border: none;
-  background: var(--mint);
+  background: white;
   border-radius: 50%;
 }
 #time:is(:hover, :focus-visible)::-webkit-slider-thumb {
-  box-shadow: 0 0 0 6px #8de8c42b;
+  box-shadow: 0 0 0 6px #ffffff26;
 }
 #time:is(:hover, :focus-visible)::-moz-range-thumb {
-  box-shadow: 0 0 0 6px #8de8c42b;
+  box-shadow: 0 0 0 6px #ffffff26;
 }
 #clock {
   white-space: nowrap;
-  color: #d4dedc;
+  color: #d8d8d8;
 }
 #sound {
   background: none;
-  min-width: 38px;
+  min-width: 35px;
   min-height: 38px;
   border: 0;
   border-radius: 9px;
   padding: 0 6px;
-  color: #e1ecea;
+  color: #ededed;
   font-size: 13px;
 }
 #sound .controlIcon {
@@ -1682,72 +1668,65 @@ main:has(#editor:not([hidden])) {
   margin-left: auto;
   order: 1;
 }
-.tempo,
-.tempoField,
-.stepper,
-.tempo .value,
-.presets {
+.playSettings, .tempo, .stepper, .stepper .value, #words {
   display: flex;
   align-items: center;
 }
-.tempo {
+.playSettings {
   flex-wrap: wrap;
-  gap: 18px;
+  gap: 8px 20px;
   color: var(--faint);
-  padding-left: 22px;
+  padding-left: 20px;
   border-left: 1px solid var(--line);
 }
-.tempoField {
-  gap: 9px;
+.playSettings:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.tempo, #words {
+  gap: 10px;
+}
+.tempo {
+  flex-wrap: wrap;
 }
 .tempo label {
   cursor: text;
 }
-.tempo .value, .stepper {
-  min-height: 42px;
-  border-radius: 11px;
-  background: #ffffff0c;
+.stepper {
+  min-height: 36px;
+  border-radius: 8px;
+  background: #ffffff12;
   border: 1px solid #ffffff38;
 }
-.tempo .value {
-  justify-content: center;
-  padding: 0 8px;
-  gap: 4px;
-  font-size: 13px;
-  min-width: 74px;
-}
-.stepper {
-  background: #ffffff12;
-}
 .stepper .value {
-  border-block: 0;
-  border-color: var(--line);
-  border-radius: 0;
-  min-width: 88px;
-  min-height: 40px;
+  border-inline: 1px solid var(--line);
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 6px;
+  min-width: 82px;
+  min-height: 34px;
   background: transparent;
 }
 #unit {
-  color: var(--mint);
+  color: var(--faint);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .035em;
 }
 .stepper button {
   border: 0;
-  height: 40px;
-  width: 38px;
+  min-height: 34px;
+  width: 35px;
   padding: 0;
   background: transparent;
-  color: #f5ffff;
-  border-radius: 9px;
+  color: white;
+  border-radius: 6px;
   font-size: 21px;
   font-weight: 450;
 }
 .tempo .value:focus-within {
-  outline: 2px solid var(--mint);
+  outline: 2px solid white;
   outline-offset: -1px;
-  background: #8de8c41c;
+  background: #ffffff1f;
 }
 #sound:hover:enabled,
 .stepper button:hover:enabled,
@@ -1757,7 +1736,7 @@ main:has(#editor:not([hidden])) {
 .tempo input {
   width: 4.6ch;
   min-width: 2ch;
-  height: 38px;
+  height: 32px;
   padding: 0;
   border: 0;
   outline: 0;
@@ -1767,12 +1746,11 @@ main:has(#editor:not([hidden])) {
   text-align: right;
   color: white;
   background: none;
-  caret-color: var(--mint);
   font-variant-numeric: tabular-nums;
   appearance: textfield;
 }
 #bpm {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 680;
   letter-spacing: -.02em;
 }
@@ -1788,38 +1766,32 @@ main:has(#editor:not([hidden])) {
     max-width: 5ch;
   }
 }
-.presets {
-  padding: 3px;
-  border-radius: 11px;
-  background: #0003;
+#labels {
+  background: #232323;
   border: 1px solid var(--line);
-}
-.presets button {
-  border: 0;
   border-radius: 8px;
-  font-size: 13px;
-  padding-inline: 12px;
-  min-height: 34px;
-  color: #d8e2e0;
-  background: transparent;
 }
-.presets button:hover:enabled {
-  background: #ffffff14;
+#labels label {
+  min-height: 28px;
+  color: #ddd;
+  border-radius: 5px;
 }
-.presets [aria-pressed='true'],
-.presets [aria-pressed='true']:hover:enabled {
-  background: #36564e;
-  color: #adfadd;
+#labels label:hover {
+  background: #383838;
+}
+#labels label:has(:checked) {
+  background: white;
+  color: #111;
+  box-shadow: none;
+}
+#labels label:has(:focus-visible) {
+  outline-color: white;
 }
 #audioInfo, #actualTempo {
-  color: #e1ecea;
+  color: #ededed;
 }
 #audioInfo:empty {
   display: none;
-}
-#fine label select {
-  min-height: 30px;
-  font-size: 12px;
 }
 #fine {
   display: flex;
@@ -2033,33 +2005,18 @@ dd {
     display: none;
   }
 }
-@container room (max-width: 1120px) {
+@container room (max-width: 1040px) {
   .room > .bar {
-    padding: 12px 16px;
-    gap: 10px 12px;
+    padding-inline: 14px;
+    gap: 8px 12px;
   }
-  .tempo {
-    gap: 12px;
+  .playSettings {
+    gap: 8px 14px;
     padding-left: 14px;
   }
-  .layers {
-    padding-inline: 14px;
-    column-gap: 8px;
-  }
-  #layers button {
+  #labels label {
     padding-inline: 8px;
   }
-  .marks {
-    gap: 4px 10px;
-  }
-  .displaySettings {
-    gap: 8px;
-  }
-  .showLabel {
-    display: none;
-  }
-}
-@container room (max-width: 1030px) {
   #sound span {
     position: absolute;
     width: 1px;
@@ -2068,23 +2025,10 @@ dd {
     overflow: hidden;
     white-space: nowrap;
   }
-  .tempoField {
-    gap: 6px;
-  }
-  .presets button {
-    padding-inline: 9px;
-  }
-  .marks {
-    margin-left: 0;
-  }
-  #tools {
-    margin-left: auto;
-  }
 }
-@container room (max-width: 920px) {
-  .tempo {
-    order: 1;
-    flex-basis: 100%;
+@container room (max-width: 835px) {
+  .playSettings {
+    flex: 1 0 100%;
     padding: 0;
     border: 0;
     justify-content: space-between;
@@ -2092,13 +2036,12 @@ dd {
 }
 @container room (max-width: 600px) {
   .room > .bar {
-    gap: 10px;
-    padding: 10px 12px;
+    gap: 7px 10px;
+    padding: 8px 12px;
   }
   #play {
     width: 86px;
-    min-height: 40px;
-    font-size: 14px;
+    min-height: 38px;
     padding: 0 8px;
     gap: 5px;
   }
@@ -2108,77 +2051,57 @@ dd {
   #time {
     flex-basis: 45px;
   }
-  .tempo {
-    gap: 8px;
+  .playSettings {
+    gap: 7px;
   }
   .stepper button {
-    width: 34px;
-  }
-  .layers {
-    padding: 10px 12px;
-  }
-  #layers {
-    flex: 1 0 100%;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-  }
-  #layers button {
-    min-height: 38px;
+    width: 32px;
   }
 }
-@container room (max-width: 540px) {
-  .tempo:has(#relative:not([hidden])) {
-    display: grid;
-    grid-template-columns: auto auto auto;
+@container room (max-width: 475px) {
+  #words {
+    flex: 1;
   }
-  .tempoField {
-    flex-direction: column;
-    align-items: start;
-    gap: 4px;
+  #words > span {
+    display: none;
+  }
+  #labels, #labels label {
+    flex: auto;
+  }
+  #labels label {
     font-size: 12px;
+    padding-inline: 4px;
   }
-  .presets {
-    flex-direction: column;
+  .stepper .value {
+    min-width: 68px;
+    gap: 3px;
+    padding-inline: 3px;
   }
-  .presets button {
-    width: 100%;
-    padding-inline: 10px;
+  #bpm {
+    font-size: 18px;
   }
-  .marks {
-    flex: 1 1 0;
-  }
-  .marks label {
-    white-space: nowrap;
-  }
-  #tools {
-    align-self: end;
+  .stepper button {
+    width: 30px;
   }
 }
 @container room (max-width: 365px) {
   #play {
     width: 78px;
   }
-  .tempo .value {
-    min-width: 60px;
-    padding-inline: 4px;
-    gap: 3px;
+  .playSettings:has(#words:not([hidden])) .tempo {
+    flex-basis: 100%;
+  }
+  #words > span {
+    display: inline;
+  }
+  .stepper {
+    flex: 1;
   }
   .stepper .value {
-    min-width: 68px;
-  }
-  #bpm {
-    font-size: 19px;
+    flex: 1;
   }
   .stepper button {
-    width: 30px;
-  }
-  .presets button {
-    padding-inline: 6px;
-    font-size: 12px;
-  }
-  #layers button {
-    font-size: 12px;
-    padding-inline: 5px;
+    width: 44px;
   }
 }
 @media (max-width: 900px) {
@@ -2264,10 +2187,6 @@ dd {
     display: flex;
     flex-direction: column;
   }
-  .layers {
-    order: 2;
-    border-top: 1px solid var(--rule);
-  }
   .edge {
     display: none;
   }
@@ -2280,8 +2199,27 @@ dd {
   }
   .strip {
     flex-wrap: wrap;
-    gap: 0 12px;
+    gap: 0 8px;
     padding: 6px 12px 0;
+  }
+  #numbers, .tools button, #zoom {
+    font-size: 12px;
+  }
+  .tools {
+    column-gap: 4px;
+  }
+  .tools > button {
+    padding-inline: 4px;
+  }
+  #zoom span {
+    margin-inline: 2px 6px;
+  }
+  #zoom button {
+    padding-inline: 5px;
+    min-width: 28px;
+  }
+  #zoom #usual {
+    min-width: 38px;
   }
   #paper {
     max-height: 60vh;
@@ -2367,10 +2305,6 @@ dd {
     height: calc(100vh - 232px);
     min-height: 150px;
   }
-  .layers {
-    min-height: 38px;
-    padding-block: 2px;
-  }
   #paper {
     height: 94px;
     overflow: hidden auto;
@@ -2408,11 +2342,11 @@ dd {
     height: auto;
   }
   .room > #paper {
-    /* Reserve the desktop navigation, title, sheet tools, playback and layers.
+    /* Reserve the desktop navigation, title, sheet tools and playback.
        The sheet can grow for a larger line or when the user drags the handle. */
     flex: 0 1
       max(
-        var(--paper, min(164px, 45vh - 268px)),
+        var(--paper, min(164px, 45vh - 208px)),
         (92px + var(--stems, 0px)) * var(--zoom, 1)
       );
     min-height: 90px;

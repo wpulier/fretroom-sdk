@@ -8,7 +8,7 @@
   font-weight: 650;
 }
 #connect {
-  color: #21594d;
+  color: var(--ink);
 }
 @media (min-width: 881px) {
   #connect[data-local='true']::before {
@@ -22,7 +22,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #2e8266;
+  background: var(--ink);
 }
 #welcome {
   display: flex;
@@ -54,7 +54,7 @@
   min-height: 28px;
   border: 0;
   padding: 0;
-  color: #23604f;
+  color: var(--ink);
   white-space: normal;
   text-align: left;
 }
@@ -146,85 +146,139 @@
 }
 #practiceRow,
 #rangePanel {
-  padding: 8px 22px;
+  padding: 6px 22px;
   border-bottom: 1px solid var(--rule);
   font-size: 13px;
-  color: #586363;
-  background: #f8faf9;
+  color: #606060;
+  background: #fafafa;
 }
 #practiceRow button,
-#rangePanel button,
-#rangePanel select {
+#rangePanel button {
   font-size: 13px;
   padding: 4px 10px;
   min-height: 34px;
   gap: 6px;
   border-radius: 8px;
 }
-#practiceRow {
-  justify-content: space-between;
-  gap: 6px 16px;
-}
-.practiceOptions,
-.pieceActions {
+#practiceRow, .practiceOptions, .beatOptions, .displaySettings {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px 22px;
+  color: #333;
+  font-weight: 550;
 }
 .practiceOptions {
-  color: #344240;
-  font-weight: 580;
-  gap: 4px 22px;
+  gap: 10px;
 }
-.practiceOptions .tick {
-  gap: 8px;
+.displaySettings, .displaySettings:not(:has(label:not([hidden]))) + #tools {
+  margin-left: auto;
 }
-.practiceOptions .tick:has(:checked) {
-  color: var(--pine);
+.displaySettings:not(:has(label:not([hidden]))),
+#savedWhere:empty {
+  display: none;
 }
 #savedWhere {
-  margin-right: 9px;
   font-size: 12px;
+  color: var(--muted);
 }
-#piecePrompt, #history {
+#practiceRow .tick {
+  gap: 8px;
+  white-space: nowrap;
+}
+#practiceRow #tools {
+  padding: 0;
+  width: 36px;
   border-color: transparent;
   background: transparent;
-  color: #344240;
+  color: #444;
 }
-#piecePrompt:hover:enabled, #history:hover:enabled {
-  background: #e7eeeb;
+#tools .controlIcon {
+  width: 20px;
+  height: 20px;
 }
-#practiceRow #range {
-  max-width: min(220px, 50vw);
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font-weight: 550;
-  gap: 12px;
+#practiceRow #tools:hover, #practiceRow #tools[aria-expanded='true'],
+#practiceRow #showLayers:hover, #practiceRow #showLayers:has(+ :popover-open) {
+  background: #e9e9e9;
+  color: #111;
 }
-#range::after {
+#showLayers {
+  anchor-name: --show-layers;
+}
+#showLayers:has(+ :popover-open) svg {
+  transform: rotate(180deg);
+}
+#layers {
+  width: 176px;
+  max-height: calc(100dvh - 24px);
+  padding: 5px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px #0002, 0 2px 5px #0001;
+  background: white;
+  color: var(--ink);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+@supports (top: anchor(bottom)) {
+  #layers {
+    position-anchor: --show-layers;
+    inset: auto;
+    top: anchor(bottom);
+    left: anchor(left);
+    margin: 6px 0;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+#practiceRow #layers button {
+  width: 100%;
+  min-height: 36px;
+  gap: 10px;
+  justify-content: start;
+  border: 0;
+  background: transparent;
+  color: #626262;
+}
+#practiceRow #layers button[aria-pressed='true'] {
+  color: #111;
+}
+#layers button[aria-pressed='true']::after {
   content: '';
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin: -3px 3px 0 2px;
-  border-right: 1.5px solid;
-  border-bottom: 1.5px solid;
+  margin: -3px 4px 0 auto;
+  width: 5px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 0 1.8px 1.8px 0;
   transform: rotate(45deg);
 }
-#range[aria-expanded='true']::after {
-  transform: rotate(225deg);
-  margin-top: 3px;
+#practiceRow #layers button:is(:hover, :focus-visible) {
+  background: #efefef;
+  outline-offset: -2px;
 }
-#range[aria-expanded='true'],
-.loop:has(:checked) #range {
-  background: var(--wash);
-  border-color: #bcdcd0;
-  color: #185744;
+#practiceRow #range {
+  min-width: 80px;
+  max-width: min(174px, 30cqw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+#practiceRow #range[aria-expanded='true'] {
+  box-shadow: inset 0 0 0 1px #aaa;
 }
 #rangePanel {
   padding-block: 10px;
-  background: #eef4f1;
+  background: #f5f5f5;
+}
+#phrase {
+  margin-bottom: 8px;
+  max-height: 120px;
+  overflow: auto;
+}
+#phrase button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#rangeDone {
+  margin-left: auto;
 }
 #rangePanel label {
   display: flex;
@@ -232,87 +286,121 @@
   gap: 7px;
   white-space: nowrap;
 }
-#rangePanel #loopBars {
+#rangePanel #loopBars,
+#phrase button[aria-pressed='true'] {
   color: white;
-  background: var(--pine);
-  border-color: var(--pine);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 #rangePanel #loopBars:hover {
-  background: #0c5341;
+  background: #333;
 }
 #rangePanel input[type='number'] {
   padding: 5px 7px;
   width: 4.2em;
   min-height: 34px;
   border-radius: 7px;
-  border: 1px solid #ccd8d4;
+  border: 1px solid #ccc;
   background: white;
   color: var(--ink);
   font: inherit;
   font-weight: 600;
 }
 #points {
-  color: var(--pine);
+  color: var(--ink);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 #points:empty {
   display: none;
 }
-@container room (max-width: 980px) {
+@container room (max-width: 1020px) {
   #practiceRow, #rangePanel {
     padding-inline: 14px;
   }
-  .practiceOptions {
-    gap: 4px 14px;
+  #practiceRow, .beatOptions, .displaySettings {
+    column-gap: 14px;
   }
-  .pieceActions {
+  #practiceRow .tick {
+    gap: 6px;
+  }
+}
+@container room (max-width: 970px) {
+  #practiceRow:has(#named:not([hidden])) .displaySettings {
+    margin-left: 0;
+  }
+  #tools {
     margin-left: auto;
   }
 }
-@container room (max-width: 940px) {
-  .practiceOptions, .pieceActions {
-    width: 100%;
+@container room (max-width: 850px) {
+  #practiceRow {
     justify-content: space-between;
   }
-  #savedWhere {
-    margin-right: auto;
-  }
-  #practiceRow {
-    row-gap: 2px;
+  .displaySettings {
+    margin-left: 0;
   }
 }
-@container room (max-width: 540px) {
+@container room (max-width: 742px) {
   #practiceRow, #rangePanel {
     padding: 6px 12px;
   }
-  .practiceOptions {
-    gap: 2px 12px;
+  #practiceRow {
+    gap: 2px 8px;
   }
-  .practiceOptions .tick {
-    gap: 6px;
-  }
-  .practiceOptions .loop {
-    flex: 1 0 100%;
+  .practiceOptions:has(.loop:not([hidden])) {
+    width: 100%;
     justify-content: space-between;
   }
-  #practiceRow button, #rangePanel button {
-    min-height: 36px;
-    padding-inline: 6px;
+  #practiceRow #range {
+    max-width: min(160px, 100cqw - 283px);
+  }
+  .beatOptions, .displaySettings {
+    gap: 8px 14px;
+  }
+  #practiceRow .segments button {
+    min-height: 30px;
+    padding-inline: 7px;
+  }
+  #rangePanel button {
+    padding-inline: 8px;
+  }
+}
+@container room (max-width: 520px) {
+  #practiceRow .displaySettings {
+    order: 1;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .beatOptions {
+    flex: 1;
+    justify-content: space-between;
+  }
+  #practiceRow #showLayers {
+    gap: 3px;
+    padding-inline: 8px;
+  }
+  #practiceRow .loop .controlIcon {
+    display: none;
+  }
+}
+@container room (max-width: 375px) {
+  .practiceOptions, .loop {
+    gap: 4px;
+  }
+  #practiceRow, #practiceRow .segments button, #practiceRow #showLayers {
+    font-size: 12px;
+  }
+  #practiceRow .segments button, #practiceRow #showLayers {
+    padding-inline: 4px;
   }
   #practiceRow #range {
-    padding-inline: 12px;
+    min-width: 64px;
+    max-width: calc(100cqw - 239px);
   }
-  .pieceActions {
-    gap: 0;
-    flex-wrap: nowrap;
-  }
-  #piecePrompt, #savedWhere {
-    white-space: normal;
-    line-height: 1.25;
-  }
-  #history, #piecePrompt {
-    font-size: 12px;
+  .beatOptions {
+    gap: 6px;
   }
 }
 @media (max-width: 880px) {

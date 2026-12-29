@@ -239,11 +239,11 @@ const checks = {
     await labels('1 3 5 1 5 1')
     await p.evaluate(() => player.seek(3000))
     await labels('1 3 5 9 5')
-    await p.selectOption('#labels', 'note')
+    await p.check('#labels [value=note]')
     await labels('C E G D G')
     await p.evaluate(() => player.seek(8100))
     await labels('D A D F♯')
-    await p.selectOption('#labels', 'interval')
+    await p.check('#labels [value=interval]')
     await labels('1 5 1 3')
     await p.evaluate(() => player.seek(0))
     await labels('1 3 5 1 5 1')
@@ -1607,6 +1607,7 @@ const checks = {
     const p = await open('play=moonrise')
     const stands = () => p.evaluate(() => [player.state.view, player.camera()])
     const before = await stands()
+    await p.click('#showLayers')
     for (const name of ['player', 'hands', 'player', 'hands', 'hands']) {
       await p.click(`[data-layer=${name}]`)
       await p.settled()
@@ -1839,7 +1840,7 @@ const checks = {
     // Whatever is on starts with the names of its notes.
     for (const id of ['moonrise', 'scale.major', 'arpeggio.maj7', 'shape']) {
       await p.choose(id)
-      assert.equal(await p.inputValue('#labels'), 'note', id)
+      assert.equal(await p.inputValue('#labels :checked'), 'note', id)
       const all = await words()
       assert.ok(all.length, id + ' has no labels')
       for (const word of all) assert.match(word, plain, id)
@@ -1865,10 +1866,10 @@ const checks = {
     for (const [value, there] of Object.entries({
       ...{ note: true, all: true, finger: false, interval: false },
     })) {
-      await p.selectOption('#labels', value)
+      await p.check(`#labels [value=${value}]`)
       assert.equal(await p.isVisible('#octaves'), there, value)
     }
-    await p.selectOption('#labels', 'note')
+    await p.check('#labels [value=note]')
     await p.uncheck('#octaves')
     for (const word of await words()) assert.match(word, plain)
     return p
@@ -1901,9 +1902,7 @@ const checks = {
     // A song has its own tempo, and goes slower or faster from there.
     const own = songs.find((x) => x.id === 'moonrise').bpm
     assert.equal(await bpm(), own)
-    await p.click('#half')
-    assert.equal(await p.innerText('#actualTempo'), 'Playing at ' + own / 2 + ' BPM')
-    await p.click('#half')
+    assert.equal(await p.locator('.bar #half, .bar #normal').count(), 0)
     assert.ok(await p.isHidden('#actualTempo'))
     await p.click('#faster')
     assert.equal(await bpm(), 5 * Math.floor(own / 5 + 1))
@@ -2029,6 +2028,7 @@ const checks = {
     // Each piece of a lesson has layers of its own, and leaves those of the examples.
     await p.openFolder()
     await p.settled()
+    await p.click('#showLayers')
     await p.click('[data-layer=player]')
     await p.settled()
     await p.choose('scale.minor')

@@ -48,6 +48,7 @@ async function open(query, { init, ...options } = {}) {
   const layers = () => page.evaluate(() => player.layers())
   const view = () => page.evaluate(() => player.state.view)
   const layer = async (name) => {
+    if (await page.isHidden('#layers')) await page.click('#showLayers')
     await page.click(`[data-layer=${name}]`)
     await settled()
   }
@@ -400,6 +401,7 @@ const checks = {
     await p.evaluate(() => player.play(2000))
     await p.waitForFunction(() => player.time() > 2100)
     // The music goes on.
+    await p.click('#showLayers')
     for (const name of ['player', 'hands', 'guitar']) {
       const before = await p.evaluate(() => player.time())
       await p.click(`[data-layer=${name}]`)
@@ -475,7 +477,7 @@ const checks = {
     await p.evaluate(() => player.seek(700))
     await p.waitForTimeout(200)
     assert.equal(await p.labels(), all)
-    await p.selectOption('#labels', 'note')
+    await p.check('#labels [value=note]')
     await p.click('#tools')
     assert.equal((await p.cues())[0].set?.markers, undefined)
     await p.click('#code')
@@ -501,12 +503,12 @@ const checks = {
   async 'cues that say what is on'() {
     const p = await open('program=chord')
     await p.click('#tools')
-    await p.selectOption('#labels', 'note')
+    await p.check('#labels [value=note]')
     const list = [await p.cues()].flat()
     const first = list[0].set ?? list[0]
     first.labels = 'interval'
     await p.write((await p.cues()).length ? list : list[0])
-    assert.equal(await p.inputValue('#labels'), 'interval')
+    assert.equal(await p.inputValue('#labels :checked'), 'interval')
     // What they do not say stays as it was switched.
     await p.layer('guitar')
     first.labels = 'none'
@@ -691,6 +693,7 @@ const checks = {
     await p.choose('romance')
     for (const play of [false, true]) {
       if (play) await p.click('#play')
+      await p.click('#showLayers')
       await p.click('[data-layer=strings]')
       await p.click('#sound')
       await p.waitForFunction(() => !document.querySelector('#sound').disabled)
@@ -747,6 +750,7 @@ const checks = {
       hasTouch: true,
     })
     const place = () => p.locator('[data-layer=player]').boundingBox()
+    await p.click('#showLayers')
     const before = await place()
     const covered = await p.evaluate(() => {
       const menu = document.querySelector('#views').getBoundingClientRect()
@@ -763,8 +767,11 @@ const checks = {
     await p.choose('romance')
     await p.check('#numbered')
     await p.click('#fingers')
-    const box = await p.locator('#stage').boundingBox()
-    await p.mouse.move(box.x + 200, box.y + 200)
+    // Reaching the TAB controls can scroll the guitar partly offscreen.
+    const stage = p.locator('#stage')
+    await stage.scrollIntoViewIfNeeded()
+    const box = await stage.boundingBox()
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
     await p.mouse.wheel(0, 300)
     await p.waitForSelector('#reset:not([hidden])')
     const clear = await p.evaluate(() => {
@@ -798,6 +805,7 @@ const checks = {
     await flat.goto(new URL('playground.html?program=chord', url).href)
     await flat.waitForFunction(() => window.player)
     assert.ok(await flat.isVisible('#fallback'))
+    await flat.click('#showLayers')
     assert.ok(await flat.isHidden('[data-layer=hands]'))
     for (const name of ['labels', 'strings', 'frets'])
       await flat.click(`[data-layer=${name}]`)

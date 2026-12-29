@@ -39,11 +39,11 @@ try {
 
   // Every speed of slow motion is played at. It is put away with the code.
   await page.click('#tools')
-  const speeds = await page.$$eval('#speed option', (all) =>
+  const speeds = await page.$$eval('#speed input', (all) =>
     all.map((o) => o.value),
   )
   for (const speed of speeds) {
-    await page.selectOption('#speed', speed)
+    await page.check(`#speed [value="${speed}"]`)
     await page.evaluate(() => player.play(0))
     await page.waitForFunction(() => player.time() > 20)
     const [from, start] = [await time(), Date.now()]
@@ -56,7 +56,7 @@ try {
   }
   await page.evaluate(() => player.pause())
   await page.click('#tools')
-  assert.equal(await page.inputValue('#speed'), '1')
+  assert.equal(await page.inputValue('#speed :checked'), '1')
 
   // Cues that nobody has changed play the same song.
   const before = await page.evaluate(() => player.duration())

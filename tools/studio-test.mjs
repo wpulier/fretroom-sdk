@@ -285,23 +285,45 @@ try {
     assert.ok((await page.evaluate(() => player.camera().zoom)) > front.zoom)
     assert.equal(await page.isVisible('#resumeCamera'), false)
   }
-  await page.selectOption('#labels', 'interval')
-  // The tempo is directly editable in BPM. Percent is a second way of
-  // controlling the same clock, independent of the zoom level of the TAB.
+  // The practice choices are visible and usable with the keyboard.
+  assert.equal(
+    await page.locator(':is(.bar, #practiceRow, #rangePanel, #fine) select, .room > .layers, #percent').count(),
+    0,
+  )
+  assert.equal(await page.locator('#practiceRow #tools').innerText(), '')
+  assert.equal(await page.innerText('#savedWhere'), '')
+  const show = page.locator('#showLayers')
+  await show.press('ArrowDown')
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.layer), 'strings')
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.layer), 'frets')
+  await page.keyboard.press('Escape')
+  assert.ok(await page.isHidden('#layers'))
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'showLayers')
+  const labels = page.locator('.bar').getByRole('radiogroup', { name: 'Label with' })
+  await labels.getByRole('radio', { name: 'Notes' }).check()
+  assert.ok(await page.isVisible('#octaves'))
+  await labels.getByRole('radio', { name: 'Notes' }).press('ArrowRight')
+  assert.ok(await labels.getByRole('radio', { name: 'Intervals' }).isChecked())
+  assert.ok(await page.isHidden('#octaves'))
+  // The only playback rate field is BPM. Sheet zoom stays independent.
   const tempo = page.getByRole('spinbutton', { name: 'Tempo in BPM' })
-  const speed = page.getByRole('spinbutton', { name: 'Speed in percent' })
+  const setBpm = async (value) => {
+    await tempo.fill(String(value))
+    await tempo.press('Enter')
+  }
   const atSpeed = async (bpm, percent) => {
     assert.equal(await tempo.inputValue(), String(bpm))
-    assert.equal(await speed.inputValue(), String(percent))
+    assert.equal(await page.evaluate(() => Math.round(player.state.pace * 10) / 10), percent)
   }
   await atSpeed(60, 100)
   await click('larger')
   await atSpeed(60, 100)
   await click('usual')
-  await click('half')
+  await setBpm(30)
   await atSpeed(30, 50)
   assert.equal(await page.textContent('#clock'), '0:00 / 0:32')
-  await click('normal')
+  await setBpm(60)
   await atSpeed(60, 100)
   await click('faster')
   await atSpeed(61, 101.7)
@@ -321,19 +343,20 @@ try {
   await atSpeed(180, 300)
   assert.ok(await page.isDisabled('#faster'))
   assert.match(await page.innerText('#toast'), /6–180 BPM/)
-  await click('normal')
+  await setBpm(60)
   assert.ok(await page.isVisible('#clickBeat'))
   assert.ok(await page.isVisible('#countIn'))
-  await click('range')
+  assert.equal(await page.getAttribute('#whole', 'aria-pressed'), 'true')
+  await page.getByRole('button', { name: 'Set range' }).click()
   await page.fill('#firstBar', '3')
   await page.fill('#lastBar', '4')
   await click('loopBars')
+  assert.equal(await page.getAttribute('#whole', 'aria-pressed'), 'false')
   await tempo.fill('45')
   await tempo.press('Enter')
   await atSpeed(45, 75)
   assert.equal(await page.textContent('#points'), '10.67s – 21.33s')
-  await speed.fill('60')
-  await speed.press('Enter')
+  await setBpm(36)
   await atSpeed(36, 60)
   assert.equal(await page.textContent('#points'), '13.33s – 26.67s')
   await shot('play')
@@ -380,7 +403,7 @@ try {
     4,
   )
   assert.equal(await page.textContent('#range'), 'Bars 3–4')
-  assert.equal(await page.inputValue('#labels'), 'interval')
+  assert.equal(await page.inputValue('#labels :checked'), 'interval')
   // The entire slowed loop outlasts the old 12-second Undo notification.
   await page.locator('#toast').waitFor({ state: 'hidden' })
   await shot('variation')
@@ -402,14 +425,14 @@ try {
   await click('continue')
   await settled(page)
   await shot('restored')
-  for (const id of ['play', 'time', 'sound', 'bpm', 'percent', 'half', 'normal']) {
+  for (const id of ['play', 'time', 'sound', 'bpm', 'labels', 'showLayers', 'tools']) {
     const box = await page.locator('#' + id).boundingBox()
     assert.ok(box.x >= 0 && box.x + box.width <= 390, id + ' fits on the phone')
   }
   assert.equal(await page.evaluate(() => player.instrument()), 'acoustic')
   assert.equal(await page.inputValue('#bpm'), '36')
-  assert.equal(await page.inputValue('#percent'), '60')
-  assert.equal(await page.inputValue('#labels'), 'interval')
+  assert.equal(await page.evaluate(() => player.state.pace), 60)
+  assert.equal(await page.inputValue('#labels :checked'), 'interval')
   if (!process.env.FLAT)
     assert.equal(await page.getAttribute('#views', 'data-active'), 'fret')
   assert.equal(await page.textContent('#range'), 'Bars 3–4')
@@ -418,7 +441,8 @@ try {
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= 390),
   )
-  await click('history')
+  await click('choose')
+  await page.getByRole('menuitem', { name: 'History', exact: true }).click()
   await page.getByText('Restore', { exact: true }).first().waitFor()
   await page.keyboard.press('Escape')
   await page.goto(studio + answer)
@@ -459,7 +483,7 @@ try {
     await settled(other)
     assert.match(await page.innerText('#play'), /Pause/)
     assert.equal(await other.inputValue('#bpm'), '36')
-    assert.equal(await other.inputValue('#percent'), '60')
+    assert.equal(await other.evaluate(() => player.state.pace), 60)
     await other.click('#play')
     await page.waitForFunction(() =>
       document.querySelector('#play').innerText.includes('Play'),
@@ -492,10 +516,20 @@ try {
     assert.equal(await page.innerText('#title'), 'Warmup · Challenge')
     assert.equal(await page.evaluate(() => player.duration()), 32000)
     await click('range')
-    await page.selectOption('#phrase', { label: 'Challenge' })
+    await page.getByRole('button', { name: 'Challenge', exact: true }).click()
     assert.equal(await page.evaluate(() => player.time()), 16000)
     assert.equal(await page.textContent('#range'), 'Challenge')
     assert.ok(await page.isChecked('#loop'))
+    await click('rangeDone')
+    assert.ok(await page.isHidden('#rangePanel'))
+    await page.keyboard.press('Enter')
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Challenge')
+    await page.keyboard.press('Escape')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'range')
+    await click('whole')
+    assert.equal(await page.textContent('#range'), 'Set range')
+    assert.equal(await page.getAttribute('#whole', 'aria-pressed'), 'true')
+    assert.equal(await page.locator('#phrase [aria-pressed=true]').count(), 0)
     // Tempo changes within a piece keep their proportions while practicing.
     const varied = structuredClone(sections)
     varied.sections[1].name = 'Faster'
@@ -505,7 +539,7 @@ try {
     await page.press('#bpm', 'Enter')
     await page.evaluate(() => player.seek(17000))
     assert.equal(await page.inputValue('#bpm'), '72')
-    assert.equal(await page.inputValue('#percent'), '80')
+    assert.equal(await page.evaluate(() => player.state.pace), 80)
     await openScore(lesson)
     const original = (await music()).find((set) => set.name === 'First Shapes')
     assert.deepEqual(
