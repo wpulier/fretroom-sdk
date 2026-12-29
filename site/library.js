@@ -383,40 +383,26 @@ export async function installLibrary(space, app, keep) {
       toast,
     )
   }
-  const canSignIn =
-    !keep.cloud && !keep.place.offline && $('account').childElementCount > 0
-  $('connect').textContent = keep.cloud ? 'Account' : 'Local'
-  if (canSignIn) $('connect').dataset.local = 'true'
-  $('connect').title = keep.cloud
-    ? 'Cloud library and account'
-    : canSignIn
-      ? 'Saving locally · Sign in to sync'
-      : 'Local storage and connections'
-  $('connectionTitle').textContent = keep.cloud
-    ? 'Your account'
-    : canSignIn
-      ? 'Sign in to Fretroom'
-      : 'On this device'
-  if (!$('connectionInfo').textContent)
-    $('connectionInfo').textContent = keep.cloud
-      ? 'Your music syncs across devices.'
-      : keep.files
-        ? 'Music is saved on this computer.'
-        : keep.place.temporary
-          ? 'Storage is unavailable. Download your music before closing this tab.'
-          : 'Music stays in this browser. Use My Pieces to download a backup.'
   if (keep.place.offline) {
-    $('connectionInfo').textContent =
-      'Account unavailable. Using this browser’s local library. Reload to try again.'
     toast(
-      'Cloud unavailable. Your local music is still here.',
+      'Account unavailable. Changes stay in this browser.',
       'Retry',
       () => location.reload(),
       true,
     )
   }
-  $('connect').onclick = () => $('connection').showModal()
-  if (!keep.files && !keep.cloud && keep.place.zip) {
+  if (keep.place.cloud) {
+    // The wordmark returns to the library without restarting the guitar or
+    // losing a bookmark, playback position, or an assistant grant.
+    const home = document.querySelector('.space .home')
+    home.title = 'Show my music'
+    home.onclick = (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      space.showLibrary()
+      window.scrollTo(0, 0)
+    }
+  } else if (!keep.files && keep.place.zip) {
     const zip = new URL(keep.place.zip, location.href).href
     $('localSetup').hidden = false
     $('getLocal').href = zip

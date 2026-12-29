@@ -1,0 +1,199 @@
+/* The website's account surface. The downloaded player ships without it. */
+#connect[data-session="signed-out"] {
+  align-self: center;
+  background: var(--ink);
+  color: white;
+  min-height: 31px;
+  margin-right: 7px;
+  padding-inline: 14px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+#connect[data-session="signed-out"]:hover {
+  background: #373839;
+}
+#connection.welcomeScreen[open] {
+  --half: clamp(440px, 49vw, 850px);
+  display: grid;
+  grid-template-columns: var(--half) 1fr;
+  grid-template-rows: 88px minmax(min-content, 1fr) 88px;
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #fdfcf9;
+  overscroll-behavior: contain;
+}
+.welcomeScreen::backdrop {
+  background: #fdfcf9;
+}
+.welcomeScreen::before {
+  content: "";
+  grid-area: 1 / 2 / -1 / 3;
+  background: #99532c url("./welcome.svg") center / cover no-repeat;
+}
+.welcomeBrand, .welcomeDocs {
+  grid-area: 1 / 1;
+  align-self: center;
+  margin-inline: clamp(28px, 4vw, 76px);
+}
+.welcomeBrand {
+  font-weight: 700;
+  letter-spacing: -.045em;
+  font-size: 22px;
+}
+.welcomeDocs {
+  justify-self: end;
+  font-size: 14px;
+  color: var(--muted);
+}
+.welcomeContent {
+  grid-area: 2 / 1;
+  place-self: center;
+  width: min(380px, 80%);
+  padding-block: 24px;
+}
+.welcomeContent form button {
+  display: none;
+}
+.welcomeContent h2 {
+  outline: none;
+  font-size: clamp(34px, 3.1vw, 44px);
+  font-weight: 600;
+  letter-spacing: -.05em;
+  line-height: 1.09;
+  text-wrap: balance;
+}
+.welcomeContent #connectionInfo {
+  color: #5b5b59;
+  margin: 16px 0 33px;
+  min-height: 3em;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.welcomeScreen #account .accountActions {
+  display: grid;
+  gap: 10px;
+  justify-content: stretch;
+}
+.welcomeScreen #account .accountActions button {
+  width: 100%;
+  min-height: 48px;
+  font-size: 15px;
+  border-radius: 9px;
+}
+.welcomeScreen #account .googleButton {
+  gap: 12px;
+  border: 1px solid #c6c5c1;
+  box-shadow: 0 1px 3px #2414010d;
+  font-weight: 600;
+}
+.welcomeScreen #account .googleButton:hover:enabled {
+  background: white;
+  border-color: #84827d;
+}
+.welcomeScreen #account .googleButton:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.welcomeScreen #account .accountActions button + button {
+  border: none;
+  background: transparent;
+  font-weight: 500;
+  color: #595956;
+  font-size: 14px;
+}
+.welcomeScreen #account .accountActions button + button:hover:enabled {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#connection.profileScreen {
+  width: min(92vw, 390px);
+  padding: 22px 24px 14px;
+  border: none;
+  border-radius: 17px;
+}
+.profileScreen #connectionInfo:empty {
+  display: none;
+}
+.profileScreen #account {
+  display: flex;
+  flex-direction: column;
+}
+.identity {
+  display: grid;
+  margin: 14px 0 6px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 14px;
+}
+.identity strong {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--ink);
+}
+.identity small {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #235747;
+}
+.profileScreen #account button {
+  justify-content: flex-start;
+  background: transparent;
+  margin: 0 -10px;
+  padding: 0 10px;
+  color: var(--ink);
+  min-height: 44px;
+  border: 0;
+}
+.profileScreen #account button:hover:enabled {
+  background: var(--soft);
+}
+.profileScreen #account .signOut {
+  order: 1;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  #connection.welcomeScreen[open] {
+    grid-template-columns: 1fr;
+    grid-template-rows: 62px min(30svh, 240px) minmax(min-content, 1fr) 5svh;
+  }
+  .welcomeScreen::before {
+    grid-area: 2 / 1;
+    background-position: 50% 54%;
+  }
+  .welcomeBrand, .welcomeDocs {
+    margin-inline: 24px;
+  }
+  .welcomeBrand {
+    font-size: 19px;
+  }
+  .welcomeContent {
+    grid-area: 3 / 1;
+    width: min(380px, 100% - 48px);
+    padding-block: 32px 16px;
+  }
+  .welcomeContent #connectionInfo {
+    margin: 14px 0 26px;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcomeContent {
+    animation: enterStudio .25s ease-out;
+  }
+  @keyframes enterStudio {
+    from { opacity: 0; transform: translateY(5px) }
+  }
+}

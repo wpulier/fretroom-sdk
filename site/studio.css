@@ -566,7 +566,9 @@
 }
 
 /* Keep the stage measurable while the player chooses its initial camera. */
-[data-starting] :is(main, #connect, #fold) {
+[data-starting] :is(main, #connect:not([data-available]), #fold),
+[data-switching] #connect,
+#connect:empty {
   visibility: hidden;
 }
 #startup {

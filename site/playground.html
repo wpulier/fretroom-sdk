@@ -24,7 +24,7 @@
       <p id="startupStatus" role="status">Opening studio…</p>
       <div id="startupActions" hidden>
         <button id="retryStudio" class="accent">Retry</button>
-        <button id="useLocal" hidden>Work locally</button>
+        <button id="useLocal" hidden>Continue in browser</button>
         <button id="light" hidden>Use the 2D fretboard</button>
       </div>
     </div>
@@ -37,7 +37,7 @@
         </svg>
       </button>
       <a class="home" href="./">Fretroom</a>
-      <button id="connect" class="studioNav" aria-haspopup="dialog">Local</button>
+      <button id="connect" class="studioNav" aria-haspopup="dialog"></button>
       <a class="docs" href="guide.html">Docs</a>
     </header>
     <main>
@@ -685,7 +685,7 @@
       <div id="versionsList"></div>
     </dialog>
     <dialog id="connection" class="studioDialog" aria-labelledby="connectionTitle">
-      <form method="dialog"><h2 id="connectionTitle">On this device</h2><button aria-label="Close">✕</button></form>
+      <form method="dialog"><h2 id="connectionTitle"></h2><button aria-label="Close">✕</button></form>
       <p id="connectionInfo" role="status"></p>
       <div id="account"></div>
       <details id="localSetup" hidden>

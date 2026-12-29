@@ -53,6 +53,9 @@ export async function compile(config, emulator = false) {
     ? 'http://127.0.0.1:8189 http://127.0.0.1:9191'
     : 'https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://apis.google.com'
   const patched = html
+    .replace('<title>Practice Studio · Fretroom</title>',
+      '<title>Fretroom</title>\n    <link rel="modulepreload" href="./account.js" />\n    <link rel="stylesheet" href="./welcome.css" />')
+    .replace(/      <details id="localSetup" hidden>[\s\S]*?<\/details>\n/, '')
     .replace("connect-src 'self'", "connect-src 'self' " + endpoints)
     .replace(
       "script-src 'self';",
@@ -63,8 +66,13 @@ export async function compile(config, emulator = false) {
     )
   if (!patched.includes(endpoints) || !patched.includes('frame-src'))
     throw Error('Studio security policy changed.')
+  // Firebase is the app. The public SDK homepage stays on GitHub Pages
+  // and is also available at /overview.html on this host.
+  write('overview.html', read('index.html'))
+  write('index.html', patched)
   write('playground.html', patched)
-  write('cloud.js', readFileSync('cloud.js', 'utf8'))
+  for (const file of ['cloud.js', 'welcome.css', 'welcome.svg'])
+    write(file, readFileSync(file, 'utf8'))
   write(
     'tools.json',
     execFileSync(

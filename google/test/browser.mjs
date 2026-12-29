@@ -60,6 +60,11 @@ try {
     await ctx.addInitScript(
       ({ assistant, native }) => {
         if (location.origin !== 'http://127.0.0.1:5198') return
+        // Catch even a single-frame wrong label, including during sign-out.
+        new MutationObserver(() => {
+          const text = document.querySelector('#connect')?.textContent
+          if (text === 'Local') throw Error('Server label appeared on the web')
+        }).observe(document, { childList: true, subtree: true, characterData: true })
         if (native && assistant) {
           const context = document.modelContext
           if (!context?.getTools || !context.executeTool)
@@ -187,23 +192,52 @@ try {
     if (process.env.CAPTURE)
       await page.screenshot({ path: process.env.CAPTURE + '-' + name + '.png' })
   }
+  const enterGuest = async (tab) => {
+    await tab.getByRole('button', { name: 'Continue as guest' }).click()
+    await settled(tab)
+    assert.equal(await tab.innerText('#connect'), 'Sign in')
+  }
+  const homeHTML = await (await page.request.get(origin + '/')).text()
+  assert.doesNotMatch(homeHTML, /id="localSetup"|>Local<|Work locally/)
+  assert.match(homeHTML, /id="connect"[^>]*><\/button>/)
+  await page.goto(origin + '/')
+  await button('Continue with Google').waitFor()
+  assert.equal(await page.innerText('#connectionTitle'), 'Sign in or sign up')
+  assert.equal(await page.evaluate(() => !!window.player), false)
+  assert.equal(await page.isVisible('#newPiece'), false)
+  await capture('welcome')
+  await page.setViewportSize({ width: 375, height: 740 })
+  await capture('welcome-mobile')
+  assert.ok(await page.evaluate(() => {
+    const dialog = document.querySelector('#connection')
+    return dialog.scrollWidth <= innerWidth && dialog.scrollHeight <= innerHeight
+  }))
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await enterGuest(page)
+  await page.reload()
+  await settled(page)
+  assert.equal(await page.isVisible('#connection'), false)
+  console.log('PASS hosted welcome, guest session, and mobile layout')
   // A missing account module cannot silently open an incoming link locally.
-  const link = studio + '#v1=chords/60/C/C,G/Local'
-  await page.route(origin + '/account.js', (route) => route.abort(), { times: 1 })
+  const link = studio + '#v1=chords/60/C/C,G/Warmup'
+  // Fail both the preload and any retry by the module loader.
+  const unavailable = (route) => route.abort()
+  await page.route(origin + '/account.js', unavailable)
   await page.goto(link)
   await page.locator('#useLocal').waitFor()
   assert.equal(await page.evaluate(() => localStorage.getItem('fretroom.lessons')), null)
   assert.equal(page.url(), link)
   await capture('account-unavailable')
+  await page.unroute(origin + '/account.js', unavailable)
   await page.click('#retryStudio')
   await settled(page)
   await page.waitForFunction(
-    () => document.querySelector('#title').innerText === 'Local',
+    () => document.querySelector('#title').innerText === 'Warmup',
   )
-  assert.equal(await local(), 'Local')
+  assert.equal(await local(), 'Warmup')
   assert.deepEqual(requests, [])
   console.log('PASS signed-out link stays local')
-  assert.equal(await page.innerText('#connect'), 'Local')
+  assert.equal(await page.innerText('#connect'), 'Sign in')
   await onlyRequest()
   assert.deepEqual(await call('connect_fretroom', {}), {
     status: 'approval_required',
@@ -212,7 +246,7 @@ try {
   await page.waitForFunction(
     () =>
       document.getElementById('connectionTitle').textContent ===
-      'Sign in to Fretroom',
+      'Sign in or sign up',
   )
   assert.deepEqual(await call('connect_fretroom', {}), { status: 'declined' })
   assert.deepEqual(requests, [])
@@ -232,7 +266,7 @@ try {
   const first = await popup()
   await first.close()
   await page.getByText(/Google sign-in didn’t finish/).waitFor()
-  assert.equal(await local(), 'Local')
+  assert.equal(await local(), 'Warmup')
   console.log('PASS popup cancellation, no music in the redirect')
   const login = await popup()
   const cont = login.getByText(/Add new account/i)
@@ -260,7 +294,7 @@ try {
   assert.equal(await page.innerText('#shelfPlace'), 'Synced')
   assert.ok(await page.isVisible('#list[data-mode=library] #newPiece'))
   assert.equal(page.url(), studio)
-  assert.equal(await local(), 'Local')
+  assert.equal(await local(), 'Warmup')
   await page.locator('.musicName').click()
   await settled(page)
   assert.equal(await page.evaluate(() => player.instrument()), 'electric')
@@ -269,7 +303,7 @@ try {
   await page.reload()
   await settled(page)
   assert.equal(await page.isVisible('#shelf'), false)
-  assert.equal(await page.innerText('#title'), 'Local')
+  assert.equal(await page.innerText('#title'), 'Warmup')
   assert.equal(page.url(), cloudPiece)
   console.log(
     'PASS optional copy into My Pieces, no new set or forced playback, exact piece bookmark',
@@ -279,7 +313,7 @@ try {
   fresh.setDefaultTimeout(18000)
   await fresh.goto(studio + '#connect')
   await settled(fresh)
-  assert.equal(await fresh.innerText('#connect'), 'Local')
+  assert.equal(await fresh.innerText('#connect'), 'Sign in')
   assert.equal(
     await fresh.locator('dialog[open] h2').innerText(),
     'Live editing unavailable',
@@ -291,13 +325,24 @@ try {
     await fresh.evaluate(() => localStorage.getItem('fretroom.lessons')),
     null,
   )
+  // The first sign-in must work directly from home, even while the large
+  // guitar module is still downloading. No guest studio needs to be mounted.
+  let releaseGuitar
+  const waiting = new Promise((resolve) => { releaseGuitar = resolve })
+  await fresh.route('**/sdk/guitar.js*', async (route) => {
+    await waiting
+    await route.continue()
+  }, { times: 1 })
+  await fresh.goto(origin + '/', { waitUntil: 'commit' })
+  await fresh.getByRole('heading', { name: 'Sign in or sign up' }).waitFor()
   const ready = other.waitForEvent('page')
   await fresh.getByRole('button', { name: 'Continue with Google' }).click()
   const login2 = await ready
+  releaseGuitar()
   await reuse(login2)
   await fresh.locator('#pieceRows .musicName').waitFor()
   await settled(fresh)
-  assert.equal(await fresh.innerText('.musicName'), 'Local')
+  assert.equal(await fresh.innerText('.musicName'), 'Warmup')
   await fresh.locator('.musicName').click()
   await settled(fresh)
   assert.equal(await fresh.evaluate(() => player.instrument()), 'electric')
@@ -308,9 +353,34 @@ try {
   console.log(
     'PASS unsupported browser fallback, second profile opens My Pieces after sign-in, guitar restored',
   )
+  let restore
+  const restoring = new Promise((resolve) => { restore = resolve })
+  const holdAccount = async (route) => {
+    await restoring
+    await route.fallback()
+  }
+  await page.route(origin + '/account.js', holdAccount)
+  await page.goto(origin + '/', { waitUntil: 'commit' })
+  await page.locator('#startupStatus').waitFor()
+  assert.equal(await page.textContent('#connect'), '')
+  assert.equal(await page.isVisible('#connection'), false)
+  restore()
+  await settled(page)
+  await page.unroute(origin + '/account.js', holdAccount)
+  assert.equal(await page.innerText('#connect'), 'Account')
+  assert.equal(await page.isVisible('#connection'), false)
+  await button('Account').click()
+  assert.match(await page.innerText('.identity'), /@example.test/)
+  await capture('account')
+  await page.keyboard.press('Escape')
+  await page.click('#examples')
+  await page.evaluate(() => { window.mounted = player })
+  await page.click('.space .home')
+  assert.ok(await page.evaluate(() => window.mounted === player))
+  await page.locator('#list[data-mode=library] .musicName').waitFor()
+  console.log('PASS signed-in home, identity and wordmark return without reload')
   await page.goto(studio)
   await settled(page)
-  await page.locator('#list[data-mode=library] .musicName').waitFor()
   assert.equal(await page.locator('dialog[open]').count(), 0)
   await onlyRequest()
   assert.deepEqual(await call('connect_fretroom', {}), {
@@ -344,7 +414,7 @@ try {
     () => document.getElementById('connect').dataset.connected === 'true',
   )
   assert.ok((await call('capabilities', {})).controls.includes('save_music'))
-  assert.equal((await call('list', {})).sets[0].pieces[0].title, 'Local')
+  assert.equal((await call('list', {})).sets[0].pieces[0].title, 'Warmup')
   await page.setViewportSize({ width: 1280, height: 720 })
   const saved = await call('save_music', {
     title: 'In the studio',
@@ -393,7 +463,7 @@ try {
   )
   assert.deepEqual(
     await page.locator('#pieceRows .label').allTextContents(),
-    ['Local', 'In the studio'],
+    ['Warmup', 'In the studio'],
   )
   console.log('PASS authorized assistant adds a variation to the correct row')
   assert.notEqual(variation.pieceId, saved.pieceId)
@@ -462,14 +532,13 @@ try {
       ' consent, save_music, revision, undo and revocation',
   )
   await button('Sign out').click()
-  await page.locator('#connect[data-local]').waitFor()
-  await settled(page)
-  assert.equal(await local(), 'Local')
+  await enterGuest(page)
+  assert.equal(await local(), 'Warmup')
   const sibling = await ctx.newPage()
   sibling.setDefaultTimeout(18000)
   await sibling.goto(studio)
-  await settled(sibling)
-  assert.equal(await sibling.innerText('#connect'), 'Local')
+  await enterGuest(sibling)
+  assert.equal(await sibling.innerText('#connect'), 'Sign in')
   await page.bringToFront()
   await page.goto(studio + '#v1=scale/60/C/major/Private')
   await page.waitForFunction(
@@ -490,15 +559,15 @@ try {
   await onlyRequest(sibling)
   assert.equal(await sibling.isVisible('#access'), false)
   assert.doesNotMatch(await sibling.innerText('#pieceRows'), /Private/)
-  await button('Keep local').waitFor()
+  await button('Keep in browser').waitFor()
   await onlyRequest()
-  await button('Keep local').click()
+  await button('Keep in browser').click()
   await button('Not now').click()
   await onlyRequest()
   assert.equal(await page.isVisible('#access'), false)
   assert.deepEqual(
     (await page.locator('#pieceRows .label').allTextContents()).sort(),
-    ['In the studio', 'Local', 'Untitled'],
+    ['In the studio', 'Untitled', 'Warmup'],
   )
   assert.equal(await page.locator('dialog[open]').count(), 0)
   if (process.env.TEST_STORAGE === 'fixture') {
@@ -507,7 +576,7 @@ try {
       window.failMusicSave = true
     })
     const pieces = page.locator('#pieceRows')
-    await pieces.getByRole('button', { name: 'Local', exact: true }).press('F2')
+    await pieces.getByRole('button', { name: 'Warmup', exact: true }).press('F2')
     await page.fill('#pieceRows .rename', 'Recovered edit')
     await page.keyboard.press('Enter')
     await page.waitForFunction(() =>
@@ -524,8 +593,7 @@ try {
     })
     await saved.waitFor()
     await button('Sign out').click()
-    await page.locator('#connect[data-local]').waitFor()
-    await settled(page)
+    await enterGuest(page)
     await page.goto(studio + '#my-music')
     await reuse(await popup())
     const recovered = pieces.getByRole('button', { name: 'Recovered edit', exact: true })
@@ -584,7 +652,7 @@ try {
     await page.goto(studio)
     await page.locator('#useLocal').click()
     await settled(page)
-    assert.equal(await page.innerText('#connect'), 'Local')
+    assert.equal(await page.innerText('#connect'), 'Reconnect')
     assert.doesNotMatch(await page.innerText('#pieceRows'), /Last edit/)
     assert.equal(await page.evaluate(() => localStorage.getItem('fretroom.lessons')), library)
     failLibrary = false
@@ -596,9 +664,8 @@ try {
   }
   await button('Account').click()
   await button('Sign out').click()
-  await page.locator('#connect[data-local]').waitFor()
-  await settled(page)
-  await sibling.locator('#connect[data-local]').waitFor()
+  await enterGuest(page)
+  await sibling.locator('#connect[data-session="signed-out"]').waitFor()
   await settled(sibling)
   await sibling.locator('#connection[open]').waitFor()
   assert.equal(await sibling.innerText('#connectionTitle'), 'Sign in again')

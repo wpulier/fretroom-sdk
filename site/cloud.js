@@ -87,7 +87,7 @@ export async function cloudKeep(place) {
     add(
       panel,
       'p',
-      'Local music stays on this device until you choose to import it.',
+      'Files in this browser stay here unless you choose to copy them.',
     )
     if (place.cloud.google) {
       const google = add(panel, 'button', 'Continue with Google', async () => {
@@ -293,14 +293,14 @@ export async function cloudKeep(place) {
           studio + '?' + new URLSearchParams({ lesson: set, item: piece.id }),
         )
       }).className = 'accent'
-      add(offer, 'button', 'Keep local', () => {
+      add(offer, 'button', 'Keep in browser', () => {
         offer.remove()
         $('connection').close()
       })
       $('connection').showModal()
     }
   }
-  add(panel, 'button', 'Import local music', async () => {
+  add(panel, 'button', 'Save files from this browser…', async () => {
     const all = JSON.parse(localStorage.getItem('fretroom.lessons') || '[]')
     if (!all.length)
       return issue(
@@ -310,7 +310,7 @@ export async function cloudKeep(place) {
       !confirm(
         'Copy ' +
           all.length +
-          ' local sets to this account? Original music stays in this browser.',
+          ' folders to this account? Original music stays in this browser.',
       )
     )
       return

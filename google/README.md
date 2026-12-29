@@ -32,7 +32,7 @@ If verification fails after a release, inspect the run and the deployed commit b
 
 ## User experience
 
-The studio opens signed out. **Local → Continue with Google** opens **My Pieces**. Returning users see their library when opening the plain studio. Explicit piece, example and paste links keep their destination. A local piece stays private unless the user explicitly chooses **Save to My Pieces** or **Import local music**. Signing out restores this browser's local library. Browser libraries are per site. To move music from GitHub Pages, download a backup there and choose **Import** on the Google site.
+Firebase Hosting opens the studio at both `/` and `/playground.html`. The SDK overview is at `/overview.html`. New visitors can choose **Continue with Google** to sign up or sign in, or **Continue as guest** to practice in the browser. Returning members open their library directly. Piece, example and paste links keep their destination. Guests can choose **Sign in** beside **Docs**. Copying browser music into an account requires separate approval. The downloaded player runs its own server without sign-in.
 
 Scores, up to 20 earlier revisions per set, favorites, folder links, camera and practice settings sync to the signed-in account. A single serialized set can be up to 960,000 bytes. Wait for **Synced** before leaving a device. Large arrangements can be split into sets. Playback and rendering stay on the device.
 

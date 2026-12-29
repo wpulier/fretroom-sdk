@@ -476,7 +476,7 @@ export function connectControl({
         guitar.audioState() !== 'running' &&
         !navigator.userActivation?.hasBeenActive
       )
-        throw Error('Press Play in the local tab once to enable sound.')
+        throw Error('Press Play in the studio once to enable sound.')
       if (directed()) {
         if (args.mode) {
           if (!['practice', 'learn', 'perform'].includes(args.mode))

@@ -28,15 +28,69 @@ function chooseLibrary() {
   // until the person has chosen where to work.
   return new Promise((resolve) => {
     if (failed) return
-    unavailable('Couldn’t open your account. Retry or use files on this device.')
+    unavailable('Couldn’t reach your account. Retry or continue with files saved in this browser.')
     $('useLocal').hidden = false
     $('useLocal').onclick = () => {
       $('useLocal').hidden = true
-      loading('Opening local files…')
+      loading('Opening studio…')
       resolve()
     }
   })
 }
+// Nothing in the markup assumes a session. Only start.py sets files=true.
+// On the hosted home screen the account is usable before 3D finishes loading.
+async function account(keep) {
+  const { place, cloud, files } = keep
+  const button = $('connect')
+  const dialog = $('connection')
+  let mode, label, title, info
+  if (cloud) {
+    mode = 'account'
+    label = 'Account'
+    title = 'Your account'
+  } else if (files) {
+    mode = 'server'
+    label = 'Local'
+    title = 'Local player'
+    info = 'Music is saved on this computer.'
+  } else if (place.offline) {
+    mode = 'offline'
+    label = 'Reconnect'
+    title = 'Account unavailable'
+    info = 'Your changes stay in this browser. Reload to reconnect.'
+    const retry = $('retryStudio').cloneNode(true)
+    retry.removeAttribute('id')
+    retry.onclick = () => location.reload()
+    $('account').prepend(retry)
+  } else if (place.cloud) {
+    mode = 'signed-out'
+    label = 'Sign in'
+    title = 'Sign in or sign up'
+  } else {
+    mode = 'browser'
+    label = 'Browser'
+    title = 'This browser'
+    info = place.temporary
+      ? 'Storage is unavailable. Download your music before closing this tab.'
+      : 'Music is saved in this browser. Download a backup before changing devices.'
+  }
+  button.dataset.session = dialog.dataset.session = mode
+  button.textContent = label
+  $('connectionTitle').textContent = title
+  if (info) $('connectionInfo').textContent = info
+  button.onclick = () => dialog.showModal()
+  if (place.welcome) {
+    clearTimeout(timer)
+    $('startupActions').hidden = true
+    await place.welcome()
+    if (document.body.hasAttribute('data-switching')) return new Promise(() => {})
+    loading('Opening studio…')
+  }
+  if (place.cloud?.settings && !location.search && !location.hash)
+    button.dataset.available = 'true'
+  return keep
+}
+
 $('retryStudio').onclick = () => location.reload()
 $('light').onclick = () => {
   const url = new URL(location.href)
@@ -50,7 +104,7 @@ export function preparingGuitar() {
 loading('Opening studio…')
 export const library =
   import('./keep.js').then(({ openKeep }) =>
-    openKeep({ onUnavailable: chooseLibrary }),
+    openKeep({ onUnavailable: chooseLibrary }).then(account),
   )
 const player =
   import('./playground.js')
@@ -61,6 +115,7 @@ Promise.all([library, player]).catch(() => {
 })
 addEventListener('studio-ready', () => {
   clearTimeout(timer)
+  if (document.body.hasAttribute('data-switching')) return
   screen.hidden = true
   delete document.body.dataset.starting
 }, { once: true })

@@ -177,6 +177,10 @@ export async function verify(host, local) {
   await Promise.all(
     [
       'playground.html',
+      'index.html',
+      'startup.js',
+      'welcome.css',
+      'welcome.svg',
       'SKILL.md',
       'account.js',
       'tools.json',

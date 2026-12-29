@@ -38,9 +38,12 @@ const localMusic = () =>
   JSON.parse(localStorage.getItem('fretroom.lessons') || '[]')
 const studio = '/playground.html'
 const pending = 'fretroom.google.copy'
+const guest = 'fretroom.guest'
 // Switching libraries must rebuild the player even when only the hash changes.
 const open = (hash = '') => {
+  document.body.dataset.switching = ''
   document.body.dataset.starting = ''
+  try { sessionStorage.removeItem(guest) } catch {}
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
   $('startupStatus').textContent = 'Opening studio…'
   $('startupActions').hidden = true
@@ -95,8 +98,20 @@ async function withTimeout(request) {
 
 function login(auth, panel, place) {
   const dialog = $('connection')
-  const normal =
-    'Sign in to open My Pieces and sync across devices. Music on this device stays here unless you choose to copy it.'
+  const normal = 'Save your pieces and pick up where you left off on any device.'
+  const heading = 'Sign in or sign up'
+  dialog.classList.add('welcomeScreen')
+  const title = $('connectionTitle')
+  title.tabIndex = -1
+  title.autofocus = true
+  const content = add(dialog, 'div', '')
+  content.className = 'welcomeContent'
+  content.append(dialog.querySelector('form'), $('connectionInfo'), panel)
+  const brand = add(dialog, 'div', 'Fretroom')
+  brand.className = 'welcomeBrand'
+  const docs = add(dialog, 'a', 'Docs')
+  docs.href = './guide.html'
+  docs.className = 'welcomeDocs'
   let next = '#my-music',
     dismissed = false,
     signingIn = false
@@ -108,10 +123,12 @@ function login(auth, panel, place) {
   issue(normal)
   const actions = add(panel, 'div', '')
   actions.className = 'actions accountActions'
-  const skip = add(actions, 'button', 'Not now', () => dialog.close())
+  const skip = add(actions, 'button', 'Continue as guest', () => dialog.close())
   const submit = add(actions, 'button', 'Continue with Google', async () => {
     signingIn = skip.disabled = true
-    issue('Finish signing in with Google in the other window.')
+    actions.setAttribute('aria-busy', 'true')
+    submit.lastElementChild.textContent = 'Waiting for Google…'
+    issue('Finish signing in with Google, then return here.')
     // Firebase includes the current URL in the sign-in request. Strip the music,
     // query and fragment before opening the popup, even when a link is mid-import.
     const here = new URL(location.href)
@@ -136,22 +153,46 @@ function login(auth, panel, place) {
       history.replaceState(null, '', here.href)
       if (auth.currentUser) return open(next)
       signingIn = skip.disabled = false
+      actions.removeAttribute('aria-busy')
+      submit.lastElementChild.textContent = 'Continue with Google'
       issue(
         error.code === 'auth/popup-blocked'
-          ? 'Allow pop-ups for Fretroom and try again. You can keep playing locally.'
+          ? 'Allow pop-ups for Fretroom, then try again.'
           : 'Google sign-in didn’t finish. Your music is still on this device.',
       )
     }
   })
-  submit.className = 'accent'
+  submit.className = 'googleButton'
+  submit.innerHTML = `<svg aria-hidden="true" width="19" height="19" viewBox="0 0 18 18">
+    <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.91c1.71-1.58 2.69-3.9 2.69-6.62Z"/>
+    <path fill="#34A853" d="M9 18c2.43 0 4.47-.81 5.96-2.18l-2.91-2.26c-.81.54-1.84.86-3.05.86-2.34 0-4.33-1.58-5.04-3.71H.95v2.33A9 9 0 0 0 9 18Z"/>
+    <path fill="#FBBC05" d="M3.96 10.71A5.4 5.4 0 0 1 3.68 9c0-.59.1-1.17.28-1.71V4.96H.95a9 9 0 0 0 0 8.08l3.01-2.33Z"/>
+    <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58A8.65 8.65 0 0 0 9 0 9 9 0 0 0 .95 4.96l3.01 2.33C4.67 5.16 6.66 3.58 9 3.58Z"/>
+  </svg><span>Continue with Google</span>`
+  actions.prepend(submit)
   dialog.addEventListener('close', () => {
     if (signingIn || dialog.open) return
     dismissed = intent(next)
     next = '#my-music'
-    $('connectionTitle').textContent = 'Sign in to Fretroom'
-    $('localSetup').hidden = false
+    $('connectionTitle').textContent = heading
+    skip.textContent = 'Continue as guest'
+    try { sessionStorage.setItem(guest, '1') } catch {}
     issue(normal)
   })
+  // A direct music link always wins. A guest can reload and keep practicing
+  // in this tab without seeing the welcome screen again.
+  let returning = false
+  try { returning = !!sessionStorage.getItem(guest) } catch {}
+  const wantsLibrary = ['#my-music', '#my-pieces'].includes(location.hash)
+  if (!location.search && (wantsLibrary || (!returning && !location.hash))) {
+    if (wantsLibrary) consume()
+    place.welcome = () => new Promise((enter) => {
+      title.textContent = wantsLibrary ? 'Open My Pieces' : heading
+      dialog.addEventListener('close', enter, { once: true })
+      dialog.showModal()
+      title.focus()
+    })
+  }
   place.onStudio = () => {
     const prompt = (hash) => {
       if (intent(hash) && !supported()) return unsupported()
@@ -165,12 +206,12 @@ function login(auth, panel, place) {
         intent(hash)
           ? 'Continue with Google, then choose whether to let your assistant edit music in this tab.'
           : hash === '#session-ended'
-            ? 'Your session ended. Sign in to return to My Pieces or keep playing locally.'
+            ? 'Your session ended. Sign in to return to your music.'
             : normal,
       )
-      $('localSetup').hidden = true
+      skip.textContent = intent(hash) ? 'Not now' : 'Continue as guest'
       dialog.showModal()
-      submit.focus()
+      title.focus()
     }
     offerConnection(() => {
       if (dismissed) return 'declined'
@@ -228,12 +269,12 @@ function offerCopy(storage, space, uid) {
     box.remove()
     if (!$('libraryPrompts').childElementCount) $('access').close()
     if (!savedId)
-      $('shelfPlace').textContent = 'Local copy kept on this device.'
+      $('shelfPlace').textContent = 'This piece is saved in this browser.'
     space.refreshLibrary()
   }
   $('access').addEventListener('close', dismiss, { once: true })
   $('access').showModal()
-  const skip = add(actions, 'button', 'Keep local', dismiss)
+  const skip = add(actions, 'button', 'Keep in browser', dismiss)
   let savedId
   add(actions, 'button', 'Save to My Pieces', async () => {
     skip.disabled = true
@@ -296,10 +337,11 @@ export async function connect(place) {
 
   const db = getFirestore(app)
   if (__EMULATOR__) connectFirestoreEmulator(db, '127.0.0.1', 8189)
-  let waitingToSignOut = false
+  let waitingToSignOut = false, sync
   const store = storage(db, user.uid, (text) => {
     $('savedWhere').textContent = text === 'Synced' ? '' : text
     $('shelfPlace').textContent = text
+    if (sync) sync.textContent = text
     if (waitingToSignOut && !store.pending()) {
       waitingToSignOut = false
       issue('Changes saved. You can sign out now.')
@@ -325,8 +367,14 @@ export async function connect(place) {
     throw error
   }
   cloud = browserControl(panel, add, issue, ownsSession)
-  add(panel, 'p', user.email)
-  add(panel, 'button', 'Import local music', async () => {
+  $('connection').classList.add('profileScreen')
+  const identity = add(panel, 'section', '')
+  identity.className = 'identity'
+  if (user.displayName) add(identity, 'strong', user.displayName)
+  add(identity, 'span', user.email)
+  sync = add(identity, 'small', store.syncState())
+  sync.setAttribute('role', 'status')
+  const copy = add(panel, 'button', 'Save files from this browser…', async () => {
     const sets = localMusic()
     if (!sets.length)
       return issue(
@@ -357,9 +405,10 @@ export async function connect(place) {
     if (imported) open('#my-music')
     else
       issue(
-        'These sets were already imported. Your account copies are unchanged.',
+        'These files are already in your account.',
       )
   })
+  try { copy.hidden = !localStorage.getItem('fretroom.lessons') } catch { copy.hidden = true }
   let flushEdits
   add(panel, 'button', 'Sign out', async () => {
     try {
@@ -369,7 +418,7 @@ export async function connect(place) {
       throw error
     }
     await logout()
-  })
+  }).className = 'signOut'
   place.onStudio = (space) => {
     flushEdits = space.leave
     cloud.ready(space)

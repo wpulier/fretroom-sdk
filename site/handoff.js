@@ -205,7 +205,7 @@ export function instructions({
     google &&
       'Never require sign-in to play music. For sign-in, sync or finding saved pieces, offer [Open My Pieces](' +
       url +
-      '#my-music). Google sign-in opens the user’s library. If they are already playing a local piece, choose Local → Continue with Google in that tab and let them choose Save to My Pieces or Keep local. Never request credentials, codes, cookies or tokens. Let the user sign in and approve access themselves.',
+      '#my-music). Google sign-in opens the user’s library. If they are already playing a piece in their browser, choose Sign in → Continue with Google in that tab and let them choose Save to My Pieces or Keep in browser. Never request credentials, codes, cookies or tokens. Let the user sign in and approve access themselves.',
     google &&
       'Signing into Fretroom does not grant you library access. Only for a requested private or live action, use the client’s Connect or Reconnect if offered. In a compatible browser use connect_fretroom once, or offer [Connect assistant](' +
       url +

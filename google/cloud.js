@@ -10,8 +10,10 @@ export async function cloudKeep(place) {
           location.search +
           location.hash,
       )
+      // Never consume a shared link in the alias's separate browser storage.
+      return new Promise(() => {})
     }
-    return
+    throw Error('Unexpected studio address.')
   }
   const { connect } = await import('./account.js')
   return connect(place)

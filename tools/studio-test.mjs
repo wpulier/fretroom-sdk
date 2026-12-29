@@ -167,7 +167,7 @@ try {
   assert.ok(await page.isVisible('#emptyCatalog'))
   assert.equal(await music(), null)
   assert.equal(await page.getByText('Copy for AI', { exact: true }).count(), 0)
-  assert.equal(await page.innerText('#connect'), 'Local')
+  assert.equal(await page.innerText('#connect'), 'Browser')
   assert.ok(await page.isVisible('#kinds'))
   const guitar = async (kind) => {
     await page.click('[data-kind="' + kind + '"]')

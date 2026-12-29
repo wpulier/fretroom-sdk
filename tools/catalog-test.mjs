@@ -94,7 +94,7 @@ try {
   await shot('empty')
   assert.ok(await page.isVisible('#emptyCatalog'))
   assert.equal(await page.innerText('#libraryFoot'), 'Examples')
-  assert.equal(await page.innerText('header #connect'), 'Local')
+  assert.equal(await page.innerText('header #connect'), 'Browser')
   assert.ok(await page.isVisible('header #connect + .docs'))
   assert.equal(await page.locator('dialog[open]').count(), 0)
   await page.getByRole('button', { name: 'paste the reply' }).click()

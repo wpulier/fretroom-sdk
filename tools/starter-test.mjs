@@ -279,6 +279,9 @@ try {
 async function lessons(page, mode, origin) {
   await page.goto(origin)
   await settled(page)
+  assert.equal(await page.innerText('#connect'), 'Local')
+  assert.equal(await page.locator('#account button').count(), 0)
+  assert.equal(await page.isVisible('#connection'), false)
   await choose(page, 'technique.Bend')
   await page.evaluate(() => (window.plucks = 0))
   await page.click('#play')
