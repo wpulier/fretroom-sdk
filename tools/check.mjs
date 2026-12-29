@@ -156,7 +156,6 @@ const pages = [
   'home-preview.jpg',
   'examples.html',
   'example.js',
-  'index-page.js',
   'guide-page.js',
   'songs.html',
   'camera.js',

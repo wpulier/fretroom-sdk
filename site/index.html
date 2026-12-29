@@ -12,12 +12,11 @@
     <title>Guitar SDK for the web · Fretroom</title>
     <meta
       name="description"
-      content="An open-source JavaScript library that plays chords, scales, TAB and MIDI on a 3D guitar, with two hands and recorded sound."
+      content="Fretroom is an open-source JavaScript SDK for interactive guitar lessons. See both hands play chords, scales, TAB and MIDI on a 3D guitar with recorded sound."
     />
     <link rel="stylesheet" href="base.css" />
     <link rel="stylesheet" href="overview.css" />
     <script src="./moved.js"></script>
-    <script defer src="./index-page.js"></script>
   </head>
   <body>
     <fretroom-nav page="home"></fretroom-nav>
@@ -25,11 +24,11 @@
     <main class="wrap">
       <section class="intro">
         <div>
-          <h1>3D guitar SDK for the web</h1>
+          <h1>A 3D guitar for your web app</h1>
           <p>
-            Give it chords, a scale, TAB or MIDI. A guitarist plays it in your
-            web page, with both hands, real fingerings and recorded sound. Free
-            and open source.
+            Fretroom is a free, open-source JavaScript SDK for interactive guitar
+            lessons. Give it chords, scales, TAB or MIDI and watch both hands
+            play in sync with recorded guitar sounds.
           </p>
         </div>
         <div class="ctas">
@@ -87,13 +86,18 @@
       </section>
       <section class="demo" aria-label="Examples">
         <div class="modes" aria-label="Example" role="group">
-          <button data-clip="Chords" aria-pressed="true" disabled>
+          <button data-clip="Song" aria-pressed="true" disabled>Song</button>
+          <button data-clip="Chords" aria-pressed="false" disabled>
             Chords
           </button>
           <button data-clip="Scale" aria-pressed="false" disabled>Scale</button>
           <button data-clip="TAB" aria-pressed="false" disabled>TAB</button>
           <button data-clip="Bend" aria-pressed="false" disabled>Bend</button>
           <button data-clip="MIDI" aria-pressed="false" disabled>MIDI</button>
+        </div>
+        <div id="songTitle">
+          <h2>Redwood Twang</h2>
+          <span>100 BPM</span>
         </div>
         <div class="script">
           <p id="about"></p>
@@ -103,7 +107,7 @@
           ><code id="code"></code></pre>
           <a
             id="openDemo"
-            href="playground.html?program=chord&amp;guitar=electric"
+            href="playground.html?play=twang&amp;style=fingerstyle&amp;guitar=acoustic&amp;labels=note&amp;through=1"
             >Change it in the Playground</a
           >
         </div>
@@ -120,19 +124,27 @@
             fetchpriority="high"
             src="home-preview.jpg"
           />
-          <div class="stage-tools">
-            <div class="instruments" role="group" aria-label="Instrument">
-              <button data-kind="acoustic" aria-pressed="false" disabled>
-                Acoustic
-              </button>
-              <button data-kind="electric" aria-pressed="true" disabled>
-                Electric
-              </button>
-            </div>
-          </div>
           <span id="hint" hidden>Drag to turn</span>
           <button id="resetView" hidden>Reset view</button>
           <div id="waiting" role="status">Loading the guitar…</div>
+        </div>
+        <div class="stage-tools">
+          <div class="instruments" role="group" aria-label="Instrument">
+            <button data-kind="acoustic" aria-pressed="true" disabled>
+              Acoustic
+            </button>
+            <button data-kind="electric" aria-pressed="false" disabled>
+              Electric
+            </button>
+          </div>
+          <div id="picking" role="group" aria-label="Picking technique">
+            <button data-style="fingerstyle" aria-pressed="true" disabled>
+              Fingerpicking
+            </button>
+            <button data-style="pick" aria-pressed="false" disabled>
+              With pick
+            </button>
+          </div>
         </div>
         <div class="console">
           <div class="playline">
@@ -177,102 +189,16 @@
           </button>
         </div>
       </section>
-      <section class="does">
-        <div>
-          <h2>What it does</h2>
-          <p>
-            Use it for lessons, chord charts, TAB players and practice games.
-            Your app decides what to teach. The SDK plays it and reports what
-            was touched.
-          </p>
-          <a href="playground.html">Hear it play nine songs</a>
-        </div>
-        <dl>
-          <div>
-            <dt>Works out the fingering</dt>
-            <dd>
-              Ask for a chord, a scale or a melody. It picks positions a hand
-              can reach and keeps any finger you set yourself.
-            </dd>
-          </div>
-          <div>
-            <dt>Plays with two hands</dt>
-            <dd>
-              With a pick, with bare fingers or with both, including bends,
-              slides, hammer-ons and vibrato.
-            </dd>
-          </div>
-          <div>
-            <dt>Sounds like a guitar</dt>
-            <dd>
-              Recordings of an acoustic and an electric guitar, string by string
-              and fret by fret.
-            </dd>
-          </div>
-          <div>
-            <dt>Shows what to learn</dt>
-            <dd>
-              Put note names, intervals or a whole scale on the fretboard. Slow
-              it down, loop it or step through it.
-            </dd>
-          </div>
-          <div>
-            <dt>Tells you what was played</dt>
-            <dd>
-              Taps on the fretboard and MIDI notes reach your app as events, so
-              it can check an answer.
-            </dd>
-          </div>
-          <div>
-            <dt>Runs in the page</dt>
-            <dd>
-              No server, account or API key. Where 3D is missing, it shows a
-              flat fretboard you can still play.
-            </dd>
-          </div>
-        </dl>
-      </section>
-      <section class="quick">
-        <div>
-          <h2>Quick start</h2>
-          <p>
-            Extract the
-            <a
-              id="sdkDownload"
-              href="downloads/fretroom-guitar-3.14.2.tgz"
-              download
-              >SDK package</a
-            >
-            into <code>./sdk/</code> and serve it with your app. Add a
-            <code>#guitar</code> element with a height and a
-            <code>#play</code> button, then run this code as a JavaScript
-            module.
-          </p>
-          <a href="guide.html#start">Installation guide →</a>
-        </div>
-        <div class="snippet">
-          <button id="copyCode">Copy</button>
-          <pre
-            tabindex="0"
-          ><code id="snippet"><span>import</span> { createGuitar } <span>from</span> <i>'./sdk/guitar.js'</i>
-
-<span>const</span> guitar = <span>await</span> createGuitar(document.querySelector(<i>'#guitar'</i>), {
-  audio: <span>true</span>,
-  initial: { hands: <i>'both'</i>, quality: <i>'studio'</i> },
-})
-<span>const</span> { player } = <span>await</span> guitar.prepare({
-  kind: <i>'progression'</i>,
-  chords: [<i>'Am'</i>, <i>'F'</i>, <i>'C'</i>, <i>'G'</i>],
-})
-document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre>
-        </div>
-      </section>
       <footer>
         <a href="https://github.com/wpulier/fretroom-sdk/blob/main/LICENSE"
           >MIT code</a
         >
         <a href="sdk/ASSETS.md">CC BY 4.0 models</a>
         <a class="push" href="sdk/credits/">Asset credits</a>
+        <a href="guide.html#quick">Quick start</a>
+        <a id="sdkDownload" href="downloads/fretroom-guitar-3.14.3.tgz" download
+          >SDK package</a
+        >
         <a href="downloads/SHA256SUMS">Checksums</a>
         <a href="guide.html#changelog">Changelog</a>
       </footer>

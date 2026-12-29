@@ -56,7 +56,6 @@ try {
     'overview.css',
     'home-preview.jpg',
     'example.js',
-    'index-page.js',
     'guide-page.js',
     'camera.js',
     'fingering.js',

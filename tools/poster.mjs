@@ -23,15 +23,15 @@ try {
   await page.waitForFunction(
     () => !document.getElementById('previewFrame'),
     null,
-    { timeout: 60000 },
+    { timeout: 180000 },
   )
   for (
     let i = 0;
-    i < 120 && !loaded.some((p) => p.endsWith('electric-studio.glb'));
+    i < 120 && !loaded.some((p) => p.endsWith('acoustic-studio.glb'));
     i++
   )
     await page.waitForTimeout(250)
-  if (!loaded.some((p) => p.endsWith('electric-studio.glb')))
+  if (!loaded.some((p) => p.endsWith('acoustic-studio.glb')))
     throw Error('The detailed guitar never came')
   await page.waitForTimeout(3000)
   await page.addStyleTag({

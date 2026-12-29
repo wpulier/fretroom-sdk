@@ -97,6 +97,29 @@
         margin: 6px 0 16px;
         color: #41454b;
       }
+      .snippet {
+        position: relative;
+      }
+      .snippet pre {
+        padding-top: 42px;
+      }
+      .snippet code {
+        padding: 0;
+      }
+      .snippet button {
+        position: absolute;
+        right: 10px;
+        top: 10px;
+        min-height: 28px;
+        font-size: 12px;
+      }
+      .snippet span {
+        color: #7447a2;
+      }
+      .snippet i {
+        color: #165690;
+        font-style: normal;
+      }
       #section-menu {
         display: none;
       }
@@ -130,6 +153,7 @@
     <main class="wrap">
       <aside aria-label="Table of contents">
         <b>Documentation</b>
+        <a href="#overview">What it does</a>
         <a href="#start">Getting started</a>
         <a href="#motions">Hands and strings</a>
         <a href="#blender">Blender files</a>
@@ -149,7 +173,45 @@
         <option value="">Jump to section</option>
       </select>
       <article>
-        <h1 id="start">Getting started</h1>
+        <h1 id="overview">What it does</h1>
+        <p>
+          Use Fretroom for lessons, chord charts, TAB players and practice games.
+          Your app decides what to teach. The SDK plays it and reports what
+          was touched. <a href="playground.html">Hear it play nine songs</a>.
+        </p>
+        <dl>
+          <dt>Works out the fingering</dt>
+          <dd>
+            Ask for a chord, a scale or a melody. It picks positions a hand
+            can reach and keeps any finger you set yourself.
+          </dd>
+          <dt>Plays with two hands</dt>
+          <dd>
+            With a pick, with bare fingers or with both, including bends,
+            slides, hammer-ons and vibrato.
+          </dd>
+          <dt>Sounds like a guitar</dt>
+          <dd>
+            Recordings of an acoustic and an electric guitar, string by string
+            and fret by fret.
+          </dd>
+          <dt>Shows what to learn</dt>
+          <dd>
+            Put note names, intervals or a whole scale on the fretboard. Slow
+            it down, loop it or step through it.
+          </dd>
+          <dt>Tells you what was played</dt>
+          <dd>
+            Taps on the fretboard and MIDI notes reach your app as events, so
+            it can check an answer.
+          </dd>
+          <dt>Runs in the page</dt>
+          <dd>
+            No server, account or API key. Where 3D is missing, it shows a
+            flat fretboard you can still play.
+          </dd>
+        </dl>
+        <h2 id="start">Getting started</h2>
         <p>
           Fretroom renders acoustic and electric guitars in the browser. Use the
           <a href="playground.html">Playground</a> to play the examples and
@@ -179,7 +241,7 @@ if (lesson.ok) {
         <p>
           The Playground also runs on your own computer, where every set is a
           file that you or your agent can write. Download the
-          <a href="downloads/fretroom-lessons-3.14.2.zip" download
+          <a href="downloads/fretroom-lessons-3.14.3.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -193,15 +255,40 @@ if (lesson.ok) {
           <code>example/</code>, which the same address shows at
           <code>/example/</code>.
         </p>
-        <h3>Add the SDK to an existing site</h3>
+        <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.14.2.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.14.3.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
           HTTPS. Give the guitar a container with a defined height.
         </p>
+        <p>
+          Add a <code>#guitar</code> element and a <code>#play</code> button.
+          Run this JavaScript module to play a chord progression on the acoustic
+          guitar with the note names visible under the fingers.
+        </p>
+        <div class="snippet">
+          <button id="copyCode">Copy</button>
+          <pre
+            tabindex="0"
+          ><code id="snippet"><span>import</span> { createGuitar } <span>from</span> <i>'./sdk/guitar.js'</i>
+
+<span>const</span> guitar = <span>await</span> createGuitar(document.querySelector(<i>'#guitar'</i>), {
+  audio: <span>true</span>,
+  initial: {
+    instrument: <i>'acoustic'</i>, hands: <i>'both'</i>, quality: <i>'studio'</i>,
+    labels: <i>'note'</i>, labelStyle: <i>'through'</i>,
+  },
+})
+<span>const</span> { player } = <span>await</span> guitar.prepare({
+  kind: <i>'progression'</i>,
+  chords: [<i>'Am'</i>, <i>'F'</i>, <i>'C'</i>, <i>'G'</i>],
+})
+document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre>
+        </div>
+        <h3>Show a single chord</h3>
         <pre>
 &lt;div id="guitar" style="height:480px"&gt;&lt;/div&gt;
 &lt;script type="module"&gt;
@@ -895,6 +982,12 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.14.3</dt>
+          <dd>
+            The home page opens with Redwood Twang on acoustic guitar. Switch
+            between fingerpicking and a pick while the song plays. Note names
+            stay visible under the fingertips.
+          </dd>
           <dt>3.14.2</dt>
           <dd>
             Save music in one call, import SDK scores and play chord sheets from

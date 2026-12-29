@@ -142,19 +142,65 @@ async function home() {
     'Docs',
   ])
   assert.equal(await p.locator('fretroom-nav img').count(), 0)
-  await p.locator('#copyCode').click()
-  assert.equal(
-    await p.evaluate(() => navigator.clipboard.readText()),
-    await p.locator('#snippet').textContent(),
-  )
+  assert.equal(await p.getByRole('heading', { name: 'What it does' }).count(), 0)
+  assert.ok(await p.getByRole('heading', { name: 'Redwood Twang' }).isVisible())
+  assert.ok(await p.locator('[data-clip=Song][aria-pressed=true]').isVisible())
   await snap('home')
+  const ready = () => p.locator('#go:enabled').waitFor()
+  const checkChord = async (kind, expected) => {
+    assert.equal(
+      await p
+        .locator('[data-kind][aria-pressed=true]')
+        .getAttribute('data-kind'),
+      kind,
+    )
+    const url = new URL(await p.locator('#openDemo').getAttribute('href'))
+    assert.equal(url.searchParams.get('guitar'), kind)
+    assert.equal(url.searchParams.get('labels'), 'note')
+    assert.equal(url.searchParams.get('through'), '1')
+    await p.waitForFunction(
+      (count) => document.querySelectorAll('#demoGuitar [data-text]:not([data-fret="0"])').length === count,
+      expected.length,
+    )
+    assert.deepEqual(
+      await p.locator('#demoGuitar [data-text]').evaluateAll((notes) =>
+        notes
+          .filter((n) => +n.dataset.fret > 0)
+          .map((n) => n.dataset.text)
+          .sort(),
+      ),
+      expected,
+    )
+  }
+  await checkChord('acoustic', ['B', 'G', 'G'])
+  // Keep the playhead on the seventh and eighth frets through a technique change.
+  await p.locator('#timeline').evaluate((slider) => {
+    slider.value = 3850
+    slider.dispatchEvent(new Event('input'))
+  })
+  assert.equal(
+    await p.locator('[data-style=fingerstyle]').getAttribute('aria-pressed'),
+    'true',
+  )
+  for (const style of ['pick', 'fingerstyle']) {
+    const button = p.locator('[data-style=' + style + ']')
+    await button.click()
+    await ready()
+    assert.equal(await button.getAttribute('aria-pressed'), 'true')
+    const link = new URL(await p.locator('#openDemo').getAttribute('href'))
+    assert.equal(link.searchParams.get('play'), 'twang')
+    assert.equal(link.searchParams.get('style'), style)
+    assert.equal(await p.inputValue('#timeline'), '3850')
+    await p.locator('#demoGuitar [data-fret="7"]').waitFor({ state: 'attached' })
+    await p.locator('#demoGuitar [data-fret="8"]').waitFor({ state: 'attached' })
+  }
   // The light model has a body of a few flat sides. It is for close views of the frets
   // and has no place where all of the guitar can be seen.
   assert.ok(
     await p.evaluate(() =>
       performance
         .getEntriesByType('resource')
-        .some((e) => e.name.endsWith('/electric-studio.glb')),
+        .some((e) => e.name.endsWith('/acoustic-studio.glb')),
     ),
     'The home page shows the light guitar',
   )
@@ -184,10 +230,9 @@ async function home() {
   // The page scrolls on when the pointer happens to be over the guitar.
   await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await p.mouse.wheel(0, 200)
-  await p.waitForFunction(() => scrollY > 100)
+  await p.waitForFunction(() => scrollY > 0)
   await p.evaluate(() => scrollTo(0, 0))
-  const ready = () => p.locator('#go:enabled').waitFor()
-  for (const clip of ['Scale', 'TAB', 'Bend', 'Chords']) {
+  for (const clip of ['Song', 'Scale', 'TAB', 'Bend', 'Chords']) {
     await p.locator('[data-clip=' + clip + ']').click()
     await ready()
     assert.match(await p.locator('#code').textContent(), /player\.play\(\)$/)
@@ -210,9 +255,10 @@ async function home() {
       )
     })
   }
-  await p.locator('[data-kind=acoustic]').click()
-  await p.waitForTimeout(100)
+  await p.locator('[data-kind=electric]').click()
   await ready()
+  await p.locator('#demoGuitar[aria-busy]').waitFor({ state: 'detached' })
+  await checkChord('electric', ['A', 'C', 'E'])
   await p.locator('[data-clip=Bend]').click()
   await ready()
   await p.locator('#audio[aria-pressed=true]').waitFor()
@@ -241,6 +287,15 @@ async function home() {
   assert.equal(await p.locator('#prompt').inputValue(), prompt)
   assert.equal((await copyButton.textContent()).trim(), idleLabel)
   await p.setViewportSize({ width: 1380, height: 920 })
+  await p.keyboard.press('Escape')
+  await p.locator('a[href="guide.html#quick"]').click()
+  await p.locator('#quick').waitFor()
+  assert.equal(await p.locator('#overview + p + dl dt').count(), 6)
+  await p.locator('#copyCode').click()
+  assert.equal(
+    await p.evaluate(() => navigator.clipboard.readText()),
+    await p.locator('#snippet').textContent(),
+  )
   // The code of the quick start, run as somebody would who copies it.
   const quick = await p.locator('#snippet').textContent()
   await p.route('**/quick-start.html', (route) =>
