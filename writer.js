@@ -12,7 +12,7 @@ import {
   slots,
   spell,
   writeTab,
-} from './grid.js?v=1cc7877777a8'
+} from './grid.js?v=21058347e97e'
 
 const $ = (id) => document.getElementById(id)
 const step = 12, // From string to string, in pixels at 100%.

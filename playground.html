@@ -12,11 +12,11 @@
     <title>Practice Studio · Fretroom</title>
     <link rel="stylesheet" href="base.css?v=836b7a755d6d" />
     <link rel="stylesheet" href="playground.css?v=69ab0e6138c4" />
-    <link rel="stylesheet" href="studio.css?v=1b24af7d6c5e" />
+    <link rel="stylesheet" href="studio.css?v=3d23116a4e2b" />
   </head>
   <body>
     <div id="startup" role="status" hidden>Preparing the guitar… <button id="light">Use the 2D fretboard</button></div>
-    <script type="module" src="./startup.js?v=1cc7877777a8"></script>
+    <script type="module" src="./startup.js?v=21058347e97e"></script>
     <header class="space">
       <button id="fold" aria-controls="list">
         <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -64,6 +64,7 @@
             <button id="pasteMusic">Paste or open music</button>
             <button id="explore">Explore examples</button>
           </div>
+          <p id="askHelp" hidden>Chat can’t open links? <button id="askFull">Copy full instructions</button></p>
           <button id="continue" hidden></button>
         </section>
         <div class="head">
@@ -630,6 +631,6 @@
     <div id="adder" role="dialog" aria-label="Add a piece" hidden></div>
     <div id="toast" role="status" hidden><span></span><button></button></div>
     <span id="version" hidden></span>
-    <script type="module" src="./playground.js?v=1cc7877777a8"></script>
+    <script type="module" src="./playground.js?v=21058347e97e"></script>
   </body>
 </html>

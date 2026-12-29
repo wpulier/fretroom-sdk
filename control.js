@@ -3,7 +3,7 @@ import {
   createMusicPiece,
   editPerformance,
   performanceCapabilities,
-} from './sdk/guitar.js?v=1cc7877777a8'
+} from './sdk/guitar.js?v=21058347e97e'
 
 function wave(buffer) {
   const n = buffer.length

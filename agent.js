@@ -1,18 +1,26 @@
-import { invitation } from './ask.js?v=1cc7877777a8'
+import { invitation, instructions } from './handoff.js?v=21058347e97e'
 
 const $ = (id) => document.getElementById(id)
 const modal = $('agentDialog')
-let demo, timer, previous
+const prompt = $('prompt')
+const tip = $('copyTip').textContent
+const label = $('copyLabel')
+const original = label.textContent
+let demo, timer
+function preview(full = false) {
+  prompt.classList.toggle('full', full)
+  prompt.value = full ? instructions({ demo }) : invitation({ demo })
+  $('copyTip').textContent = tip
+  $('copyInside').textContent = full ? 'Copy full instructions' : 'Copy for AI'
+  $('copyFullInside').hidden = full
+}
 function ready() {
-  const text = invitation({ demo })
-  if (previous !== text) {
-    previous = $('prompt').value = text
-    if ($('savePrompt').href) URL.revokeObjectURL($('savePrompt').href)
-    $('savePrompt').href = URL.createObjectURL(
-      new Blob([text], { type: 'text/markdown' }),
-    )
-  }
-  return text
+  preview()
+  const save = $('savePrompt')
+  if (save.href) URL.revokeObjectURL(save.href)
+  save.href = URL.createObjectURL(
+    new Blob([instructions({ demo })], { type: 'text/markdown' }),
+  )
 }
 ready()
 document.addEventListener('click', (event) => {
@@ -21,37 +29,43 @@ document.addEventListener('click', (event) => {
     ready()
   }
 })
-function show() {
+function show(full = false) {
+  preview(full)
   if (!modal.open) modal.showModal()
 }
-$('showPrompt').onclick = show
-const label = $('copyLabel')
-const original = label.textContent
+$('showPrompt').onclick = () => show()
 function reset() {
   clearTimeout(timer)
   label.textContent = original
   label.style.removeProperty('inline-size')
 }
-async function copy() {
+async function copy(full = false) {
   try {
-    await navigator.clipboard.writeText(ready())
+    await navigator.clipboard.writeText(
+      full ? instructions({ demo }) : invitation({ demo }),
+    )
     if (modal.open) modal.close()
-    $('copied').textContent =
-      'Copied! Paste into ChatGPT, Claude or Codex and ask for anything you’d like to play.'
+    $('copyResult').hidden = false
+    $('linkHelp').hidden = full
+    $('copied').textContent = full
+      ? 'Full instructions copied. Paste them into your chat.'
+      : 'Copied! Paste into ChatGPT, Claude or Codex.'
     label.style.inlineSize = label.getBoundingClientRect().width + 'px'
     label.textContent = 'Copied ✓'
     clearTimeout(timer)
     timer = setTimeout(reset, 2200)
   } catch {
     reset()
-    $('copied').textContent = ''
-    show()
+    $('copyResult').hidden = true
+    show(full)
     $('copyTip').textContent =
-      'Clipboard unavailable. Copy the selected text or save the Markdown file.'
-    $('prompt').focus()
-    $('prompt').select()
+      'Clipboard unavailable. Copy the selected text or download the full instructions.'
+    prompt.focus()
+    prompt.select()
   }
 }
 window.addEventListener('pagehide', reset)
-$('copyAgent').onclick = $('copyInside').onclick = copy
+$('copyAgent').onclick = () => copy()
+$('copyInside').onclick = () => copy(prompt.classList.contains('full'))
+$('copyFull').onclick = $('copyFullInside').onclick = () => copy(true)
 if (location.hash === '#agent') show()
