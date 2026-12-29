@@ -264,6 +264,11 @@ export function emptyLesson(piece) {
     piece.frets.every((f) => f === null)
 }
 
+// Older files may contain a sync placeholder as their title. Keep the
+// original in storage and backups, including when the file is only viewed.
+export const displayName = (name) =>
+  String(name).replace(/\bsync[\s_-]+check\b/gi, 'Untitled')
+
 // Give older automatically numbered versions the same display name as new ones.
 // The saved title remains available to file and bookmark operations.
 export const versionTitle = (title) =>

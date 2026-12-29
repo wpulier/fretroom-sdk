@@ -200,6 +200,14 @@ async function open(
       }
       assert.fail(typeof why === 'function' ? await why() : why)
     },
+    // Existing multi-lesson folders still support adding, sorting and editing.
+    async savedFolder(name) {
+      await page.evaluate((name) => localStorage.setItem('fretroom.lessons', JSON.stringify([{
+        id: 'l', name, created: 1, rev: '1',
+        items: [{ id: 'a', title: 'Lesson 1', play: 'notes', draft: true, frets: Array(6).fill(null) }],
+      }])), name)
+      await this.lessonAt('a')
+    },
     async lesson(name) {
       await page.click('#newPiece')
       await page.keyboard.type(name)
@@ -1428,7 +1436,7 @@ const checks = {
   },
   async 'a copy for the agent, on the website'() {
     const p = await open()
-    await p.lesson('Blues')
+    await p.savedFolder('Blues')
     await p.click('#askLesson')
     assert.equal(await p.inputValue('#adder textarea'), '')
     await p.click('#adder .back')
@@ -1580,8 +1588,7 @@ const checks = {
     await p.add('chords', 'Chord changes')
     // It is there for as long as the page is.
     await p.waitForTimeout(4500)
-    assert.deepEqual(await p.folderNames(), ['Mine'])
-    assert.equal((await p.rows()).length, 1)
+    assert.deepEqual(await p.locator('#pieceRows .musicName').allTextContents(), ['Mine'])
     assert.ok(
       await p.isHidden('#toast >> text=enough browser storage'),
       'It says so again and again',
@@ -1603,7 +1610,7 @@ const checks = {
   },
   async 'a lesson from its name to its end'() {
     const p = await open()
-    await p.lesson('Blues')
+    await p.savedFolder('Blues')
     assert.deepEqual(await p.folderNames(), ['Blues'])
     assert.ok(await p.isVisible('#fillLesson'))
     assert.deepEqual(await p.rows(), ['Lesson 1'])
@@ -1625,8 +1632,10 @@ const checks = {
     await rows.nth(2).dragTo(rows.nth(0), { targetPosition: { x: 40, y: 3 } })
     assert.equal((await p.rows())[0], 'My TAB')
     // Away, and back again.
-    await rows.nth(1).hover()
-    await rows.nth(1).locator('select').selectOption('delete')
+    await rows.nth(1).locator('button').click()
+    await p.settled()
+    await p.click('#choose')
+    await p.locator('#titles').getByText('Delete lesson', {exact: true}).click()
     assert.equal((await p.rows()).length, 2)
     await p.click('#toast button')
     assert.equal((await p.rows()).length, 3)
@@ -1663,7 +1672,7 @@ const checks = {
     try {
       const p = await open('lesson=l&item=a', { at: local.url })
       const list = () => p.locator('.folder:has(.folderBody) button').allTextContents()
-      const mine = ['Licks', 'Lick A', 'Lick B', 'Add lesson']
+      const mine = ['Licks', 'Lick A', 'Add version', 'Lick B', 'Add lesson']
       assert.deepEqual(await list(), mine)
       // A name of a usual length has the whole width, and stays on one line.
       const high = await p.evaluate(() => {
@@ -1791,30 +1800,24 @@ const checks = {
     assert.ok(await examples.first().isVisible(), 'The click was lost')
     // The sidebar is drawn anew when the button is up again.
     await p.until(
-      async () => String(await p.folderNames()) === 'Blues',
-      'The name is missing from the folder',
+      async () => await p.locator('#pieceRows .musicName').innerText() === 'Blues',
+      'The file name is missing',
     )
     await examples.first().click()
     await p.settled()
-    await p.add('scales', 'Minor pentatonic')
-    const [first, second] = await p.rows()
-    // From the name of a piece to another piece.
-    await p.click('#choose')
-    await p.click('#titles .fresh')
+    await p.click('#pieceRows .addVersion')
     await p.keyboard.type('Slowly')
-    await p.click('#list [data-item] >> nth=0')
+    await p.click('#pieceRows .musicName')
     await p.settled()
-    assert.deepEqual(await p.rows(), [first, 'Slowly'])
-    assert.equal((await p.title()).trim(), first)
-    assert.notEqual(first, second)
-    // And from the name of a lesson to the examples.
-    await p.selectOption('.folderActions', 'rename')
+    assert.equal(await p.locator('#pieceRows .partName').innerText(), 'Slowly')
+    assert.equal((await p.title()).trim(), 'Blues')
+    await p.click('#pieceRows .musicName')
     await p.keyboard.type('Slow blues')
     await p.choose('moonrise')
     await p.settled()
     assert.equal(await p.title(), 'Paper Moonrise')
     await p.click('#library')
-    assert.deepEqual(await p.folderNames(), ['Slow blues'])
+    assert.equal(await p.locator('#pieceRows .musicName').innerText(), 'Slow blues')
     return p
   },
   async 'a note is called by its name, and its octave is a switch'() {
@@ -2013,21 +2016,23 @@ const checks = {
       },
     )
     // Each piece of a lesson has layers of its own, and leaves those of the examples.
-    await p.openFolder()
+    await p.click('#library')
+    await p.click('#pieceRows .musicName')
     await p.settled()
     await p.click('[data-layer=player]')
     await p.settled()
     await p.choose('scale.minor')
     await p.settled()
     assert.ok(await p.evaluate(() => player.layers().player))
-    await p.openFolder()
+    await p.click('#library')
+    await p.click('#pieceRows .musicName')
     await p.settled()
     assert.ok(!(await p.evaluate(() => player.layers().player)))
     return p
   },
   async 'a demo that only a link opens goes into a lesson'() {
     const p = await open()
-    await p.lesson('Mine')
+    await p.savedFolder('Mine')
     const names = {}
     for (const link of [
       ...['program=barre', 'program=scale', 'program=parts', 'program=midi'],

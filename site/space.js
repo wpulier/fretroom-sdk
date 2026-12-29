@@ -1,6 +1,6 @@
 // The sidebar can browse My Pieces or Examples independently from playback.
 import { catalog, own, rowOf, titleOf } from './pieces.js'
-import { content, emptyLesson, fromFile, named, toFile, variation, versionTitle } from './lesson-file.js'
+import { content, displayName, emptyLesson, fromFile, named, toFile, variation, versionTitle } from './lesson-file.js'
 import { catchUp, openKeep } from './keep.js'
 import { invitation } from './ask.js'
 import { installLibrary, copyText } from './library.js'
@@ -32,7 +32,7 @@ const short = () => Math.random().toString(36).slice(2, 8)
 // Older files sometimes include a step number in the title.
 export function nameOf(item) {
   const title = String(item.title ?? '').replace(/^\d+[.)]\s+/, '') || titleOf(item)
-  return item.rest?.variationOf ? versionTitle(title) : title
+  return displayName(item.rest?.variationOf ? versionTitle(title) : title)
 }
 
 /* --------------------------------------------------------------- the files */
@@ -73,18 +73,22 @@ export async function createSpace(app) {
     troubles = new Map()
   const written = (x) => JSON.stringify(toFile(x))
   const lesson = (id = open) => lessons.find((l) => l.id === id)
+  const oneFamily = (l) =>
+    l?.items.length && l.items.slice(1).every((x) => x.rest?.variationOf === l.items[0].id)
+  // Copying a browser library to a signed-in account prefixes its file IDs.
+  const singleFile = (l) =>
+    /^(?:local-[a-f0-9]{8}-)?file-[a-f0-9-]{36}$/.test(l?.id) && oneFamily(l)
   // Early Google sign-ins copied an individual piece into a UUID-named
   // document. Keep its bookmark, history and settings at their original IDs.
   const standalone = (l) =>
+    singleFile(l) ||
     l?.id === 'music' ||
     (keep.cloud && /^local-[a-z0-9]{8}-music$/.test(l?.id)) ||
     (keep.place.cloud?.settings &&
       /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(
         l?.id,
       ) &&
-      l.items.length > 0 &&
-      l.name === l.items[0].title &&
-      l.items.slice(1).every((x) => x.rest?.variationOf === l.items[0].id))
+      oneFamily(l) && l.name === l.items[0].title)
   function viewFor(l) {
     expanded = standalone(l) ? undefined : l.id
     return 'library'
@@ -268,7 +272,7 @@ export async function createSpace(app) {
   function say(changes) {
     const of = (...kinds) => changes.filter((c) => kinds.includes(c.kind))
     const which = (list) =>
-      list.length === 1 ? `“${list[0].title}”` : `${list.length} pieces`
+      list.length === 1 ? `“${displayName(list[0].title)}”` : `${list.length} pieces`
     // Puts another version of these pieces in their places.
     const swap = (list, version) => () => {
       for (const c of list) {
@@ -401,15 +405,15 @@ export async function createSpace(app) {
     field.select()
   }
   function nameLesson(l, el) {
-    rename(el, l.name, (name) => {
-      if (name !== l.name) {
+    rename(el, displayName(l.name), (name) => {
+      if (name !== displayName(l.name)) {
         if (lesson(l.id)) {
           l.name = name
           save(l, 0)
         } else api.renameGroup(l.id, name)
       }
       side()
-      if (lesson() === l && !item()) $('title').textContent = name
+      if (lesson() === l && !item()) $('title').textContent = displayName(name)
     })
   }
 
@@ -479,7 +483,7 @@ export async function createSpace(app) {
         if (standalone(l) && l.items[0] === x && l.name === x.title)
           l.name = name
         x.title = name
-        if (item() === x) $('title').textContent = name
+        if (item() === x) $('title').textContent = nameOf(x)
         save(l, 0)
       }
       api.refreshLibrary()
@@ -522,8 +526,13 @@ export async function createSpace(app) {
     $('pieceRows').querySelector(
       '[aria-current="true"], [data-item][aria-pressed="true"]',
     )
-  const reveal = () =>
-    currentRow()?.scrollIntoView({ block: 'nearest', container: 'nearest' })
+  function reveal() {
+    const row = currentRow()
+    const group = row?.closest('.pieceGroup')
+    // Keep Add version in reach, unless the file is taller than the list.
+    const target = group && group.offsetHeight <= $('pieceRows').clientHeight ? group : row
+    target?.scrollIntoView({ block: 'nearest', container: 'nearest' })
+  }
 
   function pick(l, x, folder) {
     if (l === lesson() && x === item()) {
@@ -541,9 +550,9 @@ export async function createSpace(app) {
     const { favorites = [], groups = [], archived = [] } = keep.prefs.get('library', {})
     const map = new Map()
     for (const l of lessons)
-      if (!standalone(l)) map.set(l.id, { id: l.id, name: l.name, l, links: [] })
+      if (!standalone(l)) map.set(l.id, { id: l.id, name: displayName(l.name), l, links: [] })
     for (const group of [...groups, { id: 'favorites', name: 'Favorites', pieces: favorites }]) {
-      const folder = map.get(group.id) ?? { id: group.id, name: group.name }
+      const folder = map.get(group.id) ?? { id: group.id, name: displayName(group.name) }
       folder.links = group.pieces
         .filter((key) => !archived.includes(key))
         .map(pieceAt)
@@ -562,7 +571,10 @@ export async function createSpace(app) {
         title,
         ariaCurrent: String(selected),
         data: { file: l.id, piece: x.id, ...(folder && { item: x.id }) },
-        onclick: () => pick(l, x, folder?.id),
+        onclick: () => {
+          if (selected && !l.broken && !search.value) namePiece(l, x, row)
+          else pick(l, x, folder?.id)
+        },
       },
       make('span', { className: nested || folder ? '' : 'label' }, label),
       news.has(placeOf(l, x)) && make('i', { className: 'dot', title: 'New' }),
@@ -570,19 +582,13 @@ export async function createSpace(app) {
     )
     button.classList.toggle('fault', !!issue)
     const row = make('div', { className: 'catalogRow' }, button)
-    if (api.pieceActions) {
-      row.append(
-        api.pieceActions(
-          { set: l.id, id: x.id, title, key: placeOf(l, x) },
-          {
-            rename: () => namePiece(l, x, row),
-            version: !l.broken && !x.raw && !emptyLesson(toFile(x))
-              ? () => newVersion(l, x) : undefined,
-            group: folder && folder.l !== l && folder.id !== 'favorites' ? folder : undefined,
-            remove: folder?.l === l && !l.broken ? () => remove(l, x) : undefined,
-          },
-        ),
-      )
+    if (!l.broken) {
+      button.setAttribute('aria-keyshortcuts', 'F2')
+      button.onkeydown = (event) => {
+        if (event.key !== 'F2') return
+        event.preventDefault()
+        namePiece(l, x, row)
+      }
     }
     if (folder?.l === l && !l.broken) draggable(row, l, x)
     return row
@@ -591,13 +597,15 @@ export async function createSpace(app) {
     const title = nameOf(root)
     const selected = (x) => l === lesson() && x === item() &&
       (folder ? folder.id === expanded : !listedInFolder(l, x))
+    const active = [root, ...children].find(selected)
     const group = make('div', {
       className: 'pieceGroup',
-      data: { active: [root, ...children].some(selected) },
+      data: { active: !!active },
     })
     group.append(catalogRow(l, root, title, selected(root), false, folder))
     const parts = hits ?? children
-    if (parts.length) {
+    const canAdd = active && !l.broken && !active.raw && !search.value.trim()
+    if (parts.length || canAdd) {
       const branch = make('div', { className: 'branches', role: 'group', ariaLabel: title })
       const prefix = title + ' · '
       for (const part of parts) {
@@ -605,6 +613,10 @@ export async function createSpace(app) {
         const label = full.startsWith(prefix) ? full.slice(prefix.length) || full : full
         branch.append(catalogRow(l, part, label, selected(part), true, folder))
       }
+      if (canAdd) branch.append(make('button', {
+        className: 'addVersion',
+        onclick: () => newVersion(l, active),
+      }, 'Add version'))
       group.append(branch)
     }
     return group
@@ -661,8 +673,7 @@ export async function createSpace(app) {
     for (const { l: source, x } of links) {
       if (!filter(x)) continue
       if (expanded === id) shownLinks.add(placeOf(source, x))
-      body.append(catalogRow(source, x, nameOf(x),
-        expanded === id && source === lesson() && item() === x, false, folder))
+      body.append(pieceGroup(source, x, [], undefined, folder))
     }
     if (l?.broken)
       body.append(make('p', { className: 'unread' }, 'Unable to read this folder. Your file is unchanged.'))
@@ -726,7 +737,7 @@ export async function createSpace(app) {
       title,
     )
     if (!query && !$('librarySearch').hidden)
-      rows.unshift(shelfLink('recent', 'Recently played'))
+      rows.unshift(shelfLink('all', 'All music'), shelfLink('recent', 'Recently played'))
     if (!query && keep.prefs.get('library', {}).archived?.length)
       rows.push(shelfLink('archived', 'Archived'))
     if (rows.length) return rows
@@ -740,8 +751,7 @@ export async function createSpace(app) {
       make(
         'div',
         { id: 'emptyCatalog' },
-        make('strong', {}, 'Start a lesson'),
-        make('p', {}, 'Create a folder, or ask your AI for music and ',
+        make('p', {}, 'Start with an empty file or ask your AI for music and ',
           make('button', { onclick: () => api.importMusic() }, 'paste the reply'), '.'),
         keep.place.temporary &&
           make('p', {}, 'Download your work before closing this tab.'),
@@ -751,13 +761,17 @@ export async function createSpace(app) {
   function newVersion(l, x) {
     app.keep()
     const source = toFile(x)
-    const copy = variation(l.items.map(toFile), source, structuredClone(source))
-    if (l.id === open) view = viewFor(l)
-    const added = insert(l, fromFile(copy))
-    if (l.id !== open) {
-      on[l.id] = added.id
-      show(l.id)
+    const items = l.items.map(toFile)
+    let title
+    if (singleFile(l)) {
+      const names = new Set(l.items.map(nameOf))
+      let n = 1
+      do title = 'Version ' + n++
+      while (names.has(title))
     }
+    const copy = variation(items, source, structuredClone(source), title)
+    view = viewFor(l)
+    const added = insert(l, fromFile(copy))
     const row = currentRow()
     if (row) namePiece(l, added, row.parentElement)
   }
@@ -775,7 +789,7 @@ export async function createSpace(app) {
     deleted(l, at, restoreLinks)
   }
   function deleted(l, at, restoreLinks) {
-    toast(`Deleted “${l.name}”.`, 'Undo', () => {
+    toast(`Deleted “${displayName(l.name)}”.`, 'Undo', () => {
       // An agent may have made one with that name since. Then both go together.
       lessons = lessons.filter((x) => x.id !== l.id)
       lessons.splice(at, 0, l)
@@ -807,7 +821,7 @@ export async function createSpace(app) {
     )
     const a = make('a', {
       href: url,
-      download: l.name.replace(/[^a-zA-Z0-9_-]+/g, '-') + '.json',
+      download: displayName(l.name).replace(/[^a-zA-Z0-9_-]+/g, '-') + '.json',
     })
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 10000)
@@ -821,9 +835,15 @@ export async function createSpace(app) {
     })
   }
   $('newPiece').onclick = () => {
-    const l = create([blankLesson()])
+    // A file starts as its own playable draft. Its versions keep their own
+    // bookmarks and share the same document as the original.
+    const names = new Set(lessons.flatMap((l) => [displayName(l.name), ...l.items.map(nameOf)]))
+    let title = 'Untitled'
+    for (let n = 2; names.has(title); n++) title = 'Untitled ' + n
+    const draft = { ...blankLesson(), title }
+    const l = create([draft], title, 'file-' + crypto.randomUUID())
     show(l.id)
-    nameLesson(l, folderButton(l.id).parentElement)
+    namePiece(l, draft, currentRow().parentElement)
   }
 
   /* -------------------------------------------------------------- the list */
@@ -933,8 +953,8 @@ export async function createSpace(app) {
   function repair(l, faults) {
     const all = faults.map((x) => `“${x.title}”`).join(', ')
     const words = l.broken
-      ? `Repair the file of my folder “${l.name}”.`
-      : `Repair ${all} in my folder “${l.name}”.`
+      ? `Repair the file of my folder “${displayName(l.name)}”.`
+      : `Repair ${all} in my folder “${displayName(l.name)}”.`
     return make(
       'div',
       { className: 'agent' },
@@ -966,7 +986,7 @@ export async function createSpace(app) {
         make(
           'h3',
           {},
-          filling ? 'Add music to “' + nameOf(filling) + '”' : 'Add a lesson to “' + l.name + '”',
+          filling ? 'Add music to “' + nameOf(filling) + '”' : 'Add a lesson to “' + displayName(l.name) + '”',
         ),
         ...(!filling ? [choice('blank', 'Blank lesson', '', () => {
           const x = insert(l, blankLesson(l))
@@ -1060,6 +1080,7 @@ export async function createSpace(app) {
       if (item() !== draft || !emptyLesson(toFile(draft))) return ask()
       app.keep()
       x = { ...pieceOf(entry), id: draft.id }
+      if (draft.rest?.variationOf) x.rest = { ...x.rest, variationOf: draft.rest.variationOf }
       if (!/^Lesson \d+$/.test(draft.title)) x.title = draft.title
       l.items[l.items.indexOf(draft)] = x
       adding = undefined
@@ -1310,13 +1331,16 @@ export async function createSpace(app) {
       l.items[0] = x
       save(l, 0)
     } else x = insert(l, piece)
-    toast(`Added to “${l.name}”.`, 'Open', () => {
+    toast(`Added to “${displayName(l.name)}”.`, 'Open', () => {
       on[l.id] = x.id
       show(l.id)
     })
   }
   const foldLessons = menu($('keep'), $('lessons'), () => [
     row('My Pieces', () => api.saveExample()),
+    ...lessons.filter((l) => singleFile(l) &&
+      l.items.length === 1 && emptyLesson(toFile(l.items[0])))
+      .map((l) => row(nameOf(l.items[0]), () => put(l))),
     ...folders()
       .filter((f) => f.id !== 'favorites' && !f.l?.broken)
       .map(({id, name, l}) => row(name, () => put(l ?? create([], name, id)))),
@@ -1339,11 +1363,17 @@ export async function createSpace(app) {
               last(plus, 'Save a copy', () => {
                 app.keep()
                 const x = item()
-                insert(l, {
-                  ...structuredClone(x),
-                  title: nameOf(x) + ' (copy)',
-                })
+                const copy = { ...structuredClone(x), title: nameOf(x) + ' (copy)' }
+                if (standalone(l)) {
+                  if (copy.rest) delete copy.rest.variationOf
+                  const doc = create([copy], copy.title, 'file-' + crypto.randomUUID())
+                  show(doc.id)
+                } else insert(l, copy)
               }),
+              standalone(l)
+                ? row('Download file', () => downloadSet(singleFile(l)
+                    ? l : { name: nameOf(item()), items: family(l, item()) }))
+                : row('Delete lesson', () => remove(l, item())),
             ]
           : []),
         ...(l.items.length && !standalone(l) && !l.broken
@@ -1364,6 +1394,7 @@ export async function createSpace(app) {
     rename($('naming'), nameOf(x), (name) => {
       $('naming').replaceChildren()
       $('choose').hidden = false
+      if (name === nameOf(x)) return
       if (standalone(l) && l.items[0] === x && l.name === x.title) l.name = name
       x.title = name
       if (item() === x) $('title').textContent = nameOf(x)
@@ -1384,6 +1415,7 @@ export async function createSpace(app) {
   }
 
   const api = {
+    displayName,
     prefs: keep.prefs,
     temporary: keep.place.temporary,
     cloud: keep.cloud,
@@ -1422,11 +1454,11 @@ export async function createSpace(app) {
         sets, ...api.collections(),
       }
     },
-    folderNames: () => lessons.filter((l) => !standalone(l)).map(({ id, name }) => ({ id, name })),
+    folderNames: () => lessons.filter((l) => !standalone(l)).map(({ id, name }) => ({ id, name: displayName(name) })),
     download: downloadSet,
     async start() {
       await installLibrary(api, app, keep)
-      // Row actions can wrap long titles. Reveal the bookmark at its final height.
+      // Reveal the bookmark after the library has finished loading.
       side()
       reveal()
       keep.subscribe?.(look)
@@ -1480,7 +1512,7 @@ export async function createSpace(app) {
     library() {
       return lessons.map((l) => ({
         id: l.id,
-        name: l.name,
+        name: displayName(l.name),
         rev: l.rev,
         pieces: l.items.map((x) => ({
           id: x.id,
@@ -1558,7 +1590,7 @@ export async function createSpace(app) {
         if (!l) lessons.push(next)
         Object.assign(next, doc, saved, { items: doc.items.map(fromFile) })
         if (!display) {
-          if (open === doc.id) $('title').textContent = item() ? nameOf(item()) : next.name
+          if (open === doc.id) $('title').textContent = item() ? nameOf(item()) : displayName(next.name)
           api.refreshLibrary()
           return saved.rev
         }

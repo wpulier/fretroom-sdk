@@ -1063,7 +1063,7 @@ function named() {
   const { lesson, item } = space,
     empty = state.key === 'board.empty'
   $('title').textContent = empty
-    ? (lesson?.name ?? 'Practice Studio')
+    ? space.displayName(lesson?.name ?? 'Practice Studio')
     : item
       ? nameOf(item)
       : titleOf(state)
