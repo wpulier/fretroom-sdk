@@ -47,6 +47,9 @@ export function storage(db, uid, status) {
     failed = false,
     disconnected = false
 
+  // A failed music write stays pending between retries, even after the
+  // preference queue drains. Sign-out and beforeunload must agree.
+  const pending = () => !!(active || dirty.size || failedMusic.size)
   const report = () =>
     status(
       failed || disconnected || failedMusic.size
@@ -127,16 +130,17 @@ export function storage(db, uid, status) {
     async start() {
       apply(await getDocsFromServer(settings))
     },
-    async settle() {
+    async settle(flushEdits) {
       do {
         await flush()
       } while (dirty.size && !failed)
-      if (dirty.size || active)
-        throw Error('Wait for sync before switching libraries.')
+      // The studio may still have a debounced edit. Start its write before
+      // checking for sign-out, without resending an active transaction.
+      if (!pending()) flushEdits?.()
+      if (pending())
+        throw Error('Wait for sync to finish, then try again.')
     },
-    pending() {
-      return !!(active || dirty.size || failedMusic.size)
-    },
+    pending,
     flush,
     subscribe(change) {
       stop.push(onSnapshot(settings, apply, interrupted))

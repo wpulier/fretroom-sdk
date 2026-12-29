@@ -113,16 +113,25 @@ test('failed practice saves block sign-out, retry, then reopen with exact settin
   b.close()
 })
 
-test('a preference write cannot mask an unsaved music revision', async () => {
+test('a failed music revision blocks sign-out even after other saves succeed', async () => {
   const statuses = []
   const a = store((s) => statuses.push(s), 'retry')
+  const { rev } = await a.put(first)
+  const edit = { ...first, rev, name: 'Updated' }
   globalThis.failSave = true
-  await assert.rejects(a.put(first), (error) => error.stopped === true)
+  await assert.rejects(a.put(edit), (error) => error.stopped === true)
   globalThis.failSave = false
   a.prefs.set('library', { favorites: [] })
-  await a.flush()
+  await a.put({ ...first, id: 'other' })
+  await assert.rejects(a.settle(), /sync/i)
+  assert.equal(a.pending(), true)
   assert.match(statuses.at(-1), /Couldn’t sync/)
-  await a.put(first)
+  await a.put(edit)
+  await a.settle()
+  assert.equal(a.pending(), false)
   assert.equal(statuses.at(-1), 'Synced')
   a.close()
+  const b = store(undefined, 'retry')
+  assert.equal((await b.list()).find((s) => s.id === first.id).name, edit.name)
+  b.close()
 })
