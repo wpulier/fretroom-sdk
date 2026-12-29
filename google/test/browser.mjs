@@ -224,9 +224,12 @@ try {
   const login = await popup()
   const cont = login.getByText(/Add new account/i)
   await cont.click({ timeout: 6000 })
-  await login
-    .locator('#email-input')
-    .fill('test-' + crypto.randomUUID() + '@example.test')
+  const email = 'test-' + crypto.randomUUID() + '@example.test'
+  // The rules suite creates other Google identities in this same emulator.
+  // Both browser profiles must explicitly reuse the account created here.
+  const reuse = (popup) =>
+    popup.locator('.js-reuse-account', { hasText: email }).click()
+  await login.locator('#email-input').fill(email)
   await login.locator('#sign-in').click({ timeout: 6000 })
   await button('Save to My Pieces').waitFor()
   await settled(page)
@@ -275,7 +278,7 @@ try {
   const ready = other.waitForEvent('page')
   await fresh.getByRole('button', { name: 'Continue with Google' }).click()
   const login2 = await ready
-  await login2.locator('.js-reuse-account').first().click()
+  await reuse(login2)
   await fresh.locator('#pieceRows .musicName').waitFor()
   await settled(fresh)
   assert.equal(await fresh.innerText('.musicName'), 'Local')
@@ -448,7 +451,7 @@ try {
     status: 'approval_required',
   })
   const returning = await popup()
-  await returning.locator('.js-reuse-account').first().click()
+  await reuse(returning)
   await button('Allow access').waitFor()
   await capture('return')
   await button('Keep local').waitFor()
