@@ -1,6 +1,6 @@
 import { createMusicPiece } from './sdk/guitar.js'
 import { invitation, setup } from './ask.js'
-import { instructions, isInstructions, readReply } from './handoff.js'
+import { isInstructions, readReply } from './handoff.js'
 import { content, fromFile, toFile } from './lesson-file.js'
 
 const $ = (id) => document.getElementById(id)
@@ -332,12 +332,6 @@ export async function installLibrary(space, app, keep) {
       p.id,
     )
   }
-  $('askAI').onclick = () => {
-    const message = invitation()
-    $('askHelp').hidden = !message.includes('/SKILL.md')
-    return copyText(message, toast)
-  }
-  $('askFull').onclick = () => copyText(instructions(), toast)
   $('piecePrompt').onclick = () => {
     const p = current()
     const piece = p ? pieceFor(p) : toFile(app.toLesson())
@@ -354,10 +348,32 @@ export async function installLibrary(space, app, keep) {
       toast,
     )
   }
-  $('explore').onclick = () => space.explore()
-  $('connectionInfo').textContent = keep.files
-    ? 'Local player open. Connect your assistant to edit as you listen.'
-    : 'Play without an account. Connect for live edits while you practice.'
+  const canSignIn =
+    !keep.cloud && !keep.place.offline && $('account').childElementCount > 0
+  $('connect').textContent = keep.cloud
+    ? 'Account'
+    : canSignIn
+      ? 'Sign in'
+      : 'Local'
+  if (canSignIn) $('connect').dataset.local = 'true'
+  $('connect').title = keep.cloud
+    ? 'Cloud library and account'
+    : canSignIn
+      ? 'Saving locally · Sign in to sync'
+      : 'Local storage and connections'
+  $('connectionTitle').textContent = keep.cloud
+    ? 'Your account'
+    : canSignIn
+      ? 'Sign in to Fretroom'
+      : 'On this device'
+  if (!$('connectionInfo').textContent)
+    $('connectionInfo').textContent = keep.cloud
+      ? 'Your music syncs across devices.'
+      : keep.files
+        ? 'Music is saved on this computer.'
+        : keep.place.temporary
+          ? 'Storage is unavailable. Download your music before closing this tab.'
+          : 'Music stays in this browser. Use My Music to download a backup.'
   if (keep.place.offline) {
     $('connectionInfo').textContent =
       'Account unavailable. Using this browser’s local library. Reload to try again.'
@@ -369,7 +385,7 @@ export async function installLibrary(space, app, keep) {
     )
   }
   $('connect').onclick = () => $('connection').showModal()
-  if (!keep.files && keep.place.zip) {
+  if (!keep.files && !keep.cloud && keep.place.zip) {
     const zip = new URL(keep.place.zip, location.href).href
     $('localSetup').hidden = false
     $('getLocal').href = zip
@@ -416,7 +432,7 @@ export async function installLibrary(space, app, keep) {
     $('repairMusic').hidden = !repair
     $('exportMusic').hidden = !original
   }
-  $('importSet').onclick = $('pasteMusic').onclick = open
+  $('importSet').onclick = open
   $('browseMusic').onclick = () => $('setFile').click()
   function clipboardMusic(data) {
     const plain = data.getData('text/plain')

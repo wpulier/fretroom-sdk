@@ -7,6 +7,7 @@ const {
   SUPABASE_URL: url,
   SUPABASE_PUBLISHABLE_KEY: key,
   STUDIO_ORIGIN: origin,
+  GOOGLE_SIGN_IN: google,
 } = process.env
 if (
   !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) ||
@@ -45,7 +46,10 @@ writeFileSync(
 const place = JSON.parse(readFileSync('web/space.json'))
 writeFileSync(
   'web/space.json',
-  JSON.stringify({ ...place, cloud: { url, key, origin } }),
+  JSON.stringify({
+    ...place,
+    cloud: { url, key, origin, google: google === 'true' },
+  }),
 )
 writeFileSync(
   'tools.json',

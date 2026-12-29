@@ -31,9 +31,13 @@ delete from public.fr_commands where created < now() - interval '2 minutes';
 
 Open studios also clean up older commands. The database retains 20 document revisions per set. Deleting a set removes its history. Include private backups and retention in the deployment policy.
 
+## Optional Google sign-in
+
+Enable Google only after configuring the [Google provider in Supabase Auth](https://supabase.com/docs/guides/auth/social-login/auth-google). In Google Cloud, create a web OAuth client for the studio origin and register the exact Supabase callback URL shown by the provider settings. Keep the client secret in Supabase. Allow the exact `STUDIO_ORIGIN/playground.html` redirect in Auth. Build with `GOOGLE_SIGN_IN=true` to offer **Continue with Google** alongside email codes. The browser exchanges the authorization code using PKCE. Sign-in and granting an assistant access are separate decisions.
+
 ## Use and verify
 
-Signed-out music stays in the browser. Sign in from **Connect**, then explicitly choose **Import local music** to copy local sets into the account. Original files and local practice settings stay on the device. Account music and practice settings sync separately. Wait for sync before closing a page or signing out.
+Signed-out music stays in the browser. Choose **Sign in**, then **Copy and continue** to take the current piece to your account or **Keep local** to leave it here. **Account → Import local music** copies all local sets. Original files and local practice settings stay on the device. Account music and practice settings sync separately. Wait for sync before closing a page or signing out.
 
 Add the displayed `/mcp` URL to an assistant that supports Streamable HTTP and OAuth. Check the client and redirect destination before allowing it to read and edit music and control playback. Keep the intended signed-in studio open. With multiple devices open, the first studio to claim a command runs it. Unclaimed requests expire after 30 seconds. After a timeout inspect the latest revision before retrying. Use **Disconnect** to revoke an assistant. Signing out of one studio does not revoke access on another device.
 
@@ -44,6 +48,6 @@ The Node endpoint validates the issuer and client grant. The signed-in studio cl
 From the repository root after building the standard site, the following commands build a disposable account configuration with placeholder values. Playwright intercepts all requests. This checks local isolation, email sign-in, a queued command, its result URL and sign-out with simulated service responses. Set `CHROME` to the Chromium executable if needed. Rebuild with actual environment values before deploying.
 
 ```sh
-STUDIO_ORIGIN=https://studio.example.test SUPABASE_URL=https://fretroom-test.supabase.co SUPABASE_PUBLISHABLE_KEY=sb_publishable_testkey npm --prefix cloud run build
+GOOGLE_SIGN_IN=true STUDIO_ORIGIN=https://studio.example.test SUPABASE_URL=https://fretroom-test.supabase.co SUPABASE_PUBLISHABLE_KEY=sb_publishable_testkey npm --prefix cloud run build
 npm --prefix cloud run test:browser
 ```

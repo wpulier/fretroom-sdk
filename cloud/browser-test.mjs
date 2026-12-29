@@ -53,7 +53,32 @@ try {
       const send = (json) => route.fulfill({ json, headers })
       if (r.method() === 'OPTIONS') return send({})
       if (path === '/auth/v1/otp') return send({})
-      if (path === '/auth/v1/verify')
+      if (path === '/auth/v1/authorize') {
+        assert.equal(address.searchParams.get('provider'), 'google')
+        assert.equal(address.searchParams.get('redirect_to'), studio)
+        assert.ok(address.searchParams.get('code_challenge'))
+        assert.equal(
+          address.searchParams.get('code_challenge_method').toLowerCase(),
+          's256',
+        )
+        assert.ok(!address.href.includes('Local'))
+        return route.fulfill({
+          contentType: 'text/html',
+          body:
+            '<a href="' +
+            studio +
+            '?code=example">Approve sign-in</a>' +
+            '<a href="' +
+            studio +
+            '?error=access_denied">Cancel sign-in</a>',
+        })
+      }
+      if (path === '/auth/v1/token') {
+        assert.equal(address.searchParams.get('grant_type'), 'pkce')
+        assert.equal(r.postDataJSON().auth_code, 'example')
+        assert.ok(r.postDataJSON().code_verifier)
+      }
+      if (path === '/auth/v1/verify' || path === '/auth/v1/token')
         return send({
           user,
           access_token: 'fixture',
@@ -104,7 +129,7 @@ try {
   await page.getByLabel('Email address').fill(user.email)
   await page.getByText('Send code', { exact: true }).click()
   await page.getByLabel('Email code').fill('123456')
-  await page.getByText('Sign in', { exact: true }).click()
+  await page.locator('#account').getByText('Sign in', { exact: true }).click()
   await page
     .getByText('Your cloud library', { exact: true })
     .waitFor({ state: 'attached' })
@@ -122,6 +147,8 @@ try {
     command.result.url,
     studio + '?lesson=music&item=' + command.result.pieceId,
   )
+  assert.equal(await page.innerText('#connect'), 'Account')
+  await page.getByText('Keep local', { exact: true }).click()
   await page.click('#connect')
   await page.getByText('Sign out', { exact: true }).click()
   await page
@@ -134,6 +161,36 @@ try {
     await page.locator('#contents .musicName').allTextContents(),
     ['Local'],
   )
+  if (cloud.google) {
+    await page.locator('#contents .musicName').first().click()
+    await settled(page)
+    assert.equal(await page.innerText('#connect'), 'Sign in')
+    await page.click('#connect')
+    await page.getByText('Continue with Google').click()
+    await page.getByText('Cancel sign-in').click()
+    await page.getByText(/Google sign-in didn’t finish/).waitFor()
+    await settled(page)
+    assert.deepEqual(await local(), ['Local'])
+    assert.equal(library.length, 1)
+    assert.equal(await page.innerText('#title'), 'Local')
+    await page.getByText('Continue with Google').click()
+    await page.getByText('Approve sign-in').click()
+    await page.getByText('Copy and continue', { exact: true }).waitFor()
+    await settled(page)
+    assert.equal(library.length, 1)
+    assert.equal(new URL(page.url()).searchParams.has('code'), false)
+    await page.getByText('Copy and continue', { exact: true }).click()
+    await page.waitForFunction(
+      () => document.querySelector('#title')?.innerText === 'Local',
+    )
+    await settled(page)
+    assert.equal(library.length, 2)
+    assert.deepEqual(await local(), ['Local'])
+    assert.equal(await page.innerText('#connect'), 'Account')
+    console.log(
+      'PASS simulated Google PKCE, cancellation, explicit single-piece import',
+    )
+  }
   assert.deepEqual(problems, [])
   console.log(
     'PASS simulated account, local isolation, authenticated command, saved URL and sign-out',

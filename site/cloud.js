@@ -36,22 +36,72 @@ export async function cloudKeep(place) {
     auth: { detectSessionInUrl: false, flowType: 'pkce' },
   })
   const panel = $('account')
-  const pending = new URL(location.href).searchParams.get('authorization_id')
+  const query = new URL(location.href).searchParams
+  let pending = query.get('authorization_id')
   const studio = origin + '/playground.html'
+  const loginKey = 'fretroom.signIn'
+  const remember = () => {
+    const here = new URL(location.href).searchParams
+    // Keep the location in this tab. Never send the score to the provider.
+    sessionStorage.setItem(
+      loginKey,
+      JSON.stringify({
+        pending,
+        set: here.get('lesson'),
+        item: here.get('item'),
+        at: Date.now(),
+      }),
+    )
+  }
+  let returning
+  try {
+    returning = JSON.parse(sessionStorage.getItem(loginKey))
+    sessionStorage.removeItem(loginKey)
+    if (Date.now() - returning?.at > 15 * 60000) returning = null
+  } catch {}
+  if (
+    place.cloud.google &&
+    (query.has('code') || query.has('error') || /^#error=/.test(location.hash))
+  ) {
+    history.replaceState(null, '', studio)
+    pending = returning?.pending
+    try {
+      if (!returning || !query.get('code')) throw Error()
+      await checked(db.auth.exchangeCodeForSession(query.get('code')))
+    } catch {
+      if (returning?.set && returning.item && !pending)
+        place.resumeLocal = { lesson: returning.set, item: returning.item }
+      issue('Google sign-in didn’t finish. Try again or use an email code.')
+      if (!$('connection').open) $('connection').showModal()
+    }
+  }
   const back = () =>
     location.replace(
       studio +
         (pending ? '?authorization_id=' + encodeURIComponent(pending) : ''),
     )
   const session = (await checked(db.auth.getSession())).session
-  if (pending) $('connection').showModal()
+  if (pending && !$('connection').open) $('connection').showModal()
   if (!session || session.user.is_anonymous) {
     add(panel, 'h3', 'Sync across devices')
     add(
       panel,
       'p',
-      'Sign in with an email code. Music in this browser stays here until you choose to import it.',
+      'Local music stays on this device until you choose to import it.',
     )
+    if (place.cloud.google) {
+      const google = add(panel, 'button', 'Continue with Google', async () => {
+        remember()
+        await checked(
+          db.auth.signInWithOAuth({
+            provider: 'google',
+            options: { redirectTo: studio },
+          }),
+        )
+      })
+      google.className = 'accent'
+      add(panel, 'p', 'Or use an email code')
+    }
     const email = add(panel, 'input', '')
     email.type = 'email'
     email.placeholder = 'Email address'
@@ -69,6 +119,7 @@ export async function cloudKeep(place) {
     code.autocomplete = 'one-time-code'
     code.inputMode = 'numeric'
     const verify = add(panel, 'button', 'Sign in', async () => {
+      remember()
       await checked(
         db.auth.verifyOtp({
           email: email.value,
@@ -204,6 +255,49 @@ export async function cloudKeep(place) {
     const { data, error } = await q.select('rev').maybeSingle()
     if (error && error.code !== '23505') throw error
     return data || { conflict: true }
+  }
+  // Offer the exact piece from before sign-in. Only a deliberate click copies it.
+  if (!pending && !place.resumeLocal && returning?.set && returning.item) {
+    const local = JSON.parse(localStorage.getItem('fretroom.lessons') || '[]')
+    const piece = local
+      .find((set) => set.id === returning.set)
+      ?.items?.find((item) => item.id === returning.item)
+    if (piece) {
+      const offer = document.createElement('div')
+      panel.prepend(offer)
+      add(
+        offer,
+        'p',
+        'Copy “' +
+          piece.title +
+          '” to your account and keep practicing? The original stays here.',
+      )
+      add(offer, 'button', 'Copy and continue', async () => {
+        const set = crypto.randomUUID()
+        const result = await put({
+          id: set,
+          name: piece.title,
+          created: Date.now(),
+          items: [piece],
+        })
+        if (result.conflict)
+          throw Error('Couldn’t copy this piece. Please try again.')
+        for (const key of ['practice.', 'guitar.']) {
+          const slot = returning.set + '/' + piece.id
+          const saved = localStorage.getItem('fretroom.studio.' + key + slot)
+          if (saved) prefs.set(key + set + '/' + piece.id, JSON.parse(saved))
+        }
+        await flush()
+        location.replace(
+          studio + '?' + new URLSearchParams({ lesson: set, item: piece.id }),
+        )
+      }).className = 'accent'
+      add(offer, 'button', 'Keep local', () => {
+        offer.remove()
+        $('connection').close()
+      })
+      $('connection').showModal()
+    }
   }
   add(panel, 'button', 'Import local music', async () => {
     const all = JSON.parse(localStorage.getItem('fretroom.lessons') || '[]')

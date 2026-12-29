@@ -4,7 +4,7 @@ import { instructions, parseLink, readReply, starterFile, studio } from '../site
 import { resolveMusic } from '../sdk/guitar.js'
 import { boundaries } from '../site/practice-state.js'
 const offer = {
-  version: '3.15.2',
+  version: '3.15.3',
   zip: 'https://example.test/player.zip',
   sha256: 'digest',
 }

@@ -673,7 +673,6 @@ main:has(#editor:not([hidden])) {
   gap: 6px;
 }
 #phrase { max-width: min(210px, 42vw); }
-#mode { color: var(--ink); font-weight: 600; }
 #choices {
   display: contents;
 }
@@ -729,7 +728,7 @@ main:has(#editor:not([hidden])) {
 }
 /* An empty lesson is a player who waits. */
 .room[data-empty]
-  :is(.head, .layers, .strip, #paper, .bar, #fine, .over, #waiting) {
+  :is(.head, .layers, .strip, #paper, .bar, #fine, #waiting) {
   display: none;
 }
 /* What is still on belongs to the piece before. TAB is there to be corrected. */

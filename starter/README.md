@@ -6,7 +6,7 @@ without the internet. You need Python 3.9 or newer.
 **Open it:** run `python3 start.py` in this folder (`py start.py` on Windows) and open the
 address it prints. From then on you can double-click **Open Fretroom** here.
 
-**Start playing** with **Copy for AI**. Paste into ChatGPT, Claude or Codex, ask for music and open the returned link on this computer. Press **Play**. You can also use **Open music** to paste the reply or choose a music file.
+**Start playing** by choosing an example or using **Open music** to paste an AI reply or choose a music file. Switch between Acoustic and Electric and select a camera angle above the guitar. Press **Play**. If you need the one-line prompt for a new chat, use **Copy for AI** on the [Fretroom homepage](https://wpulier.github.io/fretroom-sdk/).
 
 **My Music** saves standalone pieces, recent plays, favorites and optional collections. Use **Loop passage** to select bars or mark A and B. Your practice settings, favorites and collections live in this browser. The music files live in the `lessons/` folder. Use **History** to recover an earlier version.
 

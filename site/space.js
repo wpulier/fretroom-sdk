@@ -1085,12 +1085,10 @@ export async function createSpace(app) {
       await installLibrary(api, app, keep)
       keep.subscribe?.(look)
     },
-    explore() {
-      if (open !== 'examples') show('examples')
-      return choose(catalog[0].items[0])
-    },
     /** Only open explicitly requested music. */
     first(query, link) {
+      if (keep.place.resumeLocal && !keep.cloud)
+        query = new URLSearchParams(keep.place.resumeLocal)
       // Also for whoever comes to the examples from a lesson.
       example = link ? app.start(link) : pieceOf(catalog[0].items[0])
       const l = lessons.find((x) => x.id === query.get('lesson'))

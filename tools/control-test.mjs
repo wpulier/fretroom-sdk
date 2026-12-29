@@ -168,13 +168,13 @@ try {
       window.player.state.key === 'music' &&
       document.querySelector('#phrase option[value=upper]'),
   )
-  assert.equal(await page.locator('#mode').isHidden(), true)
+  assert.equal(await page.locator('#mode').count(), 0)
   await page.locator('#phrase').selectOption('upper')
   current = await inspect()
   assert.equal(current.duration, 6000)
   assert.equal(
     await page.locator('#views [aria-pressed=true]').getAttribute('data-view'),
-    'front',
+    process.env.FLAT ? 'neck' : 'front',
   )
   assert.deepEqual(current.clock.loop, [3000, 6000])
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
@@ -276,7 +276,7 @@ try {
         ['c', 6400, 9600],
       ],
     )
-    assert.equal(await page.locator('#mode').isHidden(), true)
+    assert.equal(await page.locator('#mode').count(), 0)
     const patch = { view: 'fret', labels: 'interval', labelStyle: 'through' }
     now = await cli('transport', { action: 'play', section: 'b' })
     assert.equal(now.clock?.playing, true, JSON.stringify(now))
@@ -430,7 +430,7 @@ try {
     'title',
   ])
   assert.deepEqual((await inspect()).clock.loop, [0, 1000])
-  assert.equal(await page.locator('#mode').isHidden(), true)
+  assert.equal(await page.locator('#mode').count(), 0)
   const sheet = {
     kind: 'sheet',
     text: '[C:2]Start [G:2]here\n[Am]Finish',

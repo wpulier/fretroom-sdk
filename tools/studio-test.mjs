@@ -5,7 +5,12 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
-import { instructions, invitation, readReply, starterFile } from '../site/handoff.js'
+import {
+  instructions,
+  invitation,
+  readReply,
+  starterFile,
+} from '../site/handoff.js'
 import { settled } from './on-page.mjs'
 const profile = mkdtempSync(join(tmpdir(), 'fretroom-profile-'))
 const site = await preview({
@@ -120,7 +125,10 @@ try {
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), full)
   assert.ok(!(await page.isVisible('#agentDialog')))
   await click('copyAgent')
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), prompt)
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    prompt,
+  )
   await page.evaluate(() => {
     navigator.clipboard.writeText = async () => {
       throw Error('blocked')
@@ -138,8 +146,14 @@ try {
   )
   await click('copyFullInside')
   assert.equal(await page.inputValue('#prompt'), full)
-  assert.ok(await page.locator('#prompt').evaluate((box) =>
-    box.selectionStart === 0 && box.selectionEnd === box.value.length))
+  assert.ok(
+    await page
+      .locator('#prompt')
+      .evaluate(
+        (box) =>
+          box.selectionStart === 0 && box.selectionEnd === box.value.length,
+      ),
+  )
   await page.keyboard.press('Escape')
   await click('showPrompt')
   assert.equal(await page.inputValue('#prompt'), prompt)
@@ -151,11 +165,24 @@ try {
   await shot('empty')
   assert.ok(await page.isVisible('#welcome'))
   assert.equal(await music(), null)
-  await click('askAI')
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), prompt)
-  await click('askFull')
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), full)
-  await click('askAI')
+  assert.equal(await page.getByText('Copy for AI', { exact: true }).count(), 0)
+  assert.equal(await page.innerText('#connect'), 'Local')
+  assert.ok(await page.isVisible('#kinds'))
+  const guitar = async (kind) => {
+    await page.click('[data-kind="' + kind + '"]')
+    await page.waitForFunction((kind) => player.instrument() === kind, kind)
+    await settled(page)
+  }
+  await guitar('electric')
+  if (!process.env.FLAT) {
+    await page.click('[data-view="pick"]')
+    await settled(page)
+    assert.equal(await page.getAttribute('#views', 'data-active'), 'pick')
+  }
+  await page.evaluate(
+    (message) => navigator.clipboard.writeText(message),
+    prompt,
+  )
   await page.keyboard.press('Control+v')
   await page.locator('#musicDialog[open]').waitFor()
   await click('readMusic')
@@ -179,7 +206,14 @@ try {
   await settled(page)
   assert.ok(!page.url().includes('#'))
   assert.equal((await music())[0].items.length, 1)
+  assert.equal(await page.locator('#mode').count(), 0)
+  assert.equal(await page.evaluate(() => player.instrument()), 'electric')
   const initial = (await music())[0].items[0]
+  await page.evaluate(() => player.seek(2000))
+  await guitar('acoustic')
+  assert.ok(Math.abs((await page.evaluate(() => player.time())) - 2000) < 2)
+  assert.deepEqual((await music())[0].items, [initial])
+  await page.evaluate(() => player.seek(0))
   assert.equal(await page.evaluate(() => player.duration()), 16000)
   await click('play')
   await page.waitForFunction(() => player.time() > 100)
@@ -220,7 +254,13 @@ try {
       .slice(16)
       .every((e) => e.notes.length === 1 && e.notes[0].fret === 0),
   )
-  if (!process.env.FLAT) await page.click('[data-view="fret"]')
+  if (!process.env.FLAT) {
+    const front = await page.evaluate(() => player.camera())
+    await page.click('[data-view="fret"]')
+    await settled(page)
+    assert.ok((await page.evaluate(() => player.camera().zoom)) > front.zoom)
+    assert.equal(await page.isVisible('#resumeCamera'), false)
+  }
   await page.selectOption('#labels', 'interval')
   await click('range')
   await page.fill('#firstBar', '3')
@@ -297,6 +337,7 @@ try {
   await click('continue')
   await settled(page)
   await shot('restored')
+  assert.equal(await page.evaluate(() => player.instrument()), 'acoustic')
   assert.equal(await page.inputValue('#bpm'), '60')
   assert.equal(await page.inputValue('#labels'), 'interval')
   if (!process.env.FLAT)
