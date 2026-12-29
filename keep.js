@@ -20,7 +20,10 @@ export async function openKeep({
   fetch = (...asked) => globalThis.fetch(...asked),
   storage = shelf(),
 } = {}) {
-  const place = await fetch('space.json').then((answer) => answer.json())
+  // Revalidate the ZIP version and digest on every visit, including after a release.
+  const place = await fetch('space.json', { cache: 'no-cache' }).then((answer) =>
+    answer.json(),
+  )
   return {
     place,
     files: place.files,

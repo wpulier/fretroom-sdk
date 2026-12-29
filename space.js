@@ -1,10 +1,10 @@
 // Somebody's own space: the examples in the first tab, and a tab for every lesson they
 // make. A lesson is a list of pieces in a file of its own, so that an agent can add to it
 // while the page is open.
-import { catalog, own, rowOf, titleOf } from './pieces.js?v=4f46da473821'
-import { content, fromFile, named, toFile } from './lesson-file.js?v=4f46da473821'
-import { catchUp, openKeep } from './keep.js?v=4f46da473821'
-import { invitation, request } from './ask.js?v=4f46da473821'
+import { catalog, own, rowOf, titleOf } from './pieces.js?v=16a2cb9eae6f'
+import { content, fromFile, named, toFile } from './lesson-file.js?v=16a2cb9eae6f'
+import { catchUp, openKeep } from './keep.js?v=16a2cb9eae6f'
+import { invitation, request } from './ask.js?v=16a2cb9eae6f'
 
 const $ = (id) => document.getElementById(id)
 const make = (tag, props = {}, ...inside) => {

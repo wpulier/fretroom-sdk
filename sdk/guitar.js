@@ -33234,21 +33234,23 @@ function Jv(e, t) {
 		return n * d(e) * r;
 	}
 	function O(e, t) {
-		let r = t ? Math.abs(e.age - t.age) : 1e400, i = r * (t && d(t) === d(e) ? .26 : .5), s = (.7 + .36 * (e.velocity ?? .85)) * Math.max(.01, n?.travel ?? 8) / 8, c = o.indexOf(e), l = o[(t ? t.age < e.age : e.age >= 0) ? c - 1 : c + 1], p = l && l !== t && (f(l, e) || f(e, l)), m = e.sweep && u(e) === "pick" && e.sweep.count > 1 ? e.speed ? 22 / e.speed ** 2 : e.sweep.duration / (e.sweep.count - 1) : p ? Math.abs(l.age - e.age) : 0, h = m ? e.sweep ? 1 : 1 - Z((Math.abs(e.age) - 140) / 160) : 0, _ = ii.lerp, v = g(e) ? Kv.strum : Kv.rake, y = Gv(i, _(Kv.turn, v.turn, h)), b = (a ? Kv.hybrid : Kv.note) * s, x = Gv(Kv.pace * s * y / 1.6, b), S = .35, C = 1, w = (1.7 + 1.3 * Z((y - 140) / 120)) * x / y;
+		let r = t ? Math.abs(e.age - t.age) : 1e400, i = r * (t && d(t) === d(e) ? .26 : .5), s = (.7 + .36 * (e.velocity ?? .85)) * Math.max(.01, n?.travel ?? 8) / 8, c = o.indexOf(e), l = o[(t ? t.age < e.age : e.age >= 0) ? c - 1 : c + 1], p = l && l !== t && (f(l, e) || f(e, l)), m = e.sweep && u(e) === "pick" && e.sweep.count > 1 ? e.speed ? 22 / e.speed ** 2 : e.sweep.duration / (e.sweep.count - 1) : p ? Math.abs(l.age - e.age) : 0, h = m ? e.sweep ? 1 : 1 - Z((Math.abs(e.age) - 140) / 160) : 0, _ = ii.lerp, v = g(e) ? Kv.strum : Kv.rake, y = Gv(i, _(Kv.turn, v.turn, h)), b = (a ? Kv.hybrid : Kv.note) * s, x = Gv(Kv.pace * s * y / 1.6, b), S = .35, w = 1, T = (1.7 + 1.3 * Z((y - 140) / 120)) * x / y;
 		if (t) {
 			let n = Z((r - 700) / 500), i = Math.max(.55 * E, D(e, t)), a = _(Gv(x, _(i, 2 * b, n)), x, h);
 			S *= Z((a / x - .5) / .45);
 			let o = Math.max(t.age > e.age ? .4 : 0, Z((r - 290) / 90));
-			y = _(y, Gv(y, 3 * a / w), o), w = _(1.7 * a / y, w, o), C = a / x, x = a;
+			y = _(y, Gv(y, 3 * a / T), o), T = _(1.7 * a / y, T, o), w = a / x, x = a;
 		}
-		let T = 10 / Math.max(6, m), O = _(x, Gv(T * y / 1.6, v.reach), h), k = _(w, T, h);
+		let O = 10;
+		e.sweep?.count === 6 && p && Math.abs(e.string - l.string) === 1 && (O = _(Math.abs(C(l).point.x - C(e).point.x), O, Z((Math.abs(l.age) - 80) / 220)));
+		let k = O / Math.max(6, m), A = _(x, Gv(k * y / 1.6, v.reach), h), j = _(T, k, h);
 		return {
 			turn: y,
-			reach: O,
-			pace: k,
+			reach: A,
+			pace: j,
 			wide: h,
 			sink: S,
-			part: C,
+			part: w,
 			strum: g(e)
 		};
 	}
@@ -33260,10 +33262,10 @@ function Jv(e, t) {
 			pace: .09
 		}, o = Math.sign(t) * qv(a, Math.abs(t)), s = a.reach * o, c = Z(Math.abs(t) / 225), l = Math.tanh(s / 9) ** 2;
 		if (e.point.x += e.stroke * s, n && a.strum) {
-			let i = n.string - Math.sign(t) * d(n), a = r ? Z(.5 - D(n, r) / E) : 0, o = i > 0 && i < 7 ? 1 : a, [c, l] = [.5 + .2 * o, 14 - 8 * o];
-			e.point.y += c * (Math.hypot(s, l) - l);
-			let u = e.round ?? 0;
-			e.round = (u + (O1(k1(n) + e.stroke * s) - O1(k1(n)))) * Z((400 - Math.abs(t)) / 280), e.point.add(x(e.point.x, e.round - u)), e.travel = 0;
+			let i = n.string - Math.sign(t) * d(n), a = i > 0 && i < 7, o = r ? Z(.5 - D(n, r) / E) : 0, c = a ? 1 : o, l = .5 + .2 * c, u = a || r && !g(r) ? 14 - 8 * c : 21;
+			e.point.y += l * (Math.hypot(s, u) - u);
+			let f = e.round ?? 0;
+			e.round = (f + (O1(k1(n) + e.stroke * s) - O1(k1(n)))) * Z((400 - Math.abs(t)) / 280), e.point.add(x(e.point.x, e.round - f)), e.travel = 0;
 			return;
 		}
 		e.point.y += 6.8 * l + s * s / 180 + 1.6 * c * l - (T - 1.25) * l * (1 - l) * 4;
@@ -34647,7 +34649,7 @@ function W4(e, t, n, r) {
 		"T"
 	].includes(e), "finger");
 	if (r && i.frets && a.hands !== "off" && a.frets.some((e, t) => e && e > a.capo && !a.fingers[6 - t])) try {
-		a.fingers = VF([a])[0];
+		a.fingers = qF([a])[0];
 	} catch (e) {
 		if (!(e instanceof RangeError)) throw e;
 	}
@@ -34790,7 +34792,7 @@ function* J4(e, t, n) {
 	});
 	let s = o.filter((e) => a.get(e.at)?.frets);
 	if (s.some((e) => e.state.hands !== "off" && e.state.frets.some((t, n) => t && t > e.state.capo && !a.get(e.at)?.fingers?.[6 - n]))) try {
-		let e = yield* HF(s.map((e) => ({
+		let e = yield* JF(s.map((e) => ({
 			instrument: e.state.instrument,
 			frets: e.state.frets,
 			capo: e.state.capo,
@@ -34809,7 +34811,7 @@ function* J4(e, t, n) {
 		for (let e of s) {
 			let n = e.state;
 			if (n.hands !== "off" && n.frets.some((e, t) => e && e > n.capo && !n.fingers[6 - t])) try {
-				t.set(n.fingers, (yield* HF([n]))[0]);
+				t.set(n.fingers, (yield* JF([n]))[0]);
 			} catch (e) {
 				if (!(e instanceof RangeError)) throw e;
 			}
@@ -40169,7 +40171,20 @@ function KT({ bones: e, report: t, goal: n }, r) {
 	let { wrist: i } = Jy(), a = Q(t.wrist), { direction: o, report: s } = I_(!1, a, r.rig?.body, r.rig?.fret?.arm, 0, r, 0, void 0, n), c = Q().setFromMatrixColumn(e[0], 1);
 	e[1] = z0(i, a, R0(o.clone().negate(), c, 1)), Object.assign(t, s, { arm: M0(a.addScaledVector(o, 120)) });
 }
-function qT(e, t, n) {
+function qT(e, t) {
+	let n = Math.tanh((t.hold ?? t.point).x / 40), r = e.rig?.pick;
+	if (r?.arm || r?.origin || r?.wrist || e.rig?.plectrum?.target) return n;
+	let i = 0, a = 1;
+	for (let t of e.strokes ?? []) {
+		if (!t.sweep || (t.player ?? e.rig?.plectrum?.player ?? "pick") !== "pick") continue;
+		let n = Math.abs(t.age);
+		if (n >= 380) continue;
+		let r = t.direction === "up" ? -1 : 1, o = (t.velocity ?? .85) / t.sweep.count;
+		i += r * o * (t.age / 100) * (1 - (n / 380) ** 2) ** 3, a *= Z((n - 80) / 290);
+	}
+	return ii.lerp(Math.tanh(i), n, a);
+}
+function JT(e, t, n) {
 	let r = { strings: t }, i = WT(e, t), a = i?.attack ?? Jv(e, t), o = i && "change" in i ? i.change : void 0, s = a, c = 0;
 	if (o) {
 		let { b: { attack: t }, t: n } = o;
@@ -40186,7 +40201,7 @@ function qT(e, t, n) {
 	}
 	let l = n === "both" || n === "fret" ? MS(e, P2(e, t), t) : void 0, u = e.rig?.body?.follow ?? 0, d;
 	if (u) {
-		let t = e.rig.body, n = l ? Math.tanh((l.report.origin[2] - 90) / 150) : 0, r = Math.tanh((s.hold ?? s.point).x / 40), i = j0(.25, .55, -.4).multiplyScalar(r * u), a = j0(-1.6, -4, 11).multiplyScalar(n * u), o = (n) => {
+		let t = e.rig.body, n = l ? Math.tanh((l.report.origin[2] - 90) / 150) : 0, r = qT(e, s), i = j0(.25, .55, -.4).multiplyScalar(r * u), a = j0(-1.6, -4, 11).multiplyScalar(n * u), o = (n) => {
 			let r = M0(n.add(Q(t.origin ?? Xg)));
 			return {
 				...e,
@@ -40240,360 +40255,9 @@ function qT(e, t, n) {
 		report: r
 	};
 }
-var JT = {
-	acoustic: {
-		wide: 200,
-		from: 372,
-		board: [
-			.2,
-			.14,
-			.11
-		],
-		body: [
-			.48,
-			.24,
-			.14
-		],
-		whole: [
-			.52,
-			.3,
-			.2
-		]
-	},
-	electric: {
-		wide: 165,
-		from: 412,
-		board: [
-			.68,
-			.46,
-			.24
-		],
-		body: [
-			.24,
-			.225,
-			.23
-		],
-		whole: [
-			.6,
-			.58,
-			.56
-		]
-	}
-}, YT = new F(-447, 410).normalize();
-function XT(e) {
-	let t = q(new F()), n = q(0), r = q(0), i = q(new F(-1e4, 1)), a = {
-		board: q(new I()),
-		body: q(new I()),
-		whole: q(new I())
-	}, o = yT.xy, { x: s, y: c } = rT, l = rT.z.mul(e), u = (e, t) => {
-		let n = pb(c.sub(t), .4), r = W(e.negate().sub(s), n.negate()).normalize();
-		return {
-			seen: r8(W(e.sub(s), n.negate()).normalize().sub(r).dot(W(o.y.negate(), o.x)).mul(.5), 0, 1),
-			high: n
-		};
-	}, d = u(t.x.add(l.mul(t.y)), 0), f = W(s, c.add(6)).negate(), p = r8(o.dot(f.normalize()), 0, 1).mul(r8(V(16).div(f.length()), 0, 1)), m = o8(-3, 2, c), h = W(pb(s.abs().sub(t.x.add(l.mul(t.y))), 0), pb(c.negate().sub(19), 0)).length(), g = r6(h.div(-9)).mul(.6).add(r6(h.div(-45)).mul(.4)).mul(V(1).sub(m)), _ = pb(W(s, c).dot(W(YT.x, YT.y)).negate(), 0), v = V(850).div(_.add(850)).pow(2), y = o8(-70, -10, l).mul(o8(20, -20, l.sub(490))), b = n8(p, d.seen, m).mul(y), x = u(n, -7), S = o8(870, 750, l), C = x.seen.mul(o8(-50, 20, l.sub(r))).mul(S).mul(m.max(o8(-12, -4, c))), w = (e, t) => e.mul(V(1).sub(r6(t.div(-8)))), T = o8(-55, -95, s).max(o8(670, 730, l)), E = V(1).sub(o8(0, 1, o.y.negate()).mul(.4).mul(V(1).sub(C.mul(T)))), D = n8(n8(G(1), w(a.board, d.high), b).mul(n8(G(1), w(n8(a.body, a.whole, o8(25, 70, x.high).max(T)), x.high), C)).mul(E), G(1), G(.18, .14, .118)), O = a7("skinCoord", "vec4").x.sub(i.x).mul(i.y), k = r8(O.negate(), 0, 26).mul(.58).add(9), A = O.div(W(O, k).length()).add(1).mul(.5), [j, M] = [rx(K(D, V(1).sub(b).mul(V(1).sub(C)))), rx(G(g.mul(y), A, v))];
-	return {
-		room: j.xyz,
-		under: n8(G(1), G(.34, .26, .235), M.x).mul(n8(G(.16, .1, .08), G(1), M.y)).mul(M.z),
-		open: j.w,
-		set({ spec: { id: o, width: s, scale: c }, rig: l }) {
-			let u = JT[o], [d, f, p] = Xy(l?.body?.forearm ?? 254, e < 0 ? Pg.pick : Pg.fret).numbers;
-			i.value.set(l?.body?.visible ? d + (p - d) / f : -1e4, f), t.value.set(s[0] / 2, (s[1] - s[0]) / 2 / c), n.value = u.wide, r.value = u.from, a.board.value.fromArray(u.board), a.body.value.fromArray(u.body), a.whole.value.fromArray(u.whole);
-		}
-	};
-}
-var ZT = [
-	.36,
-	.17,
-	.095
-], QT = n8(G(.36, .3, .265), G(.21, .165, .135), a7("color", "vec3").b.mul(9.5).sub(.65).clamp()), $T = .028, DE = a7("color", "vec3").b.div(.165).clamp(), OE = n8(G(2.05, 1.76, 1.55), G(.97, .87, .785), DE), kE = ST.dot(lT).clamp().oneMinus().pow(3), AE = class extends mX {
-	guitar;
-	wet;
-	constructor(e, t) {
-		super(), this.guitar = e, this.wet = t;
-	}
-	indirectSpecular(e) {
-		super.indirectSpecular(e);
-		let { reflectedLight: t } = e.context;
-		t.indirectSpecular.mulAssign(DE.pow(3).mul(this.guitar.open)), t.indirectDiffuse.mulAssign(this.guitar.room.mul(OE).mul(kE.mul(.6).add(1)));
-	}
-	direct(e, t) {
-		let n = e.lightDirection, r = a7("color", "vec3").b.div(.19).clamp(), i = o8(0, .5, ST.dot(n).add(r.mul(4)).sub(1.1)), a = r.mul(.5), o = o8(.06, .6, r).div(r.max(.2).pow(.3)), s = e.lightColor.mul(n8(a, V(1), i)).mul(o).mul(1.18), c = o8(.45, .95, r), l = G(0).toVar();
-		super.direct({
-			...e,
-			lightColor: s.mul(c),
-			reflectedLight: {
-				...e.reflectedLight,
-				directDiffuse: l
-			}
-		}, t);
-		let u = wT.dot(n), d = ST.dot(n), f = o8(-70, -115, a7("skinCoord", "vec4").x), p = (e, t) => {
-			let n = V(t).mul(V(1).sub(f.mul(.7)));
-			return e.add(n).div(n.add(1)).clamp().pow(n.add(1));
-		}, m = p(u, ZT[2]), h = G(p(d.mul(.7).add(u.mul(.3)), ZT[0]), p(d.mul(.35).add(u.mul(.65)), ZT[1]), m), g = n8(G(m), h, r.mul(r).mul(.75).add(.25)), _ = lT.dot(n.add(ST.mul(.35)).normalize().negate()).clamp().pow(3), v = kE.mul(d.add(.35).div(1.35).clamp()).mul(.35), y = e.reflectedLight.directDiffuse, b = n8(ST, wT, .25).normalize(), x = n.add(lT).normalize(), S = n8(.1, .035, this.wet.sub(1).clamp()), C = u.clamp(), w = b.dot(x).clamp().pow(2).mul(S.sub(1)).add(1);
-		e.reflectedLight.directSpecular.addAssign(s.mul(S.div(w.mul(w).mul(Math.PI))).mul(C).mul(this.wet).mul(c).mul(.062)), y.addAssign(s.mul(g.add(G(.06, .014, .006).mul(_)).add(v)).mul(xJ.diffuseContribution).mul(1 / Math.PI));
-	}
-};
-function jE(e, t, n) {
-	e.setupLightingModel = () => new AE(t, n), e.setupSpecular = () => {
-		t4.assign(G($T)), n4.assign(G($T)), xJ.specularF90.assign(.45);
-	}, e.receivedShadowNode = B(([e]) => {
-		let t = V(e).clamp();
-		return n8(QT, G(1), G(t.pow(.8), t.pow(.94), t));
-	});
-}
-function ME({ p: e, id: t, nail: n, index: r, rest: i }) {
-	let a = (t) => new I().fromArray(e, 3 * t), o = (e) => {
-		let t = Math.min(...e), n = Math.max(...e);
-		return {
-			middle: (t + n) / 2,
-			half: (n - t) / 2
-		};
-	};
-	return i.map((e, i) => {
-		let s = (e) => n[e] > 127 && t[4 * e] === 3 * i + 4, c = F0(e[3].clone().sub(e[2])), l = new I();
-		for (let e = 0; e < r.length; e += 3) {
-			let t = r[e], n = r[e + 1], i = r[e + 2];
-			s(t) && s(n) && s(i) && l.add(a(n).sub(a(t)).cross(a(i).sub(a(t))));
-		}
-		let u = F0(l.addScaledVector(c, -l.dot(c))), d = u.clone().cross(c), f = [];
-		for (let t = 0; t < n.length; t++) s(t) && f.push(a(t).sub(e[2]));
-		let p = o(f.map((e) => e.dot(d))), m = o(f.map((e) => e.dot(c))), h = (/* @__PURE__ */ new Float32Array(9)).fill(-1);
-		for (let e of f) {
-			let t = Math.round(4 + 4 * (e.dot(d) - p.middle) / p.half);
-			h[t] = Math.max(h[t], (e.dot(c) - m.middle) / m.half);
-		}
-		return {
-			dorsal: u,
-			across: p,
-			along: m,
-			end: NE(h)
-		};
-	});
-}
-function NE(e) {
-	let t = [
-		-.75,
-		-.5,
-		-.25,
-		0,
-		.25,
-		.5,
-		.75
-	], n = (n) => t.reduce((t, r, i) => t + n(r, e[i + 1]), 0) / t.length, r = n((e) => e * e), i = n((e) => e ** 4), a = n((e, t) => t), o = n((e, t) => e * t) / r, s = (n((e, t) => e * e * t) - r * a) / (i - r ** 2);
-	return (e) => a - s * r + o * e + s * e * e;
-}
-var PE = [
-	[
-		[-12, -11],
-		[-34, -10],
-		[-58, -5],
-		[-88, 1]
-	],
-	[
-		[-14, 9],
-		[-36, 13],
-		[-56, 12],
-		[-88, 17]
-	],
-	[
-		[-16, 27],
-		[-32, 26],
-		[-48, 19],
-		[-56, 12]
-	],
-	[
-		[-88, 1],
-		[-118, 7],
-		[-152, 3],
-		[-196, 10],
-		[-250, 6]
-	],
-	[
-		[-100, -17],
-		[-132, -23],
-		[-170, -17],
-		[-215, -21],
-		[-260, -15]
-	],
-	[
-		[-118, 7],
-		[-138, -6],
-		[-170, -17]
-	]
-];
-function FE(e, t, n) {
-	let r = .9 * Math.sin(.23 * e), i = 1e400;
-	for (let n of PE) for (let a = 1; a < n.length; a++) {
-		let [o, s] = n[a - 1], c = n[a][0] - o, l = n[a][1] - s, u = Math.min(1, Math.max(0, ((e - o) * c + (t - s) * l) / (c * c + l * l))), d = e - o - u * c, f = t - s - u * l + r;
-		i = Math.min(i, d * d + f * f);
-	}
-	return Math.exp(-i / (2.3 * n ** 1.5) ** 2);
-}
-var IE = (e) => {
-	let t;
-	return () => t ??= e();
-}, LE = IE(function() {
-	let e = /* @__PURE__ */ new Uint8Array(262144), t = 17, n = () => ((t = Math.imul(1664525, t) + 0x3c6ef35f | 0) >>> 24) / 255, r = Float32Array.from({ length: 648 }, n), [i, a, o, s] = [
-		8,
-		16,
-		32,
-		64
-	].map((e) => {
-		let t = Float32Array.from({ length: e * e }, () => 2 * n() - 1), r = 256 / e, i = /* @__PURE__ */ new Float32Array(65536), a = Float32Array.from({ length: r }, (e, t) => Z(t / r));
-		for (let n = 0; n < 256; n++) {
-			let o = Math.floor(n / r), s = a[n % r], c = o * e, l = (o + 1) % e * e;
-			for (let o = 0; o < 256; o++) {
-				let u = Math.floor(o / r), d = a[o % r], f = (u + 1) % e, p = t[c + u] + (t[c + f] - t[c + u]) * d, m = t[l + u] + (t[l + f] - t[l + u]) * d;
-				i[n * 256 + o] = p + (m - p) * s;
-			}
-		}
-		return i;
-	});
-	for (let t = 0; t < 256; t++) for (let c = 0; c < 256; c++) {
-		let l = c * 18 / 256, u = t * 18 / 256, d = 81, f = 81;
-		for (let e = Math.floor(u) - 1; e < u + 1; e++) for (let t = Math.floor(l) - 1; t < l + 1; t++) {
-			let n = 2 * ((e + 18) % 18 * 18 + (t + 18) % 18), i = t + r[n] - l, a = e + r[n + 1] - u, o = i * i + a * a;
-			o < d ? (f = d, d = o) : o < f && (f = o);
-		}
-		let p = t * 256 + c, m = 4 * p;
-		e[m] = 255 * (.5 + (n() - .5) * .76), e[m + 1] = 255 * (1 - Z((Math.sqrt(f) - Math.sqrt(d)) / .3)), e[m + 2] = 127.5 + 68 * (i[p] + .55 * a[p] + .3 * o[p] + .12 * s[p]);
-	}
-	return e;
-}), RE = IE(() => ME(Jy())), zE = IE(function() {
-	let { n: e, p: t, normal: n, id: r, weight: i, rest: a, nail: o } = Jy(), s = new Float32Array(2 * e);
-	for (let n = 0; n < e; n++) s[2 * n] = (t[3 * n] + t[3 * n + 2] * .54) / 18, s[2 * n + 1] = (t[3 * n + 1] - .73 * t[3 * n + 2]) / 18;
-	let c = new Float32Array(e * 4), l = new Float32Array(e), u = new Float32Array(e);
-	for (let t = 0; t < e; t++) u[t] = Math.max(0, 1 + Math.floor((r[t * 4] - 2) / 3));
-	let d = new Float32Array(e * 3), f = RE(), p = a.map((e, t) => {
-		let n = F0(e[3].clone().sub(e[0])), r = n.clone().cross(j0(...ky.hinge[t][1])), i = F0(e[3].clone().sub(e[2])), a = F0(f[t].dorsal.clone().cross(i));
-		return {
-			tangent: n,
-			back: F0(n.clone().cross(r.clone().cross(n))),
-			up: F0(r.clone().cross(n)),
-			axis: i,
-			side: a,
-			dorsal: i.clone().cross(a)
-		};
-	}), m = new I(), h = new I();
-	for (let n = 0; n < e; n++) {
-		let e = r[n * 4], o = Math.floor((e - 2) / 3);
-		if (c[4 * n] = c[4 * n + 2] = -30, d[3 * n] = -9, o < 0) continue;
-		m.fromArray(t, 3 * n);
-		let s = a[o], { tangent: u, back: g, up: _, axis: v, side: y, dorsal: b } = p[o];
-		c[4 * n] = h.copy(m).sub(s[1]).dot(u), c[4 * n + 1] = h.dot(_), c[4 * n + 2] = h.copy(m).sub(s[2]).dot(u);
-		let x = 0, S = 0;
-		for (let e = 4 * n; e < 4 * n + 4; e++) S += i[e], Math.floor((r[e] - 2) / 3) === o && (x += i[e]);
-		let C = Z((x / S - .6) / .4);
-		if (l[n] = C * Z((c[4 * n] + (o ? 24 : 0)) / 14), c[4 * n + 3] = o ? 1 : C * (.24 + .52 * Z((Math.abs(h.dot(g)) - 2) / 6)), e !== o * 3 + 4) continue;
-		let w = f[o];
-		d[3 * n] = (h.dot(v) - w.along.middle) / w.along.half, d[3 * n + 1] = (h.dot(y) - w.across.middle) / w.across.half, d[3 * n + 2] = h.dot(b);
-		let T = Math.min(1, Math.max(-1, d[3 * n + 1]));
-		d[3 * n] += (.96 - .12 * T * T - w.end(T)) * Z((d[3 * n] + .2) / .9);
-	}
-	let g = new Float32Array(e * 4);
-	for (let t = 0; t < e; t++) {
-		for (let e = 0; e < 3; e++) g[t * 4 + e] = d[3 * t + e];
-		g[4 * t + 3] = o[t] / 255;
-	}
-	let _ = new Float32Array(4 * e);
-	for (let r = 0; r < e; r++) {
-		for (let e = 0; e < 3; e++) _[4 * r + e] = t[3 * r + e];
-		let e = Z((n[3 * r + 2] - .35) / .4);
-		e && (_[4 * r + 3] = e * FE(t[3 * r], t[3 * r + 1], n[3 * r + 2]));
-	}
-	let v = new Float32Array(e * 4);
-	for (let t = 0; t < e; t++) {
-		let e = n[3 * t] ** 2, r = n[3 * t + 1] ** 2, i = n[3 * t + 2] ** 2, a = Math.hypot(e, r, i) || 1;
-		v[4 * t] = i / a, v[4 * t + 1] = e / a, v[4 * t + 2] = l[t], v[4 * t + 3] = n[3 * t + 2];
-	}
-	return {
-		uv: s,
-		digitId: u,
-		details: g,
-		detail: c,
-		normal: n,
-		place: _,
-		weights: v
-	};
-}), BE = [
-	LE,
-	RE,
-	zE
-];
-function VE(e = !1) {
-	let { n: t, p: n, index: r } = Jy(), i = zE(), a = new cc();
-	a.setAttribute("position", new ys(n.slice(), 3).setUsage(er)), a.setAttribute("color", new ys(new Float32Array(3 * t), 3)), a.setAttribute("uv", new ys(i.uv, 2)), a.setIndex(new ys(r, 1));
-	let o = new wl(LE(), 256, 256);
-	o.wrapS = o.wrapT = C, o.magFilter = k, o.minFilter = j, o.generateMipmaps = !0, o.needsUpdate = !0, a.setAttribute("digitId", new ys(i.digitId, 1)), a.setAttribute("tipSpace", new ys(i.details, 4)), a.setAttribute("anatomy", new ys(i.detail, 4));
-	let s = new xX({
-		vertexColors: !0,
-		roughness: .52
-	}), c = a7("anatomy", "vec4"), l = a7("tipSpace", "vec4"), u = a7("digitId", "float").greaterThan(.5).and(a7("digitId", "float").lessThan(1.5)), d = l.w, f = l.x.mul(.21).add(.84), p = l.x, m = l.y, h = o8(.3, .7, d), g = d.mul(V(1).sub(d)).mul(4).mul(V(1).sub(o8(.72, .98, p))), _ = p.add(m.pow2().mul(.05)).add(p6(m.mul(7)).mul(.012)), v = a7("digitId", "float"), y = v.add(e ? 5.3 : 0), b = (e) => p6(y.mul(e)), x = () => u.select(.79, .86).sub(b(3.1).mul(.045)), S = () => o8(x(), x().add(.04), _), w = () => V(1).sub(o8(-.7, -.58, p.add(m.pow2().mul(.8)).add(b(2.2).mul(.09)))).mul(V(1.3).sub(v.mul(.32)).clamp());
-	a.setAttribute("normal", new ys(i.normal.slice(), 3)), a.setAttribute("skinCoord", new ys(i.place, 4)), a.setAttribute("coverage", new ys(i.weights, 4));
-	let T = a7("coverage", "vec4"), E = o8(-.15, .4, T.w), D = a7("skinCoord", "vec4").xyz.div(18), O = a7("skinCoord", "vec4").w, A = a7("skinCoord", "vec4").x, M = a7("skinCoord", "vec4").y, ee = q(new Ci(.5, .5, .5, .5)), te = K(-22.8, -.6, 18.6, 36).add(A.mul(K(-.311, -.107, .13, .28))).add(A.mul(A).mul(K(-.00112, -92e-5, 4e-4, 0))), ne = M.sub(te), re = o8(.25, .65, T.w), ie = o8(6, -16, A).mul(o8(-96, -52, A)), ae = r6(ne.div(2.7).pow2().negate()).dot(ee).mul(ie).mul(re), oe = r6(ne.pow2().add(A.sub(K(-1, 3, -2, -5)).pow2()).div(-70)).dot(K(1)).mul(re), se = V(1).sub(T.xy.dot(T.xy)).max(0).sqrt(), ce = (e, t = D) => {
-		let n = t.mul(e), r = e * 37.5 + .46, i = (e, t) => {
-			let n = Math.cos(r + t), i = Math.sin(r + t);
-			return Ag(o, e.mul(n).add(e.yx.mul(W(-i, i))));
-		};
-		return i(n.xy, 0).mul(T.x).add(i(n.yz, .8).mul(T.y)).add(i(n.zx, 1.6).mul(se));
-	}, le = (e, t = D) => ce(e, t).r.sub(.5).mul(.92), ue = ce(2.3), de = ue.r.sub(.5).mul(.92), fe = ce(.185), pe = ue.g.mul(E.mul(.75).add(.25)).mul(o8(.3, .72, fe.b).mul(1.1).add(.3)), me = fe.r.sub(.5).mul(.92), he = re.mul(o8(8, -16, A)), ge = A.mul(.005).add(1).clamp(.6, 1.1), _e = c.x.lessThan(c.z.abs()).and(c.x.greaterThan(c.z.abs().negate())), ve = _e.select(c.x, c.z), ye = r6(ve.mul(.11).pow2().negate()).mul(o8(.24, .9, c.w)).mul(.45).add(.55), be = ce(.5), xe = be.g.mul(E.mul(.8).add(.2)), Se = be.b.sub(.5), Ce = fe.b.add(be.b).sub(1).mul(.7), we = Ag(o, W(A.mul(.0035), M.sub(7).div(ge).mul(.0105))).b.sub(.5).mul(he), Te = dC(Array.from({ length: 6 }, () => new I()), "vec3"), Ee = Te.element(a7("digitId", "float").add(.5).toInt()), et = o8(-.25, .45, p).sub(o8(-.15, -.55, p).mul(o8(-2.4, -1.4, p))).mul(Ee.z), tt = le(.032).mul(.4).add(le(.012)).add(le(.006).mul(.6)), nt = rx(K(Ee.xy, et, tt)), rt = nt.xy, it = nt.z.max(0), at = nt.z.min(0), ot = nt.w, st = a7("digitId", "float").mul(4.1).add(_e.select(0, 2.3)), ct = ve.add(p6(c.y.mul(.46).add(st)).mul(.3)).add(p6(c.y.mul(1.13).add(st.mul(1.7))).mul(.1)).add(c.y.pow2().mul(.013)).add(me.mul(.21)), lt = ct.fwidth().max(.001), ut = (e, t) => {
-		let n = V(.6).div(lt).min(t);
-		return r6(e.mul(n).pow2().negate()).mul(n.div(t));
-	}, dt = q(.72), ft = _e.select(rt.x, rt.y), pt = V(1).sub(_e.select(rt.x.mul(.15), rt.y.mul(.3))), mt = ft.mul(.75).add(.25), ht = r6(ve.mul(.183).pow2().negate()).mul(o8(.91, 1, c.w).add(o8(.24, .76, c.w).mul(V(1).sub(o8(.8, .91, c.w))).mul(dt))), gt = A.add(66).min(0), _t = C6(M.sub(8), a7("skinCoord", "vec4").z.add(12)).mul(28), vt = p6(A.mul(.07).add(_t.mul(.09))).mul(1.4), yt = Ag(o, W(A.sub(gt.mul(.97)), _t.add(gt.mul(.2)).add(vt)).mul(.03)).r.sub(.5).mul(.92), bt = o8(.08, .3, yt).mul(o8(-8, -40, gt)).mul(E), xt = c.y, St = V(1).sub(xt.div(12.5).pow2()).max(.3).sqrt(), Ct = (e, t, n) => {
-		let r = ct.div(St).div(e).add(n), i = r.sub(r.round()).mul(e), a = o8(-.75, .5, p6(r.round().mul(2.4).add(st)).add(p6(xt.mul(.5).add(r.round().mul(1.9))).mul(.6)));
-		return r6(i.mul(t).pow2().negate()).mul(a);
-	}, wt = st.mul(K(.37, .71, .23, .59)).fract(), Tt = K(-3.7, -1.4, .7, 3.1).add(wt.mul(.8)).add(p6(xt.mul(K(.31, .43, .37, .29)).add(st.mul(K(1, 1.9, 2.7, .6)))).mul(.5)).mul(St), Et = () => r6(ct.sub(Tt).mul(2.9).pow2().negate()).mul(wt.yzwx.mul(.7).add(.3)).dot(K(.6, 1, .85, .5)).mul(u.and(_e).select(0, 1)).mul(o8(12, 6, xt.abs())), en = () => Et().add(Ct(.83, 4.4, 0).mul(.22)).mul(r6(ve.mul(.17).pow2().negate())), tn = o8(-.8, -.3, T.w), nn = () => ut(ct.sub(.9), tn.mul(2.6).add(2.6)).add(ut(ct.add(1.2).add(p6(xt.mul(.8))), tn.mul(3.4).add(3.4)).mul(.6)), rn = V(1).sub(h), an = B(() => {
-		let e = W(0).toVar();
-		return ay(ve.abs().lessThan(13).and(ht.greaterThan(.004)), () => {
-			e.assign(W(en().mul(E).mul(pt).mul(rn), nn().mul(V(1).sub(tn).pow(1.5)).mul(mt)).mul(ht));
-		}), e;
-	})().toVar(), on = an.x, sn = an.y, cn = _e.select(rt.x, rt.y.mul(.5)).mul(E).mul(rn).mul(o8(.3, .9, c.w)), ln = r6(_e.select(ve.add(3).mul(.115), ve.add(.6).mul(.17)).pow2().negate()).mul(r6(xt.mul(.15).pow2().negate())).mul(cn), un = r6(xt.abs().sub(4.4).mul(.42).pow2().negate()).mul(r6(ve.add(.8).mul(.27).pow2().negate())).mul(cn), dn = V(1).add(de.mul(.05)).sub(pe.mul(ye).mul(.07)).add(yt.mul(.097)).add(me.mul(.091)).sub(ot.mul(.07)).add(Ce.mul(.16)).sub(Se.mul(.12)).add(we.mul(.15)).sub(xe.mul(.035)), fn = o8(.33, .89, f).mul(o8(-2.6, 1.3, l.z.negate())), pn = f.sub(.83).mul(24).pow2().add(l.y.mul(4).add(.7).pow2()).add(.23).sqrt().mul(14.8).add(yt.mul(.41)), mn = p6(pn).mul(fn).mul(V(1).sub(o8(.64, 2.9, pn.fwidth()))), hn = p6(M.mul(.21).add(1.3)).mul(.25).add(.4).add(me.mul(.9)).add(ot.mul(1.7)).clamp(0, 1.2), gn = V(1).sub(ln.mul(_e.select(.7, .25))).mul(V(1).sub(_e.select(rt.x.mul(.6), 0))), _n = G(1.18, 1.415, 1.485).sub(G(.12, .055, -.01).mul(O)).sub(G(.3, .32, .26).mul(bt)).sub(G(0, .15, .125).mul(oe).mul(hn)).sub(G(.03, .2, .15).mul(ht).mul(hn).mul(gn)).sub(G(.01, .035, .03).mul(ht).mul(_e.select(1, .3)).mul(E).mul(hn).mul(gn)).sub(G(.17, .3, .29).mul(on)).sub(G(.54, .6, .56).mul(sn)).add(G(.03, .2, .19).mul(it)).add(G(.02, .13, .1).mul(at)).sub(G(.16, .26, .25).mul(g).mul(V(1).sub(rt.y.mul(.8).mul(o8(.2, -.7, p))))).add(G(.03, .1, .08).mul(ln).mul(_e.select(1, .3))).add(G(.03, .1, .08).mul(un)).add(G(.03, -.3, -.235).mul(ot).mul(V(1).sub(re.mul(.3)))).add(G(.05, .05, -.1).mul(Ce)).add(G(.07, -.13, -.24).mul(Se)).add(G(.02, -.14, -.1).mul(me)).add(G(.06, -.02, .025).mul(fn)).sub(G(.02, .2, .15).mul(o8(.42, .86, f)).mul(V(1).sub(it.mul(.7)))).add(mn.mul(.013)), vn = () => p6(m.mul(b(1.9).mul(11).add(58)).add(p.mul(.47)).add(y.mul(5))).mul(p6(m.mul(b(2.7).mul(8).add(19)).add(y.mul(2.1))).mul(.5).add(.5)).mul(b(4.3).mul(.45).add(.55)), yn = () => p6(m.mul(3.3).add(y.mul(4.1))).mul(b(3.7)), bn = () => r6(m.sub(b(5.9).mul(.5)).mul(7).pow2().add(p.sub(b(7.3).mul(.4)).mul(5).pow2()).negate()).mul(o8(.2, .7, b(8.9))), xn = () => G(1.18, 1.11, 1.15).add(G(.02, .09, .07).mul(b(2.4))).add(G(.02, .05, .045).mul(yn())).add(G(.05, .2, .19).mul(bn())).add(G(0, -.16, -.1).mul(ot)).add(G(.035, .19, .18).mul(w())).add(G(.2, .78, .74).mul(S())).add(G(.02, .17, .12).mul(at)).add(G(.07, .17, .16).mul(it)).sub(G(.08, .18, .16).mul(o8(.8, 1.05, m.abs()))), Sn = B(() => {
-		let e = K(1, 1, 1, 0).toVar();
-		return ay(h.greaterThan(0), () => {
-			let t = vn().toVar();
-			e.assign(K(xn().add(t.mul(.022)), t));
-		}), e;
-	})().toVar(), Cn = _n.mul(rn).add(Sn.xyz.mul(h)).mul(dn.sub(dn.sub(1).mul(h).mul(.89))), wn = de.mul(.01).add(yt.mul(.036)).add(me.mul(.036)).sub(pe.mul(ye).mul(.044)).add(O.mul(.42)).add(ae.mul(1.15)).add(Ce.mul(he.mul(.35).add(.2))).add(we.mul(2.2)).sub(xe.mul(ye).mul(.02)).mul(rn).add(mn.mul(.006)).sub(on.mul(.28)).add(un.mul(.42)), Tn = cT.dFdx(), En = cT.dFdy().cross(wT), tr = wT.cross(Tn), nr = Tn.dot(En), rr = En.mul(wn.dFdx()).add(tr.mul(wn.dFdy())).mul(nr.sign().div(nr.abs().max(5e-4))), ir = V(1).sub(o8(0, .05, d));
-	s.normalNode = d6(wT.sub(rr.mul(ir).div(rr.length().mul(1.4).max(1))));
-	let ar = XT(e ? -1 : 1), or = o8(-.16, .18, Ce.add(we).add(ot.mul(.3))), sr = V(.1).add(oe.mul(1.2)).add(r6(ve.mul(.2).pow2().add(xt.mul(.15).pow2()).negate()).mul(c.w).mul(E).mul(.25)).add(g.mul(.9)).add(fn.mul(.25)).clamp().mul(or.mul(.75).add(.25)).mul(V(1).sub(pe.mul(.25))).mul(rn).add(h.mul(Sn.w.mul(.12).add(b(6.1).mul(.06)).add(.42))).mul(DE), cr = d6(pw.sub(oT)), lr = V(1).sub(r8(vb(cr, TT), 0, 1)).pow(3), ur = G(.015, .008, .005).mul(lr).mul(rn).mul(DE.pow(3)), dr = e ? Array.from({ length: 6 }, () => q(new I())) : [], fr = V(1);
-	for (let e of dr) {
-		let t = iT.mul(G(1, 1, -1)).sub(e), n = t.xy.dot(t.xy).add(t.z.pow2().mul(.001));
-		fr = fr.mul(V(1).sub(r6(n.div(-2.35)).mul(.42)));
-	}
-	let pr = a4.rgb.mul(Cn).add(ur).add(G(.008, .003, .002).mul(rn).mul(DE.pow(3)).mul(V(1).sub(r8(a4.r, 0, 1))));
-	s.roughnessNode = V(.55).sub(h.mul(.21)).add(me.mul(.21).add(pe.mul(.08)).mul(rn)).add(on.mul(.3)).add(sn.mul(.3));
-	let mr = V(1).sub(ST.dot(lT).clamp()).pow(3), N = o8(.8, .4, a7("color", "vec3").b.div(.19)).mul(T.z), P = G(1).sub(G(.72, .84, .86).mul(mr.mul(N).mul(2.3).min(1))), hr = pr.mul(fr).mul(ar.under).mul(P).toVar(), gr = hr.r.min(hr.g).min(hr.b).max(0), _r = q(0), vr = 0;
-	for (let e = 0; e < i.place.length; e += 4) vr = Math.min(vr, i.place[e]);
-	let yr = n8(V(1), o8(vr + 8, vr + 78, A), _r);
-	s.outputNode = K(hr.add(gr.mul(.11).sqrt().sub(gr).max(0)), a4.a.mul(yr)), s.maskShadowNode = yr.greaterThan(.5), jE(s, ar, sr);
-	let br = new ul(a, s);
-	return br.userData.guitar = ar, br.userData.alone = _r, br.userData.pores = o, br.userData.thumbFold = dt, br.userData.bends = Te, br.userData.lift = ee.value, br.userData.wires = dr, br.frustumCulled = !1, br.castShadow = br.receiveShadow = !0, br;
-}
-function HE(e) {
-	let t = e.geometry.index.array, n = e.geometry.attributes.position.array, r = e.geometry.getAttribute("normal");
-	r || (r = new ys(new Float32Array(n.length), 3).setUsage(er), e.geometry.setAttribute("normal", r));
-	let i = r.array;
-	i.fill(0);
-	for (let e = 0; e < t.length; e += 3) {
-		let r = 3 * t[e], a = 3 * t[e + 1], o = 3 * t[e + 2], s = n[a] - n[r], c = n[a + 1] - n[r + 1], l = n[a + 2] - n[r + 2], u = n[o] - n[r], d = n[o + 1] - n[r + 1], f = n[o + 2] - n[r + 2], p = c * f - l * d, m = l * u - s * f, h = s * d - c * u;
-		i[r] += p, i[r + 1] += m, i[r + 2] += h, i[a] += p, i[a + 1] += m, i[a + 2] += h, i[o] += p, i[o + 1] += m, i[o + 2] += h;
-	}
-	for (let e = 0; e < i.length; e += 3) {
-		let t = 1 / Math.sqrt(i[e] ** 2 + i[e + 1] ** 2 + i[e + 2] ** 2 || 1);
-		i[e] *= t, i[e + 1] *= t, i[e + 2] *= t;
-	}
-	return r.needsUpdate = !0, r;
-}
-function UE(e, t) {
-	let n = e.material;
-	e.userData.guitar.set(t), n.color.set(t.rig?.skin ?? "#ffffff"), n.opacity = t.rig?.opacity ?? 1, e.userData.alone.value = +!t.rig?.body?.visible;
-	let r = n.opacity < 1;
-	n.transparent && n.depthWrite !== r || (n.transparent = !0, n.depthWrite = !r, n.needsUpdate = !0), e.castShadow = n.opacity > .65;
-}
-var WE = 48, GE = 24, KE = 64, qE = 96 / GE, JE;
-function YE() {
-	if (JE) return JE;
+var YT = "data:application/wasm;base64,AGFzbQEAAAABQAZgAXwBfGABfwBgDH9/f39/f39/f39/fwBgDn9/f39/f39/f398fHx/AGALf39/f39/f39/f38AYAV/f39/fwACCwEDZW52A2V4cAAAAwYFAQIDBAUEBQFwAQEBBQMBABEGEQJ/AUGAgMAAC38AQeCMwAALB0EHBm1lbW9yeQIABHR1cm4AAQVjYXJyeQACBWxpZ2h0AAMFcGFpbnQABAdub3JtYWxzAAULX19oZWFwX2Jhc2UDAQqvJgX5AQcCfwF8AXsBfAF7AXwBe0GgcyEBA0AgACABaiICQYANaisDACEDIAJB4Axq/QoDACEEIAJBiA1qKwMAIQUgAkHoDGr9CgMAIQYgAkGQDWorAwAhByACQfAMav0KAwAhCCABQZCNwIAAaiACQfgMav0KAwAgAkGYDWorAwD9IgH9CwQAIAFBgI3AgABqIAggB/0iAf0LBAAgAUHwjMCAAGogBiAF/SIB/QsEACABQeCMwIAAaiAEIAP9IgH9CwQAIAFBoI3AgABqIAJBoA1q/QADAP0LBAAgAUGwjcCAAGogAkGwDWr9AAMA/QsEACABQeAAaiIBDQALC8cHBwJ8BH8BewN8AX8FewJ9AkAgAEEBSA0AIAm3IQwgCCsDACENQQAhDgNAIAcgAi8BAEEMbGoiCUEEav1dAgD9XyAHIAIvAQJBDGxqIg9BBGr9XQIA/V/98AEgByACLwEEQQxsaiIQQQRq/V0CAP1f/fABIAcgAi8BBkEMbGoiEUEEav1dAgD9X/3wAf0MAAAAAAAA0D8AAAAAAADQP/3yASABQQRq/V0CAP1f/fABIRICQCAJKgIAuyAPKgIAu6AgECoCALugIBEqAgC7oEQAAAAAAADQP6IgASoCALugIhMgDWNFDQAgDSATIA2hIAgrAwiioCETIAgrAyBEAAAAAAAAAABhDQBEAAAAAAAAAAAhFAJAIAgrAxAgCCsDGCIVIBMgFaFEexSuR+F6lD+ioCATIBMgFWMbIhOhRAAAAAAAADpAoyIVRAAAAAAAAAAAZQ0ARAAAAAAAAPA/IRQgFUQAAAAAAADwP2YNACAVIBWiRAAAAAAAAAhAIBUgFaChoiEUCyASIBREmpmZmZmZ2b+iRAAAAAAAAPA/oP0U/fIBIRILAkACQCAEIA5BAWoiFkECdGooAgAiECAEIA5BAnRqKAIAIglLDQBEAAAAAAAAAAAhFf0MAAAAAAAAAAAAAAAAAAAAACEXDAELIAUgCWohDyAQIAlrIREgEiAX/Q0ICQoLDA0ODwgJCgsMDQ4PIRggEiAX/Q0AAQIDBAUGBwABAgMEBQYHIRkgBiAJQQJ0aiEQIBP9FCEa/QwAAAAAAAAAAAAAAAAAAAAAIRdEAAAAAAAAAAAhFQNAIBcgECoCALsiFP0UIA8tAABB4ABsIglBsIDAgABq/QAEACAaIAlBgIDAgABq/QAEAP3yASAZIAlBkIDAgABq/QAEAP3yAf3wASAYIAlBoIDAgABq/QAEAP3yAf3wAf3wAf3yAf3wASEXIBUgCUHYgMCAAGorAwAgEyAJQcCAwIAAaisDAKIgEiAJQciAwIAAav0AAwD98gEiG/0hAKAgG/0hAaCgIBSioCEVIA9BAWohDyAQQQRqIRAgEUF/aiIRDQALCyAKIBUgDKK2OAIIIAogF/0hAbYiHDgCBCAKIBf9IQC2Ih04AgACQAJAIAsNAEEAIQsMAQsgC0EANgIMIAsgHDgCBCALIB04AgAgCyATtjgCECALIBW2OAIIIAsgEv0hAbY4AhggCyAS/SEAtjgCFCALIAMgDmosAACyOAIcIAtBIGohCwsgAkEIaiECIApBDGohCiABQQxqIQEgFiEOIBYgAEcNAAsLC6sLFAF/AnwBfQF/AX0BfwF8AX8BewF8An8BfAF7AXwBewF8AXsCfAF/D3wCQCAAIAFODQAgCUEwaiEORAAAAAAAAPA/IAuhIQ8gCpohEANAQwAAgD8hEQJAIAIgAEEFdGoiEioCECITQwAAyMJfDQAgAyAAQQJ0IglqIRREAAAAAAAAAAAhFQJAAkAgBCAJaiIJQQRqKAIAIhYgCSgCACIJSw0A/QwAAAAAAAAAAAAAAAAAAAAAIRdEAAAAAAAAAAAhGAwBCyAFIAlqIRkgFiAJayEaIAYgCUECdGohFiAUQQJqLAAAtyIb/RQhHCAUQQFqLAAAtyId/RQhHiAULAAAtyIf/RQhIEQAAAAAAAAAACEY/QwAAAAAAAAAAAAAAAAAAAAAIRcDQCAYIBktAABB4ABsIglBwIDAgABqKwMAIB+iIAlByIDAgABqKwMAIB2ioCAJQdCAwIAAaisDACAboqAgFioCALsiIaKgIRggFyAh/RQgICAJQYCAwIAAav0ABAD98gEgHiAJQZCAwIAAav0ABAD98gH98AEgHCAJQaCAwIAAav0ABAD98gH98AH98gH98AEhFyAZQQFqIRkgFkEEaiEWIBpBf2oiGg0ACwsgE7shIiAOIBIqAhyO/ABBMGxqISMgGEQAAAAAAADwPyAYIBiiIBf9IQAiISAhoiAX/SEBIhsgG6KgoJ+jIh2iISQgGyAdoiElICEgHaIhJiASKgIIuyEnIBIqAgS7ISggEioCALshKUEAIRIgByEWA0ACQCAjIBJBA3RqKwMAIipEAAAAAAAAAABhDQAgJiAIIBJBBXRqIgkrAwAgKaGiICUgCSsDCCAooaKgICQgCSsDECAnoaKgIAkrAxiaZEUNACAmIAcgEkHAAWxqIgkrAwAgKaGiICUgCSsDCCAooaKgICQgCSsDECAnoaKgIRhBwABBwAEgEkEFRhshGkQAAAAAAAAAACErQQAhGQNAIBgiGyAWIBlqIglBMGorAwAiLCAmIAlBGGorAwAiLaIgJSAJQSBqKwMAIi6ioCAkIAlBKGorAwAiL6KgIh2ioCEYAkACQCAbIAlBOGorAwAiHyAQoiIhZUUNACAYICFlDQELIBsgHSAtIAkrAwAgKaEiMKIgLiAJQQhqKwMAICihIjGioCAvIAlBEGorAwAgJ6EiMqKgIi2ioSEvIC0hLgJAIBsgIWNFDQAgISAvoSAdoyEuCwJAAkAgGCAhY0UNACAhIC+hIB2jISEMAQsgLCAtoCEhCwJAIB0gISAwIDCiIDEgMaKgIDIgMqKgIC0gLaKhIhsgHyAfROxRuB6F6+k/oqIiLSAbIC1kGyItICEgIaKgn6MiISAhoiIwIC4gLSAuIC6ioJ+jIhsgG6IiLqFEdEaU9gZf1D+iokQAAAAAAADwPyAtn6MiHSAvICEgG6FEdEaU9gZf5D+iICEgMKIgGyAuoqFEzhlR2ht8wb+ioCIboqKgIiEgHyAdoiIdRAAAAAAAAPA/IB1EAAAAAAAA8D9jGyIdIAqiIBuiIhtmRQ0AICsgHSAhoqAhKwwBCyAhIBuaZEUNACArIB0gGyAhoCIhICGioiAbRAAAAAAAABBAoqOgISsLIBogGUHAAGoiGUcNAAsgFSAqICuioCEVCyAWQcABaiEWIBJBAWoiEkEGRw0AC0QAAAAAAAAAACEYAkAgIkQAAAAAAABZQKBEAAAAAAAAN0CjIiFEAAAAAAAAAABlDQBEAAAAAAAA8D8hGCAhRAAAAAAAAPA/Zg0AICEgIaJEAAAAAAAACEAgISAhoKGiIRgLIA8gFSAYIBRBA2osAAC3RAAAAAAAwF/Ao0QAAAAAAADwP6CioiIYIAyiRAAAAAAAAPA/oCAYmqIQgICAgACiIAugtiERCyANIABBAnRqIBE4AgAgAEEBaiIAIAFHDQALCwv6CAQDfxB8AX0BfAJAIAAgAU4NACAAQQN0IQsgCiAAQQxsaiEMIAMgAEEFdGohCiAFIABBAnQiDWohAyAIIA1qIQggCSsDQCEOIAkrAzghDyAJKwMwIRAgCSsDKCERIAkrAyAhEiAJKwMYIRMgCSsDECEUIAkrAwghFSAJKwMAIRYDQCAKQRxqKgIAuyEXAkACQCAAIAJODQAgAyoCALshGAwBCyAFIAQgC2oiCS8BAEECdGoqAgC7IAUgCUECai8BAEECdGoqAgC7oCAFIAlBBGovAQBBAnRqKgIAu6AgBSAJQQZqLwEAQQJ0aioCALugRAAAAAAAANA/oiEYCyAXnCEZIAYgC2orAwAiGkQAAAAAAAAAAGMhCUQAAAAAAAAAACEbAkAgCkEYaioCALtEAAAAAAAAJkCgRAAAAAAAADFAoyIcRAAAAAAAAAAAZQ0ARAAAAAAAAPA/IRsgHEQAAAAAAADwP2YNACAcIByiRAAAAAAAAAhAIBwgHKChoiEbCyAXIBmhIR0gGkQAAAAAAAAAACAJGyEcRAAAAAAAAPA/IRdEAAAAAAAA8D8gG6EhGwJAIApBDGoqAgAiHkMAAAAAWw0AIB67RDMzMzMzM+M/oiEfAkACQCAZRAAAAAAAAAAAYQ0ARAAAAAAAAAAAIRcgCkEQaioCALtEAAAAAAAANMCgRAAAAAAAADlAoyIZRAAAAAAAAAAAZQ0BRAAAAAAAAPA/IRcgGUQAAAAAAADwP2YNASAZIBmiRAAAAAAAAAhAIBkgGaChoiEXDAELRAAAAAAAAPA/IAgqAgC7oSEXC0QAAAAAAADwPyAfIBeioSEXCyAdRM3MzMzMzOw/oyEfIBpEO99PjZduor+iRJqZmZmZmck/oCAcRHsUrkfhepQ/oqAgG0S6SQwCK4eWP6KgIRkgGkRYObTIdr6vv6JEPzVeukkM0j+gIBxEuB6F61G4nj+ioCAbRPyp8dJNYoA/oqAhHSAaRHsUrkfhepQ/okTwp8ZLN4nhP6AgHEQK16NwPQqnP6KgIBtEuB6F61G4nj+ioCEaAkACQCAHIABqLQAAIgkNAER7FK5H4Xq0PyEbRLgehetRuL4/IRwMAQsgGUTsUbgehevRPyAZoSAJuEQAAAAAAOBvQKMiHKKgIRkgHURxPQrXo3DVPyAdoSAcoqAhHSAaRIXrUbgeheM/IBqhIByioCEaIBxEuB6F61G4nr+iRHsUrkfherQ/oCEbIBxEcBSuR+F6dL+iRLgehetRuL4/oCEcCyAMIBcgGqIgGCAUIBggGCAWoiAVoKKgoiIaIBggGiAYZBuitjgCACAMQQhqIBcgGaIgHyAboiAYIA4gGCAYIBCiIA+goqCiIhogGCAaIBhkG6CitjgCACAMQQRqIBcgHaIgHyAcoiAYIBEgGCAYIBOiIBKgoqCiIhogGCAaIBhkG6CitjgCACAMQQxqIQwgBEEIaiEEIApBIGohCiADQQRqIQMgBkEIaiEGIAhBBGohCCABIABBAWoiAEcNAAsLC78ICQV/A30DfwJ8AX8CfAJ/A3wFeyAAQQNsIQUCQCAAQQFIDQAgBUEBIAVBAUobIQZBACEHAkAgBUEDTA0AIAZB/P///wdxIgchCCAEIQkDQCAJ/QwAAAAAAAAAAAAAAAAAAAAA/QsCACAJQRBqIQkgCEF8aiIIDQALIAYgB0YNAQsgBiAHayEIIAQgB0ECdGohCQNAIAlBADYCACAJQQRqIQkgCEF/aiIIDQALCwJAIAFBAUgNAEEAIQYDQCADIAJBBGovAQBBDGwiCWoqAgAhCiADIAJBAmovAQBBDGwiCGoqAgAhCyADIAIvAQBBDGwiB2oqAgAhDCAEIAdqIg0gAyAIQQRqIg5qKgIAuyADIAdBBGoiD2oqAgC7IhChIhEgAyAJQQhqIhJqKgIAuyADIAdBCGoiB2oqAgC7IhOhIhSiIAMgCEEIaiIVaioCALsgE6EiEyADIAlBBGoiFmoqAgC7IBChIheioSIQIA0qAgC7oLY4AgAgBCAPaiINIBMgCrsgDLsiGKEiGaIgC7sgGKEiGCAUoqEiEyANKgIAu6C2OAIAIAQgB2oiByAYIBeiIBEgGaKhIhEgByoCALugtjgCACAEIA5qIgcgEyAHKgIAu6C2OAIAIAQgFWoiByARIAcqAgC7oLY4AgAgBCAIaiIIIBAgCCoCALugtjgCACAEIBZqIgggEyAIKgIAu6C2OAIAIAQgEmoiCCARIAgqAgC7oLY4AgAgBCAJaiIJIBAgCSoCALugtjgCACACQQZqIQIgBkEDaiIGIAFIDQALCwJAIABBAUgNACAFQQMgBUEDSiIDG0F/akEDbiEJQQAhAgJAIANFDQAgCUEBaiIGQf7///8HcSIHQQNsIQIgBCEDIAchCQNAIANBEGoiCP0MAAAAAAAA8D8AAAAAAADwPyIaIAMqAgC7/RQgA0EMaioCALv9IgEiGyAb/fIBIANBBGoqAgC7/RQgCCoCALv9IgEiHCAc/fIB/fABIANBCGoqAgC7/RQgA0EUaiIIKgIAu/0iASIdIB398gH98AEiHiAaIB79DAAAAAAAAAAAAAAAAAAAAAD9Sv1S/e8B/fMBIhogHP3yASIc/SEBtjgCACAIIBogHf3yASId/SEBtjgCACADIBogG/3yASIb/SEAtv0TIBz9IQC2/SABIBv9IQG2/SADIB39IQC2/RP9DQABAgMEBQYHEBESEwwNDg/9CwIAIANBGGohAyAJQX5qIgkNAAsgBiAHRg0BCyAEIAJBAnRqIQQDQCAEQQhqIgNEAAAAAAAA8D8gBCoCALsiECAQoiAEQQRqIgkqAgC7IhMgE6KgIAMqAgC7IhEgEaKgIhREAAAAAAAA8D8gFEQAAAAAAAAAAGQbn6MiFCARorY4AgAgCSAUIBOitjgCACAEIBQgEKK2OAIAIARBDGohBCACQQNqIgIgBUgNAAsLCw==", XT = 48, ZT = 24, QT = 64, $T = 96 / ZT, DE;
+function OE() {
+	if (DE) return DE;
 	let { cage: e, wrist: t } = Ry(), { p: n, id: r, weight: i, n: a } = e, o = [], s = [], c = [], l = [], u = [];
 	for (let e = 0; e < a; e++) {
 		let a = n[3 * e] - t.x, d = t.y - n[3 * e + 1], f = n[3 * e + 2] - t.z;
@@ -40603,7 +40267,7 @@ function YE() {
 		let h = Math.atan2(f, d), g = 3.5 * Z((a + 90) / 45) * Z((16 - a) / 24) * Z(1.6 - Math.abs(h - .25) / .65) - 2.2 * Z((a + 105) / 35) * Z((-8 - a) / 24) * Z(1.6 - Math.abs(h + 1.15) / .5), _ = a > -68;
 		p < .01 || !(_ || g) || (o.push(e), s.push(+!!_), c.push(p), l.push(m / p), u.push(-g * Math.cos(h), g * Math.sin(h)));
 	}
-	return JE = {
+	return DE = {
 		at: new Uint16Array(o),
 		turning: new Uint8Array(s),
 		own: new Float32Array(c),
@@ -40611,59 +40275,59 @@ function YE() {
 		out: new Float32Array(u)
 	};
 }
-var XE = new L(), ZE = new L(), QE = new ci(), $E = new ai(), DD = new ai(), OD = new ai(), kD = new I(), AD = new I(), jD = new I(), MD = /* @__PURE__ */ new Float64Array(225), ND = /* @__PURE__ */ new Float64Array(585);
-function PD(e, t, { from: n, along: r, numbers: [, i] }) {
-	let { cage: a, wrist: o } = Ry(), { p: s } = a, { at: c, turning: l, own: u, arm: d, out: f } = YE();
-	ZE.multiplyMatrices(XE.copy(e[0]).invert(), e[1]), ZE.decompose(kD, DD, AD);
-	let { elements: p } = ZE;
-	jD.set(o.x + WE, o.y, o.z);
-	for (let e = 0; e <= GE; e++) e && (OD.copy($E).slerp(DD, Z((e - .5) / GE)), jD.add(kD.set(-4, 0, 0).applyQuaternion(OD))), jD.toArray(MD, 9 * e), OD.copy($E).slerp(DD, Z(e / GE)), kD.set(0, 1, 0).applyQuaternion(OD).toArray(MD, 9 * e + 3), kD.set(0, 0, 1).applyQuaternion(OD).toArray(MD, 9 * e + 6);
-	kD.set(o.x - WE, o.y, o.z).applyMatrix4(ZE).sub(jD);
-	for (let e = 0; e <= GE; e++) for (let t = 0; t < 3; t++) MD[9 * e + t] += kD.getComponent(t) * Z(e / GE);
-	for (let e = 0; e <= KE; e++) {
-		let t = e / KE, n = QE.elements;
+var kE = new L(), AE = new L(), jE = new ci(), ME = new ai(), NE = new ai(), PE = new ai(), FE = new I(), IE = new I(), LE = new I(), RE = /* @__PURE__ */ new Float64Array(225), zE = /* @__PURE__ */ new Float64Array(585);
+function BE(e, t, { from: n, along: r, numbers: [, i] }) {
+	let { cage: a, wrist: o } = Ry(), { p: s } = a, { at: c, turning: l, own: u, arm: d, out: f } = OE();
+	AE.multiplyMatrices(kE.copy(e[0]).invert(), e[1]), AE.decompose(FE, NE, IE);
+	let { elements: p } = AE;
+	LE.set(o.x + XT, o.y, o.z);
+	for (let e = 0; e <= ZT; e++) e && (PE.copy(ME).slerp(NE, Z((e - .5) / ZT)), LE.add(FE.set(-4, 0, 0).applyQuaternion(PE))), LE.toArray(RE, 9 * e), PE.copy(ME).slerp(NE, Z(e / ZT)), FE.set(0, 1, 0).applyQuaternion(PE).toArray(RE, 9 * e + 3), FE.set(0, 0, 1).applyQuaternion(PE).toArray(RE, 9 * e + 6);
+	FE.set(o.x - XT, o.y, o.z).applyMatrix4(AE).sub(LE);
+	for (let e = 0; e <= ZT; e++) for (let t = 0; t < 3; t++) RE[9 * e + t] += FE.getComponent(t) * Z(e / ZT);
+	for (let e = 0; e <= QT; e++) {
+		let t = e / QT, n = jE.elements;
 		for (let e = 0; e < 9; e++) n[e] = t * p[e + Math.floor(e / 3)] + (e % 4 ? 0 : 1 - t);
-		QE.invert();
-		for (let t = 0; t < 9; t++) ND[9 * e + t] = n[t];
+		jE.invert();
+		for (let t = 0; t < 9; t++) zE[9 * e + t] = n[t];
 	}
 	for (let e = 0; e < c.length; e++) {
 		let a = 3 * c[e];
 		if (t[a + 1] += f[2 * e], t[a + 2] += f[2 * e + 1], !l[e]) continue;
 		let m = s[a] + t[a], h = m < n;
 		h && (m = r(m));
-		let g = (o.x + WE - m) / qE;
-		if (g <= 0 || g >= GE) continue;
+		let g = (o.x + XT - m) / $T;
+		if (g <= 0 || g >= ZT) continue;
 		let _ = s[a + 1] + t[a + 1], v = s[a + 2] + t[a + 2], y = _ - o.y, b = v - o.z, x = Math.floor(g), S = g - x, C = 9 * x, w = C + 9, T = d[e], E = 0, D = 0, O = 0;
 		for (let t = 0; t < 3; t++) {
-			let n = (1 - S) * (MD[C + t] + MD[C + 3 + t] * y + MD[C + 6 + t] * b) + S * (MD[w + t] + MD[w + 3 + t] * y + MD[w + 6 + t] * b), r = t ? t > 1 ? v : _ : m, i = r + T * (p[t] * m + p[4 + t] * _ + p[8 + t] * v + p[12 + t] - r), a = u[e] * (n - i);
+			let n = (1 - S) * (RE[C + t] + RE[C + 3 + t] * y + RE[C + 6 + t] * b) + S * (RE[w + t] + RE[w + 3 + t] * y + RE[w + 6 + t] * b), r = t ? t > 1 ? v : _ : m, i = r + T * (p[t] * m + p[4 + t] * _ + p[8 + t] * v + p[12 + t] - r), a = u[e] * (n - i);
 			t > 1 ? O = a : t ? D = a : E = a;
 		}
-		let k = 9 * Math.round(T * KE);
-		t[a] += (ND[k] * E + ND[k + 3] * D + ND[k + 6] * O) / (h ? i : 1), t[a + 1] += ND[k + 1] * E + ND[k + 4] * D + ND[k + 7] * O, t[a + 2] += ND[k + 2] * E + ND[k + 5] * D + ND[k + 8] * O;
+		let k = 9 * Math.round(T * QT);
+		t[a] += (zE[k] * E + zE[k + 3] * D + zE[k + 6] * O) / (h ? i : 1), t[a + 1] += zE[k + 1] * E + zE[k + 4] * D + zE[k + 7] * O, t[a + 2] += zE[k + 2] * E + zE[k + 5] * D + zE[k + 8] * O;
 	}
 	return t;
 }
-var FD = (e, t) => Math.exp(-((e / t) ** 2)), ID = [
+var VE = (e, t) => Math.exp(-((e / t) ** 2)), HE = [
 	[0, 8.5],
 	[.5, 8],
 	[0, 7.5],
 	[.2, 7]
-], LD = 2.6, RD = {
+], UE = 2.6, WE = {
 	high: 2,
 	more: .9,
 	near: 2.6,
 	palm: 15,
 	line: .62
-}, zD = [
+}, GE = [
 	[1.1, 3],
 	[.75, 3.4],
 	[.6, 3.6],
 	[.5, 3.4]
-], BD = 1.22, VD;
-function HD() {
-	if (VD) return VD;
+], KE = 1.22, qE;
+function JE() {
+	if (qE) return qE;
 	let { cage: e, rest: t } = Ry(), { p: n, id: r, weight: i, n: a } = e;
-	return VD = t.slice(1).map((e, t) => {
+	return qE = t.slice(1).map((e, t) => {
 		let o = new I(...ky.hinge[t + 1][1]), s = e[1].clone().sub(e[0]).normalize(), c = e[2].clone().sub(e[1]).normalize(), l = e[2].distanceTo(e[1]), u = new I(), d = new I(), f = s.clone().add(c).normalize(), p = f.clone().cross(o).normalize(), m = f.clone().cross(p);
 		p.z < 0 && (p.negate(), m.negate());
 		let h = () => ({
@@ -40672,7 +40336,7 @@ function HD() {
 			free: []
 		}), g = h(), _ = h(), v = h(), y = h(), b = e[3].clone().sub(e[2]).normalize().add(c).normalize(), x = b.clone().cross(o).normalize(), S = b.clone().cross(x);
 		x.z < 0 && (x.negate(), S.negate());
-		let [C, w] = zD[t], T = (o, s) => {
+		let [C, w] = GE[t], T = (o, s) => {
 			let c = 0, l = 0;
 			for (let d = 0; d < a; d++) {
 				let a = u.fromArray(n, 3 * d).sub(e[1]).dot(f);
@@ -40682,30 +40346,30 @@ function HD() {
 				p < .9 || (c = Math.min(c, u.dot(m)), l = Math.max(l, u.dot(m)));
 			}
 			return l - c;
-		}, E = Math.min(1.6, Math.max(0, (T(-20, -14) - (T(-2, 2) + 1) / BD) / 2));
+		}, E = Math.min(1.6, Math.max(0, (T(-20, -14) - (T(-2, 2) + 1) / KE) / 2));
 		for (let o = 0; o < a; o++) {
 			let a = u.fromArray(n, 3 * o).sub(e[1]).dot(f), s = 0;
 			if (a > -34 && a < l - 1) for (let e = 4 * o; e < 4 * o + 4; e++) r[e] >= 3 * t + 5 && r[e] < 3 * t + 8 && (s += i[e] / 65535);
 			if (s > .6) {
-				let e = u.dot(m), t = u.dot(p), n = Math.atan2(e, t), r = Math.hypot(e, t), i = Z((2.1 - Math.abs(n)) / .9), c = FD(a + 1.5, 5) * (FD(n - .76, .4) + FD(n + .76, .4)), f = FD(a + 1, 5) * FD(n, .36), h = FD(a + .5, 5.5) * FD(Math.abs(n) - 1.45, .42), _ = FD(Math.abs(n) - 1.35, .7), v = .4 * Z((a - 3) / 8) * Z((l - 4 - a) / 8), y = E * Z((-4 - a) / 9) * Z((a + 34) / 14) * FD(Math.abs(n) - 1.6, .75) * Z((2.8 - Math.abs(n)) / .8), b = ((.85 * c + .25 * f + .4 * h - v * _) * i - y) * Z((s - .6) / .3);
+				let e = u.dot(m), t = u.dot(p), n = Math.atan2(e, t), r = Math.hypot(e, t), i = Z((2.1 - Math.abs(n)) / .9), c = VE(a + 1.5, 5) * (VE(n - .76, .4) + VE(n + .76, .4)), f = VE(a + 1, 5) * VE(n, .36), h = VE(a + .5, 5.5) * VE(Math.abs(n) - 1.45, .42), _ = VE(Math.abs(n) - 1.35, .7), v = .4 * Z((a - 3) / 8) * Z((l - 4 - a) / 8), y = E * Z((-4 - a) / 9) * Z((a + 34) / 14) * VE(Math.abs(n) - 1.6, .75) * Z((2.8 - Math.abs(n)) / .8), b = ((.85 * c + .25 * f + .4 * h - v * _) * i - y) * Z((s - .6) / .3);
 				Math.abs(b) > .01 && (d.copy(m).multiplyScalar(e / r).addScaledVector(p, t / r).multiplyScalar(b), g.at.push(o), g.by.push(...d), g.free.push(Z((1.6 - n) / .4) * Z((n + 2.4) / .4)));
 			}
 			if (s > .6) {
-				let e = u.dot(m), n = u.dot(p), r = Math.atan2(e, n), i = Math.abs(r), c = Math.hypot(e, n), f = t ? 1 : Z(((r < 0 ? r + 2 * Math.PI : r) - 2.85) / .8), h = a - 3.2 * Z((i - 1.2) / 1.2), g = h < 0 ? RD.palm : l - 4, v = (RD.high + (h < 0 ? 0 : RD.more * Z(h / 6))) * Z((i - 1.15) / .95) * (1 - (1 - RD.line) * Math.exp(-Math.abs(h) / RD.near)) * (1 - Z((Math.abs(h) - 3) / (g - 3))), y = FD(a - 6.5, 7) * FD(i - 1.9, .6), b = (f * v - (1.15 - .65 * f) * y) * Z((s - .6) / .3);
+				let e = u.dot(m), n = u.dot(p), r = Math.atan2(e, n), i = Math.abs(r), c = Math.hypot(e, n), f = t ? 1 : Z(((r < 0 ? r + 2 * Math.PI : r) - 2.85) / .8), h = a - 3.2 * Z((i - 1.2) / 1.2), g = h < 0 ? WE.palm : l - 4, v = (WE.high + (h < 0 ? 0 : WE.more * Z(h / 6))) * Z((i - 1.15) / .95) * (1 - (1 - WE.line) * Math.exp(-Math.abs(h) / WE.near)) * (1 - Z((Math.abs(h) - 3) / (g - 3))), y = VE(a - 6.5, 7) * VE(i - 1.9, .6), b = (f * v - (1.15 - .65 * f) * y) * Z((s - .6) / .3);
 				Math.abs(b) > .01 && (d.copy(m).multiplyScalar(e / c).addScaledVector(p, n / c).multiplyScalar(b), _.at.push(o), _.by.push(...d), _.free.push(f));
 			}
 			let c = u.fromArray(n, 3 * o).sub(e[2]).dot(b);
 			if (c > -3 * w && c < 15) {
 				let e = 0;
 				for (let n = 4 * o; n < 4 * o + 4; n++) (r[n] === 3 * t + 6 || r[n] === 3 * t + 7) && (e += i[n] / 65535);
-				let n = u.dot(S), a = u.dot(x), s = Math.hypot(n, a), l = C * FD(c - 1.2, c > 1.2 ? 7 : w) * Z((Math.abs(Math.atan2(n, a)) - 1.3) / .9) * Z((e - .6) / .3);
+				let n = u.dot(S), a = u.dot(x), s = Math.hypot(n, a), l = C * VE(c - 1.2, c > 1.2 ? 7 : w) * Z((Math.abs(Math.atan2(n, a)) - 1.3) / .9) * Z((e - .6) / .3);
 				l > .01 && (d.copy(S).multiplyScalar(n / s).addScaledVector(x, a / s).multiplyScalar(l), v.at.push(o), v.by.push(...d), v.free.push(0));
 			}
 			let h = n[3 * o + 2] - e[0].z;
 			if (h < 0) continue;
 			let T = n[3 * o] - e[0].x, D = n[3 * o + 1] - e[0].y;
 			if (T * T + D * D > 484) continue;
-			let [O, k] = ID[t], A = Z(h / 5), j = (O * FD(T + 1, k) * FD(D, k) + LD / 2 * FD(T, 8) * (FD(D - 10.5, 4.5) + FD(D + 10.5, 4.5))) * A;
+			let [O, k] = HE[t], A = Z(h / 5), j = (O * VE(T + 1, k) * VE(D, k) + UE / 2 * VE(T, 8) * (VE(D - 10.5, 4.5) + VE(D + 10.5, 4.5))) * A;
 			Math.abs(j) < .01 || (y.at.push(o), y.by.push(.35 * j, 0, j), y.free.push(1));
 		}
 		let D = (e) => ({
@@ -40721,41 +40385,41 @@ function HD() {
 		};
 	});
 }
-var UD = ({ at: e, by: t, free: n }, r, i, a) => {
+var YE = ({ at: e, by: t, free: n }, r, i, a) => {
 	if (r) for (let o = 0; o < e.length; o++) {
 		let s = i ? r * n[o] : r;
 		for (let n = 0; n < 3; n++) a[3 * e[o] + n] += s * t[3 * o + n];
 	}
 };
-function WD(e, t, n = !1) {
-	return HD().forEach(({ middle: r, inside: i, end: a, big: o }, s) => {
-		UD(r, Z((70 * e[10 * s + 5] - 15) / 50), n, t), UD(i, Z((70 * e[10 * s + 5] - 20) / 50), n, t), n || UD(a, 1 - Z((50 * e[10 * s + 8] - 10) / 30), n, t), UD(o, Z((60 * e[10 * s] - 5) / 50), n, t);
+function XE(e, t, n = !1) {
+	return JE().forEach(({ middle: r, inside: i, end: a, big: o }, s) => {
+		YE(r, Z((70 * e[10 * s + 5] - 15) / 50), n, t), YE(i, Z((70 * e[10 * s + 5] - 20) / 50), n, t), n || YE(a, 1 - Z((50 * e[10 * s + 8] - 10) / 30), n, t), YE(o, Z((60 * e[10 * s] - 5) / 50), n, t);
 	}), t;
 }
-var GD = "vAG9Ab4BzQHOAdEB0gHTAdQB1QHWAdcB2AHZAdoB2wHcAd8B4AHhAeIB4wHmAekBGAIZAhoCGwIwAjUCNgI8Aj0CPgI/AkACQgJDAkQCRQIKAxgDGgMbAxwDlAOVA5YDlwOYA5kDmgObA64DsAOzA7QDIwQkBCUEgASBBIIEiQSKBIsElgQEBQUFEwUUBRUFUgW7BbwFvQXuBe8F8AUhBiIGIwZfBmAGYQZxBnIGcwYfByAHTwdQB1EHfAd9B34HfweAB4EHhQeGB4cHmgebB5wHzQfOB88H9Af1B/YHbwhwCHEIcghzCHQItwi4CLkI2wjcCN0IQQlCCUMJdAl1CXYJgAmBCYIJhgmHCYgJ3QneCd8J+wn8Cf0JDQoOCg8KLgovCjAKTApNCk4KUgpTCogKiQqKCpcKmAqZCscKyArJCicLKAspC0ULRgtHC40LjguPC5kLmgubC6ULpgunC64LrwuwC7ELsguzC7cLuAu5C2gMaQxqDMgMyQzKDOAM4QxSDWgNdg13DXgNiA2JDYoNlA2XDZgNvg2/DcANwQ3CDcMN3w3gDeEN4g3jDeQNQw5EDm0Obg5vDrgOuQ66DnsPfA99D4QPhQ+GD4oPiw+MD5MPlA+VD/YP9w/4D/wP/Q/+D00QThBPEIwQjRDCEMMQxBABEQIRAxFrEWwRbRGXEd4R7BHtEe4R8hHzEfQRQxJEEkUSWxJcEl0SahJrEmwSeRJ6EnsSfxKAEoESihKjEqQSpRKmEqcSqBKvErASsRIWExcTGBMhE0cTSBOCE4QTnROeE58T1hPXE9gTSBRJFEoUThRPFFAUVBRVFFYUrhSvFLAU3xTgFOcU6BTpFDAVMRUyFTMVNBU1FT8VQBVBFX4VlRWxFbIVsxW6FbsVvBUeFh8WIBYYFxkXGhelF6YXpxfbF9wX3Rf7F4MYhBiFGIYYhxiIGK0YrhivGLYYtxi4GMIYwxjEGOwY7RjuGAEZAhkDGQoZCxkMGRAZERkSGSUZJhknGTQZNRk2GTcZOBk5GToZOxk8GVEZdhl3GXgZlxmYGZkZ0BnRGdIZ2RnaGdsZ7hnvGfAZ9Bn1GfYZ9xn4GfkZWShaKFsoXChgKGEoYihjKGQoZShmKGcoaChpKGooayhsKG0obihvKHAocShyKHModCh1KHYodyh4KHkoeih7KHwofSh+KH8ogCiBKIIogyiEKIUohiiHKIgoiSiKKIsojCiNKI4ojyiQKJEokiiTKJQolSiWKJ8ooCihKKIooyikKKUopiinKKgoqSiqKKsorCitKK4oryiwKLEosiizKLQotSi2KLcouCi5KLoouyi9KMAowSjCKMQoxSjHKMgoyijLKMwozSjOKM8o0CjRKNIo0yjUKNUo1ijXKNgo2SjaKNso3CjdKN4o3yjgKOEo4ijjKOQo5SjmKAwpDSkQKRIpEykUKRcpGCkZKRopGykcKSApISkiKSMpJCklKSspLCkuKdEp0inTKdQp1SnWKdcp2CnZKdop2yncKd0p3infKeAp4SniKeMp5CnlKeYp5ynoKekp6inrKewp7SnuKe8p8CnxKfIp8yn0Kf4p/ykAKgEq6CrpKuoq6yrsKu0q7irvKvAq8SryKvMq9Cr1KvYq9yr4Kvkq+ir7Kvwq/Sr+Kv8qACsBKwIrAysEKwUrBisHKwgrCSsKKwsriyuMK40rjiuPK5ArkSuSK+0r7ivvK/Ar8SvyK/Mr9Cv1K/Yr9yv4K/kr+iv7K/wr/Sv+K/8rACwBLAIsAywELAUsBiwHLAgsCSwKLAssDCwNLA4sDywQLBEsEiwTLBQsFSwWLBcsGCwZLBosGywcLB0sHiwfLCAsISwiLDUsNiw3LDgsOSw6LDssPCw9LD4sPyxALEEsQixDLEQsRSxGLEcsSCxJLEosSyxMLE0sTixPLFAsUSxSLFMsVCxVLFYsVyxYLFksWixbLFwsXSxeLF8sYCxhLGIsYyxkLGUsZixnLGgsaSxqLG0scCxzLHQsdyx4LHoseyx8LIgsiyyOLJcsXi1fLWAtYi1jLWUtZi0VNBY0FzQYNBk0GjQbNBw0HTTyNfM19DX1NfY1+DUfNiA2ITYiNiM2JDYlNiY2JzYoNik2KjYrNiw2LTYuNi82MDYyNjM2NTY2Njk2TDZNNk42TzZQNlE2UjZTNlQ2yzbMNs02zzbQNtE20jZJOUo5SzlMOU05TjlPOVA5UTlSOVM5VDlVOVY5VzlYOVk5WjlbOVw5XTleOV85YDlhOWI5YzlkOWc5ajlrOWw5bjlvOXE5cjlzOXQ5dTl2OXc5eDl5OXo5ezl8OX05fjl/OYA5gTmCOYM5hDmFOYY5hzmIOYk5ijmLOYw5jTmOOY85kDk8Oj06Pjo/OkA6QTpCOkM6RDpXOlg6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", KD = "uwG8Ab0BzQHOAc8B0AHRAdIB0wHUAeUB5gHnARgCGQIcAh0CHgIpAioCMAIxAkIClQOWA5cDmAOjA6sDrQOuA68DsQOyA/MD9AMjBCQEiQSKBIsElASVBJYE2QTaBNsEUgVTBVQFcwV0BXUFuwW8Bb0F0AXRBdIF2QXaBdsF7gXvBfAFXAZdBl4GXwZgBmEGiQaKBosGYQdiB2MHtwi4CLkIyQjKCMsIzAjNCM4I7Qj8CP0IQwmqCfsJ/An9CQ0KTgqXCpgKmQrmCucK6AooCykLjQuOC48LrguvC/4M/wwADVINUw1UDb4Nvw3ADcENwg3DDd8N4A3hDeIN4w3kDWoOaw5sDm0Obg5vDrgOuQ66DvEO8g7zDvQO9g5pD2oPaw+ED4UPhg8IEAkQChDCEMMQxBDdEd4R7BHtEfIR8xH0EQESAhKIEokSihK1ErYStxL7EvwS/RIYEzQTNRM2E8cTyBPJE9AT0RPSE0gUSRRKFFEUUhRTFFQUVRRWFHgUeRR6FJkUmhSbFK4UrxSwFDAVMRUzFTQVNRWTFZQVlRVaFtsW3BbdFhgXGRcaF9sX3BfdF/YX9xf4F6cYqBipGMIYwxjEGAEZAhkDGQQZBRkGGQcZCBkJGQoZCxkMGToZOxlVGVYZVxmZGfAZvCi/KMIowyjEKMUozCjNKM4o3SjaKdsp3SneKeAp4SnjKeQp5SnmKecp6CnpKeop6ynsKe0p7invKfAp8SnyKfMp9Cn1KfYp9yn4Kfkp+in7Kfwp/Sn+Kf8pACoBKgIqAyoEKgUqBioQKugq6SrqKusq7CrtKu4q7yrwKvEq8irzKvQq9Sr2Kvcq+Cr5Kvoq+yr8Kv4qDCsNKw4rDysQKxErEisTKxQrFSsWKxcrGCsZKxorGyscKx0rHishKyQrSytMK00rTitPK1ArUStSK1MrVCtVK1YrVytYK1krWitbK1wrXStgK2MriiuLK4wrjSuOK48rkCuRK5IrkyuUK5UrliuXK5grmSuaK5srnCufKxEsFCwXLB4sHywgLCEsIiw1LDYsNyw4LDksOiw7LDwsPSw+LEEsRCx0LHUsdix3LHgseSx6LHssfCzFLMYsxyzoMekx7DHwMfEx8jHzMfQx9TH2Mfcx+DFJOUo5TDlNOU45TzlQOVE5UjlTOVQ5VTlWOVc5WDlZOVo5WzlcOV05XjlfOWA5YTliOWM5ZDllOWY5ZzloOWk5ajlrOWw5bTluOW85cDlxOXI5czl0OXU5djl3OXg5eTl6OXs5fDl9OX45fzmAOYE5gjmDOcc5yDnKOcs5zTnOOf05/jn/OQA6AToCOgM6BDoFOio6KzosOi06LjovOjA6MToyOjM6NDo1OjY6Nzo4Ojk6Ojo7Ojw6PTpFOkY6RzpIOkk6SjpMOk06TjpPOlA6UTpSOlM6VDpVOlY6YDphOmI6YzpkOmU6ZjpnOmg6V//S/1cAE/+v/zf/V//S//D/xv/c/4j/A/4NBLH5KAI5Bqv6SwbQBDT/fwVjAVUBHAGT/wgB8v/v/wwARQCq/yQAMQOwAQP+0/0GAQf93v5S/+r+JQDv//7/XgCQ////iwTXAaIApP8EAJb/ogCy/tr9jwXJAIUBzwB3//b+CQJd/5YBWwD5/wMAMQDi/0UAtP+LAD7/JwAhAbf+lwDiALX/GgAyAFwAq/8o/yX/zP8RAvT98vtZAi4Djf8AAOf/V/23ArEB4vzKAkwCT/xEAPoAVv8wACIAwP84ABUAEgALADMADAD8/xQAlAFf/1kB3gFC/4UBBQI7/5MBqQYPBAgAvAY+A5wAVAZbAg4BuQKrAfQAzwDYAWUB2P5CAtUBSwZFAWwBpwYEAWYBbQbPAGgBf/4AAE7/dP3yAEkA+vzaATwBCgRWAUMBZQILAQYB8ACaALIAHQMYAR0CzAB5AYECcv7qAdwCVgD1/wkASQD3////PQD4/w8AQwSSAIcBAgP//4cB7gGo/1YBrPu7AdwCmvsXAUYCvfunAJsBbgCu/6oAGwDS/2QA8v/o/y4Atv5KADsAwv1YAFUAFv1QAJEAsgCo/1r/iADM/6X/awD1//n/NwFe/3gBxQB8/xsBdQCs/7EAdv9hAFYAsf8QAQUArv+TASX/2f5l/lX/fP45/r3/5v6c/r//JQADAPT/DwBU/7P/KQDS//j/DwBhAIb/6P/d/xYAsgC7/7EAUADb/14ADwDz/xwAEQD//xUAFgDc/wwAggDfABIAXAC4AFkAMwB0AHMA8gaWBNL/1gahAxwA+gWMAlcA3v8XAM7/yP9GAI//7/8EACUACQDw/y4AJADl/zoA5//e/7L//P/j/93/zv7wADEA/P1uAbkAe/3mATYBXwGP/4cBJQDE/3EBcf76/0ABKABz/+z/YwBQ/yUAagBu/zQAWQCW/ycAZwCI/yAAagCE/xEA2/3N/2f+Hf3t/9P9+vw7AGj97f6c/0v/7v6l/4L/DP/D/8X/RQPoBen7egS+BRH9jAVqBS/+DABy/8//gQBG/w0AkwBW/xEAsP/vANP+xv8sAZz+8/87AZf+R//l/1P+ov/vAI79RQASAgj9sf/e/xsAEwAbAP3/Wv6pAFcAB/1fAVsBTfznAT8CVP5PAzn70/5YArv8Uv9gARb+TvzIAioDj/z5Au0CwvztAp8CJ/+HAJr+dv57AS/9A/6nAoX7EwD0/5T/GgAXAPn/HgDR/xQACADu/wgAsP/8/xkADQAJACMARgAKABcAVf+aAGYAuv8lACwAwwQWBAv/KQPyAhD/tAHRAVP/mgORAcP+/wOPAWr/TgSqAQsAagHaAQf/xP86AjgAUP6cAikB7/8eANX/U/8FAG4Ah/8XADIAhv8aAPH/Kv3NAuIBEP22AvgB+PyrAhcCXAD1/p7+ZQCB/jH+iwCV/u79WgDyAOn+gwDVAB3/mgDWAGD/FP/y/+//Rf7o/xwAQP3+/3gANgDb/1MAMADl/0kA///y/ywAHQDl/8r/FQD8/27//f/Z/wb/swN2BeT6UATuA6X7HwRzAsb8X//H/1T/k//R/2z/tf/X/4P/GgDP//L/9f/x//H/UAFEBYH7uACwA5j8VwBAArH9TAUpAG4BugS3/2EBdQN+/4cBOQDb/27/uQT9ASwB2AT2AZkBEAWMAckBQQDM//H/VgCs/+r/YACX//H/IP9v/4f/LP8a/xH/OP8C/77+wf8IAOv/vv8HAN//o/8IANL/lADD/vL9nQD1/iz+vQA7/4f+ov5UBZH4zv9JBnv4FgF+Bmn5JP7pAy75UP4fA7n5PP4UAiH73wKZATT9BAKvAT/8ZQDMARj8l/7GAPn8+/45AVz9af/SAVv9h/3O/r79t/2s/RD+Jv70/U/+wf/V/+H/9v/p/+3/xf6/AVX/GP7XAWIAs/00AiIB8P8AABAAFAA4AOv/BQA2AA8A9/8jACEA7v8LACAAHwBIAJX/KAA0AKb/JAAyAML/6f9DAKr/6/9iAIz/+/9rAIH/9v8NAOz/tf+k/6f/+P/k/+f/yv+T/3P/AgDs/+D/AwC5/2P/HQAJAO3/+v19/8P+M/5X/xT/mP5X/1r/Qv03/2T+rP3L/rr+Tv7H/uT+BP3m/iz+dv0c/mn+Mf5A/n3+Fv5FACH+VP3MABL9Q/1pAR78b/6NABH+pv1dAaP8h/1DAiv7zv6eAD/+BP6VAbL8uP25Avb6BgHNATv+aQDIAUT9pf+gAcv8lf8cAnn/WP8DApH+Gf/RAa/9d/5IAosAof4JAqr/9/71AXz+Xf8NBQ/4KADhA7j4bQCLAkT6OQHRBSP4QgJCBPD4XAKZAoP6uwLXBWP5hgMsBEb6ewOJAqf7/P8GAO3/5P+V/7r/cgBu/wMAjwBu/wMAy//A/8//WgCj/wcAfwCZ/wEAs//s//n/OADg/xUAZADa/wwAHQBc/97/JQBZ/+n/KgBj/+//iQAx/x4AhAAw/ysAdwA8/y4AnABH/yUAlQBJ/zYAgwBY/zsAy//0/xUA8P8JAB4AHQAdABUA8f/9/w4AqwRABT78GwXOA+P8qQRkAsb9sgUxBXv95AXTAwX+OAVxAq/+hQYFBbX+hgbQAxf/tQWCAof/CQJ3AaX/SADQAXwAlP5NAjUBVAJYAR8AewCoAbsAvP4gAlYBigJuAYkApgCqAQUB1v4UAo0B5v///+P/DQCx/5b/GQCo/3T/CQfpA7EA5wY6A+wAHQZ3AgcB7AYcAzsByQauAm0BHwY4An4BswY7AnUBrwbsAZ8BNAalAawB5wLqAWkB7AAeAs0B2v6FAisCBAP5AdoB/gAzAjIC0P6XAogCHwOsASIC8wD6AXsCsP5gAtUCMAD0/4b/IAD3/6r/KgAPAN3/aQU0AIEBewS1/40BOQNj/6IBawVSAJQBHwTI/7cB2gJp/7YBDgV7AJ8BsAPk/7gBeQKF/50B7gJ3AOsBowDdAEUCPf5MAZYCqALt/7IBgABEAO4BK/6rACICIQKo/5MBSgDr/6EBK/5EAKkBGwD7//r/CAD4/+3/HgDW/+3/GgDf/+v/EQDp//H/AQDp//f//v/p//P/IADP/wsAJwDG/wUAJgDE//v/xQB8//YADAFk/zcBNQFc/14BSwCw/5kAgwCa/9UAtACN/wQBBwDn/1cAMwDU/3MAWQDA/5MA6/8QABUA7f8SAA0A9/8SAAkA8QCA/3sBNwCr/1AB/v7O//YAsgCI/zEBXACr/x0BmP/E/7sAdgCx/7kAVADD/7MA4P/X/3AA6v8RAAEAFwALAPH/CgAaAAUA/v8BAOr//P/7/9r/AgAKABIAkP6m/vv+5f6n/+X9eP8NAfj8EP7X/Q3/W/50/g3+1P7O/zf9Iv6w/Yj+Hv6s/en9b/6y/iX9FADo/xUAEgDj/wwAIgC//xIAJwC7/xoAGgDV/xIAKwCY/wkAQQCB/x4AOwCj/yEAcf9iAPz+6f4nAeb9ef4oApP8tP84AGj/Vv/CAKf+//59AbT93v8VALv/q/9iAE//df/UALv+mv5uBDz6Wf8/Bf/5UwB9BZD67P4vA/37Y/++A7j7BwDkAwD8W//xAYz9lf9QAkz98v9nAmD9TALvBHT8UAO/BFP9KwR7BDD+awFnAzn9IwI/A8/9wQIeA2n+xAD/ARP+LgHYAXD+hAHQAdf+FwWZA9T/HwX9AoIAyAQ4AgMBXAO7Ar7/TwNbAmUA+gLDAdsAvQHEAd3/mQGGAV0ATQEYAakACAOPAFUBFQINADQBSgHL//gAuQFwAPgAIAERAMsApwDn/5QAoAA8AI0AXwAJAF8ALgDy/zcASADI/2sADwDj/zMA+//u/wgAGwDn/y8AAwDw/w0A8v8I/+v/GgDT////lf/0/ioA9f/H/xAAeP8f/w8A3//V/xoAJwCXAMP/fwDMAMb/IACLAPf/7P+2ADD/dwBaAej+nAB9ATf/uP+WAGT+HwBUAe/9aQDeASX+jfwlAh8CwfwrAs8B6PwJAngBJ/10ARcBS/1QAbgAZ/0bAWsAVv58APb/Vv48AJj/YP4VAGX/K/6bAH8AGP6CAHcAO/56AGcA2PweAV4By/zRABoBCv2gALgAF/x2ARYCF/z4AKcBWPynABkBEgD4/xMADQD5/xAA///u/+X/Qv/x//T/Kf4MADAAIQD4/+7/oP8AAPT/wP4cABQAvf8MAAkATf8fABMAvf4+AM8Aqv5bAM0Arv6wAIwAiv6lALwA+v2vABQB8/0kAfgAev4tAUAA0f1LAfIAkv2kAS4Byf6iANT/iP4xAJT/fP4NAGL/2/1OAYcAnf0MAWAAfP3tAEkAX/3iATQBMv3AAS0BEf25ASkB", qD = (e) => {
+var ZE = "vAG9Ab4BzQHOAdEB0gHTAdQB1QHWAdcB2AHZAdoB2wHcAd8B4AHhAeIB4wHmAekBGAIZAhoCGwIwAjUCNgI8Aj0CPgI/AkACQgJDAkQCRQIKAxgDGgMbAxwDlAOVA5YDlwOYA5kDmgObA64DsAOzA7QDIwQkBCUEgASBBIIEiQSKBIsElgQEBQUFEwUUBRUFUgW7BbwFvQXuBe8F8AUhBiIGIwZfBmAGYQZxBnIGcwYfByAHTwdQB1EHfAd9B34HfweAB4EHhQeGB4cHmgebB5wHzQfOB88H9Af1B/YHbwhwCHEIcghzCHQItwi4CLkI2wjcCN0IQQlCCUMJdAl1CXYJgAmBCYIJhgmHCYgJ3QneCd8J+wn8Cf0JDQoOCg8KLgovCjAKTApNCk4KUgpTCogKiQqKCpcKmAqZCscKyArJCicLKAspC0ULRgtHC40LjguPC5kLmgubC6ULpgunC64LrwuwC7ELsguzC7cLuAu5C2gMaQxqDMgMyQzKDOAM4QxSDWgNdg13DXgNiA2JDYoNlA2XDZgNvg2/DcANwQ3CDcMN3w3gDeEN4g3jDeQNQw5EDm0Obg5vDrgOuQ66DnsPfA99D4QPhQ+GD4oPiw+MD5MPlA+VD/YP9w/4D/wP/Q/+D00QThBPEIwQjRDCEMMQxBABEQIRAxFrEWwRbRGXEd4R7BHtEe4R8hHzEfQRQxJEEkUSWxJcEl0SahJrEmwSeRJ6EnsSfxKAEoESihKjEqQSpRKmEqcSqBKvErASsRIWExcTGBMhE0cTSBOCE4QTnROeE58T1hPXE9gTSBRJFEoUThRPFFAUVBRVFFYUrhSvFLAU3xTgFOcU6BTpFDAVMRUyFTMVNBU1FT8VQBVBFX4VlRWxFbIVsxW6FbsVvBUeFh8WIBYYFxkXGhelF6YXpxfbF9wX3Rf7F4MYhBiFGIYYhxiIGK0YrhivGLYYtxi4GMIYwxjEGOwY7RjuGAEZAhkDGQoZCxkMGRAZERkSGSUZJhknGTQZNRk2GTcZOBk5GToZOxk8GVEZdhl3GXgZlxmYGZkZ0BnRGdIZ2RnaGdsZ7hnvGfAZ9Bn1GfYZ9xn4GfkZWShaKFsoXChgKGEoYihjKGQoZShmKGcoaChpKGooayhsKG0obihvKHAocShyKHModCh1KHYodyh4KHkoeih7KHwofSh+KH8ogCiBKIIogyiEKIUohiiHKIgoiSiKKIsojCiNKI4ojyiQKJEokiiTKJQolSiWKJ8ooCihKKIooyikKKUopiinKKgoqSiqKKsorCitKK4oryiwKLEosiizKLQotSi2KLcouCi5KLoouyi9KMAowSjCKMQoxSjHKMgoyijLKMwozSjOKM8o0CjRKNIo0yjUKNUo1ijXKNgo2SjaKNso3CjdKN4o3yjgKOEo4ijjKOQo5SjmKAwpDSkQKRIpEykUKRcpGCkZKRopGykcKSApISkiKSMpJCklKSspLCkuKdEp0inTKdQp1SnWKdcp2CnZKdop2yncKd0p3infKeAp4SniKeMp5CnlKeYp5ynoKekp6inrKewp7SnuKe8p8CnxKfIp8yn0Kf4p/ykAKgEq6CrpKuoq6yrsKu0q7irvKvAq8SryKvMq9Cr1KvYq9yr4Kvkq+ir7Kvwq/Sr+Kv8qACsBKwIrAysEKwUrBisHKwgrCSsKKwsriyuMK40rjiuPK5ArkSuSK+0r7ivvK/Ar8SvyK/Mr9Cv1K/Yr9yv4K/kr+iv7K/wr/Sv+K/8rACwBLAIsAywELAUsBiwHLAgsCSwKLAssDCwNLA4sDywQLBEsEiwTLBQsFSwWLBcsGCwZLBosGywcLB0sHiwfLCAsISwiLDUsNiw3LDgsOSw6LDssPCw9LD4sPyxALEEsQixDLEQsRSxGLEcsSCxJLEosSyxMLE0sTixPLFAsUSxSLFMsVCxVLFYsVyxYLFksWixbLFwsXSxeLF8sYCxhLGIsYyxkLGUsZixnLGgsaSxqLG0scCxzLHQsdyx4LHoseyx8LIgsiyyOLJcsXi1fLWAtYi1jLWUtZi0VNBY0FzQYNBk0GjQbNBw0HTTyNfM19DX1NfY1+DUfNiA2ITYiNiM2JDYlNiY2JzYoNik2KjYrNiw2LTYuNi82MDYyNjM2NTY2Njk2TDZNNk42TzZQNlE2UjZTNlQ2yzbMNs02zzbQNtE20jZJOUo5SzlMOU05TjlPOVA5UTlSOVM5VDlVOVY5VzlYOVk5WjlbOVw5XTleOV85YDlhOWI5YzlkOWc5ajlrOWw5bjlvOXE5cjlzOXQ5dTl2OXc5eDl5OXo5ezl8OX05fjl/OYA5gTmCOYM5hDmFOYY5hzmIOYk5ijmLOYw5jTmOOY85kDk8Oj06Pjo/OkA6QTpCOkM6RDpXOlg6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", QE = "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", $E = (e) => {
 	let t = Uint8Array.from(atob(e), (e) => e.charCodeAt(0)), n = t.length / 8, r = Float32Array.from(new Int16Array(t.buffer, 2 * n), (e) => e / 1e3);
 	return {
 		at: new Uint16Array(t.buffer, 0, n),
 		by: r
 	};
-}, JD, YD = () => JD ??= [GD, KD].map(qD);
-function XD(e, t) {
+}, DD, OD = () => DD ??= [ZE, QE].map($E);
+function kD(e, t) {
 	let n = .4 * e[40] - .5, r = .4 * e[41] - .25, i = 180 / Math.PI * Math.atan2(Math.hypot(n, r), Math.sqrt(Math.max(0, 1 - n * n - r * r))), a = 40 * e[46], o = [Z((i - 22) / 11), 1 - Z((a - 6) / 20)];
-	return YD().forEach(({ at: e, by: n }, r) => {
+	return OD().forEach(({ at: e, by: n }, r) => {
 		let i = o[r];
 		if (i) for (let r = 0; r < e.length; r++) for (let a = 0; a < 3; a++) t[3 * e[r] + a] += i * n[3 * r + a];
 	}), t;
 }
-var ZD = 180 / Math.PI, QD = (e, t, n) => e < t ? t : e > n ? n : e, $D = (e, t) => {
+var AD = 180 / Math.PI, jD = (e, t, n) => e < t ? t : e > n ? n : e, MD = (e, t) => {
 	let n = 2 * Math.atan2(e.x * t.x + e.y * t.y + e.z * t.z, e.w);
-	return ZD * (n > Math.PI ? n - 2 * Math.PI : n < -Math.PI ? n + 2 * Math.PI : n);
-}, DO, OO = [
+	return AD * (n > Math.PI ? n - 2 * Math.PI : n < -Math.PI ? n + 2 * Math.PI : n);
+}, ND, PD = [
 	0,
 	1,
 	2
-].map(() => new ai()), kO = new L(), AO = new L(), jO = new L(), MO = new I(), NO = new I(), PO = new I(), FO = new ai(), IO = new ai();
-function LO(e) {
-	DO ??= Ry().rest.map((e, t) => {
+].map(() => new ai()), FD = new L(), ID = new L(), LD = new L(), RD = new I(), zD = new I(), BD = new I(), VD = new ai(), HD = new ai();
+function UD(e) {
+	ND ??= Ry().rest.map((e, t) => {
 		let n = ky.hinge[t].map((e) => new I(...e)), r = e[1].clone().sub(e[0]).normalize();
 		return {
 			axes: n,
@@ -40764,14 +40428,14 @@ function LO(e) {
 		};
 	});
 	let t = /* @__PURE__ */ new Float64Array(50);
-	kO.copy(e[0]).invert();
+	FD.copy(e[0]).invert();
 	for (let n = 0; n < 5; n++) {
-		let { axes: r, along: i, pad: a } = DO[n];
-		for (let t = 0; t < 3; t++) AO.multiplyMatrices(kO, e[2 + 3 * n + t]).decompose(PO, OO[t], NO);
-		MO.copy(i).applyQuaternion(OO[0]);
-		let o = $D(IO.copy(OO[0]).invert().multiply(OO[1]), r[1]), s = $D(IO.copy(OO[1]).invert().multiply(OO[2]), r[2]);
+		let { axes: r, along: i, pad: a } = ND[n];
+		for (let t = 0; t < 3; t++) ID.multiplyMatrices(FD, e[2 + 3 * n + t]).decompose(BD, PD[t], zD);
+		RD.copy(i).applyQuaternion(PD[0]);
+		let o = MD(HD.copy(PD[0]).invert().multiply(PD[1]), r[1]), s = MD(HD.copy(PD[1]).invert().multiply(PD[2]), r[2]);
 		if (n) {
-			let e = QD(-ZD * Math.asin(QD(MO.dot(r[0]), -1, 1)), -17, 17) / 15, c = QD(ZD * Math.atan2(MO.dot(a), MO.dot(i)), -20, 92) / 60, l = QD(o, -5, 112) / 70, u = QD(s, -12, 76) / 50;
+			let e = jD(-AD * Math.asin(jD(RD.dot(r[0]), -1, 1)), -17, 17) / 15, c = jD(AD * Math.atan2(RD.dot(a), RD.dot(i)), -20, 92) / 60, l = jD(o, -5, 112) / 70, u = jD(s, -12, 76) / 50;
 			t.set([
 				c,
 				c * c,
@@ -40785,8 +40449,8 @@ function LO(e) {
 				u * u
 			], 10 * n - 10);
 		} else {
-			FO.setFromUnitVectors(i, MO);
-			let e = $D(IO.copy(OO[0]).multiply(FO.invert()), MO), n = (QD(MO.y, -.85, .12) + .5) / .4, r = (QD(MO.z, -.85, .2) + .25) / .4, a = QD(e, -45, 45) / 25, c = QD(o, -14, 52) / 40, l = QD(s, -28, 68) / 45;
+			VD.setFromUnitVectors(i, RD);
+			let e = MD(HD.copy(PD[0]).multiply(VD.invert()), RD), n = (jD(RD.y, -.85, .12) + .5) / .4, r = (jD(RD.z, -.85, .2) + .25) / .4, a = jD(e, -45, 45) / 25, c = jD(o, -14, 52) / 40, l = jD(s, -28, 68) / 45;
 			t.set([
 				n,
 				r,
@@ -40803,21 +40467,21 @@ function LO(e) {
 	}
 	return t;
 }
-var RO, zO = () => ({
+var WD, GD = () => ({
 	weights: new Float64Array(Ry().shapes.length),
 	sum: new Float64Array(3 * Ry().cage.n)
-}), BO, VO = .002, HO, UO = 5, WO;
-function GO() {
+}), KD, qD = .002, JD, YD = 5, XD;
+function ZD() {
 	let { shapes: e, cage: t } = Ry(), n = new Int32Array(t.n);
-	return Array.from({ length: e.length / UO }, (t, r) => {
-		let i = e.slice(UO * r, UO * (r + 1));
+	return Array.from({ length: e.length / YD }, (t, r) => {
+		let i = e.slice(YD * r, YD * (r + 1));
 		n.fill(-1);
 		for (let { vertex: e } of i) for (let t of e) n[t] = 0;
 		let a = [];
 		n.forEach((e, t) => e < 0 || (n[t] = a.push(t) - 1));
 		let o = new Int16Array(15 * a.length);
 		return i.forEach((e, t) => e.vertex.forEach((r, i) => {
-			let a = 3 * (UO * n[r] + t);
+			let a = 3 * (YD * n[r] + t);
 			for (let t = 0; t < 3; t++) o[a + t] = e.offset[3 * i + t];
 		})), {
 			vertex: Uint16Array.from(a),
@@ -40825,42 +40489,42 @@ function GO() {
 		};
 	});
 }
-var KO = new Float64Array(UO);
-function qO(e, t = BO ??= zO()) {
+var QD = new Float64Array(YD);
+function $D(e, t = KD ??= GD()) {
 	let { shapes: n, cage: r } = Ry();
-	HO ??= n.map(({ offset: e }) => {
+	JD ??= n.map(({ offset: e }) => {
 		let t = 1;
 		for (let n of e) t = Math.max(t, Math.abs(n));
-		return 2 ** Math.floor(Math.log2(VO / t));
+		return 2 ** Math.floor(Math.log2(qD / t));
 	});
 	let { weights: i, sum: a } = t;
-	WO ??= GO();
-	for (let t = 0; t < WO.length; t++) {
+	XD ??= ZD();
+	for (let t = 0; t < XD.length; t++) {
 		let r = !1;
-		for (let a = 0; a < UO; a++) {
-			let o = UO * t + a, s = HO[o] * Math.round(n[o].scale * e[o] / HO[o]);
-			Number.isFinite(s) || (s = 0), KO[a] = s - i[o], i[o] = s, r ||= KO[a] !== 0;
+		for (let a = 0; a < YD; a++) {
+			let o = YD * t + a, s = JD[o] * Math.round(n[o].scale * e[o] / JD[o]);
+			Number.isFinite(s) || (s = 0), QD[a] = s - i[o], i[o] = s, r ||= QD[a] !== 0;
 		}
-		r && JO(a, WO[t], KO);
+		r && DO(a, XD[t], QD);
 	}
-	let o = RO ??= new Float32Array(3 * r.n);
+	let o = WD ??= new Float32Array(3 * r.n);
 	return o.set(a), o;
 }
-function JO(e, { vertex: t, offset: n }, r) {
+function DO(e, { vertex: t, offset: n }, r) {
 	let [i, a, o, s, c] = r;
 	for (let r = 0, l = 0; r < t.length; r++, l += 15) {
 		let u = 3 * t[r];
 		e[u] += i * n[l] + a * n[l + 3] + o * n[l + 6] + s * n[l + 9] + c * n[l + 12], e[u + 1] += i * n[l + 1] + a * n[l + 4] + o * n[l + 7] + s * n[l + 10] + c * n[l + 13], e[u + 2] += i * n[l + 2] + a * n[l + 5] + o * n[l + 8] + s * n[l + 11] + c * n[l + 14];
 	}
 }
-var YO = (e) => e.userData.bent ??= zO(), XO = 60, ZO;
-function QO() {
+var OO = (e) => e.userData.bent ??= GD(), kO = 60, AO;
+function jO() {
 	let { cage: e, fine: t, rest: n } = Ry(), { n: r, id: i, weight: a, p: o, index: s } = e, c = new Float32Array(3 * r), l = new Float32Array(3 * r), u = new Uint8Array(r), d = new Int8Array(r).fill(-1), f = n.map(() => []), p = n.map(() => []);
 	for (let e = 0; e < r; e++) {
-		let t = 4 * e, r = $k[i[t]];
+		let t = 4 * e, r = Nk[i[t]];
 		if (r < 0) continue;
 		let s = 0;
-		for (let e = t; e < t + 4; e++) $k[i[e]] === r && (s += a[e]);
+		for (let e = t; e < t + 4; e++) Nk[i[e]] === r && (s += a[e]);
 		let { x: c, y: l, z: u } = n[r][2];
 		s < 58981.5 || Math.hypot(o[3 * e] - c, o[3 * e + 1] - l, o[3 * e + 2] - u) > 24 || (d[e] = r, f[r].push(e));
 	}
@@ -40870,8 +40534,8 @@ function QO() {
 	}
 	return n.map((e, n) => {
 		let r = new I(...ky.hinge[n][2]), d = e[3].clone().sub(e[2]).normalize(), m = d.clone().cross(r).normalize(), h = d.clone().cross(m).negate(), g = /* @__PURE__ */ new Float64Array(50), _ = n ? 10 * n - 2 : 48;
-		g[_] = XO / (n ? 50 : 45), g[_ + 1] = g[_] ** 2;
-		let v = qO(g).slice(), y = new ai().setFromAxisAngle(r, -60 / ZD), b = new I(), x = new I(), S = [];
+		g[_] = kO / (n ? 50 : 45), g[_ + 1] = g[_] ** 2;
+		let v = $D(g).slice(), y = new ai().setFromAxisAngle(r, -60 / AD), b = new I(), x = new I(), S = [];
 		for (let t of f[n]) {
 			let r = 0;
 			for (let e = 4 * t; e < 4 * t + 4; e++) i[e] === 3 * n + 4 && (r += a[e] / 65535);
@@ -40898,19 +40562,19 @@ function QO() {
 				return a / o;
 			});
 			return (e) => {
-				let t = QD((e + 2) / 4 * 64, 0, 63.999), n = Math.floor(t);
+				let t = jD((e + 2) / 4 * 64, 0, 63.999), n = Math.floor(t);
 				return r[n] + (r[n + 1] - r[n]) * (t - n);
 			};
 		}, E = S.filter(({ v: e, x: t }) => C(e) > 200 && t < w + 3), D = S.filter(({ v: e, x: t }) => (!C(e) || C(e) > 200) && Math.abs(t - w - 1.5) < 2.5), O = S.filter(({ x: e }) => Math.abs(e - 2.5) < 3.5), k = E.map(({ turn: e }) => e), [A, j] = [Math.min(...k), Math.max(...k)], M = T(O, 2.5, 1.2), ee = T(D, w + 1.5, .8), te = T(E, w + .3, .5), ne = [];
 		for (let { v: e, x: t, turn: n, out: r, wide: i, was: a } of S) {
 			let o = new I();
 			if (C(e) < 200 && t > 2 && t < w + 1.5 && Math.abs(n) < 1.7) {
-				let i = M(n), a = Ak((n - A) / .25) * Ak((j - n) / .25), s = ee(n), c = i + (s + Math.min(0, te(n) + -.05 - s) * a - i) * QD((t - 2.5) / (w - 2.5), 0, 1), l = Math.min(.35 * a * Ak(t - w + 1.5), c - r) * Ak((1.7 - Math.abs(n)) / .5) * (1 - C(e) / 255);
+				let i = M(n), a = IO((n - A) / .25) * IO((j - n) / .25), s = ee(n), c = i + (s + Math.min(0, te(n) + -.05 - s) * a - i) * jD((t - 2.5) / (w - 2.5), 0, 1), l = Math.min(.35 * a * IO(t - w + 1.5), c - r) * IO((1.7 - Math.abs(n)) / .5) * (1 - C(e) / 255);
 				o.addScaledVector(m, l * Math.cos(n)).addScaledVector(h, l * Math.sin(n));
 			}
-			let s = Math.max(0, Math.sign(i) * (i - a)), c = Ak((t + 13) / 4) * Ak((7 - t) / 4);
+			let s = Math.max(0, Math.sign(i) * (i - a)), c = IO((t + 13) / 4) * IO((7 - t) / 4);
 			o.addScaledVector(h, -.75 * Math.sign(i) * s * c);
-			let l = Ak(w + 1.5 - t) * (t > 5.5 ? Ak((1.8 - Math.abs(n)) / .3) : 1);
+			let l = IO(w + 1.5 - t) * (t > 5.5 ? IO((1.8 - Math.abs(n)) / .3) : 1);
 			ne.push({
 				v: e,
 				by: o,
@@ -40933,21 +40597,21 @@ function QO() {
 		return ne.filter(({ by: e }) => e.lengthSq() > 1e-4);
 	});
 }
-function $O(e, t) {
-	if (!ZO) {
+function MO(e, t) {
+	if (!AO) {
 		let e = t.slice();
-		ZO = QO(), t.set(e);
+		AO = jO(), t.set(e);
 	}
-	return ZO.forEach((n, r) => {
-		let i = Ak(((r ? 50 * e[10 * r - 2] : 45 * e[48]) - 8) / 47);
+	return AO.forEach((n, r) => {
+		let i = IO(((r ? 50 * e[10 * r - 2] : 45 * e[48]) - 8) / 47);
 		if (i) for (let { v: e, by: r } of n) t[3 * e] += i * r.x, t[3 * e + 1] += i * r.y, t[3 * e + 2] += i * r.z;
 	}), t;
 }
-var Dk, Ok = [56, 48];
-function kk() {
+var NO, PO = [56, 48];
+function FO() {
 	let { cage: e, wrist: t } = Ry(), n = [];
 	for (let r = 0; r < e.n; r++) {
-		let [i, a, o] = e.p.subarray(3 * r), s = (i - t.x - 4) / 52, c = Ak(2.4 * (1 - Math.abs(s))) * Ak((-4 - o) / 14) * Ak((a + 30) / 24);
+		let [i, a, o] = e.p.subarray(3 * r), s = (i - t.x - 4) / 52, c = IO(2.4 * (1 - Math.abs(s))) * IO((-4 - o) / 14) * IO((a + 30) / 24);
 		c && n.push({
 			v: r,
 			share: c,
@@ -40956,29 +40620,29 @@ function kk() {
 	}
 	return n;
 }
-var Ak = (e) => {
-	let t = QD(e, 0, 1);
+var IO = (e) => {
+	let t = jD(e, 0, 1);
 	return t * t * (3 - 2 * t);
 };
-function jk(e, t) {
-	kO.copy(e[0]).invert();
-	let { elements: n } = AO.multiplyMatrices(kO, e[1]), r = Ak((ZD * Math.atan2(n[2], n[0]) - 8) / 32);
+function LO(e, t) {
+	FD.copy(e[0]).invert();
+	let { elements: n } = ID.multiplyMatrices(FD, e[1]), r = IO((AD * Math.atan2(n[2], n[0]) - 8) / 32);
 	if (!r) return t;
-	let { elements: i } = jO.multiplyMatrices(kO, e[2]), { cage: a, wrist: o } = Ry(), { p: s, id: c, weight: l } = a;
-	for (let { v: e, share: a, along: u } of Dk ??= kk()) {
+	let { elements: i } = LD.multiplyMatrices(FD, e[2]), { cage: a, wrist: o } = Ry(), { p: s, id: c, weight: l } = a;
+	for (let { v: e, share: a, along: u } of NO ??= FO()) {
 		let d = 3 * e, f = s[d] + t[d], p = s[d + 1] + t[d + 1], m = s[d + 2] + t[d + 2], h = 0;
 		for (let t = 4 * e; t < 4 * e + 4; t++) {
 			let e = l[t] / 65535, r = c[t] === 1 ? n : c[t] === 2 ? i : void 0;
 			h += e * (r ? r[0] * f + r[4] * p + r[8] * m + r[12] : f);
 		}
-		let g = o.x + Ok[0], _ = o.x - Ok[1], v = n[0] * _ + n[4] * p + n[8] * m + n[12];
+		let g = o.x + PO[0], _ = o.x - PO[1], v = n[0] * _ + n[4] * p + n[8] * m + n[12];
 		t[d] += r * a * (g + (v - g) * u - h);
 	}
 	return t;
 }
-var Mk = /* @__PURE__ */ new WeakMap(), Nk = {};
-function Pk(e) {
-	let t = Mk.get(e ?? Nk);
+var RO = /* @__PURE__ */ new WeakMap(), zO = {};
+function BO(e) {
+	let t = RO.get(e ?? zO);
 	if (t) return t;
 	let { n, p: r, id: i, nail: a, front: o, pulp: s } = Jy(), c = /* @__PURE__ */ new Map();
 	for (let t = 0; t < (e ? e.length : n); t++) {
@@ -41053,22 +40717,22 @@ function Pk(e) {
 		of: b,
 		front: y(d.front),
 		pulp: y(d.pulp)
-	}, Mk.set(e ?? Nk, d), d;
+	}, RO.set(e ?? zO, d), d;
 }
-var Fk, Ik = [];
-function Lk() {
+var VO, HO = [];
+function UO() {
 	let { n: e, p: t, id: n, parents: r, links: i } = Jy(), { cage: a, shapes: o } = Ry(), s = new Uint8Array(a.n);
 	for (let { vertex: e } of o) for (let t of e) s[t] = 1;
-	for (let { v: e } of Dk ??= kk()) s[e] = 1;
-	for (let { v: e } of ZO?.flat() ?? []) s[e] = 1;
-	for (let { at: e } of [YE(), ...YD()]) for (let t of e) s[t] = 1;
-	for (let e of HD()) for (let { at: t } of Object.values(e)) for (let e of t) s[e] = 1;
-	let { skin: c, from: l } = Pk(), u = c.slice(), d = new Uint16Array(e), f = /* @__PURE__ */ new Map();
+	for (let { v: e } of NO ??= FO()) s[e] = 1;
+	for (let { v: e } of AO?.flat() ?? []) s[e] = 1;
+	for (let { at: e } of [OE(), ...OD()]) for (let t of e) s[t] = 1;
+	for (let e of JE()) for (let { at: t } of Object.values(e)) for (let e of t) s[e] = 1;
+	let { skin: c, from: l } = BO(), u = c.slice(), d = new Uint16Array(e), f = /* @__PURE__ */ new Map();
 	for (let t = 0; t < e; t++) {
 		let e = i.start[t], n = i.start[t + 1], r = 1;
 		for (let t = e; t < n; t++) r = 17 * r + i.bone[t];
 		let a = f.get(r);
-		a === void 0 && (f.set(r, a = Ik.length), Ik.push(Array.from(i.bone.subarray(e, n), (e) => 12 * e))), d[t] = a;
+		a === void 0 && (f.set(r, a = HO.length), HO.push(Array.from(i.bone.subarray(e, n), (e) => 12 * e))), d[t] = a;
 	}
 	for (let e = 0; e < l.length - 1; e++) for (let t = l[e] + 1; t < l[e + 1]; t++) {
 		let n = u[t], r = t;
@@ -41095,11 +40759,11 @@ function Lk() {
 		let o = r[4 * e], c = r[4 * e + 1], l = r[4 * e + 2], u = r[4 * e + 3];
 		o !== c && o === l ? [c, l] = [l, c] : o !== c && o === u && ([c, u] = [u, c]);
 		let f = o === c && l === u;
-		p.parents[4 * a] = 3 * o, p.parents[4 * a + 1] = 3 * (f ? l : c), p.parents[4 * a + 2] = 3 * l, p.parents[4 * a + 3] = 3 * u, (s[o] || s[c] || s[l] || s[u]) && (p.many[a] = f ? o === l ? 1 : 2 : 4), p.digit[a] = $k[n[4 * e]], p.bones[a] = d[e], p.start[a] = m;
+		p.parents[4 * a] = 3 * o, p.parents[4 * a + 1] = 3 * (f ? l : c), p.parents[4 * a + 2] = 3 * l, p.parents[4 * a + 3] = 3 * u, (s[o] || s[c] || s[l] || s[u]) && (p.many[a] = f ? o === l ? 1 : 2 : 4), p.digit[a] = Nk[n[4 * e]], p.bones[a] = d[e], p.start[a] = m;
 		for (let t = i.start[e]; t < i.start[e + 1]; t++, m++) p.share[m] = i.share[t];
 	}), p;
 }
-var Rk = {
+var WO = {
 	turns: /* @__PURE__ */ new Float64Array(204),
 	laying: void 0,
 	partly: !1,
@@ -41110,72 +40774,72 @@ var Rk = {
 	isShaded: /* @__PURE__ */ new Uint8Array(65536),
 	opened: /* @__PURE__ */ new Uint8Array(),
 	strayed: !1
-}, zk = 1, Bk = 2;
-function Vk(e, t, n, r, i, a, o, s = !1) {
-	let { vertex: c, row: l } = Fk ??= Lk(), { turns: u, asked: d, isAsked: f, isShaded: p } = Rk;
+}, GO = 1, KO = 2;
+function qO(e, t, n, r, i, a, o, s = !1) {
+	let { vertex: c, row: l } = VO ??= UO(), { turns: u, asked: d, isAsked: f, isShaded: p } = WO;
 	for (e.forEach(({ elements: e }, t) => {
 		for (let n = 0; n < 3; n++) for (let r = 0; r < 4; r++) u[12 * t + 4 * n + r] = e[4 * r + n];
-	}), Rk.laying = {
+	}), WO.laying = {
 		offsets: t,
 		arm: n,
 		to: r,
 		mirror: i,
 		shading: a
-	}; Rk.count;) {
-		let e = c[d[--Rk.count]];
+	}; WO.count;) {
+		let e = c[d[--WO.count]];
 		f[e] = p[e] = 0;
 	}
-	if (Rk.partly = s, Rk.strayed = !1, s) Rk.opened.length || (Rk.opened = new Uint8Array(Pk().middle.length)), Rk.opened.fill(0);
+	if (WO.partly = s, WO.strayed = !1, s) WO.opened.length || (WO.opened = new Uint8Array(BO().middle.length)), WO.opened.fill(0);
 	else if (o) {
 		for (let e = 0; e < o.length; e++) d[e] = l[o[e]];
-		Qk(d, 0, o.length);
-	} else Qk(void 0, 0, c.length);
+		Mk(d, 0, o.length);
+	} else jk();
 }
-function Hk(e) {
-	if (!Rk.partly) return;
-	let { from: t } = Pk(), { vertex: n } = Fk, { asked: r, isAsked: i, opened: a, count: o } = Rk, s = o;
+function JO(e) {
+	if (!WO.partly) return;
+	let { from: t } = BO(), { vertex: n } = VO, { asked: r, isAsked: i, opened: a, count: o } = WO, s = o;
 	for (let o = 0; o < e.length; o++) {
 		let c = e[o];
-		if (a[c] !== Bk) {
-			a[c] = Bk;
+		if (a[c] !== KO) {
+			a[c] = KO;
 			for (let e = t[c]; e < t[c + 1]; e++) {
 				let t = n[e];
 				i[t] || (r[s++] = e, i[t] = s);
 			}
 		}
 	}
-	Rk.count = s, s > o && Qk(r, o, s);
+	WO.count = s, s > o && Mk(r, o, s);
 }
-var Uk = (e) => Rk.partly && !Rk.opened[e];
-function Wk(e, t = e.length) {
-	if (!Rk.partly) return;
-	let { row: n, patch: r } = Fk, { opened: i } = Rk;
-	Gk(e, t);
+var YO = (e) => WO.partly && !WO.opened[e];
+function XO(e, t = e.length) {
+	if (!WO.partly) return;
+	let { row: n, patch: r } = VO, { opened: i } = WO;
+	ZO(e, t);
 	for (let a = 0; a < t; a++) {
 		let t = r[n[e[a]]];
-		i[t] || (i[t] = zk);
+		i[t] || (i[t] = GO);
 	}
 }
-function Gk(e, t = e.length) {
-	if (!Rk.partly) return;
-	let { row: n } = Fk, { asked: r, isAsked: i, count: a } = Rk, o = a;
+function ZO(e, t = e.length) {
+	if (!WO.partly) return;
+	let { row: n } = VO, { asked: r, isAsked: i, count: a } = WO, o = a;
 	for (let a = 0; a < t; a++) {
 		let t = e[a];
 		i[t] || (r[o++] = n[t], i[t] = o);
 	}
-	Rk.count = o, o > a && Qk(r, a, o);
+	WO.count = o, o > a && Mk(r, a, o);
 }
-function Kk(e, t) {
+function QO(e, t) {
 	let { blocks: n, middle: r } = e;
-	Gk(n.middle);
+	ZO(n.middle);
 	let i = [];
 	for (let e = 0; e < n.middle.length; e++) if (t(n, e)) for (let t = n.from[e]; t < n.from[e + 1]; t++) i.push(t);
-	return Rk.partly && Gk(i.map((e) => r[e])), i.filter((n) => t(e, n));
+	return WO.partly && ZO(i.map((e) => r[e])), i.filter((n) => t(e, n));
 }
-var qk = () => Rk.partly ? Rk.isAsked : void 0, Jk;
-function Yk(e) {
-	if (!Rk.partly) return;
-	let { to: t } = Rk.laying, { from: n, blocks: r } = Pk(), { vertex: i } = Fk, { opened: a, isAsked: o, plain: s } = Rk, { patch: c, block: l } = Jk ??= {
+var $O = () => WO.partly ? WO.isAsked : void 0, Dk;
+function Ok(e) {
+	if (!WO.partly) return;
+	let { to: t } = WO.laying, { from: n, blocks: r } = BO(), { vertex: i } = VO, { opened: a, isAsked: o, plain: s } = WO, { patch: c, block: l } = Dk ??= {
 		patch: new Float32Array(n.length - 1),
 		block: new Float32Array(r.middle.length)
 	}, u = (e) => {
@@ -41188,7 +40852,7 @@ function Yk(e) {
 		}
 		return c[e] = Math.sqrt(r);
 	};
-	if (e && Rk.strayed) for (let t = 0; t < e.length; t++) {
+	if (e && WO.strayed) for (let t = 0; t < e.length; t++) {
 		let n = u(e[t]), i = r.of[e[t]];
 		n > l[i] && (l[i] = n);
 	}
@@ -41199,15 +40863,15 @@ function Yk(e) {
 			t > l[n] && (l[n] = t);
 		}
 	}
-	return Rk.strayed = !0, Jk;
+	return WO.strayed = !0, Dk;
 }
-function Xk(e) {
-	if (!Rk.partly || Rk.isShaded[e]) return;
-	let { shading: t, mirror: n } = Rk.laying, r = 3 * Rk.isAsked[e] - 3, i = 8 * e;
-	Rk.isShaded[e] = 1, t[i] = Rk.plain[r], t[i + 1] = Rk.plain[r + 1], t[i + 2] = n * Rk.plain[r + 2], t[i + 3] = 0, t[i + 7] = Fk.digit[Fk.row[e]];
+function kk(e) {
+	if (!WO.partly || WO.isShaded[e]) return;
+	let { shading: t, mirror: n } = WO.laying, r = 3 * WO.isAsked[e] - 3, i = 8 * e;
+	WO.isShaded[e] = 1, t[i] = WO.plain[r], t[i + 1] = WO.plain[r + 1], t[i + 2] = n * WO.plain[r + 2], t[i + 3] = 0, t[i + 7] = VO.digit[VO.row[e]];
 }
-var Zk = () => {
-	let { laying: e, turns: t, asked: n, count: r, plain: i, isShaded: a } = Rk, { vertex: o, digit: s } = Fk;
+var Ak = () => {
+	let { laying: e, turns: t, asked: n, count: r, plain: i, isShaded: a } = WO, { vertex: o, digit: s } = VO;
 	return {
 		...e,
 		turns: t,
@@ -41219,12 +40883,33 @@ var Zk = () => {
 		digit: s
 	};
 };
-function Qk(e, t, n) {
-	let { vertex: r, rest: i, parents: a, many: o, bones: s, start: c, share: l, digit: u } = Fk, { turns: d, partly: f, plain: p } = Rk, { offsets: m, arm: h, to: g, mirror: _, shading: v } = Rk.laying, { from: y, along: b, girth: x } = h, S = Ik[0], C = -1, w = 0, T = 0, E = 0, D = 0, O = 0, k = 0, A = 0, j = 0, M = 0, ee = 0, te = 0, ne = 0, re = 0, ie = 0, ae = 0, oe = 0, se = 0, ce = 0, le = 0, ue = 0, de = 0, fe = 0, pe = 0, me = 0;
+function jk() {
+	let { n: e, p: t, id: n, parents: r, links: i } = Jy(), { start: a, bone: o, share: s } = i, { turns: c } = WO, { offsets: l, arm: u, to: d, mirror: f, shading: p } = WO.laying, m = LA();
+	if (m) return m.carry(c, l, u.numbers, f, d, p);
+	let { from: h, along: g, girth: _ } = u;
+	for (let i = 0; i < e; i++) {
+		let e = 3 * i, u = 4 * i, m = 3 * r[u], v = 3 * r[u + 1], y = 3 * r[u + 2], b = 3 * r[u + 3], x = t[e] + (l[m] + l[v] + l[y] + l[b]) / 4, S = t[e + 1] + (l[m + 1] + l[v + 1] + l[y + 1] + l[b + 1]) / 4, C = t[e + 2] + (l[m + 2] + l[v + 2] + l[y + 2] + l[b + 2]) / 4;
+		if (x < h) {
+			x = g(x);
+			let e = _(x);
+			e < 1 && (S *= e, C *= e);
+		}
+		let w = 0, T = 0, E = 0;
+		for (let e = a[i], t = a[i + 1]; e < t; e++) {
+			let t = o[e] * 12, n = s[e];
+			w += n * (x * c[t] + S * c[t + 1] + C * c[t + 2] + c[t + 3]), T += n * (x * c[t + 4] + S * c[t + 5] + C * c[t + 6] + c[t + 7]), E += n * (x * c[t + 8] + S * c[t + 9] + C * c[t + 10] + c[t + 11]);
+		}
+		if (d[e] = w, d[e + 1] = T, d[e + 2] = f * E, !p) continue;
+		let D = 8 * i;
+		p[D] = w, p[D + 1] = T, p[D + 2] = E, p[D + 3] = 0, p[D + 4] = x, p[D + 5] = S, p[D + 6] = C, p[D + 7] = Nk[n[u]];
+	}
+}
+function Mk(e, t, n) {
+	let { vertex: r, rest: i, parents: a, many: o, bones: s, start: c, share: l, digit: u } = VO, { turns: d, partly: f, plain: p } = WO, { offsets: m, arm: h, to: g, mirror: _, shading: v } = WO.laying, { from: y, along: b, girth: x } = h, S = HO[0], C = -1, w = 0, T = 0, E = 0, D = 0, O = 0, k = 0, A = 0, j = 0, M = 0, ee = 0, te = 0, ne = 0, re = 0, ie = 0, ae = 0, oe = 0, se = 0, ce = 0, le = 0, ue = 0, de = 0, fe = 0, pe = 0, me = 0;
 	for (let h = t; h < n; h++) {
-		let t = e ? e[h] : h;
+		let t = e[h];
 		if (s[t] !== C) {
-			C = s[t], S = Ik[C];
+			C = s[t], S = HO[C];
 			let e = S[0], n = S.length > 1 ? S[1] : e;
 			w = d[e], T = d[e + 1], E = d[e + 2], D = d[e + 3], O = d[e + 4], k = d[e + 5], A = d[e + 6], j = d[e + 7], M = d[e + 8], ee = d[e + 9], te = d[e + 10], ne = d[e + 11], re = d[n], ie = d[n + 1], ae = d[n + 2], oe = d[n + 3], se = d[n + 4], ce = d[n + 5], le = d[n + 6], ue = d[n + 7], de = d[n + 8], fe = d[n + 9], pe = d[n + 10], me = d[n + 11];
 		}
@@ -41265,7 +40950,7 @@ function Qk(e, t, n) {
 		v[Se] = ve, v[Se + 1] = ye, v[Se + 2] = be, v[Se + 3] = 0, v[Se + 4] = n, v[Se + 5] = he, v[Se + 6] = ge, v[Se + 7] = u[t];
 	}
 }
-var $k = Int8Array.from({ length: 17 }, (e, t) => Math.floor((t - 2) / 3)), DA = "fn ease(x:f32)->f32{return smoothstep(0.,1.,x);}", OA = `
+var Nk = Int8Array.from({ length: 17 }, (e, t) => Math.floor((t - 2) / 3)), Pk = "fn ease(x:f32)->f32{return smoothstep(0.,1.,x);}", Fk = `
 struct Pose { turn:array<vec4f,51>, start:f32, stretch:f32, hem:f32, hidden:f32, sleeve:f32, mirror:f32, spots:u32, stays:u32 }
 struct ShadeSource { pos:vec3f, contact:f32, x:f32, y:f32, z:f32, digit:f32 }
 struct Spot { pos:vec3f, contact:f32, x:f32, y:f32, z:f32, digit:f32 }
@@ -41276,7 +40961,7 @@ struct Spot { pos:vec3f, contact:f32, x:f32, y:f32, z:f32, digit:f32 }
 @group(0) @binding(4) var<storage,read> who: array<vec4u>;
 @group(0) @binding(5) var<storage,read> links: array<vec2f>;
 @group(0) @binding(6) var<storage,read> offsets: array<f32>;
-${DA}
+${Pk}
 fn moved(v:u32)->vec3f{return vec3f(offsets[3u*v],offsets[3u*v+1u],offsets[3u*v+2u]);}
 @compute @workgroup_size(128) fn carry(@builtin(global_invocation_id) id:vec3u){
   let i=id.x;
@@ -41310,7 +40995,7 @@ fn moved(v:u32)->vec3f{return vec3f(offsets[3u*v],offsets[3u*v+1u],offsets[3u*v+
   points[i].pos=bones*points[i].pos+s.pos; points[i].contact=s.contact; points[i].digit=s.digit;
   place[3u*i]=bones*place[3u*i]+s.x; place[3u*i+1u]=bones*place[3u*i+1u]+s.y; place[3u*i+2u]=bones*place[3u*i+2u]+s.z;
 }
-`, kA = "\nstruct Edge { v:u32, start:u32, count:u32, w:f32 }\n@group(0) @binding(0) var<storage,read> src: array<f32>;\n@group(0) @binding(1) var<storage,read_write> dst: array<f32>;\n@group(0) @binding(2) var<storage,read> edges: array<Edge>;\n@group(0) @binding(3) var<storage,read> neighbors: array<u32>;\nfn load3(i:u32) -> vec3f {return vec3f(src[i],src[i+1u],src[i+2u]);}\nfn save3(i:u32,v:vec3f){dst[i]=v.x; dst[i+1u]=v.y; dst[i+2u]=v.z;}\n@compute @workgroup_size(128) fn normal(@builtin(global_invocation_id) id:vec3u){\n  let i=id.x;\n  if(i>=arrayLength(&edges)){return;}\n  let e=edges[i];\n  let p=load3(e.v);\n  var acc=vec3f(0.);\n  for(var k=0u;k<e.count;k+=2u){\n    let a=load3(neighbors[e.start+k]); let b=load3(neighbors[e.start+k+1u]);\n    acc+=cross(a-p,b-p);\n  }\n  if(dot(acc,acc)>0.){acc=normalize(acc);}\n  save3(e.v,acc);\n}\n", AA = [
+`, Ik = "\nstruct Edge { v:u32, start:u32, count:u32, w:f32 }\n@group(0) @binding(0) var<storage,read> src: array<f32>;\n@group(0) @binding(1) var<storage,read_write> dst: array<f32>;\n@group(0) @binding(2) var<storage,read> edges: array<Edge>;\n@group(0) @binding(3) var<storage,read> neighbors: array<u32>;\nfn load3(i:u32) -> vec3f {return vec3f(src[i],src[i+1u],src[i+2u]);}\nfn save3(i:u32,v:vec3f){dst[i]=v.x; dst[i+1u]=v.y; dst[i+2u]=v.z;}\n@compute @workgroup_size(128) fn normal(@builtin(global_invocation_id) id:vec3u){\n  let i=id.x;\n  if(i>=arrayLength(&edges)){return;}\n  let e=edges[i];\n  let p=load3(e.v);\n  var acc=vec3f(0.);\n  for(var k=0u;k<e.count;k+=2u){\n    let a=load3(neighbors[e.start+k]); let b=load3(neighbors[e.start+k+1u]);\n    acc+=cross(a-p,b-p);\n  }\n  if(dot(acc,acc)>0.){acc=normalize(acc);}\n  save3(e.v,acc);\n}\n", Lk = [
 	.72,
 	.39,
 	.3
@@ -41318,23 +41003,23 @@ fn moved(v:u32)->vec3f{return vec3f(offsets[3u*v],offsets[3u*v+1u],offsets[3u*v+
 	2.0404 * e - .3324,
 	-4.7951 * e + .6417,
 	2.7552 * e + .6903
-]), jA = (e) => AA.map((t) => t[e]).join(), MA = (e) => e * Math.min(1, Math.abs(e) / .34), NA;
-function PA() {
-	if (NA) return NA;
+]), Rk = (e) => Lk.map((t) => t[e]).join(), zk = (e) => e * Math.min(1, Math.abs(e) / .34), Bk;
+function Vk() {
+	if (Bk) return Bk;
 	let { n: e, p: t, id: n, index: r } = Jy(), i = (e) => Math.floor((n[4 * e] - 2) / 3) === 0, a = /* @__PURE__ */ new Set(), o = new I();
 	for (let e = 0; e < r.length; e += 3) {
 		let t = i(r[e]);
 		if (t !== i(r[e + 1]) || t !== i(r[e + 2])) for (let t = e; t < e + 3; t++) a.add(r[t]);
 	}
-	NA = new Float32Array(e);
+	Bk = new Float32Array(e);
 	let s = new wo();
 	for (let e of a) s.expandByPoint(o.fromArray(t, 3 * e));
 	s.expandByScalar(22);
 	let c = Wy(t, a), l = new I(), u = 0;
-	for (let n = 0; n < e; n++) s.containsPoint(o.fromArray(t, 3 * n)) && (u - o.distanceTo(l) > 22 || (u = Math.sqrt(Gy(c, o.x, o.y, o.z)), l.copy(o), NA[n] = 1 - Z((u - 3) / 19)));
-	return NA;
+	for (let n = 0; n < e; n++) s.containsPoint(o.fromArray(t, 3 * n)) && (u - o.distanceTo(l) > 22 || (u = Math.sqrt(Gy(c, o.x, o.y, o.z)), l.copy(o), Bk[n] = 1 - Z((u - 3) / 19)));
+	return Bk;
 }
-function FA(e) {
+function Hk(e) {
 	let t = e[12].pivot.clone().sub(e[3].pivot).normalize();
 	return [
 		1,
@@ -41353,7 +41038,7 @@ function FA(e) {
 		return o < 0 ? 1 : R1((Math.sqrt(1 - o * o) - s) / (.92 - s));
 	});
 }
-var IA = {
+var Uk = {
 	finger: [
 		.57,
 		.46,
@@ -41377,7 +41062,7 @@ var IA = {
 	over: .64,
 	least: .04,
 	sunk: .25
-}, LA = [
+}, Wk = [
 	[
 		20.5,
 		-14.4,
@@ -41393,30 +41078,30 @@ var IA = {
 		31.6,
 		-5
 	]
-], RA;
-function zA() {
-	if (RA) return RA;
+], Gk;
+function Kk() {
+	if (Gk) return Gk;
 	let { n: e, p: t, normal: n } = Jy();
-	RA = new Int8Array(4 * e);
+	Gk = new Int8Array(4 * e);
 	for (let r = 0; r < e; r++) {
-		for (let e = 0; e < 3; e++) RA[4 * r + e] = Math.round(127 * n[3 * r + e]);
+		for (let e = 0; e < 3; e++) Gk[4 * r + e] = Math.round(127 * n[3 * r + e]);
 		let e = t[3 * r];
 		if (e < -5 || e > 45) continue;
 		let i = 1e400;
-		for (let [n, a, o] of LA) i = Math.min(i, ((e - n) / 9) ** 2 + ((t[3 * r + 1] - a) / 2.8) ** 2 + ((t[3 * r + 2] - o) / 7) ** 2);
+		for (let [n, a, o] of Wk) i = Math.min(i, ((e - n) / 9) ** 2 + ((t[3 * r + 1] - a) / 2.8) ** 2 + ((t[3 * r + 2] - o) / 7) ** 2);
 		let a = Z((n[3 * r] - .3) / .35);
-		RA[4 * r + 3] = Math.round(127 * Math.max(.5 * Math.exp(-i), .72 * a * Math.exp(-.35 * i)));
+		Gk[4 * r + 3] = Math.round(127 * Math.max(.5 * Math.exp(-i), .72 * a * Math.exp(-.35 * i)));
 	}
-	return RA;
+	return Gk;
 }
-function BA(e) {
+function qk(e) {
 	let t = e[12].pivot.clone().sub(e[3].pivot).normalize(), n = e[6].pivot.clone().sub(e[0].pivot);
 	return n.addScaledVector(t, -n.dot(t)).normalize(), {
 		way: n,
-		from: e[6].pivot.clone().add(e[9].pivot).divideScalar(2).addScaledVector(n, -IA.palm.long)
+		from: e[6].pivot.clone().add(e[9].pivot).divideScalar(2).addScaledVector(n, -Uk.palm.long)
 	};
 }
-var VA = `
+var Jk = `
 struct Hinge { base:vec3f, inv:f32, line:vec3f, radius:f32 }
 struct ShadeSource { pos:vec3f, contact:f32, x:f32, y:f32, z:f32, digit:f32 }
 struct Tint { heat:f32, nail:f32, root:f32, facing:u32 }
@@ -41430,7 +41115,7 @@ struct Pose { turn:array<vec4f,51>, rest:array<vec4f,2> }
 @group(0) @binding(6) var<storage,read> links:array<vec2f>;
 // How much of the room each vertex of the coarse hand sees.
 @group(0) @binding(7) var<storage,read_write> lights:array<f32>;
-${DA}
+${Pk}
 // The neck takes light from the skin just above it and close around it, as
 // dimAtNeck has it in fretting-skin.ts.
 fn atNeck(p:vec3f)->f32{
@@ -41445,7 +41130,7 @@ fn atNeck(p:vec3f)->f32{
 // The same as hides in shade.ts.
 fn hides(to:vec3f, n:vec3f, way:vec3f, long:f32, radius:f32)->f32{
  let start=dot(to,way); let level=dot(way,n);
- let across=to-start*way; let high=dot(across,n); let floor=-${IA.sunk}*radius;
+ let across=to-start*way; let high=dot(across,n); let floor=-${Uk.sunk}*radius;
  var lo=start; var hi=start+long;
  let first=high+lo*level; let last=high+hi*level;
  if(max(first,last)<=floor){return 0.;}
@@ -41454,7 +41139,7 @@ fn hides(to:vec3f, n:vec3f, way:vec3f, long:f32, radius:f32)->f32{
  let a=lo/sqrt(lo*lo+away*away); let b=hi/sqrt(hi*hi+away*away);
  let span=.6366*(b-a)-.1366*(b*b*b-a*a*a);
  let faces=span*high/away+(b*b-a*a)*.3183*level;
- let wide=min(radius/away,1.); let edge=${IA.sunk}*wide*span;
+ let wide=min(radius/away,1.); let edge=${Uk.sunk}*wide*span;
  if(faces>=edge){return faces*wide;}
  let part=max(0.,faces+edge);
  return part*part*wide/(4.*edge);
@@ -41475,18 +41160,18 @@ fn hides(to:vec3f, n:vec3f, way:vec3f, long:f32, radius:f32)->f32{
  n=normalize(n);
  var shade=0.;
  for(var d=0u;d<5u;d++){
-   let thick=select(vec3f(${IA.finger}),vec3f(${IA.thumb}),d==0u);
+   let thick=select(vec3f(${Uk.finger}),vec3f(${Uk.thumb}),d==0u);
    var hid=0.;
    for(var i=0u;i<3u;i++){
      let h=segments[3u*d+i]; let short=sqrt(h.inv);
      hid+=hides(h.base-q.pos,n,h.line*short,1./short,h.radius*thick[i]);
    }
-   let share=select(select(${IA.other},select(${IA.own},${IA.thumbOwn},d==0u),own==f32(d)),select(${IA.fingerOnPalm},${IA.thumbOnPalm},d==0u),own<0.);
+   let share=select(select(${Uk.other},select(${Uk.own},${Uk.thumbOwn},d==0u),own==f32(d)),select(${Uk.fingerOnPalm},${Uk.thumbOnPalm},d==0u),own<0.);
    shade+=share*hid;
  }
- if(own>=0.){let palm=segments[16]; shade+=${IA.palm.share}*hides(palm.base-q.pos,n,palm.line,${IA.palm.long},${IA.palm.radius});}
+ if(own>=0.){let palm=segments[16]; shade+=${Uk.palm.share}*hides(palm.base-q.pos,n,palm.line,${Uk.palm.long},${Uk.palm.radius});}
  shade*=ease((q.x+100.)/23.)*(1.-rest.w);
- lights[k]=${IA.least}+${1 - IA.least}*exp(-shade*(1.+${IA.over}*shade));
+ lights[k]=${Uk.least}+${1 - Uk.least}*exp(-shade*(1.+${Uk.over}*shade));
 }
 @compute @workgroup_size(128) fn shade(@builtin(global_invocation_id) tid:vec3u){
  let k=tid.x;
@@ -41500,14 +41185,14 @@ fn hides(to:vec3f, n:vec3f, way:vec3f, long:f32, radius:f32)->f32{
  let w=who[k];
  let a=(lights[w.x&65535u]+lights[w.x>>16u]+lights[w.y&65535u]+lights[w.y>>16u])/4.;
  let palm=1.-ease((q.z+11.)/17.);
- let v=max(vec3f(a),((a*vec3f(${jA(0)})+vec3f(${jA(1)}))*a+vec3f(${jA(2)}))*a);
+ let v=max(vec3f(a),((a*vec3f(${Rk(0)})+vec3f(${Rk(1)}))*a+vec3f(${Rk(2)}))*a);
  let cool=min(0.,t.heat);
  let c=(1.-.6*contact*select(1.-t.root,ease((q.x-20.)/25.),own!=0.))*mix(vec3f(.548+.02*t.heat+.045*cool+.03*palm,.282-.062*t.heat+.03*cool+.008*palm,.2-.036*t.heat+.02*cool+.022*palm),vec3f(.61,.335,.28),t.nail);
  outc[3u*k]=c.x*v.x; outc[3u*k+1u]=c.y*(v.y+mix(.12,.115,t.nail)*pale); outc[3u*k+2u]=c.z*(v.z+mix(.08,.05,t.nail)*pale);
 }
-`, HA;
-function UA() {
-	if (HA) return HA;
+`, Yk;
+function Xk() {
+	if (Yk) return Yk;
 	let { n: e, index: t, nail: n, flush: r } = Jy(), i = new Uint32Array(4 * e), a = new Uint32Array(t.length * 2);
 	for (let e of t) i[4 * e + 2] += 2;
 	for (let t = 0, n = 0; t < e; t++) i[4 * t] = 3 * t, i[4 * t + 1] = n, n += i[4 * t + 2];
@@ -41516,8 +41201,8 @@ function UA() {
 		let r = t[e + n];
 		a[o[r]++] = 3 * t[e + (n + 1) % 3], a[o[r]++] = 3 * t[e + (n + 2) % 3];
 	}
-	let s = new Float32Array(e * 4), c = new Int32Array(s.buffer), l = PA(), u = new Int32Array(zA().buffer);
-	for (let t = 0; t < e; t++) s[4 * t] = MA(r[t]), s[4 * t + 1] = n[t] / 255, s[4 * t + 2] = l[t], c[4 * t + 3] = u[t];
+	let s = new Float32Array(e * 4), c = new Int32Array(s.buffer), l = Vk(), u = new Int32Array(Kk().buffer);
+	for (let t = 0; t < e; t++) s[4 * t] = zk(r[t]), s[4 * t + 1] = n[t] / 255, s[4 * t + 2] = l[t], c[4 * t + 3] = u[t];
 	let { p: d, id: f, parents: p, links: m } = Jy(), h = new Float32Array(4 * e), g = new Uint32Array(4 * e);
 	for (let t = 0; t < e; t++) {
 		let [e, n, r, i] = p.subarray(4 * t, 4 * t + 4);
@@ -41525,7 +41210,7 @@ function UA() {
 			d[3 * t],
 			d[3 * t + 1],
 			d[3 * t + 2],
-			$k[f[4 * t]]
+			Nk[f[4 * t]]
 		], 4 * t), g.set([
 			e + n * 65536,
 			r + i * 65536,
@@ -41534,7 +41219,7 @@ function UA() {
 		], 4 * t);
 	}
 	let _ = Float32Array.from({ length: 2 * m.bone.length }, (e, t) => t % 2 ? m.share[t >> 1] : m.bone[t >> 1]);
-	return HA = {
+	return Yk = {
 		sheet: [i, a],
 		tint: s,
 		bones: [
@@ -41544,7 +41229,7 @@ function UA() {
 		]
 	};
 }
-function WA({ to: e, mirror: t, asked: n, count: r, vertex: i, digit: a, plain: o, isShaded: s }, c, l, u) {
+function Zk({ to: e, mirror: t, asked: n, count: r, vertex: i, digit: a, plain: o, isShaded: s }, c, l, u) {
 	let d = +(t > 0), f = 0;
 	for (let p = 0; p < r; p++) {
 		let r = i[n[p]], m = 3 * r, h = 8 * r, g = o[3 * p], _ = o[3 * p + 1], v = o[3 * p + 2], y = s[r], b = y ? c[h + 3] : 0, x = y ? c[h + 7] : a[n[p]];
@@ -41554,17 +41239,17 @@ function WA({ to: e, mirror: t, asked: n, count: r, vertex: i, digit: a, plain: 
 	}
 	return f;
 }
-var GA = /* @__PURE__ */ new WeakMap(), KA = /* @__PURE__ */ new WeakSet(), qA = /* @__PURE__ */ new WeakSet();
-function JA(e) {
-	qA.add(e), GA.get(e)?.dispose(), GA.delete(e);
+var Qk = /* @__PURE__ */ new WeakMap(), $k = /* @__PURE__ */ new WeakSet(), DA = /* @__PURE__ */ new WeakSet();
+function OA(e) {
+	DA.add(e), Qk.get(e)?.dispose(), Qk.delete(e);
 }
-function YA(e) {
-	let t = GA.get(e);
+function kA(e) {
+	let t = Qk.get(e);
 	if (!t || t.valid()) return t;
-	JA(e);
+	OA(e);
 }
-function XA(e, t) {
-	if (!e.visible || KA.has(e) || qA.has(e) || GA.has(e)) return;
+function AA(e, t) {
+	if (!e.visible || $k.has(e) || DA.has(e) || Qk.has(e)) return;
 	let n = t.backend;
 	if (!n?.isWebGPUBackend || !n.device || !n.get) return;
 	let r = [
@@ -41573,20 +41258,20 @@ function XA(e, t) {
 		"color"
 	].map((t) => e.geometry.attributes[t]), i = r.map((e) => e && n.get(e)?.buffer), a = n.device;
 	if (i.some((e, t) => !e || !(e.usage & GPUBufferUsage.COPY_DST) || e.size < r[t].array.byteLength)) return;
-	let o = () => !qA.has(e) && r.every((e, t) => n.get(e)?.buffer === i[t]);
-	KA.add(e);
+	let o = () => !DA.has(e) && r.every((e, t) => n.get(e)?.buffer === i[t]);
+	$k.add(e);
 	let s = [], c = () => {
 		for (let e of s) e.destroy();
 		s.length = 0;
 	}, l = () => {
-		c(), qA.add(e);
+		c(), DA.add(e);
 	};
-	$A(a).then((t) => {
+	NA(a).then((t) => {
 		if (!o()) return l();
 		a.pushErrorScope("validation");
 		let n;
 		try {
-			n = Dj({
+			n = PA({
 				device: a,
 				dest: i,
 				valid: o
@@ -41595,18 +41280,18 @@ function XA(e, t) {
 			a.popErrorScope().then((t) => {
 				if (!n || t || !o()) return l();
 				for (let e of r) e.setUsage(En);
-				GA.set(e, n);
+				Qk.set(e, n);
 			}).catch(l);
 		}
 	}).catch(l);
 }
-var ZA = /* @__PURE__ */ new WeakMap();
-function QA(e) {
+var jA = /* @__PURE__ */ new WeakMap();
+function MA(e) {
 	let t = e.backend;
-	t.isWebGPUBackend && $A(t.device).catch(() => {});
+	t.isWebGPUBackend && NA(t.device).catch(() => {});
 }
-function $A(e) {
-	let t = ZA.get(e);
+function NA(e) {
+	let t = jA.get(e);
 	if (t) return t;
 	let n = (t, n) => e.createComputePipelineAsync({
 		layout: "auto",
@@ -41615,11 +41300,11 @@ function $A(e) {
 			entryPoint: n
 		}
 	}), r = Promise.all([
-		n(kA, "normal"),
-		n(VA, "light"),
-		n(VA, "shade"),
-		n(OA, "carry"),
-		n(OA, "touch")
+		n(Ik, "normal"),
+		n(Jk, "light"),
+		n(Jk, "shade"),
+		n(Fk, "carry"),
+		n(Fk, "touch")
 	]).then(([e, t, n, r, i]) => ({
 		norm: e,
 		light: t,
@@ -41627,9 +41312,9 @@ function $A(e) {
 		carry: r,
 		touch: i
 	}));
-	return ZA.set(e, r), r;
+	return jA.set(e, r), r;
 }
-function Dj({ device: e, dest: t, valid: n }, { norm: r, light: i, shade: a, carry: o, touch: s }, c, l) {
+function PA({ device: e, dest: t, valid: n }, { norm: r, light: i, shade: a, carry: o, touch: s }, c, l) {
 	let u = e.queue, d = (t) => {
 		let n = e.createBuffer({
 			size: t,
@@ -41639,7 +41324,7 @@ function Dj({ device: e, dest: t, valid: n }, { norm: r, light: i, shade: a, car
 	}, f = (e) => {
 		let t = d(e.byteLength);
 		return u.writeBuffer(t, 0, e), t;
-	}, { n: p } = Jy(), { sheet: m, tint: h, bones: g } = UA(), [_, v, y] = g.map(f), b = p * 12, x = d(b), S = d(b), C = d(b), w = new Float32Array(p * 8), T = /* @__PURE__ */ new Float32Array(136), E = d(w.byteLength), D = d(T.byteLength), O = /* @__PURE__ */ new Float32Array(212), k = new Uint32Array(O.buffer), A = new Float32Array(p * 8), j = new Uint32Array(p), M = e.createBuffer({
+	}, { n: p } = Jy(), { sheet: m, tint: h, bones: g } = Xk(), [_, v, y] = g.map(f), b = p * 12, x = d(b), S = d(b), C = d(b), w = new Float32Array(p * 8), T = /* @__PURE__ */ new Float32Array(136), E = d(w.byteLength), D = d(T.byteLength), O = /* @__PURE__ */ new Float32Array(212), k = new Uint32Array(O.buffer), A = new Float32Array(p * 8), j = new Uint32Array(p), M = e.createBuffer({
 		size: O.byteLength,
 		usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
 	});
@@ -41696,7 +41381,7 @@ function Dj({ device: e, dest: t, valid: n }, { norm: r, light: i, shade: a, car
 		valid: n,
 		dispose: l,
 		touch(e) {
-			let t = WA(e, w, A, j);
+			let t = Zk(e, w, A, j);
 			k[210] = t, k[211] = e.mirror > 0 ? 0 : 1, t && (u.writeBuffer(te, 0, A, 0, 8 * t), u.writeBuffer(ne, 0, j, 0, t));
 		},
 		run({ turns: n, offsets: c, arm: l, mirror: d }, f, m) {
@@ -41705,7 +41390,7 @@ function Dj({ device: e, dest: t, valid: n }, { norm: r, light: i, shade: a, car
 				t.toArray(T, a), T[a + 3] = r, n.toArray(T, a + 4), T[a + 7] = i;
 			}
 			T.set(m, 120);
-			let { from: h, way: g } = BA(f);
+			let { from: h, way: g } = qk(f);
 			h.toArray(T, 128), g.toArray(T, 132), O.set(n), O.set([...l.numbers, d], n.length), u.writeBuffer(M, 0, O), u.writeBuffer(ee, 0, c), u.writeBuffer(D, 0, T);
 			let _ = k[210], v = e.createCommandEncoder(), y = v.beginComputePass();
 			y.setPipeline(o), y.setBindGroup(0, ie), y.dispatchWorkgroups(Math.ceil(p / 128)), _ && (y.setPipeline(s), y.setBindGroup(0, ae), y.dispatchWorkgroups(Math.ceil(_ / 128))), y.setPipeline(r), y.setBindGroup(0, oe), y.dispatchWorkgroups(Math.ceil(p / 128)), y.setPipeline(i), y.setBindGroup(0, ue), y.dispatchWorkgroups(Math.ceil(ce / 128)), y.setPipeline(a), y.setBindGroup(0, de), y.dispatchWorkgroups(Math.ceil(p / 128)), y.end(), [
@@ -41716,7 +41401,418 @@ function Dj({ device: e, dest: t, valid: n }, { norm: r, light: i, shade: a, car
 		}
 	};
 }
-function Oj(e) {
+function FA() {
+	let e = Uint8Array.from(atob(YT.slice(YT.indexOf(",") + 1)), (e) => e.charCodeAt(0)), t = new WebAssembly.Module(e), n = new WebAssembly.Instance(t, { env: { exp: Math.exp } }).exports, { n: r, p: i, parents: a, id: o, links: s, nail: c, flush: l, index: u } = Jy(), d = Ry().cage.n, f = Int8Array.from({ length: r }, (e, t) => Math.floor((o[4 * t] - 2) / 3)), p = Float64Array.from(l, zk), m = [
+		i,
+		a,
+		f,
+		s.start,
+		s.bone,
+		s.share,
+		Kk(),
+		c,
+		Vk(),
+		p,
+		u
+	], h = n.__heap_base.value, g = (e) => {
+		let t = h;
+		return h += e + 7 & -8, t;
+	}, _ = m.map((e) => g(e.byteLength)), [v, y, b, x, S, C, w, T, E, D, O] = _, k = [
+		3 * d,
+		8 * r,
+		3 * r,
+		d
+	].map((e) => [g(4 * e), e]), A = [
+		204,
+		5,
+		128,
+		24,
+		36,
+		9
+	].map((e) => [g(8 * e), e]), j = Math.ceil((h - n.memory.buffer.byteLength) / 65536);
+	j > 0 && n.memory.grow(j);
+	let { buffer: M } = n.memory;
+	m.forEach((e, t) => {
+		new Uint8Array(M, _[t], e.byteLength).set(new Uint8Array(e.buffer, e.byteOffset, e.byteLength));
+	});
+	let [ee, te, ne, re] = k.map(([e, t]) => new Float32Array(M, e, t)), [ie, ae, oe, se, ce, le] = A.map(([e, t]) => new Float64Array(M, e, t)), ue = (e) => {
+		ie.set(e), n.turn(ie.byteOffset);
+	};
+	return {
+		scratch: te,
+		normals(e, t) {
+			te.set(e), n.normals(r, u.length, O, te.byteOffset, ne.byteOffset), t.set(ne);
+		},
+		carry(e, t, i, a, o, s) {
+			ue(e), ee.set(t), ae.set(i), n.carry(r, v, y, b, x, S, C, ee.byteOffset, ae.byteOffset, a, ne.byteOffset, s ? te.byteOffset : 0), o.set(ne), s && s !== te && s.set(te);
+		},
+		paint(e, t, r, i, a, o, s, c, l, u) {
+			e !== te && te.set(e.subarray(8 * c, 8 * l), 8 * c), c && re.set(s), c < d && (ue(t), oe.set(r), se.set(i), ce.set(a), n.light(c, Math.min(l, d), te.byteOffset, w, x, S, C, oe.byteOffset, se.byteOffset, ce.byteOffset, Uk.sunk, Uk.least, Uk.over, re.byteOffset), s.set(re)), le.set(o), n.paint(c, l, d, te.byteOffset, y, re.byteOffset, D, T, E, le.byteOffset, ne.byteOffset), u.set(ne.subarray(3 * c, 3 * l), 3 * c);
+		}
+	};
+}
+var IA;
+function LA() {
+	if (IA === void 0) try {
+		IA = FA();
+	} catch {
+		IA = null;
+	}
+	return IA;
+}
+var RA = {
+	acoustic: {
+		wide: 200,
+		from: 372,
+		board: [
+			.2,
+			.14,
+			.11
+		],
+		body: [
+			.48,
+			.24,
+			.14
+		],
+		whole: [
+			.52,
+			.3,
+			.2
+		]
+	},
+	electric: {
+		wide: 165,
+		from: 412,
+		board: [
+			.68,
+			.46,
+			.24
+		],
+		body: [
+			.24,
+			.225,
+			.23
+		],
+		whole: [
+			.6,
+			.58,
+			.56
+		]
+	}
+}, zA = new F(-447, 410).normalize();
+function BA(e) {
+	let t = q(new F()), n = q(0), r = q(0), i = q(new F(-1e4, 1)), a = {
+		board: q(new I()),
+		body: q(new I()),
+		whole: q(new I())
+	}, o = yT.xy, { x: s, y: c } = rT, l = rT.z.mul(e), u = (e, t) => {
+		let n = pb(c.sub(t), .4), r = W(e.negate().sub(s), n.negate()).normalize();
+		return {
+			seen: r8(W(e.sub(s), n.negate()).normalize().sub(r).dot(W(o.y.negate(), o.x)).mul(.5), 0, 1),
+			high: n
+		};
+	}, d = u(t.x.add(l.mul(t.y)), 0), f = W(s, c.add(6)).negate(), p = r8(o.dot(f.normalize()), 0, 1).mul(r8(V(16).div(f.length()), 0, 1)), m = o8(-3, 2, c), h = W(pb(s.abs().sub(t.x.add(l.mul(t.y))), 0), pb(c.negate().sub(19), 0)).length(), g = r6(h.div(-9)).mul(.6).add(r6(h.div(-45)).mul(.4)).mul(V(1).sub(m)), _ = pb(W(s, c).dot(W(zA.x, zA.y)).negate(), 0), v = V(850).div(_.add(850)).pow(2), y = o8(-70, -10, l).mul(o8(20, -20, l.sub(490))), b = n8(p, d.seen, m).mul(y), x = u(n, -7), S = o8(870, 750, l), C = x.seen.mul(o8(-50, 20, l.sub(r))).mul(S).mul(m.max(o8(-12, -4, c))), w = (e, t) => e.mul(V(1).sub(r6(t.div(-8)))), T = o8(-55, -95, s).max(o8(670, 730, l)), E = V(1).sub(o8(0, 1, o.y.negate()).mul(.4).mul(V(1).sub(C.mul(T)))), D = n8(n8(G(1), w(a.board, d.high), b).mul(n8(G(1), w(n8(a.body, a.whole, o8(25, 70, x.high).max(T)), x.high), C)).mul(E), G(1), G(.18, .14, .118)), O = a7("skinCoord", "vec4").x.sub(i.x).mul(i.y), k = r8(O.negate(), 0, 26).mul(.58).add(9), A = O.div(W(O, k).length()).add(1).mul(.5), [j, M] = [rx(K(D, V(1).sub(b).mul(V(1).sub(C)))), rx(G(g.mul(y), A, v))];
+	return {
+		room: j.xyz,
+		under: n8(G(1), G(.34, .26, .235), M.x).mul(n8(G(.16, .1, .08), G(1), M.y)).mul(M.z),
+		open: j.w,
+		set({ spec: { id: o, width: s, scale: c }, rig: l }) {
+			let u = RA[o], [d, f, p] = Xy(l?.body?.forearm ?? 254, e < 0 ? Pg.pick : Pg.fret).numbers;
+			i.value.set(l?.body?.visible ? d + (p - d) / f : -1e4, f), t.value.set(s[0] / 2, (s[1] - s[0]) / 2 / c), n.value = u.wide, r.value = u.from, a.board.value.fromArray(u.board), a.body.value.fromArray(u.body), a.whole.value.fromArray(u.whole);
+		}
+	};
+}
+var VA = [
+	.36,
+	.17,
+	.095
+], HA = n8(G(.36, .3, .265), G(.21, .165, .135), a7("color", "vec3").b.mul(9.5).sub(.65).clamp()), UA = .028, WA = a7("color", "vec3").b.div(.165).clamp(), GA = n8(G(2.05, 1.76, 1.55), G(.97, .87, .785), WA), KA = ST.dot(lT).clamp().oneMinus().pow(3), qA = class extends mX {
+	guitar;
+	wet;
+	constructor(e, t) {
+		super(), this.guitar = e, this.wet = t;
+	}
+	indirectSpecular(e) {
+		super.indirectSpecular(e);
+		let { reflectedLight: t } = e.context;
+		t.indirectSpecular.mulAssign(WA.pow(3).mul(this.guitar.open)), t.indirectDiffuse.mulAssign(this.guitar.room.mul(GA).mul(KA.mul(.6).add(1)));
+	}
+	direct(e, t) {
+		let n = e.lightDirection, r = a7("color", "vec3").b.div(.19).clamp(), i = o8(0, .5, ST.dot(n).add(r.mul(4)).sub(1.1)), a = r.mul(.5), o = o8(.06, .6, r).div(r.max(.2).pow(.3)), s = e.lightColor.mul(n8(a, V(1), i)).mul(o).mul(1.18), c = o8(.45, .95, r), l = G(0).toVar();
+		super.direct({
+			...e,
+			lightColor: s.mul(c),
+			reflectedLight: {
+				...e.reflectedLight,
+				directDiffuse: l
+			}
+		}, t);
+		let u = wT.dot(n), d = ST.dot(n), f = o8(-70, -115, a7("skinCoord", "vec4").x), p = (e, t) => {
+			let n = V(t).mul(V(1).sub(f.mul(.7)));
+			return e.add(n).div(n.add(1)).clamp().pow(n.add(1));
+		}, m = p(u, VA[2]), h = G(p(d.mul(.7).add(u.mul(.3)), VA[0]), p(d.mul(.35).add(u.mul(.65)), VA[1]), m), g = n8(G(m), h, r.mul(r).mul(.75).add(.25)), _ = lT.dot(n.add(ST.mul(.35)).normalize().negate()).clamp().pow(3), v = KA.mul(d.add(.35).div(1.35).clamp()).mul(.35), y = e.reflectedLight.directDiffuse, b = n8(ST, wT, .25).normalize(), x = n.add(lT).normalize(), S = n8(.1, .035, this.wet.sub(1).clamp()), C = u.clamp(), w = b.dot(x).clamp().pow(2).mul(S.sub(1)).add(1);
+		e.reflectedLight.directSpecular.addAssign(s.mul(S.div(w.mul(w).mul(Math.PI))).mul(C).mul(this.wet).mul(c).mul(.062)), y.addAssign(s.mul(g.add(G(.06, .014, .006).mul(_)).add(v)).mul(xJ.diffuseContribution).mul(1 / Math.PI));
+	}
+};
+function JA(e, t, n) {
+	e.setupLightingModel = () => new qA(t, n), e.setupSpecular = () => {
+		t4.assign(G(UA)), n4.assign(G(UA)), xJ.specularF90.assign(.45);
+	}, e.receivedShadowNode = B(([e]) => {
+		let t = V(e).clamp();
+		return n8(HA, G(1), G(t.pow(.8), t.pow(.94), t));
+	});
+}
+function YA({ p: e, id: t, nail: n, index: r, rest: i }) {
+	let a = (t) => new I().fromArray(e, 3 * t), o = (e) => {
+		let t = Math.min(...e), n = Math.max(...e);
+		return {
+			middle: (t + n) / 2,
+			half: (n - t) / 2
+		};
+	};
+	return i.map((e, i) => {
+		let s = (e) => n[e] > 127 && t[4 * e] === 3 * i + 4, c = F0(e[3].clone().sub(e[2])), l = new I();
+		for (let e = 0; e < r.length; e += 3) {
+			let t = r[e], n = r[e + 1], i = r[e + 2];
+			s(t) && s(n) && s(i) && l.add(a(n).sub(a(t)).cross(a(i).sub(a(t))));
+		}
+		let u = F0(l.addScaledVector(c, -l.dot(c))), d = u.clone().cross(c), f = [];
+		for (let t = 0; t < n.length; t++) s(t) && f.push(a(t).sub(e[2]));
+		let p = o(f.map((e) => e.dot(d))), m = o(f.map((e) => e.dot(c))), h = (/* @__PURE__ */ new Float32Array(9)).fill(-1);
+		for (let e of f) {
+			let t = Math.round(4 + 4 * (e.dot(d) - p.middle) / p.half);
+			h[t] = Math.max(h[t], (e.dot(c) - m.middle) / m.half);
+		}
+		return {
+			dorsal: u,
+			across: p,
+			along: m,
+			end: XA(h)
+		};
+	});
+}
+function XA(e) {
+	let t = [
+		-.75,
+		-.5,
+		-.25,
+		0,
+		.25,
+		.5,
+		.75
+	], n = (n) => t.reduce((t, r, i) => t + n(r, e[i + 1]), 0) / t.length, r = n((e) => e * e), i = n((e) => e ** 4), a = n((e, t) => t), o = n((e, t) => e * t) / r, s = (n((e, t) => e * e * t) - r * a) / (i - r ** 2);
+	return (e) => a - s * r + o * e + s * e * e;
+}
+var ZA = [
+	[
+		[-12, -11],
+		[-34, -10],
+		[-58, -5],
+		[-88, 1]
+	],
+	[
+		[-14, 9],
+		[-36, 13],
+		[-56, 12],
+		[-88, 17]
+	],
+	[
+		[-16, 27],
+		[-32, 26],
+		[-48, 19],
+		[-56, 12]
+	],
+	[
+		[-88, 1],
+		[-118, 7],
+		[-152, 3],
+		[-196, 10],
+		[-250, 6]
+	],
+	[
+		[-100, -17],
+		[-132, -23],
+		[-170, -17],
+		[-215, -21],
+		[-260, -15]
+	],
+	[
+		[-118, 7],
+		[-138, -6],
+		[-170, -17]
+	]
+];
+function QA(e, t, n) {
+	let r = .9 * Math.sin(.23 * e), i = 1e400;
+	for (let n of ZA) for (let a = 1; a < n.length; a++) {
+		let [o, s] = n[a - 1], c = n[a][0] - o, l = n[a][1] - s, u = Math.min(1, Math.max(0, ((e - o) * c + (t - s) * l) / (c * c + l * l))), d = e - o - u * c, f = t - s - u * l + r;
+		i = Math.min(i, d * d + f * f);
+	}
+	return Math.exp(-i / (2.3 * n ** 1.5) ** 2);
+}
+var $A = (e) => {
+	let t;
+	return () => t ??= e();
+}, Dj = $A(function() {
+	let e = /* @__PURE__ */ new Uint8Array(262144), t = 17, n = () => ((t = Math.imul(1664525, t) + 0x3c6ef35f | 0) >>> 24) / 255, r = Float32Array.from({ length: 648 }, n), [i, a, o, s] = [
+		8,
+		16,
+		32,
+		64
+	].map((e) => {
+		let t = Float32Array.from({ length: e * e }, () => 2 * n() - 1), r = 256 / e, i = /* @__PURE__ */ new Float32Array(65536), a = Float32Array.from({ length: r }, (e, t) => Z(t / r));
+		for (let n = 0; n < 256; n++) {
+			let o = Math.floor(n / r), s = a[n % r], c = o * e, l = (o + 1) % e * e;
+			for (let o = 0; o < 256; o++) {
+				let u = Math.floor(o / r), d = a[o % r], f = (u + 1) % e, p = t[c + u] + (t[c + f] - t[c + u]) * d, m = t[l + u] + (t[l + f] - t[l + u]) * d;
+				i[n * 256 + o] = p + (m - p) * s;
+			}
+		}
+		return i;
+	});
+	for (let t = 0; t < 256; t++) for (let c = 0; c < 256; c++) {
+		let l = c * 18 / 256, u = t * 18 / 256, d = 81, f = 81;
+		for (let e = Math.floor(u) - 1; e < u + 1; e++) for (let t = Math.floor(l) - 1; t < l + 1; t++) {
+			let n = 2 * ((e + 18) % 18 * 18 + (t + 18) % 18), i = t + r[n] - l, a = e + r[n + 1] - u, o = i * i + a * a;
+			o < d ? (f = d, d = o) : o < f && (f = o);
+		}
+		let p = t * 256 + c, m = 4 * p;
+		e[m] = 255 * (.5 + (n() - .5) * .76), e[m + 1] = 255 * (1 - Z((Math.sqrt(f) - Math.sqrt(d)) / .3)), e[m + 2] = 127.5 + 68 * (i[p] + .55 * a[p] + .3 * o[p] + .12 * s[p]);
+	}
+	return e;
+}), Oj = $A(() => YA(Jy())), kj = $A(function() {
+	let { n: e, p: t, normal: n, id: r, weight: i, rest: a, nail: o } = Jy(), s = new Float32Array(2 * e);
+	for (let n = 0; n < e; n++) s[2 * n] = (t[3 * n] + t[3 * n + 2] * .54) / 18, s[2 * n + 1] = (t[3 * n + 1] - .73 * t[3 * n + 2]) / 18;
+	let c = new Float32Array(e * 4), l = new Float32Array(e), u = new Float32Array(e);
+	for (let t = 0; t < e; t++) u[t] = Math.max(0, 1 + Math.floor((r[t * 4] - 2) / 3));
+	let d = new Float32Array(e * 3), f = Oj(), p = a.map((e, t) => {
+		let n = F0(e[3].clone().sub(e[0])), r = n.clone().cross(j0(...ky.hinge[t][1])), i = F0(e[3].clone().sub(e[2])), a = F0(f[t].dorsal.clone().cross(i));
+		return {
+			tangent: n,
+			back: F0(n.clone().cross(r.clone().cross(n))),
+			up: F0(r.clone().cross(n)),
+			axis: i,
+			side: a,
+			dorsal: i.clone().cross(a)
+		};
+	}), m = new I(), h = new I();
+	for (let n = 0; n < e; n++) {
+		let e = r[n * 4], o = Math.floor((e - 2) / 3);
+		if (c[4 * n] = c[4 * n + 2] = -30, d[3 * n] = -9, o < 0) continue;
+		m.fromArray(t, 3 * n);
+		let s = a[o], { tangent: u, back: g, up: _, axis: v, side: y, dorsal: b } = p[o];
+		c[4 * n] = h.copy(m).sub(s[1]).dot(u), c[4 * n + 1] = h.dot(_), c[4 * n + 2] = h.copy(m).sub(s[2]).dot(u);
+		let x = 0, S = 0;
+		for (let e = 4 * n; e < 4 * n + 4; e++) S += i[e], Math.floor((r[e] - 2) / 3) === o && (x += i[e]);
+		let C = Z((x / S - .6) / .4);
+		if (l[n] = C * Z((c[4 * n] + (o ? 24 : 0)) / 14), c[4 * n + 3] = o ? 1 : C * (.24 + .52 * Z((Math.abs(h.dot(g)) - 2) / 6)), e !== o * 3 + 4) continue;
+		let w = f[o];
+		d[3 * n] = (h.dot(v) - w.along.middle) / w.along.half, d[3 * n + 1] = (h.dot(y) - w.across.middle) / w.across.half, d[3 * n + 2] = h.dot(b);
+		let T = Math.min(1, Math.max(-1, d[3 * n + 1]));
+		d[3 * n] += (.96 - .12 * T * T - w.end(T)) * Z((d[3 * n] + .2) / .9);
+	}
+	let g = new Float32Array(e * 4);
+	for (let t = 0; t < e; t++) {
+		for (let e = 0; e < 3; e++) g[t * 4 + e] = d[3 * t + e];
+		g[4 * t + 3] = o[t] / 255;
+	}
+	let _ = new Float32Array(4 * e);
+	for (let r = 0; r < e; r++) {
+		for (let e = 0; e < 3; e++) _[4 * r + e] = t[3 * r + e];
+		let e = Z((n[3 * r + 2] - .35) / .4);
+		e && (_[4 * r + 3] = e * QA(t[3 * r], t[3 * r + 1], n[3 * r + 2]));
+	}
+	let v = new Float32Array(e * 4);
+	for (let t = 0; t < e; t++) {
+		let e = n[3 * t] ** 2, r = n[3 * t + 1] ** 2, i = n[3 * t + 2] ** 2, a = Math.hypot(e, r, i) || 1;
+		v[4 * t] = i / a, v[4 * t + 1] = e / a, v[4 * t + 2] = l[t], v[4 * t + 3] = n[3 * t + 2];
+	}
+	return {
+		uv: s,
+		digitId: u,
+		details: g,
+		detail: c,
+		normal: n,
+		place: _,
+		weights: v
+	};
+}), Aj = [
+	Dj,
+	Oj,
+	kj
+];
+function jj(e = !1) {
+	let { n: t, p: n, index: r } = Jy(), i = kj(), a = new cc();
+	a.setAttribute("position", new ys(n.slice(), 3).setUsage(er)), a.setAttribute("color", new ys(new Float32Array(3 * t), 3)), a.setAttribute("uv", new ys(i.uv, 2)), a.setIndex(new ys(r, 1));
+	let o = new wl(Dj(), 256, 256);
+	o.wrapS = o.wrapT = C, o.magFilter = k, o.minFilter = j, o.generateMipmaps = !0, o.needsUpdate = !0, a.setAttribute("digitId", new ys(i.digitId, 1)), a.setAttribute("tipSpace", new ys(i.details, 4)), a.setAttribute("anatomy", new ys(i.detail, 4));
+	let s = new xX({
+		vertexColors: !0,
+		roughness: .52
+	}), c = a7("anatomy", "vec4"), l = a7("tipSpace", "vec4"), u = a7("digitId", "float").greaterThan(.5).and(a7("digitId", "float").lessThan(1.5)), d = l.w, f = l.x.mul(.21).add(.84), p = l.x, m = l.y, h = o8(.3, .7, d), g = d.mul(V(1).sub(d)).mul(4).mul(V(1).sub(o8(.72, .98, p))), _ = p.add(m.pow2().mul(.05)).add(p6(m.mul(7)).mul(.012)), v = a7("digitId", "float"), y = v.add(e ? 5.3 : 0), b = (e) => p6(y.mul(e)), x = () => u.select(.79, .86).sub(b(3.1).mul(.045)), S = () => o8(x(), x().add(.04), _), w = () => V(1).sub(o8(-.7, -.58, p.add(m.pow2().mul(.8)).add(b(2.2).mul(.09)))).mul(V(1.3).sub(v.mul(.32)).clamp());
+	a.setAttribute("normal", new ys(i.normal.slice(), 3)), a.setAttribute("skinCoord", new ys(i.place, 4)), a.setAttribute("coverage", new ys(i.weights, 4));
+	let T = a7("coverage", "vec4"), E = o8(-.15, .4, T.w), D = a7("skinCoord", "vec4").xyz.div(18), O = a7("skinCoord", "vec4").w, A = a7("skinCoord", "vec4").x, M = a7("skinCoord", "vec4").y, ee = q(new Ci(.5, .5, .5, .5)), te = K(-22.8, -.6, 18.6, 36).add(A.mul(K(-.311, -.107, .13, .28))).add(A.mul(A).mul(K(-.00112, -92e-5, 4e-4, 0))), ne = M.sub(te), re = o8(.25, .65, T.w), ie = o8(6, -16, A).mul(o8(-96, -52, A)), ae = r6(ne.div(2.7).pow2().negate()).dot(ee).mul(ie).mul(re), oe = r6(ne.pow2().add(A.sub(K(-1, 3, -2, -5)).pow2()).div(-70)).dot(K(1)).mul(re), se = V(1).sub(T.xy.dot(T.xy)).max(0).sqrt(), ce = (e, t = D) => {
+		let n = t.mul(e), r = e * 37.5 + .46, i = (e, t) => {
+			let n = Math.cos(r + t), i = Math.sin(r + t);
+			return Ag(o, e.mul(n).add(e.yx.mul(W(-i, i))));
+		};
+		return i(n.xy, 0).mul(T.x).add(i(n.yz, .8).mul(T.y)).add(i(n.zx, 1.6).mul(se));
+	}, le = (e, t = D) => ce(e, t).r.sub(.5).mul(.92), ue = ce(2.3), de = ue.r.sub(.5).mul(.92), fe = ce(.185), pe = ue.g.mul(E.mul(.75).add(.25)).mul(o8(.3, .72, fe.b).mul(1.1).add(.3)), me = fe.r.sub(.5).mul(.92), he = re.mul(o8(8, -16, A)), ge = A.mul(.005).add(1).clamp(.6, 1.1), _e = c.x.lessThan(c.z.abs()).and(c.x.greaterThan(c.z.abs().negate())), ve = _e.select(c.x, c.z), ye = r6(ve.mul(.11).pow2().negate()).mul(o8(.24, .9, c.w)).mul(.45).add(.55), be = ce(.5), xe = be.g.mul(E.mul(.8).add(.2)), Se = be.b.sub(.5), Ce = fe.b.add(be.b).sub(1).mul(.7), we = Ag(o, W(A.mul(.0035), M.sub(7).div(ge).mul(.0105))).b.sub(.5).mul(he), Te = dC(Array.from({ length: 6 }, () => new I()), "vec3"), Ee = Te.element(a7("digitId", "float").add(.5).toInt()), et = o8(-.25, .45, p).sub(o8(-.15, -.55, p).mul(o8(-2.4, -1.4, p))).mul(Ee.z), tt = le(.032).mul(.4).add(le(.012)).add(le(.006).mul(.6)), nt = rx(K(Ee.xy, et, tt)), rt = nt.xy, it = nt.z.max(0), at = nt.z.min(0), ot = nt.w, st = a7("digitId", "float").mul(4.1).add(_e.select(0, 2.3)), ct = ve.add(p6(c.y.mul(.46).add(st)).mul(.3)).add(p6(c.y.mul(1.13).add(st.mul(1.7))).mul(.1)).add(c.y.pow2().mul(.013)).add(me.mul(.21)), lt = ct.fwidth().max(.001), ut = (e, t) => {
+		let n = V(.6).div(lt).min(t);
+		return r6(e.mul(n).pow2().negate()).mul(n.div(t));
+	}, dt = q(.72), ft = _e.select(rt.x, rt.y), pt = V(1).sub(_e.select(rt.x.mul(.15), rt.y.mul(.3))), mt = ft.mul(.75).add(.25), ht = r6(ve.mul(.183).pow2().negate()).mul(o8(.91, 1, c.w).add(o8(.24, .76, c.w).mul(V(1).sub(o8(.8, .91, c.w))).mul(dt))), gt = A.add(66).min(0), _t = C6(M.sub(8), a7("skinCoord", "vec4").z.add(12)).mul(28), vt = p6(A.mul(.07).add(_t.mul(.09))).mul(1.4), yt = Ag(o, W(A.sub(gt.mul(.97)), _t.add(gt.mul(.2)).add(vt)).mul(.03)).r.sub(.5).mul(.92), bt = o8(.08, .3, yt).mul(o8(-8, -40, gt)).mul(E), xt = c.y, St = V(1).sub(xt.div(12.5).pow2()).max(.3).sqrt(), Ct = (e, t, n) => {
+		let r = ct.div(St).div(e).add(n), i = r.sub(r.round()).mul(e), a = o8(-.75, .5, p6(r.round().mul(2.4).add(st)).add(p6(xt.mul(.5).add(r.round().mul(1.9))).mul(.6)));
+		return r6(i.mul(t).pow2().negate()).mul(a);
+	}, wt = st.mul(K(.37, .71, .23, .59)).fract(), Tt = K(-3.7, -1.4, .7, 3.1).add(wt.mul(.8)).add(p6(xt.mul(K(.31, .43, .37, .29)).add(st.mul(K(1, 1.9, 2.7, .6)))).mul(.5)).mul(St), Et = () => r6(ct.sub(Tt).mul(2.9).pow2().negate()).mul(wt.yzwx.mul(.7).add(.3)).dot(K(.6, 1, .85, .5)).mul(u.and(_e).select(0, 1)).mul(o8(12, 6, xt.abs())), en = () => Et().add(Ct(.83, 4.4, 0).mul(.22)).mul(r6(ve.mul(.17).pow2().negate())), tn = o8(-.8, -.3, T.w), nn = () => ut(ct.sub(.9), tn.mul(2.6).add(2.6)).add(ut(ct.add(1.2).add(p6(xt.mul(.8))), tn.mul(3.4).add(3.4)).mul(.6)), rn = V(1).sub(h), an = B(() => {
+		let e = W(0).toVar();
+		return ay(ve.abs().lessThan(13).and(ht.greaterThan(.004)), () => {
+			e.assign(W(en().mul(E).mul(pt).mul(rn), nn().mul(V(1).sub(tn).pow(1.5)).mul(mt)).mul(ht));
+		}), e;
+	})().toVar(), on = an.x, sn = an.y, cn = _e.select(rt.x, rt.y.mul(.5)).mul(E).mul(rn).mul(o8(.3, .9, c.w)), ln = r6(_e.select(ve.add(3).mul(.115), ve.add(.6).mul(.17)).pow2().negate()).mul(r6(xt.mul(.15).pow2().negate())).mul(cn), un = r6(xt.abs().sub(4.4).mul(.42).pow2().negate()).mul(r6(ve.add(.8).mul(.27).pow2().negate())).mul(cn), dn = V(1).add(de.mul(.05)).sub(pe.mul(ye).mul(.07)).add(yt.mul(.097)).add(me.mul(.091)).sub(ot.mul(.07)).add(Ce.mul(.16)).sub(Se.mul(.12)).add(we.mul(.15)).sub(xe.mul(.035)), fn = o8(.33, .89, f).mul(o8(-2.6, 1.3, l.z.negate())), pn = f.sub(.83).mul(24).pow2().add(l.y.mul(4).add(.7).pow2()).add(.23).sqrt().mul(14.8).add(yt.mul(.41)), mn = p6(pn).mul(fn).mul(V(1).sub(o8(.64, 2.9, pn.fwidth()))), hn = p6(M.mul(.21).add(1.3)).mul(.25).add(.4).add(me.mul(.9)).add(ot.mul(1.7)).clamp(0, 1.2), gn = V(1).sub(ln.mul(_e.select(.7, .25))).mul(V(1).sub(_e.select(rt.x.mul(.6), 0))), _n = G(1.18, 1.415, 1.485).sub(G(.12, .055, -.01).mul(O)).sub(G(.3, .32, .26).mul(bt)).sub(G(0, .15, .125).mul(oe).mul(hn)).sub(G(.03, .2, .15).mul(ht).mul(hn).mul(gn)).sub(G(.01, .035, .03).mul(ht).mul(_e.select(1, .3)).mul(E).mul(hn).mul(gn)).sub(G(.17, .3, .29).mul(on)).sub(G(.54, .6, .56).mul(sn)).add(G(.03, .2, .19).mul(it)).add(G(.02, .13, .1).mul(at)).sub(G(.16, .26, .25).mul(g).mul(V(1).sub(rt.y.mul(.8).mul(o8(.2, -.7, p))))).add(G(.03, .1, .08).mul(ln).mul(_e.select(1, .3))).add(G(.03, .1, .08).mul(un)).add(G(.03, -.3, -.235).mul(ot).mul(V(1).sub(re.mul(.3)))).add(G(.05, .05, -.1).mul(Ce)).add(G(.07, -.13, -.24).mul(Se)).add(G(.02, -.14, -.1).mul(me)).add(G(.06, -.02, .025).mul(fn)).sub(G(.02, .2, .15).mul(o8(.42, .86, f)).mul(V(1).sub(it.mul(.7)))).add(mn.mul(.013)), vn = () => p6(m.mul(b(1.9).mul(11).add(58)).add(p.mul(.47)).add(y.mul(5))).mul(p6(m.mul(b(2.7).mul(8).add(19)).add(y.mul(2.1))).mul(.5).add(.5)).mul(b(4.3).mul(.45).add(.55)), yn = () => p6(m.mul(3.3).add(y.mul(4.1))).mul(b(3.7)), bn = () => r6(m.sub(b(5.9).mul(.5)).mul(7).pow2().add(p.sub(b(7.3).mul(.4)).mul(5).pow2()).negate()).mul(o8(.2, .7, b(8.9))), xn = () => G(1.18, 1.11, 1.15).add(G(.02, .09, .07).mul(b(2.4))).add(G(.02, .05, .045).mul(yn())).add(G(.05, .2, .19).mul(bn())).add(G(0, -.16, -.1).mul(ot)).add(G(.035, .19, .18).mul(w())).add(G(.2, .78, .74).mul(S())).add(G(.02, .17, .12).mul(at)).add(G(.07, .17, .16).mul(it)).sub(G(.08, .18, .16).mul(o8(.8, 1.05, m.abs()))), Sn = B(() => {
+		let e = K(1, 1, 1, 0).toVar();
+		return ay(h.greaterThan(0), () => {
+			let t = vn().toVar();
+			e.assign(K(xn().add(t.mul(.022)), t));
+		}), e;
+	})().toVar(), Cn = _n.mul(rn).add(Sn.xyz.mul(h)).mul(dn.sub(dn.sub(1).mul(h).mul(.89))), wn = de.mul(.01).add(yt.mul(.036)).add(me.mul(.036)).sub(pe.mul(ye).mul(.044)).add(O.mul(.42)).add(ae.mul(1.15)).add(Ce.mul(he.mul(.35).add(.2))).add(we.mul(2.2)).sub(xe.mul(ye).mul(.02)).mul(rn).add(mn.mul(.006)).sub(on.mul(.28)).add(un.mul(.42)), Tn = cT.dFdx(), En = cT.dFdy().cross(wT), tr = wT.cross(Tn), nr = Tn.dot(En), rr = En.mul(wn.dFdx()).add(tr.mul(wn.dFdy())).mul(nr.sign().div(nr.abs().max(5e-4))), ir = V(1).sub(o8(0, .05, d));
+	s.normalNode = d6(wT.sub(rr.mul(ir).div(rr.length().mul(1.4).max(1))));
+	let ar = BA(e ? -1 : 1), or = o8(-.16, .18, Ce.add(we).add(ot.mul(.3))), sr = V(.1).add(oe.mul(1.2)).add(r6(ve.mul(.2).pow2().add(xt.mul(.15).pow2()).negate()).mul(c.w).mul(E).mul(.25)).add(g.mul(.9)).add(fn.mul(.25)).clamp().mul(or.mul(.75).add(.25)).mul(V(1).sub(pe.mul(.25))).mul(rn).add(h.mul(Sn.w.mul(.12).add(b(6.1).mul(.06)).add(.42))).mul(WA), cr = d6(pw.sub(oT)), lr = V(1).sub(r8(vb(cr, TT), 0, 1)).pow(3), ur = G(.015, .008, .005).mul(lr).mul(rn).mul(WA.pow(3)), dr = e ? Array.from({ length: 6 }, () => q(new I())) : [], fr = V(1);
+	for (let e of dr) {
+		let t = iT.mul(G(1, 1, -1)).sub(e), n = t.xy.dot(t.xy).add(t.z.pow2().mul(.001));
+		fr = fr.mul(V(1).sub(r6(n.div(-2.35)).mul(.42)));
+	}
+	let pr = a4.rgb.mul(Cn).add(ur).add(G(.008, .003, .002).mul(rn).mul(WA.pow(3)).mul(V(1).sub(r8(a4.r, 0, 1))));
+	s.roughnessNode = V(.55).sub(h.mul(.21)).add(me.mul(.21).add(pe.mul(.08)).mul(rn)).add(on.mul(.3)).add(sn.mul(.3));
+	let mr = V(1).sub(ST.dot(lT).clamp()).pow(3), N = o8(.8, .4, a7("color", "vec3").b.div(.19)).mul(T.z), P = G(1).sub(G(.72, .84, .86).mul(mr.mul(N).mul(2.3).min(1))), hr = pr.mul(fr).mul(ar.under).mul(P).toVar(), gr = hr.r.min(hr.g).min(hr.b).max(0), _r = q(0), vr = 0;
+	for (let e = 0; e < i.place.length; e += 4) vr = Math.min(vr, i.place[e]);
+	let yr = n8(V(1), o8(vr + 8, vr + 78, A), _r);
+	s.outputNode = K(hr.add(gr.mul(.11).sqrt().sub(gr).max(0)), a4.a.mul(yr)), s.maskShadowNode = yr.greaterThan(.5), JA(s, ar, sr);
+	let br = new ul(a, s);
+	return br.userData.guitar = ar, br.userData.alone = _r, br.userData.pores = o, br.userData.thumbFold = dt, br.userData.bends = Te, br.userData.lift = ee.value, br.userData.wires = dr, br.frustumCulled = !1, br.castShadow = br.receiveShadow = !0, br;
+}
+function Mj(e) {
+	let t = e.geometry.index.array, n = e.geometry.attributes.position.array, r = e.geometry.getAttribute("normal");
+	r || (r = new ys(new Float32Array(n.length), 3).setUsage(er), e.geometry.setAttribute("normal", r));
+	let i = r.array, a = LA();
+	if (a && t === Jy().index && n instanceof Float32Array && i instanceof Float32Array) return a.normals(n, i), r.needsUpdate = !0, r;
+	i.fill(0);
+	for (let e = 0; e < t.length; e += 3) {
+		let r = 3 * t[e], a = 3 * t[e + 1], o = 3 * t[e + 2], s = n[a] - n[r], c = n[a + 1] - n[r + 1], l = n[a + 2] - n[r + 2], u = n[o] - n[r], d = n[o + 1] - n[r + 1], f = n[o + 2] - n[r + 2], p = c * f - l * d, m = l * u - s * f, h = s * d - c * u;
+		i[r] += p, i[r + 1] += m, i[r + 2] += h, i[a] += p, i[a + 1] += m, i[a + 2] += h, i[o] += p, i[o + 1] += m, i[o + 2] += h;
+	}
+	for (let e = 0; e < i.length; e += 3) {
+		let t = 1 / Math.sqrt(i[e] ** 2 + i[e + 1] ** 2 + i[e + 2] ** 2 || 1);
+		i[e] *= t, i[e + 1] *= t, i[e + 2] *= t;
+	}
+	return r.needsUpdate = !0, r;
+}
+function Nj(e, t) {
+	let n = e.material;
+	e.userData.guitar.set(t), n.color.set(t.rig?.skin ?? "#ffffff"), n.opacity = t.rig?.opacity ?? 1, e.userData.alone.value = +!t.rig?.body?.visible;
+	let r = n.opacity < 1;
+	n.transparent && n.depthWrite !== r || (n.transparent = !0, n.depthWrite = !r, n.needsUpdate = !0), e.castShadow = n.opacity > .65;
+}
+function Pj(e) {
 	return X_.flatMap((t) => {
 		let n = e[t].map((e) => new I(...e));
 		return n.slice(0, 3).map((e, r) => {
@@ -41738,13 +41834,13 @@ function Oj(e) {
 		});
 	});
 }
-function kj(e) {
-	return YA(e)?.source ?? (e.userData.surface ??= new Float32Array(8 * Jy().n));
+function Fj(e, t = !1) {
+	return kA(e)?.source ?? (t ? LA()?.scratch : void 0) ?? (e.userData.surface ??= new Float32Array(8 * Jy().n));
 }
-var Aj = Float64Array.from(AA.flat()), jj = (e, t) => {
-	let n = ((t * Aj[3 * e] + Aj[3 * e + 1]) * t + Aj[3 * e + 2]) * t;
+var Ij = Lk.flat(), Lj = (e, t) => {
+	let n = ((t * Ij[3 * e] + Ij[3 * e + 1]) * t + Ij[3 * e + 2]) * t;
 	return n > t ? n : t;
-}, Mj = /* @__PURE__ */ new Float64Array(128), Nj = /* @__PURE__ */ new Float64Array(24), Pj = [
+}, Rj = /* @__PURE__ */ new Float64Array(128), zj = /* @__PURE__ */ new Float64Array(24), Bj = [
 	-1,
 	0,
 	1,
@@ -41758,45 +41854,45 @@ var Aj = Float64Array.from(AA.flat()), jj = (e, t) => {
 	3,
 	4,
 	5
-].map((t) => t === 5 ? e < 0 ? 0 : IA.palm.share : e < 0 ? t ? IA.fingerOnPalm : IA.thumbOnPalm : t === e ? t ? IA.own : IA.thumbOwn : IA.other));
-function Fj(e) {
+].map((t) => t === 5 ? e < 0 ? 0 : Uk.palm.share : e < 0 ? t ? Uk.fingerOnPalm : Uk.thumbOnPalm : t === e ? t ? Uk.own : Uk.thumbOwn : Uk.other));
+function Vj(e) {
 	e.forEach(({ pivot: e, line: t, inv: n, radius: r }, i) => {
-		let a = Math.sqrt(n), o = (i < 3 ? IA.thumb : IA.finger)[i % 3];
-		e.toArray(Mj, 8 * i);
-		for (let e = 0; e < 3; e++) Mj[8 * i + 3 + e] = t.getComponent(e) * a;
-		Mj[8 * i + 6] = 1 / a, Mj[8 * i + 7] = r * o;
+		let a = Math.sqrt(n), o = (i < 3 ? Uk.thumb : Uk.finger)[i % 3];
+		e.toArray(Rj, 8 * i);
+		for (let e = 0; e < 3; e++) Rj[8 * i + 3 + e] = t.getComponent(e) * a;
+		Rj[8 * i + 6] = 1 / a, Rj[8 * i + 7] = r * o;
 	});
-	let { from: t, way: n } = BA(e);
-	Mj.set([
+	let { from: t, way: n } = qk(e);
+	Rj.set([
 		...t,
 		...n,
-		IA.palm.long,
-		IA.palm.radius
+		Uk.palm.long,
+		Uk.palm.radius
 	], 120);
 	for (let e = 0; e < 6; e++) {
 		let t = [], n = 0;
 		for (let r = 24 * e; r < Math.min(24 * e + 24, 128); r += 8) {
-			let e = new I().fromArray(Mj, r), i = new I().fromArray(Mj, r + 3);
-			t.push(e, e.clone().addScaledVector(i, Mj[r + 6])), n = Math.max(n, IA.sunk * Mj[r + 7]);
+			let e = new I().fromArray(Rj, r), i = new I().fromArray(Rj, r + 3);
+			t.push(e, e.clone().addScaledVector(i, Rj[r + 6])), n = Math.max(n, Uk.sunk * Rj[r + 7]);
 		}
 		let r = new I();
 		for (let e of t) r.addScaledVector(e, 1 / t.length);
-		r.toArray(Nj, 4 * e), Nj[4 * e + 3] = n + Math.max(...t.map((e) => e.distanceTo(r)));
+		r.toArray(zj, 4 * e), zj[4 * e + 3] = n + Math.max(...t.map((e) => e.distanceTo(r)));
 	}
 }
-function Ij(e, t, n, r, i, a, o) {
-	let s = 0, c = Math.min(24 * e + 24, 128), l = (Mj[24 * e] - t) * i + (Mj[24 * e + 1] - n) * a + (Mj[24 * e + 2] - r) * o;
+function Hj(e, t, n, r, i, a, o) {
+	let s = 0, c = Math.min(24 * e + 24, 128), l = (Rj[24 * e] - t) * i + (Rj[24 * e + 1] - n) * a + (Rj[24 * e + 2] - r) * o;
 	for (let u = 24 * e; u < c; u += 8) {
-		let e = Mj[u + 3], c = Mj[u + 4], d = Mj[u + 5], f = Mj[u + 6], p = Mj[u + 7], m = e * i + c * a + d * o, h = -IA.sunk * p, g = l, _ = l + f * m;
+		let e = Rj[u + 3], c = Rj[u + 4], d = Rj[u + 5], f = Rj[u + 6], p = Rj[u + 7], m = e * i + c * a + d * o, h = -Uk.sunk * p, g = l, _ = l + f * m;
 		if (l = _, g <= h && _ <= h) continue;
-		let v = Mj[u] - t, y = Mj[u + 1] - n, b = Mj[u + 2] - r, x = v * e + y * c + b * d, S = g - x * m, C = g < h ? (h - S) / m : x, w = _ < h ? (h - S) / m : x + f, T = v * v + y * y + b * b - x * x, E = .81 * p * p, D = T > E ? T : E, O = C / Math.sqrt(C * C + D), k = w / Math.sqrt(w * w + D), A = 1 / Math.sqrt(D), j = .6366 * (k - O) - .1366 * (k * k * k - O * O * O), M = j * S * A + (k * k - O * O) * .3183 * m, ee = p * A < 1 ? p * A : 1, te = IA.sunk * ee * j;
+		let v = Rj[u] - t, y = Rj[u + 1] - n, b = Rj[u + 2] - r, x = v * e + y * c + b * d, S = g - x * m, C = g < h ? (h - S) / m : x, w = _ < h ? (h - S) / m : x + f, T = v * v + y * y + b * b - x * x, E = .81 * p * p, D = T > E ? T : E, O = C / Math.sqrt(C * C + D), k = w / Math.sqrt(w * w + D), A = 1 / Math.sqrt(D), j = .6366 * (k - O) - .1366 * (k * k * k - O * O * O), M = j * S * A + (k * k - O * O) * .3183 * m, ee = p * A < 1 ? p * A : 1, te = Uk.sunk * ee * j;
 		M >= te ? s += M * ee : M > -te && (s += (M + te) * (M + te) * ee / (4 * te));
 	}
 	return s;
 }
-var Lj = /* @__PURE__ */ new WeakMap();
-function Rj(e, t, n, r, i) {
-	let a = kj(e), { links: o } = Jy(), s = zA();
+var Uj = /* @__PURE__ */ new WeakMap();
+function Wj(e, t, n, r, i) {
+	let a = Fj(e), { links: o } = Jy(), s = Kk();
 	for (let e = r; e < i; e++) {
 		let r = 8 * e, i = a[r + 4];
 		if (t[e] = 1, i <= -100) continue;
@@ -41809,42 +41905,48 @@ function Rj(e, t, n, r, i) {
 		h *= v, g *= v, _ *= v;
 		let y = 0;
 		for (let e = 0; e < 6; e++) {
-			let t = 4 * e, n = Pj[6 * (d + 1) + e], r = (Nj[t] - c) * h + (Nj[t + 1] - l) * g + (Nj[t + 2] - u) * _;
-			n && r > -Nj[t + 3] && (y += n * Ij(e, c, l, u, h, g, _));
+			let t = 4 * e, n = Bj[6 * (d + 1) + e], r = (zj[t] - c) * h + (zj[t + 1] - l) * g + (zj[t + 2] - u) * _;
+			n && r > -zj[t + 3] && (y += n * Hj(e, c, l, u, h, g, _));
 		}
-		y *= Z((i + 100) / 23) * (1 - s[4 * e + 3] / 127), t[e] = IA.least + (1 - IA.least) * Math.exp(-y * (1 + IA.over * y));
+		y *= Z((i + 100) / 23) * (1 - s[4 * e + 3] / 127), t[e] = Uk.least + (1 - Uk.least) * Math.exp(-y * (1 + Uk.over * y));
 	}
 }
-function zj(e, t, n, r = 0, i = Jy().n) {
-	let a = kj(e), { flush: o, nail: s, parents: c } = Jy(), l = PA(), u = e.geometry.attributes.color, d = u.array, f = Ry().cage.n, p = Lj.get(e);
-	p || Lj.set(e, p = new Float32Array(f)), r < f && (Fj(t), Rj(e, p, n, r, Math.min(i, f)));
-	for (let e = r; e < i; e++) {
-		let t = 8 * e, n = a[t + 4], r = a[t + 6], i = Math.floor(a[t + 7]), u = (a[t + 7] - i) / .9, m = e < f ? p[e] : (p[c[4 * e]] + p[c[4 * e + 1]] + p[c[4 * e + 2]] + p[c[4 * e + 3]]) / 4, h = MA(o[e]), g = Math.min(0, h), _ = 1 - Z((r + 11) / 17), v = 3 * e, y = a[t + 3], b = y ? 1 - .6 * y * (i ? Z((n - 20) / 25) : 1 - l[e]) : 1, x = jj(0, m), S = jj(1, m), C = jj(2, m);
-		if (s[e]) {
-			let t = s[e] / 255, n = (e, n) => e + (n - e) * t;
-			d[v] = b * n(.548 + .02 * h + .045 * g + .03 * _, .61) * x, d[v + 1] = b * n(.282 - .062 * h + .03 * g + .008 * _, .335) * (S + n(.12, .115) * u), d[v + 2] = b * n(.2 - .036 * h + .02 * g + .022 * _, .28) * (C + n(.08, .05) * u);
-		} else d[v] = b * (.548 + .02 * h + .045 * g + .03 * _) * x, d[v + 1] = b * (.282 - .062 * h + .03 * g + .008 * _) * (S + .12 * u), d[v + 2] = b * (.2 - .036 * h + .02 * g + .022 * _) * (C + .08 * u);
+function Gj(e, t, n, r = 0, i = Jy().n, a = Fj(e)) {
+	let { flush: o, nail: s, parents: c } = Jy(), l = Vk(), u = e.geometry.attributes.color, d = u.array, f = Ry().cage.n, p = Uj.get(e);
+	p || Uj.set(e, p = new Float32Array(f)), r < f && Vj(t);
+	let m = LA();
+	if (m && d instanceof Float32Array) m.paint(a, n, Rj, zj, Bj, Ij, p, r, i, d), i === Jy().n && (u.needsUpdate = !0);
+	else {
+		r < f && Wj(e, p, n, r, Math.min(i, f));
+		for (let e = r; e < i; e++) {
+			let t = 8 * e, n = a[t + 4], r = a[t + 6], i = a[t + 7], u = Math.floor(i), m = (i - u) / .9, h = e < f ? p[e] : (p[c[4 * e]] + p[c[4 * e + 1]] + p[c[4 * e + 2]] + p[c[4 * e + 3]]) / 4, g = zk(o[e]), _ = Math.min(0, g), v = 1 - Z((r + 11) / 17), y = 3 * e, b = a[t + 3], x = b ? 1 - .6 * b * (u ? Z((n - 20) / 25) : 1 - l[e]) : 1, S = Lj(0, h), C = Lj(1, h), w = Lj(2, h), T = .548 + .02 * g + .045 * _ + .03 * v, E = .282 - .062 * g + .03 * _ + .008 * v, D = .2 - .036 * g + .02 * _ + .022 * v, O = .12, k = .08;
+			if (s[e]) {
+				let t = s[e] / 255;
+				T += (.61 - T) * t, E += (.335 - E) * t, D += (.28 - D) * t, O += (.115 - O) * t, k += (.05 - k) * t;
+			}
+			d[y] = x * T * S, d[y + 1] = x * E * (C + O * m), d[y + 2] = x * D * (w + k * m);
+		}
+		i === Jy().n && (u.needsUpdate = !0);
 	}
-	i === Jy().n && (u.needsUpdate = !0);
 }
-var Bj;
-function Vj() {
-	if (Bj) return Bj;
+var Kj;
+function qj() {
+	if (Kj) return Kj;
 	let { id: e, front: t } = Jy();
-	Bj = X_.map(() => 0);
+	Kj = X_.map(() => 0);
 	let n = X_.map(() => 0);
 	return t.forEach((t, r) => {
 		let i = Math.floor((e[4 * r] - 2) / 3);
-		t <= n[i] || (n[i] = t, Bj[i] = r);
-	}), Bj;
+		t <= n[i] || (n[i] = t, Kj[i] = r);
+	}), Kj;
 }
-function Hj(e, t, n, r = 0) {
-	Wk(Vj()), Vj().forEach(Xk);
-	let i = YA(e);
-	i ? i.touch(Zk()) : zj(e, t, Zk().turns), Uj(e, Zk(), t, n, r);
+function Jj(e, t, n, r = 0) {
+	XO(qj()), qj().forEach(kk);
+	let i = kA(e), a = Ak();
+	i ? i.touch(a) : Gj(e, t, a.turns, 0, Jy().n, a.shading), Yj(e, a, t, n, r);
 }
-function Uj(e, t, n, r, i = 0, a = !0) {
-	let o = YA(e);
+function Yj(e, t, n, r, i = 0, a = !0) {
+	let o = kA(e);
 	if (o) {
 		let { width: e, scale: a } = r.spec, s = [
 			e[0] / 2,
@@ -41856,16 +41958,16 @@ function Uj(e, t, n, r, i = 0, a = !0) {
 			0,
 			0
 		]);
-	} else e.geometry.attributes.position.needsUpdate = !0, a && HE(e);
-	let s = e.userData.bends.array, c = kj(e);
+	} else e.geometry.attributes.position.needsUpdate = !0;
+	let s = e.userData.bends.array, c = t.shading ?? Fj(e);
 	X_.forEach((e, t) => {
-		let [r, i, a] = n.slice(3 * t, 3 * t + 3).map((e) => e.line), o = c[8 * Vj()[t] + 7], l = (o - Math.floor(o)) / .9;
+		let [r, i, a] = n.slice(3 * t, 3 * t + 3).map((e) => e.line), o = c[8 * qj()[t] + 7], l = (o - Math.floor(o)) / .9;
 		s[t + 1].set(Z(r.angleTo(i) / 1.3), Z(+i.angleTo(a)), l);
-	});
-	let [l, u, d, f] = FA(n).map((e) => 1 - .72 * Z(e / .75));
-	e.userData.lift.set(l, u, d, f), UE(e, r);
+	}), !o && a && Mj(e);
+	let [l, u, d, f] = Hk(n).map((e) => 1 - .72 * Z(e / .75));
+	e.userData.lift.set(l, u, d, f), Nj(e, r);
 }
-function Wj(e) {
+function Xj(e) {
 	let t = /* @__PURE__ */ new Float64Array(21);
 	for (let n = 0; n < 3; n++) {
 		let r = e[n], i = e[n + 1], [a, o, s] = [
@@ -41883,7 +41985,7 @@ function Wj(e) {
 	}
 	return t;
 }
-function Gj(e, t, n, r, i, a = 0, o = 21) {
+function Zj(e, t, n, r, i, a = 0, o = 21) {
 	let s = 1e400;
 	for (let c = a; c < o; c += 7) {
 		let a = e[c + 3], o = e[c + 4], l = e[c + 5], u = ((t - e[c]) * a + (n - e[c + 1]) * o + (r - e[c + 2]) * l) / e[c + 6];
@@ -41893,36 +41995,36 @@ function Gj(e, t, n, r, i, a = 0, o = 21) {
 	}
 	return s;
 }
-var Kj = [
+var Qj = [
 	0,
 	0,
 	0
-], qj = {
+], $j = {
 	from: 0,
 	to: 21
 };
-function Jj(e) {
-	let t = Math.sqrt(Math.min(Kj[0], Kj[1], Kj[2])) + e, n = t * t;
-	for (qj.from = 0, qj.to = 21; Kj[qj.from / 7] > n;) qj.from += 7;
-	for (; Kj[qj.to / 7 - 1] > n;) qj.to -= 7;
+function DM(e) {
+	let t = Math.sqrt(Math.min(Qj[0], Qj[1], Qj[2])) + e, n = t * t;
+	for ($j.from = 0, $j.to = 21; Qj[$j.from / 7] > n;) $j.from += 7;
+	for (; Qj[$j.to / 7 - 1] > n;) $j.to -= 7;
 }
-var Yj = /* @__PURE__ */ new Float64Array(3);
-function Xj(e, t, n, r, i) {
+var OM = /* @__PURE__ */ new Float64Array(3);
+function kM(e, t, n, r, i) {
 	let a = 1e400;
 	for (let o = 0; o < 3; o++) {
-		let s = Kj[o] = Gj(e, t, n, r, Yj, 7 * o, 7 * o + 7);
-		s >= a || (a = s, i[0] = Yj[0], i[1] = Yj[1], i[2] = Yj[2]);
+		let s = Qj[o] = Zj(e, t, n, r, OM, 7 * o, 7 * o + 7);
+		s >= a || (a = s, i[0] = OM[0], i[1] = OM[1], i[2] = OM[2]);
 	}
 	return a;
 }
-var Zj = [
+var AM = [
 	0,
 	.5,
 	.65,
 	.8
-], Qj = {}, $j = 7, DM = /* @__PURE__ */ new WeakMap();
-function OM(e, t, n) {
-	let r = DM.get(n ?? Qj);
+], jM = {}, MM = 7, NM = /* @__PURE__ */ new WeakMap();
+function PM(e, t, n) {
+	let r = NM.get(n ?? jM);
 	if (r) return r;
 	let { index: i, n: a, nail: o } = Jy(), s = Uint8Array.from(o, (e) => e ? 0 : 3);
 	for (let e of [1, 2]) for (let t = 0; t < i.length; t++) {
@@ -41958,7 +42060,7 @@ function OM(e, t, n) {
 	h.forEach((e, t) => {
 		b[v[e]] = h[t ^ 1], y[v[e]++] = t >> 1;
 	});
-	let { bone: x, nail: S, skin: C, from: w, middle: T, reach: E } = Pk(n), D = [
+	let { bone: x, nail: S, skin: C, from: w, middle: T, reach: E } = BO(n), D = [
 		[],
 		[],
 		[],
@@ -41966,10 +42068,10 @@ function OM(e, t, n) {
 		[]
 	], O = /* @__PURE__ */ new Map();
 	x.forEach((e, n) => {
-		let r = $k[e];
+		let r = Nk[e];
 		if (!(r < 0)) {
 			if (S[n]) D[r].push(n);
-			else if (!r || C.subarray(w[n], w[n + 1]).some((e) => t[3 * e] >= $j)) {
+			else if (!r || C.subarray(w[n], w[n + 1]).some((e) => t[3 * e] >= MM)) {
 				let i = [
 					r,
 					e,
@@ -42001,7 +42103,7 @@ function OM(e, t, n) {
 	}
 	return r = {
 		pairs: h,
-		give: Float32Array.from({ length: h.length / 2 }, (e, t) => Zj[Math.max(1, Math.min(s[h[2 * t]], s[h[2 * t + 1]]))]),
+		give: Float32Array.from({ length: h.length / 2 }, (e, t) => AM[Math.max(1, Math.min(s[h[2 * t]], s[h[2 * t + 1]]))]),
 		from: m,
 		start: g,
 		meet: y,
@@ -42010,41 +42112,41 @@ function OM(e, t, n) {
 		plate: D,
 		skin: k,
 		seen: k.map((e, t) => Uint16Array.from([...D[t].map((e) => T[e]), ...e.map((e) => e.middle)]))
-	}, DM.set(n ?? Qj, r), r;
+	}, NM.set(n ?? jM, r), r;
 }
-var kM = 2.2, AM = /* @__PURE__ */ new Float32Array(196608), jM = /* @__PURE__ */ new Uint16Array(65536), MM = /* @__PURE__ */ new Uint8Array(65536), NM = 0;
-function PM(e) {
-	MM[e] || (MM[e] = 1, jM[NM++] = e);
+var FM = 2.2, IM = /* @__PURE__ */ new Float32Array(196608), LM = /* @__PURE__ */ new Uint16Array(65536), RM = /* @__PURE__ */ new Uint8Array(65536), zM = 0;
+function BM(e) {
+	RM[e] || (RM[e] = 1, LM[zM++] = e);
 }
-var FM = [/* @__PURE__ */ new Int32Array(), /* @__PURE__ */ new Int32Array()], IM = /* @__PURE__ */ new Uint32Array(), LM = /* @__PURE__ */ new Uint16Array(1);
-function RM(e, t, n, r) {
-	let { pairs: i, give: a, start: o, meet: s, other: c, on: l } = t, u = [], d = qk(), f = t.from[n], p = t.from[n + 1], m = (p - f >> 5) + 1;
-	FM[0].length < m && (FM = [new Int32Array(m), new Int32Array(m)]);
-	let [h, g] = FM;
+var VM = [/* @__PURE__ */ new Int32Array(), /* @__PURE__ */ new Int32Array()], HM = /* @__PURE__ */ new Uint32Array(), UM = /* @__PURE__ */ new Uint16Array(1);
+function WM(e, t, n, r) {
+	let { pairs: i, give: a, start: o, meet: s, other: c, on: l } = t, u = [], d = $O(), f = t.from[n], p = t.from[n + 1], m = (p - f >> 5) + 1;
+	VM[0].length < m && (VM = [new Int32Array(m), new Int32Array(m)]);
+	let [h, g] = VM;
 	h.fill(0, 0, m), g.fill(0, 0, m);
 	let _ = !1;
-	IM = IM.length < s.length ? new Uint32Array(s.length) : IM;
+	HM = HM.length < s.length ? new Uint32Array(s.length) : HM;
 	let v = 0, y = (t, n, r) => {
-		let i = AM[n] - AM[r], o = AM[n + 1] - AM[r + 1], s = AM[n + 2] - AM[r + 2], c = e[n] - e[r], l = e[n + 1] - e[r + 1], u = e[n + 2] - e[r + 2], d = a[t];
+		let i = IM[n] - IM[r], o = IM[n + 1] - IM[r + 1], s = IM[n + 2] - IM[r + 2], c = e[n] - e[r], l = e[n + 1] - e[r + 1], u = e[n + 2] - e[r + 2], d = a[t];
 		return i * i + o * o + s * s > d * d * (c * c + l * l + u * u);
 	};
-	for (let e = 0; e < NM; e++) {
-		let t = jM[e], r = 3 * t;
+	for (let e = 0; e < zM; e++) {
+		let t = LM[e], r = 3 * t;
 		if (!(l[t] & 1 << n)) continue;
-		let i = AM[r], a = AM[r + 1], m = AM[r + 2];
+		let i = IM[r], a = IM[r + 1], m = IM[r + 2];
 		for (let e = o[t], n = o[t + 1]; e < n; e++) {
 			let n = s[e];
 			if (n < f || n >= p) continue;
 			let o = c[e];
-			if (o < t && MM[o]) continue;
-			let l = 3 * o, g = AM[l] - i, b = AM[l + 1] - a, x = AM[l + 2] - m;
-			g * g + b * b + x * x < 1e-6 || (d && !(d[o] && d[t]) ? (IM[v++] = e, u.push(o, t)) : y(n, l, r) && (h[n - f >> 5] |= 1 << (n - f & 31), _ = !0));
+			if (o < t && RM[o]) continue;
+			let l = 3 * o, g = IM[l] - i, b = IM[l + 1] - a, x = IM[l + 2] - m;
+			g * g + b * b + x * x < 1e-6 || (d && !(d[o] && d[t]) ? (HM[v++] = e, u.push(o, t)) : y(n, l, r) && (h[n - f >> 5] |= 1 << (n - f & 31), _ = !0));
 		}
 	}
 	if (v) {
-		Gk(u);
+		ZO(u);
 		for (let e = 0; e < v; e++) {
-			let t = s[IM[e]];
+			let t = s[HM[e]];
 			y(t, 3 * i[2 * t], 3 * i[2 * t + 1]) && (h[t - f >> 5] |= 1 << (t - f & 31), _ = !0);
 		}
 	}
@@ -42053,16 +42155,16 @@ function RM(e, t, n, r) {
 		for (let n = 0; n < m; n++) for (; h[n];) {
 			let c = h[n] & -h[n];
 			h[n] ^= c;
-			let l = 32 * n + 31 - Math.clz32(c), u = f + l, m = i[2 * u], _ = i[2 * u + 1], v = 3 * m, y = 3 * _, b = AM[v] - AM[y], x = AM[v + 1] - AM[y + 1], S = AM[v + 2] - AM[y + 2], C = b * b + x * x + S * S;
+			let l = 32 * n + 31 - Math.clz32(c), u = f + l, m = i[2 * u], _ = i[2 * u + 1], v = 3 * m, y = 3 * _, b = IM[v] - IM[y], x = IM[v + 1] - IM[y + 1], S = IM[v + 2] - IM[y + 2], C = b * b + x * x + S * S;
 			if (C < 1e-6) continue;
-			if (d) for (let e = 0; e < 2; e++) LM[0] = e ? _ : m, d[LM[0]] || Gk(LM);
+			if (d) for (let e = 0; e < 2; e++) UM[0] = e ? _ : m, d[UM[0]] || ZO(UM);
 			let w = e[v] - e[y], T = e[v + 1] - e[y + 1], E = e[v + 2] - e[y + 2], D = w * w + T * T + E * E, O = a[u];
 			if (C <= O * O * D) continue;
 			let k = +!r[m], A = +!r[_], j = (1 - O * Math.sqrt(D / C)) / (k + A);
-			k && (AM[v] -= j * b, AM[v + 1] -= j * x, AM[v + 2] -= j * S), A && (AM[y] += j * b, AM[y + 1] += j * x, AM[y + 2] += j * S);
+			k && (IM[v] -= j * b, IM[v + 1] -= j * x, IM[v + 2] -= j * S), A && (IM[y] += j * b, IM[y + 1] += j * x, IM[y + 2] += j * S);
 			for (let e = +!k; e <= A; e++) {
 				let t = e ? _ : m;
-				PM(t);
+				BM(t);
 				for (let e = o[t], n = o[t + 1]; e < n; e++) {
 					let t = s[e] - f;
 					t < 0 || s[e] >= p || (t > l ? h[t >> 5] |= 1 << (t & 31) : g[t >> 5] |= 1 << (t & 31));
@@ -42075,7 +42177,7 @@ function RM(e, t, n, r) {
 		g = h, h = n;
 	}
 }
-var zM = class {
+var GM = class {
 	at = /* @__PURE__ */ new Uint16Array();
 	by = /* @__PURE__ */ new Float32Array();
 	take(e, t) {
@@ -42085,30 +42187,30 @@ var zM = class {
 	}
 	repeat(e) {
 		let { at: t, by: n } = this;
-		Wk(t);
+		XO(t);
 		for (let r = 0; r < t.length; r++) {
 			let i = 3 * t[r];
 			e[i] += n[3 * r], e[i + 1] += n[3 * r + 1], e[i + 2] += n[3 * r + 2];
 		}
 	}
-}, BM = /* @__PURE__ */ new Float64Array(3), VM = /* @__PURE__ */ new Float64Array(3);
-function HM(e, t, n, r, i, a, o, s, c) {
-	let l = 3 * t, u = e[l] + AM[l], d = e[l + 1] + AM[l + 1], f = r * (e[l + 2] + AM[l + 2]), p = -1, m = !1;
+}, KM = /* @__PURE__ */ new Float64Array(3), qM = /* @__PURE__ */ new Float64Array(3);
+function JM(e, t, n, r, i, a, o, s, c) {
+	let l = 3 * t, u = e[l] + IM[l], d = e[l + 1] + IM[l + 1], f = r * (e[l + 2] + IM[l + 2]), p = -1, m = !1;
 	for (let e = 0; e < s.length; e++) {
 		let { chain: t, web: r, wider: l, split: h, from: g, to: _ } = s[e], v = Math.min(1, Math.max(0, (n - r[0]) / r[1]));
 		if (h && (v *= 1 - c), !v) continue;
-		let y = Gj(t, u, d, f, VM, g, _);
-		if (y > 225 || (p < 0 && (p = Gj(i, u, d, f, BM, a, o)), y - p > 150)) continue;
-		let b = BM[0] - VM[0], x = BM[1] - VM[1], S = BM[2] - VM[2], C = Math.sqrt(b * b + x * x + S * S);
+		let y = Zj(t, u, d, f, qM, g, _);
+		if (y > 225 || (p < 0 && (p = Zj(i, u, d, f, KM, a, o)), y - p > 150)) continue;
+		let b = KM[0] - qM[0], x = KM[1] - qM[1], S = KM[2] - qM[2], C = Math.sqrt(b * b + x * x + S * S);
 		if (C < 1) continue;
 		let w = 1.16 + (p - y - l) / (2 * C);
 		if (!(w > -2.2)) continue;
-		let T = (w > kM ? Math.min(8, w) : (w + kM) ** 2 / (4 * kM)) * v * .88 / C;
+		let T = (w > FM ? Math.min(8, w) : (w + FM) ** 2 / (4 * FM)) * v * .88 / C;
 		u += b * T, d += x * T, f += S * T, p = -1, m = !0;
 	}
-	m && (AM[l] = u - e[l], AM[l + 1] = d - e[l + 1], AM[l + 2] = r * f - e[l + 2], PM(t));
+	m && (IM[l] = u - e[l], IM[l + 1] = d - e[l + 1], IM[l + 2] = r * f - e[l + 2], BM(t));
 }
-function UM(e, t, n, r, i = 1, a, o, s) {
+function YM(e, t, n, r, i = 1, a, o, s) {
 	let c = [
 		[-24, 13],
 		[15.5, 10],
@@ -42120,26 +42222,26 @@ function UM(e, t, n, r, i = 1, a, o, s) {
 		r.middle,
 		r.ring,
 		r.pinky
-	], u = l.map(Wj), d = u.map(() => []);
+	], u = l.map(Xj), d = u.map(() => []);
 	for (let e = 0; e < 5; e++) for (let t = e + 1; t <= Math.min(4, e ? e + 2 : 1); t++) {
 		let n = 1e400;
 		for (let r = 0; r <= 12; r++) {
 			let i = Math.min(2, Math.floor(r / 4)), a = r / 4 - i, [o, s] = [l[e][i], l[e][i + 1]];
-			n = Math.min(n, Gj(u[t], o[0] + a * (s[0] - o[0]), o[1] + a * (s[1] - o[1]), o[2] + a * (s[2] - o[2]), BM));
+			n = Math.min(n, Zj(u[t], o[0] + a * (s[0] - o[0]), o[1] + a * (s[1] - o[1]), o[2] + a * (s[2] - o[2]), KM));
 		}
 		n > 676 || (d[e].push(t), d[t].push(e));
 	}
 	if (!o && !d.some((e) => e.length)) {
-		s?.take(jM.subarray(0, 0), AM);
+		s?.take(LM.subarray(0, 0), IM);
 		return;
 	}
 	for (let e = 0; e < (o?.count ?? 0); e++) {
 		let t = o.at[e];
-		for (let e = 3 * t; e < 3 * t + 3; e++) AM[e] = o.pressed[e];
-		PM(t);
+		for (let e = 3 * t; e < 3 * t + 3; e++) IM[e] = o.pressed[e];
+		BM(t);
 	}
-	let { nail: f } = Jy(), p = OM(t, n, a), { skin: m, from: h, middle: g, reach: _, close: v, bone: y } = Pk(a);
-	d.forEach((e, t) => e.length && Gk(p.seen[t]));
+	let { nail: f } = Jy(), p = PM(t, n, a), { skin: m, from: h, middle: g, reach: _, close: v, bone: y } = BO(a);
+	d.forEach((e, t) => e.length && ZO(p.seen[t]));
 	let b = u.map(() => [
 		0,
 		0,
@@ -42153,13 +42255,13 @@ function UM(e, t, n, r, i = 1, a, o, s) {
 			0
 		], o = p.plate[t].filter((t) => {
 			let r = 3 * g[t];
-			return Gj(u[n], e[r], e[r + 1], i * e[r + 2], VM) <= (10 + _[t]) ** 2;
+			return Zj(u[n], e[r], e[r + 1], i * e[r + 2], qM) <= (10 + _[t]) ** 2;
 		});
-		Hk(o);
+		JO(o);
 		for (let s of o) for (let o = h[s]; o < h[s + 1]; o++) {
-			let s = 3 * m[o], c = e[s], l = e[s + 1], d = i * e[s + 2], f = Gj(u[n], c, l, d, VM);
+			let s = 3 * m[o], c = e[s], l = e[s + 1], d = i * e[s + 2], f = Zj(u[n], c, l, d, qM);
 			if (f > 100) continue;
-			let p = Gj(u[t], c, l, d, BM), h = BM[0] - VM[0], g = BM[1] - VM[1], _ = BM[2] - VM[2], v = Math.sqrt(h * h + g * g + _ * _), y = .3 + (p - f) / (2 * v);
+			let p = Zj(u[t], c, l, d, KM), h = KM[0] - qM[0], g = KM[1] - qM[1], _ = KM[2] - qM[2], v = Math.sqrt(h * h + g * g + _ * _), y = .3 + (p - f) / (2 * v);
 			y <= r || v < 1 || (r = y, a[0] = h / v, a[1] = g / v, a[2] = _ / v);
 		}
 		let s = Math.min(2, r);
@@ -42170,7 +42272,7 @@ function UM(e, t, n, r, i = 1, a, o, s) {
 		let [s, l, d] = b[r];
 		if (s || l || d) for (let e of p.plate[r]) for (let t = h[e]; t < h[e + 1]; t++) {
 			let e = m[t];
-			AM[3 * e] += s, AM[3 * e + 1] += l, AM[3 * e + 2] += i * d, PM(e);
+			IM[3 * e] += s, IM[3 * e + 1] += l, IM[3 * e + 2] += i * d, BM(e);
 		}
 		let f = u[r], x = t.map((e) => ({
 			j: e,
@@ -42181,22 +42283,22 @@ function UM(e, t, n, r, i = 1, a, o, s) {
 			from: 0,
 			to: 21
 		})), S = (t, n, r, a, o = n) => {
-			let s = 3 * t, c = e[s] + AM[s], l = e[s + 1] + AM[s + 1], u = i * (e[s + 2] + AM[s + 2]), d = Gj(f, c, l, u, BM, r, r + 7), p = 0;
+			let s = 3 * t, c = e[s] + IM[s], l = e[s + 1] + IM[s + 1], u = i * (e[s + 2] + IM[s + 2]), d = Zj(f, c, l, u, KM, r, r + 7), p = 0;
 			for (let e = 0; e < x.length; e++) {
-				let t = Xj(x[e].chain, c, l, u, VM);
+				let t = kM(x[e].chain, c, l, u, qM);
 				if (t >= (15 + o) ** 2) continue;
-				let r = BM[0] - VM[0], i = BM[1] - VM[1], s = BM[2] - VM[2], f = Math.sqrt(r * r + i * i + s * s);
-				t - d + x[e].wider >= 2 * f * (3.3600000000000003 + .6 * n) + .6 * n || (p |= 1 << e, a && (Jj(n), a.push(qj.from, qj.to)));
+				let r = KM[0] - qM[0], i = KM[1] - qM[1], s = KM[2] - qM[2], f = Math.sqrt(r * r + i * i + s * s);
+				t - d + x[e].wider >= 2 * f * (3.3600000000000003 + .6 * n) + .6 * n || (p |= 1 << e, a && (DM(n), a.push($j.from, $j.to)));
 			}
-			return p && a && (Xj(f, c, l, u, VM), Jj(n), a.push(qj.from, qj.to)), p;
+			return p && a && (kM(f, c, l, u, qM), DM(n), a.push($j.from, $j.to)), p;
 		}, C = (e) => 7 * ((y[e] - 2) % 3), w = p.skin[r].filter((e) => S(e.middle, e.reach, C(e.patches[0])));
-		Gk(w.flatMap((e) => [...e.middles]));
+		ZO(w.flatMap((e) => [...e.middles]));
 		let T = [], E = [], D = [];
 		for (let e of w) for (let t of e.patches) {
-			let e = !a && Uk(t), n = S(g[t], _[t], C(t), D, e ? v[t] : _[t]);
+			let e = !a && YO(t), n = S(g[t], _[t], C(t), D, e ? v[t] : _[t]);
 			n && (T.push(t), E.push(n));
 		}
-		Hk(T);
+		JO(T);
 		let O = [], k = 0;
 		for (let t = 0; t < T.length; t++) {
 			let a = T[t];
@@ -42205,40 +42307,40 @@ function UM(e, t, n, r, i = 1, a, o, s) {
 			let s = D[k++], c = D[k++];
 			for (let t = h[a]; t < h[a + 1]; t++) {
 				let a = m[t];
-				r && n[3 * a] < $j || HM(e, a, n[3 * a], i, f, s, c, O, o?.wall[a] ?? 0);
+				r && n[3 * a] < MM || JM(e, a, n[3 * a], i, f, s, c, O, o?.wall[a] ?? 0);
 			}
 		}
 	}), d.forEach((t, n) => {
-		(o || t.length) && RM(e, p, n, f);
-	}), s?.take(jM.subarray(0, NM), AM), Wk(jM, NM); NM;) {
-		let t = jM[--NM], n = 3 * t;
-		MM[t] = 0, e[n] += AM[n], e[n + 1] += AM[n + 1], e[n + 2] += AM[n + 2], AM[n] = AM[n + 1] = AM[n + 2] = 0;
+		(o || t.length) && WM(e, p, n, f);
+	}), s?.take(LM.subarray(0, zM), IM), XO(LM, zM); zM;) {
+		let t = LM[--zM], n = 3 * t;
+		RM[t] = 0, e[n] += IM[n], e[n + 1] += IM[n + 1], e[n + 2] += IM[n + 2], IM[n] = IM[n + 1] = IM[n + 2] = 0;
 	}
 }
-var WM = 20, GM = /* @__PURE__ */ new Uint16Array(65536), KM;
-function qM(e, t) {
-	let n = Pk(), { skin: r, from: i, blocks: a } = n, o = Yk(KM), s = Kk(n, (n, r) => {
-		let i = 3 * n.middle[r], s = o ? 2 * (n === a ? o.block : o.patch)[r] : WM;
+var XM = 20, ZM = /* @__PURE__ */ new Uint16Array(65536), QM;
+function $M(e, t) {
+	let n = BO(), { skin: r, from: i, blocks: a } = n, o = Ok(QM), s = QO(n, (n, r) => {
+		let i = 3 * n.middle[r], s = o ? 2 * (n === a ? o.block : o.patch)[r] : XM;
 		return t(e[i], e[i + 1], e[i + 2]) >= -n.close[r] - s;
 	});
-	Hk(s), KM = s;
+	JO(s), QM = s;
 	let c = 0;
-	for (let e of s) for (let t = i[e]; t < i[e + 1]; t++) GM[c++] = r[t];
-	return GM.subarray(0, c);
+	for (let e of s) for (let t = i[e]; t < i[e + 1]; t++) ZM[c++] = r[t];
+	return ZM.subarray(0, c);
 }
-var JM = 8, YM = 1.9;
-function XM(e, t) {
+var DN = 8, ON = 1.9;
+function kN(e, t) {
 	let n = t.radius ?? (t.id === "electric" ? 241 : 400), r = t.crown ?? 1.1, i = (t.width[1] - t.width[0]) / t.scale, a = t.frames["1:" + t.frets].contact[2] + 6, o = t.joint ?? (t.id === "electric" ? 17 : 14), s = t.scale * (1 - 2 ** (-o / 12)) + 10, c = (e, n, r) => {
-		let o = Math.min(3.75 - n, r + 5.2, a - r), s = t.width[0] / 2 + i * r + YM;
+		let o = Math.min(3.75 - n, r + 5.2, a - r), s = t.width[0] / 2 + i * r + ON;
 		if (n >= -5.9 || s < 1) return Math.min(o, s - Math.abs(e));
 		let c = 19.3, l = Math.hypot(e / s, (n + 5.9) / c) - 1;
 		return Math.min(o, -l * Math.min(s, c));
 	};
-	for (let o of qM(e, c)) {
+	for (let o of $M(e, c)) {
 		let c = o * 3, l = e[c], u = e[c + 1], d = e[c + 2], f = 1 - Z(d / 2);
 		if (u > 2.55 + 1.2 * f || u < -26 || d < -5.2 || d > a) continue;
 		let p = Math.abs(l), m = t.width[0] / 2 + i * d;
-		if (m + YM - p <= 0) continue;
+		if (m + ON - p <= 0) continue;
 		if (u < -5.9) {
 			if (d < 0 || d > s) continue;
 			let t = .1 + 1.1 * R1(1 + (u + 5.9) / 7), n = 15 + t + 3 * d / s, r = 1 / Math.hypot(p / (m + t), (u + 5.9) / n);
@@ -42247,22 +42349,22 @@ function XM(e, t) {
 			e[c] = l * a, e[c + 1] = -5.9 + (u + 5.9) * a;
 			continue;
 		}
-		let h = Math.min(t.frets, Math.max(1, Math.round(-12 * Math.log2(1 - d / t.scale)))), g = t.frames["1:" + h].contact, _ = g[1] - t.paths[5].radius + (g[0] * g[0] - l * l) / (2 * n), v = Math.abs(d - g[2]), y = _ + .12 - r * Math.min(.97, Math.max(0, (v - 1.28) / 1.25)), b = y + f * (2.35 - l * l / (2 * n) - y), x = m - p, S = 1.2 * R1(1 - (x - 1) / 2.5), C = JM - x, w = u - b + JM;
+		let h = Math.min(t.frets, Math.max(1, Math.round(-12 * Math.log2(1 - d / t.scale)))), g = t.frames["1:" + h].contact, _ = g[1] - t.paths[5].radius + (g[0] * g[0] - l * l) / (2 * n), v = Math.abs(d - g[2]), y = _ + .12 - r * Math.min(.97, Math.max(0, (v - 1.28) / 1.25)), b = y + f * (2.35 - l * l / (2 * n) - y), x = m - p, S = 1.2 * R1(1 - (x - 1) / 2.5), C = DN - x, w = u - b + DN;
 		if (C <= 0) e[c + 1] = Math.max(u, b);
 		else {
-			let t = 1 / ((C / (JM + (1.2 + .7 * Z((u + 5.9) / 3)))) ** 12 + (Math.max(0, w) / (JM + S)) ** 12) ** (1 / 12);
+			let t = 1 / ((C / (DN + (1.2 + .7 * Z((u + 5.9) / 3)))) ** 12 + (Math.max(0, w) / (DN + S)) ** 12) ** (1 / 12);
 			if (t <= 1) continue;
-			e[c] = Math.sign(l) * (m - JM + C * t), w > 0 && (e[c + 1] = b - JM + w * t);
+			e[c] = Math.sign(l) * (m - DN + C * t), w > 0 && (e[c + 1] = b - DN + w * t);
 		}
 	}
 }
-var ZM = {
+var AN = {
 	acoustic: 40.6,
 	electric: 35.6
 };
-function QM(e, t) {
-	let n = ZM[t.id], r = 9.2, i = (e, t, i) => Math.min(2.2 - i, i + 40, r - Math.abs(t + 14), n - Math.abs(e));
-	for (let t of qM(e, i)) {
+function jN(e, t) {
+	let n = AN[t.id], r = 9.2, i = (e, t, i) => Math.min(2.2 - i, i + 40, r - Math.abs(t + 14), n - Math.abs(e));
+	for (let t of $M(e, i)) {
 		let i = 3 * t, a = e[i], o = e[i + 1] + 14, s = e[i + 2];
 		if (s > 2.2 || s < -40 || Math.abs(o) >= r) continue;
 		let c = Math.abs(a) - n + r, l = Math.max(0, s - 2.2 + r);
@@ -42273,32 +42375,32 @@ function QM(e, t) {
 		e[i] += Math.sign(a) * c * u * d, e[i + 1] += o * u * d, e[i + 2] += l * u * d;
 	}
 }
-var $M = 8.5, DN = {
+var MN = 8.5, NN = {
 	electric: -51,
 	acoustic: -114
 };
-function ON(e, t) {
-	let n = D4(t.id), r = t.id === "electric" ? 3 : .6, i = DN[t.id] - 1.8, a = (e, t, r) => {
+function PN(e, t) {
+	let n = D4(t.id), r = t.id === "electric" ? 3 : .6, i = NN[t.id] - 1.8, a = (e, t, r) => {
 		let a = Math.min(r - 330, -3.6 - t, t - i);
 		return a < -40 ? a : Math.min(a, 2.4 - n(e, r));
 	};
-	for (let t of qM(e, a)) {
+	for (let t of $M(e, a)) {
 		let a = 3 * t, o = e[a + 2];
 		if (o < 330 || e[a + 1] > -3.6 || e[a + 1] < i) continue;
 		let s = e[a], c = e[a + 1], l = 2.4 - n(s, o);
 		if (l <= 0) continue;
 		let u = -6.1 + r * R1((l - 1.6) / 1.4) + 1.2 * R1(1 - (l - 1.7) / 3);
 		if (c >= u) continue;
-		let d = c - i < JM, f = JM - l, p = d ? JM - (c - i) : c - u + JM, m = 0, h = 0;
+		let d = c - i < DN, f = DN - l, p = d ? DN - (c - i) : c - u + DN, m = 0, h = 0;
 		if (f <= 0) h = d ? c - i : u - c;
 		else if (p <= 0) m = l;
 		else {
-			let e = JM / (f ** 12 + p ** 12) ** (1 / 12) - 1;
+			let e = DN / (f ** 12 + p ** 12) ** (1 / 12) - 1;
 			if (e <= 0) continue;
 			m = f * e, h = p * e;
 		}
 		d && (h = -h);
-		let g = Math.hypot(m, h), _ = g > $M ? $M / g : 1;
+		let g = Math.hypot(m, h), _ = g > MN ? MN / g : 1;
 		if (m) {
 			let t = n(s + 1, o) - n(s - 1, o), r = n(s, o + 1) - n(s, o - 1), i = _ * m / (Math.hypot(t, r) || 1);
 			e[a] = s + t * i, e[a + 2] = o + r * i;
@@ -42306,19 +42408,19 @@ function ON(e, t) {
 		e[a + 1] = c + _ * h;
 	}
 }
-var kN = /* @__PURE__ */ new Float64Array(65536);
-function AN(e, t, n, r, { width: i, scale: a }, o) {
+var FN = /* @__PURE__ */ new Float64Array(65536);
+function IN(e, t, n, r, { width: i, scale: a }, o) {
 	for (let s = n; s < r; s++) {
 		let n = t[s], r = 3 * n, c = e[r + 1], l = e[r + 2];
 		if (!(l >= 0 && l <= o && c < -5.9)) continue;
 		let u = .5 * i[0] + (i[1] - i[0]) * l / a, d = e[r] / u, f = -5.9 - (15 + 3 * l / o) * Math.sqrt(Math.max(0, 1 - d * d)), p = Math.max(0, c - f + .1 + .3 * Z((Math.abs(d) - .42) / .24));
-		p > 0 && (e[r + 1] = c - p * Z((1 - Math.abs(d)) / .13), kN[n] = R1(p * .45));
+		p > 0 && (e[r + 1] = c - p * Z((1 - Math.abs(d)) / .13), FN[n] = R1(p * .45));
 	}
 }
-var jN = (e) => {
+var LN = (e) => {
 	let t = e <= 0 ? 0 : e >= 1 ? 1 : e;
 	return t * t * (3 - 2 * t);
-}, MN = 9, NN = (e) => Float64Array.from(e.flatMap(({ pad: e, wire: t, radius: n, pressure: r, compression: i }) => [
+}, RN = 9, zN = (e) => Float64Array.from(e.flatMap(({ pad: e, wire: t, radius: n, pressure: r, compression: i }) => [
 	...e,
 	n,
 	15 + 34 * Math.sqrt(r),
@@ -42327,31 +42429,31 @@ var jN = (e) => {
 	t[2] + 2,
 	1.6 + 2 * n ** 2
 ]));
-function PN(e, t, n, r, i, a, o) {
+function BN(e, t, n, r, i, a, o) {
 	let { nail: s, pulp: c } = Jy();
 	for (let l = n; l < r; l++) {
 		let n = t[l], r = 3 * n, u = e[r], d = e[r + 1], f = e[r + 2];
-		if (o && !s[n]) for (let e = 0; e < i.length; e += MN) {
+		if (o && !s[n]) for (let e = 0; e < i.length; e += RN) {
 			let t = d - i[e + 1];
 			if (t > 3.5) continue;
 			let r = u - i[e], a = f - i[e + 2], o = r * r + a * a;
 			if (o > 49) continue;
 			let s = R1(1 - o / i[e + 4]) * i[e + 5], c = i[e + 3] * Math.exp(-r * r / 1.85) - .042 + a * .016, l = Math.max(0, c - t);
-			d += l * s, u += .085 * r * l * s, f += .045 * a * l * s, kN[n] = s * R1(1 - t / 3.5);
+			d += l * s, u += .085 * r * l * s, f += .045 * a * l * s, FN[n] = s * R1(1 - t / 3.5);
 		}
 		let p = c[n];
 		if (p) {
 			let e = 0, t = -1e400, n = 0, r = 0, o = 0;
-			for (let t = 0; t < i.length; t += MN) {
+			for (let t = 0; t < i.length; t += RN) {
 				let a = d - i[t + 1];
 				if (a <= 0 || a >= 10) continue;
 				let s = u - i[t], c = f - i[t + 2], l = i[t + 6], m = Math.abs(s), h = Math.abs(c);
-				if (a < 9 && h < 9 && f < i[t + 7] && (o += Math.sign(s) * (.5 * l * p * jN(a) * jN((9 - a) / 6) * jN(m / 5) * jN((9 - h) / 5) * jN((i[t + 7] - f) / 3))), m >= 7.4 || h >= 14 || f <= 1) continue;
-				let g = Math.hypot(s, c), _ = 1.2 * p * jN((10 - a) / 8) * jN((14 - g) / 7) * jN((7.4 - m) / 3.4) * jN((f - 1) / 3) * l;
+				if (a < 9 && h < 9 && f < i[t + 7] && (o += Math.sign(s) * (.5 * l * p * LN(a) * LN((9 - a) / 6) * LN(m / 5) * LN((9 - h) / 5) * LN((i[t + 7] - f) / 3))), m >= 7.4 || h >= 14 || f <= 1) continue;
+				let g = Math.hypot(s, c), _ = 1.2 * p * LN((10 - a) / 8) * LN((14 - g) / 7) * LN((7.4 - m) / 3.4) * LN((f - 1) / 3) * l;
 				_ > e && (e = _, n = .4 * s / (g || 1), r = c / (g || 1));
 			}
 			if (e) {
-				for (let e = 0; e < i.length; e += MN) {
+				for (let e = 0; e < i.length; e += RN) {
 					let n = u - i[e], r = d - i[e + 1];
 					if (r <= 0) continue;
 					let a = .02 + 1.15 * i[e + 3] * Math.exp(-n * n / i[e + 8]);
@@ -42364,49 +42466,49 @@ function PN(e, t, n, r, i, a, o) {
 				let r = (f - e[2]) / (t[2] - e[2]), i = u - e[0] - (t[0] - e[0]) * r;
 				if (Math.abs(i) >= n + 2.8) continue;
 				let a = d - e[1] - (t[1] - e[1]) * r;
-				o *= jN((Math.hypot(i, a) - n - .3) / 2.5);
+				o *= LN((Math.hypot(i, a) - n - .3) / 2.5);
 			}
 			u += o;
 		}
 		e[r] = u, e[r + 1] = d, e[r + 2] = f;
 	}
 }
-function FN(e, t, n, r, i, a, o) {
+function VN(e, t, n, r, i, a, o) {
 	let { front: s } = Jy();
 	for (let c = r; c < i; c++) {
-		let r = n[c], i = 3 * r, l = 8 * r, u = kN[r];
+		let r = n[c], i = 3 * r, l = 8 * r, u = FN[r];
 		if (s[r]) for (let e = 0; e < o.length; e++) u = Math.max(u, s[r] * Math.min(1, o[e].pressure));
-		Xk(r), e[l] = t[i], e[l + 1] = t[i + 1], e[l + 2] = t[i + 2], e[l + 7] = a + .9 * u;
+		kk(r), e[l] = t[i], e[l + 1] = t[i + 1], e[l + 2] = t[i + 2], e[l + 7] = a + .9 * u;
 	}
 }
-var IN = ({ spec: e }) => {
+var HN = ({ spec: e }) => {
 	let t = e.joint ?? (e.id === "electric" ? 17 : 14);
 	return e.scale * (1 - 2 ** (-t / 12)) + 10;
 };
-function LN(e, t, n) {
-	let r = LO(e.bones), i = Xy(Q(e.report.wrist).distanceTo(Q(e.report.elbow)), t.rig?.body?.visible ? Pg.fret : void 0), a = $O(r, qO(r, n && YO(n))), o = PD(e.bones, WD(r, a, !0), i);
+function UN(e, t, n) {
+	let r = UD(e.bones), i = Xy(Q(e.report.wrist).distanceTo(Q(e.report.elbow)), t.rig?.body?.visible ? Pg.fret : void 0), a = MO(r, $D(r, n && OO(n))), o = BE(e.bones, XE(r, a, !0), i);
 	return {
-		offsets: jk(e.bones, o),
+		offsets: LO(e.bones, o),
 		arm: i
 	};
 }
-var RN = 4;
-function zN(e, t, n, r, i, a = !1, o = !0) {
-	if (BN(e, t, n, r, i, a && !o), i) return [];
+var WN = 4;
+function GN(e, t, n, r, i, a = !1, o = !0) {
+	if (KN(e, t, n, r, i, a && !o), i) return [];
 	let [, s, c, l] = t.report.fingers.thumb.map(Q), u = c.clone().sub(s).angleTo(l.clone().sub(c));
 	e.userData.thumbFold.value = .44 + .48 * Z(u / 1.05);
-	let d = Oj(t.report.fingers);
-	if (!a || YA(e) ? Hj(e, d, n, IN(n)) : Uj(e, Zk(), d, n, IN(n), o), !a || !o || YA(e)) return [];
-	let { n: f } = Jy(), p = (e) => Math.round(f * e / RN), m = Zk().turns.slice();
-	return Array.from({ length: RN }, (t, n) => () => zj(e, d, m, p(n), p(n + 1)));
+	let d = Pj(t.report.fingers);
+	if (!a || kA(e) ? Jj(e, d, n, HN(n)) : Yj(e, Ak(), d, n, HN(n), o), !a || !o || kA(e)) return [];
+	let { n: f } = Jy(), p = (e) => Math.round(f * e / WN), m = Ak().turns.slice();
+	return Array.from({ length: WN }, (t, n) => () => Gj(e, d, m, p(n), p(n + 1)));
 }
-function BN(e, t, n, r, i, a) {
-	let { p: o } = Jy(), s = !r.some((e) => e.finger === "thumb") && !n.rig?.fret?.fingers?.thumb && !n.rig?.fret?.origin && !n.rig?.fret?.wrist && !n.rig?.fret?.offset && !n.rig?.fret?.rotation, c = IN(n), l = !i && !!YA(e), u = i || a && !l ? void 0 : kj(e), { offsets: d, arm: f } = LN(t, n, i ? void 0 : e), p = e.geometry.attributes.position.array;
-	Vk(t.bones, d, f, p, 1, u, void 0, l);
+function KN(e, t, n, r, i, a) {
+	let { p: o } = Jy(), s = !r.some((e) => e.finger === "thumb") && !n.rig?.fret?.fingers?.thumb && !n.rig?.fret?.origin && !n.rig?.fret?.wrist && !n.rig?.fret?.offset && !n.rig?.fret?.rotation, c = HN(n), l = !i && !!kA(e), u = i || a && !l ? void 0 : Fj(e), { offsets: d, arm: f } = UN(t, n, i ? void 0 : e), p = e.geometry.attributes.position.array;
+	qO(t.bones, d, f, p, 1, u, void 0, l);
 	let m = X_.map((e) => r.filter((t) => t.pressure && t.finger === e)), h = X_.map((e) => r.filter((t) => t.finger !== e));
 	e.scale.z = 1;
-	let g = Pk(), { skin: _, from: v } = g, y = Kk(g, ({ bone: e, reach: t, close: r, middle: i, front: a, pulp: o, nail: l }, u) => {
-		let d = e[u], f = r[u], h = 3 * i[u], g = $k[d];
+	let g = BO(), { skin: _, from: v } = g, y = QO(g, ({ bone: e, reach: t, close: r, middle: i, front: a, pulp: o, nail: l }, u) => {
+		let d = e[u], f = r[u], h = 3 * i[u], g = Nk[d];
 		if (g < 0 || !g && !s && !m[0].length) return !1;
 		let _ = p[h], v = p[h + 1], y = p[h + 2];
 		if (!g && s && v < f - 5.9 && y > -f && y < c + f && 18 * Math.hypot(_ / (.5 * n.spec.width[1]), (v + 5.9) / 18) < 18.5 + f) return !0;
@@ -42419,21 +42521,21 @@ function BN(e, t, n, r, i, a) {
 		for (let { pad: e } of b) if (v - e[1] < C && (_ - e[0]) ** 2 + (y - e[2]) ** 2 < S) return !0;
 		return !1;
 	});
-	Hk(y);
-	let b = m.map(NN);
+	JO(y);
+	let b = m.map(zN);
 	for (let e of y) {
-		let t = g.bone[e], r = $k[t], i = v[e], a = v[e + 1];
-		for (let e = i; e < a; e++) kN[_[e]] = 0;
-		s && t <= 4 && AN(p, _, i, a, n.spec, c);
+		let t = g.bone[e], r = Nk[t], i = v[e], a = v[e + 1];
+		for (let e = i; e < a; e++) FN[_[e]] = 0;
+		s && t <= 4 && IN(p, _, i, a, n.spec, c);
 		let o = (t - 4) % 3 == 0 || t === 5 || t === 6;
-		m[r].length && (o || g.pulp[e]) && PN(p, _, i, a, b[r], h[r], o), u && FN(u, p, _, i, a, r, m[r]);
+		m[r].length && (o || g.pulp[e]) && BN(p, _, i, a, b[r], h[r], o), u && VN(u, p, _, i, a, r, m[r]);
 	}
-	HN(p, m, u), u && !l && VN(u, n.spec, c);
-	let x = e.userData.parting ??= new zM();
-	a ? x.repeat(p) : UM(p, e.geometry.attributes.digitId.array, o, t.report.fingers, 1, void 0, void 0, i ? void 0 : x), n.rig?.fret?.origin || n.rig?.fret?.wrist || (XM(p, n.spec), QM(p, n.spec), ON(p, n.spec));
+	JN(p, m, u), u && !l && qN(u, n.spec, c);
+	let x = e.userData.parting ??= new GM();
+	a ? x.repeat(p) : YM(p, e.geometry.attributes.digitId.array, o, t.report.fingers, 1, void 0, void 0, i ? void 0 : x), n.rig?.fret?.origin || n.rig?.fret?.wrist || (kN(p, n.spec), jN(p, n.spec), PN(p, n.spec));
 }
-function VN(e, { width: t, scale: n }, r) {
-	let i = (t[1] - t[0]) / n, { skin: a, from: o, middle: s, reach: c } = Pk();
+function qN(e, { width: t, scale: n }, r) {
+	let i = (t[1] - t[0]) / n, { skin: a, from: o, middle: s, reach: c } = BO();
 	for (let n = 0; n < s.length; n++) {
 		let l = 8 * s[n], u = c[n];
 		if (!(e[l + 1] > 40 + u || e[l + 2] < -u || e[l + 2] > 480 + u)) for (let s = o[n]; s < o[n + 1]; s++) {
@@ -42449,16 +42551,16 @@ function VN(e, { width: t, scale: n }, r) {
 		}
 	}
 }
-function HN(e, t, n) {
-	let r = Pk(), { skin: i, from: a, nail: o } = r;
+function JN(e, t, n) {
+	let r = BO(), { skin: i, from: a, nail: o } = r;
 	for (let [s, c] of t.entries()) {
 		if (c.length < 2) continue;
-		let t = [], l = Kk(r, ({ bone: t, middle: n, reach: r }, i) => {
-			if ($k[t[i]] !== s) return !1;
+		let t = [], l = QO(r, ({ bone: t, middle: n, reach: r }, i) => {
+			if (Nk[t[i]] !== s) return !1;
 			let [a, o, l] = e.subarray(3 * n[i], 3 * n[i] + 3), u = r[i];
 			return o <= 9 + u && c.some(({ pad: e }) => Math.hypot(a - e[0], l - e[2]) < 9 + u);
 		}).filter((e) => !o[e]);
-		Hk(l);
+		JO(l);
 		for (let n of l) for (let r of i.subarray(a[n], a[n + 1])) e[3 * r + 1] < 9 && t.push(r);
 		for (let r of c) {
 			let i = r.pad[1] + r.radius, a = 0, o = 0;
@@ -42474,52 +42576,52 @@ function HN(e, t, n) {
 				let t = 3 * o, c = e[t] - r.pad[0], l = e[t + 2] - r.pad[2], u = e[t + 1] - i, d = c * c / 42 + l * l / 80;
 				if (d >= 1) continue;
 				let f = s * Z(1.3 * (1 - d)) * R1(1.1 - (u - a) / 7);
-				e[t + 1] -= f, n && (Xk(o), n[8 * o + 1] = e[t + 1]);
+				e[t + 1] -= f, n && (kk(o), n[8 * o + 1] = e[t + 1]);
 			}
 		}
 	}
 }
-var UN = new hf();
-UN.moveTo(0, 0), UN.bezierCurveTo(-2, 0, -12, 14, -11, 21), UN.bezierCurveTo(-10, 29, 10, 29, 11, 21), UN.bezierCurveTo(12, 14, 2, 0, 0, 0);
-var WN = (e) => UN.getPoints(e), GN = 97, KN;
-function qN() {
-	let e = WN(12);
+var YN = new hf();
+YN.moveTo(0, 0), YN.bezierCurveTo(-2, 0, -12, 14, -11, 21), YN.bezierCurveTo(-10, 29, 10, 29, 11, 21), YN.bezierCurveTo(12, 14, 2, 0, 0, 0);
+var XN = (e) => YN.getPoints(e), ZN = 97, QN;
+function $N() {
+	let e = XN(12);
 	return Float32Array.from({ length: 9409 }, (t, n) => {
-		let r = n % GN / 2 - 24, i = Math.floor(n / GN) / 2 - 10, a = 1e400, o = !1;
+		let r = n % ZN / 2 - 24, i = Math.floor(n / ZN) / 2 - 10, a = 1e400, o = !1;
 		return e.forEach((t, n) => {
 			let s = e.at(n - 1), c = t.x - s.x, l = t.y - s.y, u = R1(((r - s.x) * c + (i - s.y) * l) / (c * c + l * l || 1));
 			a = Math.min(a, Math.hypot(r - s.x - u * c, i - s.y - u * l)), s.y > i != t.y > i && r < c * (i - s.y) / l + s.x && (o = !o);
 		}), o ? -a : a;
 	});
 }
-function JN(e, t) {
-	KN ??= qN();
-	let n = Math.min(95.999, Math.max(0, 2 * (e + 24))), r = Math.min(95.999, Math.max(0, 2 * (t + 10))), i = Math.floor(n), a = Math.floor(r), o = a * GN + i, s = n - i, c = r - a;
-	return (KN[o] * (1 - s) + KN[o + 1] * s) * (1 - c) + (KN[o + GN] * (1 - s) + KN[o + GN + 1] * s) * c;
+function DP(e, t) {
+	QN ??= $N();
+	let n = Math.min(95.999, Math.max(0, 2 * (e + 24))), r = Math.min(95.999, Math.max(0, 2 * (t + 10))), i = Math.floor(n), a = Math.floor(r), o = a * ZN + i, s = n - i, c = r - a;
+	return (QN[o] * (1 - s) + QN[o + 1] * s) * (1 - c) + (QN[o + ZN] * (1 - s) + QN[o + ZN + 1] * s) * c;
 }
-var YN, XN = () => YN ??= new Ep(UN, {
+var OP, kP = () => OP ??= new Ep(YN, {
 	depth: .74,
 	bevelThickness: .13,
 	bevelSize: .2,
 	bevelSegments: 4,
 	curveSegments: 18
-}).translate(0, 0, -.37), ZN;
-function QN(e, t, n) {
-	if (!ZN) {
-		let e = XN().attributes.position;
-		ZN = [];
+}).translate(0, 0, -.37), AP;
+function jP(e, t, n) {
+	if (!AP) {
+		let e = kP().attributes.position;
+		AP = [];
 		for (let t = 0; t < e.count; t += 3) {
 			let n = new Kf();
-			n.a.fromBufferAttribute(e, t), n.b.fromBufferAttribute(e, t + 1), n.c.fromBufferAttribute(e, t + 2), ZN.push(n);
+			n.a.fromBufferAttribute(e, t), n.b.fromBufferAttribute(e, t + 1), n.c.fromBufferAttribute(e, t + 2), AP.push(n);
 		}
 	}
 	let r = n.clone().invert(), i = new S_(), a = new wo(), o = e.radius;
 	for (let n = 1; n < e.points.length; n++) if (!(e.points[n][2] < t.z - 31 || e.points[n - 1][2] > t.z + 31) && (i.start.fromArray(e.points[n - 1]).sub(t).applyQuaternion(r), i.end.fromArray(e.points[n]).sub(t).applyQuaternion(r), a.setFromPoints([i.start, i.end]).expandByScalar(o), !(a.min.z > .501 || a.max.z < -.501 || a.max.y < -.21 || a.min.y > 28 || a.max.x < -12 || a.min.x > 12))) {
-		for (let e of ZN) if (!(Math.min(e.a.y, e.b.y, e.c.y) > a.max.y || Math.max(e.a.y, e.b.y, e.c.y) < a.min.y) && e.closestPointToSegment(i) <= o) return !0;
+		for (let e of AP) if (!(Math.min(e.a.y, e.b.y, e.c.y) > a.max.y || Math.max(e.a.y, e.b.y, e.c.y) < a.min.y) && e.closestPointToSegment(i) <= o) return !0;
 	}
 	return !1;
 }
-function $N(e) {
+function MP(e) {
 	let t = new cc().copy(e), { position: n, normal: r } = t.attributes, i = t.groups[1], a = /* @__PURE__ */ new Map(), o = (e) => [
 		n.getX(e),
 		n.getY(e),
@@ -42535,8 +42637,8 @@ function $N(e) {
 		s.copy(a.get(o(e))).normalize(), r.setXYZ(e, s.x, s.y, s.z);
 	}), t;
 }
-function DP() {
-	let e = $N(XN()), t = new CX({
+function NP() {
+	let e = MP(kP()), t = new CX({
 		color: 2259556,
 		roughness: .34,
 		clearcoat: .54
@@ -42552,9 +42654,9 @@ function DP() {
 	let i = new ul(e, t);
 	return i.userData.pads = n, i;
 }
-var OP = /* @__PURE__ */ new Map();
-function kP(e) {
-	let t = OP.get(e);
+var PP = /* @__PURE__ */ new Map();
+function FP(e) {
+	let t = PP.get(e);
 	if (!t) {
 		let { id: n, index: r, n: i } = Jy(), a = new Uint8Array(i);
 		for (let t = 0; t < r.length; t += 3) {
@@ -42563,17 +42665,17 @@ function kP(e) {
 		}
 		let o = [];
 		for (let e = 0; e < i; e++) a[e] && o.push(e);
-		OP.set(e, t = new Uint16Array(o));
+		PP.set(e, t = new Uint16Array(o));
 	}
 	return t;
 }
-var AP = {
+var IP = {
 	pressed: /* @__PURE__ */ new Float32Array(196608),
 	wall: /* @__PURE__ */ new Float32Array(65536),
 	at: /* @__PURE__ */ new Uint16Array(65536),
 	count: 0
 };
-function jP(e, t, n, r, i, a = !1, o = !1, s = 0) {
+function LP(e, t, n, r, i, a = !1, o = !1, s = 0) {
 	e.scale.z = -1;
 	let { p: c, nail: l, front: u } = Jy(), d = e.geometry.attributes.position.array, f = Xy(new I(...t.report.wrist).distanceTo(new I(...t.report.elbow)), n.rig?.body?.visible ? Pg.pick : void 0), p = i ? new I(0, 0, 1).applyQuaternion(i.quaternion) : t.squeeze?.normal, m = i ? new I(0, 1, 0).applyQuaternion(i.quaternion) : t.squeeze?.along, h = i ? i.position.clone().addScaledVector(m, 14) : t.squeeze?.point, g = p && new I().crossVectors(m, p), _ = t.squeeze?.amount ?? 1, v = (e) => {
 		let t = n.rig?.pick?.fingers?.[e];
@@ -42596,18 +42698,18 @@ function jP(e, t, n, r, i, a = !1, o = !1, s = 0) {
 		let r = 4 + 3 * X_.indexOf(t), i = n.rig?.pick?.fingers?.[t];
 		i?.target || i?.joints || i?.offset || (!C[r] || Math.abs(e.age) < 8) && (C[r - 1] = C[r] = e.string);
 	}
-	let w = X_.map((e, t) => C[4 + 3 * t] ? KS(n, r, e).out : void 0), T = a ? void 0 : kj(e), { pressed: E, wall: D } = AP;
-	for (; AP.count;) {
-		let e = AP.at[--AP.count];
+	let w = X_.map((e, t) => C[4 + 3 * t] ? KS(n, r, e).out : void 0), T = a ? void 0 : Fj(e, !0), { pressed: E, wall: D } = IP;
+	for (; IP.count;) {
+		let e = IP.at[--IP.count];
 		E.fill(0, 3 * e, 3 * e + 3), D[e] = 0;
 	}
-	let O = a && s ? kP(s) : void 0, k = LO(t.bones), A = !a && !!YA(e), j = $O(k, qO(k, a ? void 0 : YO(e)));
-	Vk(t.bones, PD(t.bones, XD(k, WD(k, j)), f), f, d, -1, T, O, A);
+	let O = a && s ? FP(s) : void 0, k = UD(t.bones), A = !a && !!kA(e), j = MO(k, $D(k, a ? void 0 : OO(e)));
+	qO(t.bones, BE(t.bones, kD(k, XE(k, j)), f), f, d, -1, T, O, A);
 	let M = y.slice();
 	i && (M[4] = M[7] = 1), b && (M[7] = 1);
 	for (let { bone: e } of S) M[e] = 1;
 	C.forEach((e, t) => e && (M[t] = 1));
-	let ee = n.spec.id === "electric", te = Pk(O), { skin: ne, from: re } = te, ie = Kk(te, ({ bone: e, close: t, middle: n, front: r }, a) => {
+	let ee = n.spec.id === "electric", te = BO(O), { skin: ne, from: re } = te, ie = QO(te, ({ bone: e, close: t, middle: n, front: r }, a) => {
 		let o = e[a], s = t[a], c = 3 * n[a], l = d[c], u = d[c + 1], f = -d[c + 2];
 		if (ee && u < .65 + s && f > 468 - s && f < 620 + s) return !0;
 		if (!M[o]) return !1;
@@ -42619,7 +42721,7 @@ function jP(e, t, n, r, i, a = !1, o = !1, s = 0) {
 		for (let { bone: e, row: t } of S) if (e === o && Math.abs(l - t.pick[0]) < 4 + s && Math.abs(f - t.pick[2]) < 6 + s && u - t.pick[1] - t.radius < 3 + s) return !0;
 		return C[o] && u < 12 + s && f > x - s ? !0 : !!b && o === 7 && u < 4 + s && f > -s && f < x + s;
 	});
-	Hk(ie);
+	JO(ie);
 	for (let e of ie) {
 		let t = te.bone[e];
 		for (let a = re[e]; a < re[e + 1]; a++) {
@@ -42629,10 +42731,10 @@ function jP(e, t, n, r, i, a = !1, o = !1, s = 0) {
 			if (y[t] && !l[e] && p && h) {
 				let n = t === 4 ? -1 : 1, r = c - h.x, i = f - h.y, a = s - h.z, l = n * (r * p.x + i * p.y + a * p.z);
 				if (l < 5 && l > -10) {
-					let t = Math.max(0, JN(r * g.x + i * g.y + a * g.z, r * m.x + i * m.y + a * m.z + 14) - .6);
+					let t = Math.max(0, DP(r * g.x + i * g.y + a * g.z, r * m.x + i * m.y + a * m.z + 14) - .6);
 					v = _ * Z((24 - Math.hypot(r, i, a)) / 6) * Z((5 - l) / 4), D[e] = v * (1 - Z(t / 2));
 					let s = .537 - l - (Math.hypot(.6 * t, .7) - .7), c = n * v * (s + Math.hypot(s, .06 + .3 * Z(t / 2))) * .5;
-					E[o] = c * p.x, E[o + 1] = c * p.y, E[o + 2] = -c * p.z, AP.at[AP.count++] = e;
+					E[o] = c * p.x, E[o + 1] = c * p.y, E[o + 2] = -c * p.z, IP.at[IP.count++] = e;
 				}
 			}
 			if (!l[e] && S.length) for (let { bone: e, row: n, amount: r } of S) {
@@ -42687,25 +42789,25 @@ function jP(e, t, n, r, i, a = !1, o = !1, s = 0) {
 			}
 			if (T) {
 				let n = 8 * e;
-				Xk(e), T[n] = c, T[n + 1] = f, T[n + 2] = s, T[n + 3] = v;
+				kk(e), T[n] = c, T[n + 1] = f, T[n + 2] = s, T[n + 3] = v;
 				let r = 0;
 				if (u[e]) {
 					i && t <= 7 && (r = .55 * _);
 					for (let { bone: e, amount: n } of S) e === t && (r = Math.max(r, n));
 					r = u[e] * R1(r);
 				}
-				T[n + 7] = $k[t] + .9 * r;
+				T[n + 7] = Nk[t] + .9 * r;
 			}
 			d[o] = c, d[o + 1] = f, d[o + 2] = -s;
 		}
 	}
-	UM(d, e.geometry.attributes.digitId.array, c, t.report.fingers, -1, O, p && AP), a || Hj(e, Oj(t.report.fingers), n);
+	YM(d, e.geometry.attributes.digitId.array, c, t.report.fingers, -1, O, p && IP), a || Jj(e, Pj(t.report.fingers), n);
 }
-function MP(e, t, n, r, i, a, o = !1, s = !1, c = 0) {
-	n ? (o || i.forEach((t, n) => e.userData.wires[n].value.fromArray(t.pick)), jP(e, t, r, i, a, o, s, c)) : zN(e, t, r, i, o);
+function RP(e, t, n, r, i, a, o = !1, s = !1, c = 0) {
+	n ? (o || i.forEach((t, n) => e.userData.wires[n].value.fromArray(t.pick)), LP(e, t, r, i, a, o, s, c)) : GN(e, t, r, i, o);
 }
-var NP = .01, PP = .5, FP = .6, IP = .04;
-function LP(e, t) {
+var zP = .01, BP = .5, VP = .6, HP = .04;
+function UP(e, t) {
 	let n = 0;
 	for (let r = 0; r < e.length; r++) {
 		let i = Math.abs(e[r] - t[r]);
@@ -42713,7 +42815,7 @@ function LP(e, t) {
 	}
 	return n;
 }
-var RP = class {
+var WP = class {
 	last;
 	shown = [];
 	chip = !1;
@@ -42753,25 +42855,25 @@ var RP = class {
 				r,
 				i
 			])
-		}, { last: d } = this, f = d?.setting === a && this.chip === !!YA(this.mesh) && LP(u.strings, d.strings) < IP ? LP(o, d.bones) : 1e400, p = LP(o, this.shown), m = !r && f < 1e400 && p <= FP, h = !m || (f >= PP || p < NP && f >= NP) && !this.painting.length;
-		if ((h || p >= NP) && (this.painting = [...m ? this.painting : [], ...zN(this.mesh, e, t, n, !1, m, h)]), this.painting.shift()?.(), f + p >= PP) for (; this.painting.length;) this.painting.shift()();
-		this.chip = !!YA(this.mesh), this.shown = o, h && (this.last = u);
+		}, { last: d } = this, f = d?.setting === a && this.chip === !!kA(this.mesh) && UP(u.strings, d.strings) < HP ? UP(o, d.bones) : 1e400, p = UP(o, this.shown), m = !r && f < 1e400 && p <= VP, h = !m || (f >= BP || p < zP && f >= zP) && !this.painting.length;
+		if ((h || p >= zP) && (this.painting = [...m ? this.painting : [], ...GN(this.mesh, e, t, n, !1, m, h)]), this.painting.shift()?.(), f + p >= BP) for (; this.painting.length;) this.painting.shift()();
+		this.chip = !!kA(this.mesh), this.shown = o, h && (this.last = u);
 	}
 };
-function zP() {
-	let e = VE();
+function GP() {
+	let e = jj();
 	return {
 		geometry: e.geometry,
 		pose(t, n) {
-			let { fret: r } = qT(t, n, "fret");
-			return MP(e, r, !1, t, n, void 0, !0), r.report;
+			let { fret: r } = JT(t, n, "fret");
+			return RP(e, r, !1, t, n, void 0, !0), r.report;
 		}
 	};
 }
-var BP = /* @__PURE__ */ new WeakMap();
-function VP(e, t) {
-	let n = BP.get(e.spec);
-	n || BP.set(e.spec, n = /* @__PURE__ */ new Map());
+var KP = /* @__PURE__ */ new WeakMap();
+function qP(e, t) {
+	let n = KP.get(e.spec);
+	n || KP.set(e.spec, n = /* @__PURE__ */ new Map());
 	let r = JSON.stringify([
 		e.spec.id,
 		e.motions,
@@ -42787,11 +42889,11 @@ function VP(e, t) {
 		t.map((e) => [e.s, e.player])
 	]), i = n.get(r);
 	if (i) return i.slice();
-	let a = WP(e, t);
+	let a = XP(e, t);
 	return n.size >= 512 && n.delete(n.keys().next().value), n.set(r, a.slice()), a;
 }
-var HP, UP;
-function WP(e, t, n = !1) {
+var JP, YP;
+function XP(e, t, n = !1) {
 	let r = k0(e), i = t.map(({ s: t, player: n }) => ({
 		s: t,
 		player: n ?? e.rig?.plectrum?.player ?? "pick"
@@ -42799,16 +42901,16 @@ function WP(e, t, n = !1) {
 	for (let { player: e } of i) e !== "pick" && (a |= 1 << X_.indexOf(e));
 	if (!a) {
 		let t = WT(e, r)?.attack ?? Jv(e, r), n = $v(e, t);
-		return i.map(({ s: e }) => t.player === "pick" && QN(r[6 - e], t.point, n));
+		return i.map(({ s: e }) => t.player === "pick" && jP(r[6 - e], t.point, n));
 	}
-	let { right: o, pick: s } = qT(e, r, "pick");
+	let { right: o, pick: s } = JT(e, r, "pick");
 	if (!o) return t.map(() => !1);
-	let c = UP ??= VE(!0), l = s.player === "pick" ? HP ??= new ul() : void 0;
-	l && (l.position.copy(s.point), l.quaternion.copy($v(e, s))), MP(c, o, !0, e, r, l, !0, s.hybrid, n ? 0 : a);
+	let c = YP ??= jj(!0), l = s.player === "pick" ? JP ??= new ul() : void 0;
+	l && (l.position.copy(s.point), l.quaternion.copy($v(e, s))), RP(c, o, !0, e, r, l, !0, s.hybrid, n ? 0 : a);
 	let u = c.geometry.attributes.position, { id: d, index: f } = Jy(), p = new S_(), m = new wo(), h = new Kf(), g = new wo(), _ = (e, t) => e.set(t[0], t[1], -t[2]);
 	return i.map(({ s: e, player: t }) => {
 		let i = r[6 - e];
-		if (t === "pick") return !!l && QN(i, s.point, l.quaternion);
+		if (t === "pick") return !!l && jP(i, s.point, l.quaternion);
 		let a = X_.indexOf(t), c = n ? f : D2(a), v = [];
 		m.makeEmpty();
 		let y = o.report.fingers[t][3][2];
@@ -42822,17 +42924,17 @@ function WP(e, t, n = !1) {
 		return !1;
 	});
 }
-var GP = [
+var ZP = [
 	Ry,
 	Jy,
-	...BE
-], KP = [PA], qP = class extends Ea {
+	...Aj
+], QP = [Vk], $P = class extends Ea {
 	forms = /* @__PURE__ */ new Map();
 	form;
-	left = VE();
-	live = new RP(this.left);
-	right = VE(!0);
-	pick = DP();
+	left = jj();
+	live = new WP(this.left);
+	right = jj(!0);
+	pick = NP();
 	capo = new ul(new gd(3, 1, 6, 20), new am({
 		color: 1518635,
 		metalness: .44
@@ -42853,7 +42955,7 @@ var GP = [
 		t && t !== this.form && (this.form && (this.form.visible = !1), this.form = t);
 	}
 	pose(e, t) {
-		let n = qT(e, t, e.hands);
+		let n = JT(e, t, e.hands);
 		if (this.dress(e), this.form) {
 			this.form.visible = !!e.rig?.body?.visible;
 			let { fret: t, pick: r } = n.report;
@@ -42867,14 +42969,14 @@ var GP = [
 			let { root: n, tip: i } = this.pick.userData.pads[e], a = r.report.fingers[t];
 			n.value.fromArray(a[2]), i.value.fromArray(a[3]);
 		}
-		if (r && MP(this.right, r, !0, e, t, this.pick.visible ? this.pick : void 0, !1, i.hybrid), this.capo.visible = !!e.capo, e.capo) {
+		if (r && RP(this.right, r, !0, e, t, this.pick.visible ? this.pick : void 0, !1, i.hybrid), this.capo.visible = !!e.capo, e.capo) {
 			let t = Q(e.spec.frames["6:" + e.capo].finger), n = Q(e.spec.frames["1:" + e.capo].finger);
 			this.capo.position.lerpVectors(t, n, .5), this.capo.position.y += 2, this.capo.scale.y = (t.distanceTo(n) + 10) / 7, this.capo.quaternion.setFromUnitVectors(I0, n.sub(t).normalize());
 		}
 		return a;
 	}
 	dispose() {
-		JA(this.left), JA(this.right);
+		OA(this.left), OA(this.right);
 		for (let e of this.forms.values()) e.dispose();
 		for (let e of [
 			this.left,
@@ -42883,22 +42985,22 @@ var GP = [
 			this.pick
 		]) e.geometry.dispose(), e.userData.pores?.dispose(), e.material.bumpMap?.dispose(), e.material.dispose();
 	}
-}, JP = {
+}, DF = {
 	electric: /* @__PURE__ */ JSON.parse("{\"vertices\":[-22705,-37638,388931,-22546,-39750,390337,-24186,-39119,390968,-24817,-37479,390337,-25224,-34500,389930,-19567,-40157,389930,-22628,-34500,388196,-19567,-37561,388196,-19567,-34500,387587,-25224,-40157,395587,-22705,-41156,392448,-22628,-41891,395587,-19567,-41891,392525,-19567,-42500,395587,-24817,-39750,392608,-26223,-37638,392448,-26958,-34500,392525,-26958,-37561,395587,-27567,-34500,395587,-22628,-41891,434587,-25224,-40157,434587,-26958,-37561,434587,19567,-34500,387587,-27567,-13500,395587,-26958,-13500,392525,-19567,-13500,387587,-25224,-13500,389930,-22628,-13500,388196,-22705,-10362,388931,-24817,-10521,390337,-24186,-8881,390968,-22546,-8250,390337,-19567,-7843,389930,-19567,-10439,388196,-26223,-10362,392448,-26958,-10439,395587,-25224,-7843,395587,-24817,-8250,392608,-19567,-6109,392525,-22705,-6844,392448,-22628,-6109,395587,-19567,-5500,395587,-22628,-6109,434587,-25224,-7843,434587,-26958,-10439,434587,19567,-5500,395587,-19567,-42500,434587,-27567,-34500,434587,-27567,-13500,434587,-19567,-41891,437648,-22705,-41156,437725,-24186,-39119,439205,-24817,-39750,437566,-19567,-40157,440243,-22546,-39750,439837,-26958,-34500,437648,-26223,-37638,437725,-25224,-34500,440243,-24817,-37479,439837,-22705,-37638,441243,-22628,-34500,441978,-19567,-37561,441978,-19567,-34500,442587,-19567,-13500,442587,-22628,-13500,441978,-25224,-13500,440243,-26958,-13500,437648,19567,-42500,434587,-19567,-5500,434587,-26223,-10362,437725,-24817,-10521,439837,-24817,-8250,437566,-24186,-8881,439205,-22705,-6844,437725,-19567,-6109,437648,-22546,-8250,439837,-19567,-7843,440243,-22705,-10362,441243,-19567,-10439,441978,19567,-13500,442587,19567,-41891,392525,19567,-42500,395587,19567,-40157,389930,19567,-37561,388196,22628,-34500,388196,22705,-37638,388931,25224,-34500,389930,24817,-37479,390337,22546,-39750,390337,24186,-39119,390968,22705,-41156,392448,22628,-41891,395587,25224,-40157,395587,24817,-39750,392608,26223,-37638,392448,26958,-37561,395587,26958,-34500,392525,27567,-34500,395587,26958,-37561,434587,25224,-40157,434587,22628,-41891,434587,19567,-10439,388196,19567,-13500,387587,19567,-7843,389930,19567,-6109,392525,25224,-13500,389930,26958,-13500,392525,22628,-13500,388196,27567,-13500,395587,22705,-10362,388931,22546,-8250,390337,24186,-8881,390968,24817,-10521,390337,22705,-6844,392448,25224,-7843,395587,22628,-6109,395587,24817,-8250,392608,26223,-10362,392448,26958,-10439,395587,26958,-10439,434587,25224,-7843,434587,22628,-6109,434587,19567,-37561,441978,19567,-34500,442587,19567,-40157,440243,19567,-41891,437648,27567,-34500,434587,22705,-41156,437725,24186,-39119,439205,22546,-39750,439837,24817,-39750,437566,26958,-34500,437648,26223,-37638,437725,25224,-34500,440243,24817,-37479,439837,22705,-37638,441243,22628,-34500,441978,19567,-5500,434587,19567,-10439,441978,19567,-7843,440243,19567,-6109,437648,27567,-13500,434587,22628,-13500,441978,26958,-13500,437648,25224,-13500,440243,24817,-8250,437566,26223,-10362,437725,24817,-10521,439837,24186,-8881,439205,22705,-6844,437725,22546,-8250,439837,22705,-10362,441243,-98764,-45200,339985,-106917,-45200,344727,-107746,-40400,343743,-116294,-40400,353236,-104652,-48714,347413,-115245,-45200,353980,-101558,-50000,351083,-112378,-48714,356011,-99111,-40400,338746,-108461,-50000,358785,-92498,-50000,361393,-114942,-50000,370176,-122547,-45200,366817,-123723,-40400,366297,-119332,-48714,368237,-92028,-45200,340305,-93691,-48714,343401,-91420,-40400,339172,-97817,-48714,343369,-95963,-50000,347629,-96522,-50000,347991,-94606,-50000,349545,-86898,-45200,346430,-90156,-48714,347746,-85706,-40400,345948,-84273,-45200,360187,-87749,-48714,360696,-83000,-40400,360000,-116294,-16600,353236,-107746,-16600,343743,-99111,-16600,338746,-104652,-8286,347413,-106917,-11800,344727,-115245,-11800,353980,-98764,-11800,339985,-97817,-8286,343369,-112378,-8286,356011,-101558,-7000,351083,-123723,-16600,366297,-122547,-11800,366817,-108461,-7000,358785,-114942,-7000,370176,-92498,-7000,361393,-119332,-8286,368237,-85706,-16600,345948,-83000,-16600,360000,-91420,-16600,339172,-93691,-8286,343401,-92028,-11800,340305,-96522,-7000,347991,-95963,-7000,347629,-90156,-8286,347746,-86898,-11800,346430,-94606,-7000,349545,-87749,-8286,360696,-84273,-11800,360187,-124358,-48714,383220,-127756,-45200,382327,-129000,-40400,382000,-119715,-50000,384440,-124382,-50000,406135,-132651,-45200,405273,-133930,-40400,405140,-129156,-48714,405638,-133930,-16600,405140,-129000,-16600,382000,-124358,-8286,383220,-119715,-7000,384440,-127756,-11800,382327,-129156,-8286,405638,-132651,-11800,405273,-124382,-7000,406135,-90728,-50000,377850,-86809,-50000,394063,-81265,-40400,376233,-82533,-45200,376450,-85997,-48714,377042,-82251,-48714,392556,-78915,-45200,391453,-77694,-40400,391050,-86809,-7000,394063,-90728,-7000,377850,-81265,-16600,376233,-77694,-16600,391050,-82533,-11800,376450,-85997,-8286,377042,-78915,-11800,391453,-82251,-8286,392556,-132264,-45200,425424,-80467,-50000,408584,-124003,-50000,424491,-128773,-48714,425030,-133542,-40400,425569,-133542,-16600,425569,-132264,-11800,425424,-128773,-8286,425030,-124003,-7000,424491,-80467,-7000,408584,-120235,-50000,441850,-118909,-48714,461106,-124867,-48714,443110,-114357,-50000,459582,-128257,-45200,444033,-129499,-40400,444370,-129499,-16600,444370,-128257,-11800,444033,-120235,-7000,441850,-118909,-8286,461106,-114357,-7000,459582,-124867,-8286,443110,-73276,-45200,404412,-76315,-48714,406176,-72163,-40400,403767,-67841,-48714,417198,-71132,-50000,420692,-64551,-40400,413703,-65433,-45200,414639,-58305,-50000,429086,-72163,-16600,403767,-73276,-11800,404412,-76315,-8286,406176,-67841,-8286,417198,-65433,-11800,414639,-64551,-16600,413703,-71132,-7000,420692,-58305,-7000,429086,-55213,-45200,421369,-56520,-48714,424631,-54735,-40400,420175,-42560,-48714,427301,-42592,-40400,422501,-42583,-45200,423788,-42529,-50000,432101,-55213,-11800,421369,-54735,-16600,420175,-42592,-16600,422501,-42583,-11800,423788,-56520,-8286,424631,-42560,-8286,427301,-42529,-7000,432101,-28000,-47850,420000,-27931,-48925,420280,-27741,-49712,421043,-27482,-50000,422087,-19961,-50000,419088,-20336,-49712,418080,-20611,-48925,417343,-20711,-47850,417073,-28000,-9150,420000,-20711,-9150,417073,-12793,-47850,414338,-12704,-48925,414612,-12463,-49712,415361,-12132,-50000,416384,-4595,-47850,411866,-4516,-48925,412143,-4303,-49712,412900,-4010,-50000,413935,-12793,-9150,414338,-4595,-9150,411866,27042,-50000,443418,36522,-50000,452748,-27741,-7288,421043,-27931,-8075,420280,-27482,-7000,422087,-19961,-7000,419088,-20336,-7288,418080,-20611,-8075,417343,-12704,-8075,414612,-12463,-7288,415361,-12132,-7000,416384,-4303,-7288,412900,-4516,-8075,412143,-4010,-7000,413935,36522,-7000,452748,27042,-7000,443418,-112481,-48714,480091,-115855,-45200,481072,-122241,-45200,462221,-123461,-40400,462630,-117090,-40400,481431,-107872,-50000,478750,-110780,-45200,501653,-112050,-40400,501860,-107312,-48714,501089,-102574,-50000,500318,-117090,-16600,481431,-123461,-16600,462630,-122241,-11800,462221,-115855,-11800,481072,-112481,-8286,480091,-107872,-7000,478750,-112050,-16600,501860,-110780,-11800,501653,-107312,-8286,501089,-102574,-7000,500318,-100401,-50000,525166,-100401,-7000,525166,-105201,-48714,525083,-108714,-45200,525022,-108186,-48714,550875,-111623,-45200,550143,-110000,-40400,525000,-112880,-40400,549875,-108714,-11800,525022,-105201,-8286,525083,-110000,-16600,525000,-112880,-16600,549875,-111623,-11800,550143,-108186,-8286,550875,-115824,-48714,575095,-103491,-50000,551875,-111339,-50000,576805,-119107,-45200,573843,-120309,-40400,573385,-120309,-16600,573385,-119107,-11800,573843,-115824,-8286,575095,-111339,-7000,576805,-103491,-7000,551875,92602,-50000,518178,96114,-50000,545028,105033,-50000,569588,92602,-7000,518178,96114,-7000,545028,105033,-7000,569588,3602,-48925,410006,3789,-49712,410770,4045,-50000,411814,3534,-47850,409726,11300,-48925,408271,11674,-50000,410095,11458,-49712,409041,11242,-47850,407988,3534,-9150,409726,11242,-9150,407988,18225,-48925,407008,18181,-47850,406723,18346,-49712,407785,18512,-50000,408847,23998,-48925,406288,23985,-50000,408150,23993,-49712,407075,24000,-47850,406000,28090,-50000,420262,27522,-50000,426933,26475,-49712,407647,26945,-48925,407015,27117,-47850,406784,25833,-50000,408509,28974,-47850,409703,28704,-48925,409803,27966,-49712,410076,27769,-50000,414575,26957,-50000,410449,28837,-49712,414447,29165,-49712,420227,18181,-9150,406723,24000,-9150,406000,27117,-9150,406784,28974,-9150,409703,26742,-50000,434152,29021,-49379,442209,28598,-49502,434061,28917,-49626,426911,3789,-7288,410770,4045,-7000,411814,3602,-8075,410006,11300,-8075,408271,11458,-7288,409041,11674,-7000,410095,18512,-7000,408847,18346,-7288,407785,18225,-8075,407008,23985,-7000,408150,23998,-8075,406288,23993,-7288,407075,28090,-7000,420262,27522,-7000,426933,26475,-7288,407647,26945,-8075,407015,25833,-7000,408509,28704,-8075,409803,27966,-7288,410076,26957,-7000,410449,27769,-7000,414575,28837,-7288,414447,29165,-7288,420227,26742,-7000,434152,28598,-7498,434061,28917,-7374,426911,29021,-7621,442209,29618,-48925,414352,29951,-48925,420202,29904,-47850,414318,30239,-47850,420192,29938,-48605,426895,30312,-47210,426889,29957,-48141,433995,30455,-46282,433971,29904,-9150,414318,30312,-9790,426889,30239,-9150,420192,38559,-47239,448422,30470,-47681,441324,31000,-45362,441000,38875,-44478,447752,37698,-49260,450250,50205,-50000,455905,31000,-11638,441000,30455,-10718,433971,50272,-47087,450859,50283,-44173,450079,50244,-49219,452992,65234,-50000,453410,64425,-49254,450747,63615,-44434,448085,63832,-47217,448798,38875,-12522,447752,50283,-12827,450079,29618,-8075,414352,29951,-8075,420202,29938,-8395,426895,29957,-8859,433995,38559,-9761,448422,30470,-9319,441324,50205,-7000,455905,37698,-7740,450250,63615,-12566,448085,50272,-9913,450859,50244,-7781,452992,65234,-7000,453410,64425,-7746,450747,63832,-9783,448798,112400,-48925,382890,109670,-48925,384106,109484,-47850,383886,110873,-50000,385528,108022,-49712,387587,110178,-49712,384707,112472,-49712,383674,107323,-48925,387226,108977,-50000,388081,107067,-47850,387093,112373,-47850,382604,115647,-47850,383315,112572,-50000,384744,115159,-49712,384273,114671,-50000,385231,115517,-48925,383572,117665,-50000,387577,105210,-47850,392155,105489,-48925,392226,106251,-49712,392423,107292,-50000,392691,105044,-49712,399256,104280,-48925,399069,104000,-47850,399000,106088,-50000,399512,121082,-50000,391971,109484,-9150,383886,112373,-9150,382604,107067,-9150,387093,115647,-9150,383315,105210,-9150,392155,104000,-9150,399000,119219,-47850,386090,119011,-48925,386290,118442,-49712,386834,122041,-49712,391486,122743,-48925,391130,123000,-47850,391000,130112,-48925,408225,130394,-47850,408163,128294,-50000,408625,129344,-49712,408394,119219,-9150,386090,123000,-9150,391000,130394,-9150,408163,99064,-47850,417227,100047,-49712,417662,99328,-48925,417344,101031,-50000,418096,99064,-9150,417227,128095,-50000,426387,130475,-48619,426635,129469,-49630,426530,130843,-47238,426673,112400,-8075,382890,110178,-7288,384707,109670,-8075,384106,107323,-8075,387226,110873,-7000,385528,108022,-7288,387587,112472,-7288,383674,108977,-7000,388081,115517,-8075,383572,115159,-7288,384273,112572,-7000,384744,114671,-7000,385231,117665,-7000,387577,106251,-7288,392423,107292,-7000,392691,105489,-8075,392226,105044,-7288,399256,106088,-7000,399512,104280,-8075,399069,121082,-7000,391971,119011,-8075,386290,118442,-7288,386834,122041,-7288,391486,122743,-8075,391130,129344,-7288,408394,128294,-7000,408625,130112,-8075,408225,99328,-8075,417344,100047,-7288,417662,101031,-7000,418096,128095,-7000,426387,129469,-7370,426530,130475,-8381,426635,130843,-9762,426673,90889,-49544,432681,89956,-48299,431856,89615,-46599,431554,92163,-50000,433807,77604,-47624,442412,78537,-49363,443880,79812,-50000,445885,77262,-45247,441875,77262,-11753,441875,102062,-50000,480526,112080,-50000,462468,89615,-10401,431554,89956,-8701,431856,90889,-7456,432681,92163,-7000,433807,77604,-9376,442412,78537,-7637,443880,79812,-7000,445885,102062,-7000,480526,112080,-7000,462468,123932,-49292,445166,121400,-50000,444414,125785,-47359,445717,126464,-44718,445918,115727,-48953,463877,118396,-46091,464908,119373,-42182,465286,125785,-9641,445717,126464,-12282,445918,123932,-7708,445166,121400,-7000,444414,118396,-10909,464908,119373,-14818,465286,115727,-8047,463877,95452,-7000,499352,95452,-50000,499352,110398,-44855,483676,106875,-48621,482345,111688,-39710,484163,100488,-48607,500646,104175,-44800,501592,101607,-44800,518024,103000,-39600,518000,105525,-39600,501939,97801,-48607,518089,110398,-12145,483676,111688,-17290,484163,106875,-8379,482345,100488,-8393,500646,105525,-17400,501939,103000,-17400,518000,104175,-12200,501592,101607,-12200,518024,97801,-8393,518089,101166,-48607,543797,104865,-44800,542895,106219,-39600,542566,106219,-17400,542566,113271,-44800,565945,109789,-48607,567485,114545,-39600,565382,114545,-17400,565382,101166,-8393,543797,104865,-12200,542895,109789,-8393,567485,113271,-12200,565945,-126128,-48714,598057,-129304,-45200,596553,-121790,-50000,600112,-130466,-40400,596003,-129304,-11800,596553,-126128,-8286,598057,-130466,-16600,596003,-121790,-7000,600112,-141534,-40400,618201,-141534,-16600,618201,-137202,-48714,620269,-140373,-45200,618755,-150493,-45200,640920,-132870,-50000,622338,-151691,-40400,640452,-150493,-11800,640920,-140373,-11800,618755,-137202,-8286,620269,-151691,-16600,640452,-132870,-7000,622338,-157864,-45200,663505,-159120,-40400,663227,-147220,-48714,642198,-142749,-50000,643944,-154433,-48714,664265,-154433,-8286,664265,-147220,-8286,642198,-159120,-16600,663227,-157864,-11800,663505,-142749,-7000,643944,-160714,-45200,686995,-162000,-40400,687000,-157200,-48714,686981,-149747,-50000,665303,-152400,-50000,686961,-160714,-11800,686995,-157200,-8286,686981,-162000,-16600,687000,-152400,-7000,686961,-149747,-7000,665303,116871,-50000,592280,-8058,-50000,801600,-8058,-7000,801600,116871,-7000,592280,-154157,-48714,723267,-157611,-45200,723915,-158875,-40400,724152,-149439,-50000,722383,-140828,-50000,749619,-145157,-48714,751692,-148327,-45200,753209,-149487,-40400,753764,-157611,-11800,723915,-158875,-16600,724152,-154157,-8286,723267,-149439,-7000,722383,-140828,-7000,749619,-148327,-11800,753209,-145157,-8286,751692,-149487,-16600,753764,-81058,-7000,794747,-47953,-7000,800567,-47953,-50000,800567,-81058,-50000,794747,-126888,-50000,769859,-107244,-50000,784609,-132891,-45200,775612,-133819,-40400,776501,-130354,-48714,773180,-109549,-48714,788819,-111237,-45200,791901,-111854,-40400,793029,-133819,-16600,776501,-132891,-11800,775612,-130354,-8286,773180,-126888,-7000,769859,-107244,-7000,784609,-109549,-8286,788819,-111237,-11800,791901,-111854,-16600,793029,-83237,-45200,802771,-83574,-40400,804012,-82316,-48714,799380,-82316,-8286,799380,-83237,-11800,802771,-83574,-16600,804012,-48827,-45200,808835,-48962,-40400,810114,-48458,-48714,805340,-48962,-16600,810114,-48458,-8286,805340,-48827,-11800,808835,-8029,-48607,806800,-8008,-44800,810607,-8000,-17400,812000,-8000,-39600,812000,-8008,-12200,810607,-8029,-8393,806800,124764,-44800,587942,125985,-39600,587271,125985,-17400,587271,121428,-48607,589775,137323,-44800,609725,138545,-39600,609055,138545,-17400,609055,121428,-8393,589775,124764,-12200,587942,137323,-12200,609725,129423,-50000,614050,133984,-48607,611553,150230,-39600,631557,150230,-17400,631557,148955,-44800,632119,145472,-48607,633653,145472,-8393,633653,148955,-12200,632119,133984,-8393,611553,129423,-7000,614050,157696,-44800,655940,159047,-39600,655598,154006,-48607,656874,140713,-50000,635749,148965,-50000,658150,159047,-17400,655598,140713,-7000,635749,148965,-7000,658150,154006,-8393,656874,157696,-12200,655940,161607,-44800,682035,163000,-39600,682000,157802,-48607,682130,152603,-50000,682260,163000,-17400,682000,157802,-8393,682130,161607,-12200,682035,152603,-7000,682260,37301,-7000,799293,37301,-50000,799293,38469,-39600,809627,38469,-17400,809627,37885,-48607,804460,38313,-44800,808242,37885,-8393,804460,38313,-12200,808242,77217,-44800,800979,74791,-50000,792305,77592,-39600,802321,76191,-48607,797313,77592,-17400,802321,76191,-8393,797313,77217,-12200,800979,74791,-7000,792305,150383,-50000,716290,150383,-7000,716290,160612,-39600,718169,160612,-17400,718169,155498,-48607,717230,159242,-44800,717917,146227,-48607,745680,149631,-44800,747383,141576,-50000,743354,150878,-39600,748006,150878,-17400,748006,159242,-12200,717917,155498,-8393,717230,141576,-7000,743354,146227,-8393,745680,149631,-12200,747383,106885,-48607,785232,104403,-50000,780663,126417,-50000,764462,108702,-44800,788577,109367,-39600,789802,104403,-7000,780663,109367,-17400,789802,108702,-12200,788577,106885,-8393,785232,126417,-7000,764462,132807,-44800,770808,133796,-39600,771790,130106,-48607,768126,130106,-8393,768126,132807,-12200,770808,133796,-17400,771790,-30246,-17746,-177824,-31541,-19041,-176041,-32094,-17607,-176594,-27500,-19950,-176950,-27500,-17679,-178467,-30107,-19594,-176594,-30246,-20824,-174746,-27500,-21467,-174679,-33324,-17746,-174746,-32094,-19594,-174607,-32450,-19950,-172000,-33967,-17679,-172000,-30179,-21467,-172000,-27500,-22000,-172000,-27500,-15000,-179000,-30179,-13000,-178467,-27500,-13000,-179000,-30179,-15000,-178467,-32450,-15000,-176950,-32450,-13000,-176950,-33967,-15000,-174679,-34500,-13000,-172000,-33967,-13000,-174679,-34500,-15000,-172000,-32094,-10393,-176594,-30246,-10254,-177824,-30107,-8406,-176594,-27500,-8050,-176950,-31541,-8959,-176041,-27500,-10321,-178467,-33967,-10321,-172000,-33324,-10254,-174746,-32094,-8406,-174607,-32450,-8050,-172000,-30246,-7176,-174746,-27500,-6533,-174679,-30179,-6533,-172000,-27500,-6000,-172000,27500,-21467,-174679,27500,-10321,-178467,27500,-19950,-176950,27500,-17679,-178467,27500,-15000,-179000,27500,-13000,-179000,27500,-22000,-172000,27500,-6000,-172000,27500,-6533,-174679,27500,-8050,-176950,30246,-20824,-174746,30107,-19594,-176594,31541,-19041,-176041,30246,-17746,-177824,32094,-17607,-176594,33324,-17746,-174746,32094,-19594,-174607,32450,-19950,-172000,33967,-17679,-172000,30179,-21467,-172000,30179,-15000,-178467,30179,-13000,-178467,32450,-15000,-176950,32450,-13000,-176950,33967,-15000,-174679,34500,-15000,-172000,33967,-13000,-174679,34500,-13000,-172000,30246,-10254,-177824,30107,-8406,-176594,31541,-8959,-176041,32094,-10393,-176594,30179,-6533,-172000,32450,-8050,-172000,30246,-7176,-174746,32094,-8406,-174607,33324,-10254,-174746,33967,-10321,-172000,-34500,-13000,-6000,-27500,-22000,-6000,-30179,-21467,-6000,-34500,-15000,-6000,-33967,-17679,-6000,-32450,-19950,-6000,-32450,-8050,-6000,-30179,-6533,-6000,-27500,-6000,-6000,-33967,-10321,-6000,27500,-6000,-6000,27500,-22000,-6000,32450,-19950,-6000,30179,-21467,-6000,33967,-17679,-6000,34500,-15000,-6000,34500,-13000,-6000,30179,-6533,-6000,32450,-8050,-6000,33967,-10321,-6000,-32094,-19594,-3393,-33324,-17746,-3254,-30246,-20824,-3254,-31541,-19041,-1959,-27500,-21467,-3321,-32094,-17607,-1406,-27500,-19950,-1050,-30107,-19594,-1406,-30246,-17746,-176,-27500,-17679,467,-33967,-15000,-3321,-32450,-15000,-1050,-33967,-13000,-3321,-32450,-13000,-1050,-30179,-13000,467,-27500,-13000,1000,-30179,-15000,467,-27500,-15000,1000,-33324,-10254,-3254,-32094,-10393,-1406,-32094,-8406,-3393,-31541,-8959,-1959,-30246,-10254,-176,-27500,-10321,467,-27500,-8050,-1050,-30107,-8406,-1406,-30246,-7176,-3254,-27500,-6533,-3321,27500,-17679,467,27500,-6533,-3321,27500,-13000,1000,27500,-15000,1000,27500,-21467,-3321,27500,-19950,-1050,27500,-10321,467,27500,-8050,-1050,30246,-20824,-3254,33324,-17746,-3254,31541,-19041,-1959,32094,-19594,-3393,30246,-17746,-176,30107,-19594,-1406,32094,-17607,-1406,30179,-15000,467,32450,-15000,-1050,32450,-13000,-1050,30179,-13000,467,33967,-15000,-3321,33967,-13000,-3321,30246,-10254,-176,31541,-8959,-1959,30107,-8406,-1406,32094,-10393,-1406,30246,-7176,-3254,32094,-8406,-3393,33324,-10254,-3254,-26824,-19246,394254,-25594,-19107,392406,-25041,-20541,392959,-27467,-16500,394321,-27467,-19179,397000,-28000,-16500,397000,-25950,-16500,392050,-25594,-21094,394393,-25950,-21450,397000,-23679,-22967,397000,-21000,-22967,394321,-21000,-23500,397000,-23746,-22324,394254,-21000,-21450,392050,-23607,-21094,392406,-23746,-19246,391176,-23679,-16500,390533,-21000,-19179,390533,-21000,-16500,390000,-27467,-8821,397000,-26824,-8754,394254,-27467,-11500,394321,-28000,-11500,397000,-25950,-11500,392050,-25594,-8893,392406,-23679,-11500,390533,-21000,-11500,390000,-23746,-8754,391176,-21000,-8821,390533,-23746,-5676,394254,-25041,-7459,392959,-25594,-6906,394393,-25950,-6550,397000,-23679,-5033,397000,-21000,-5033,394321,-21000,-4500,397000,-23607,-6906,392406,-21000,-6550,392050,21000,-16500,390000,21000,-4500,397000,21000,-22967,394321,21000,-21450,392050,21000,-19179,390533,21000,-23500,397000,21000,-8821,390533,21000,-11500,390000,21000,-5033,394321,21000,-6550,392050,23746,-22324,394254,25950,-21450,397000,23679,-22967,397000,25041,-20541,392959,25594,-21094,394393,23607,-21094,392406,23746,-19246,391176,25594,-19107,392406,25950,-16500,392050,23679,-16500,390533,26824,-19246,394254,27467,-16500,394321,27467,-19179,397000,28000,-16500,397000,23679,-11500,390533,23746,-8754,391176,25950,-11500,392050,25594,-8893,392406,27467,-11500,394321,28000,-11500,397000,27467,-8821,397000,26824,-8754,394254,23679,-5033,397000,23607,-6906,392406,25041,-7459,392959,23746,-5676,394254,25950,-6550,397000,25594,-6906,394393,-21000,-23500,447000,-23679,-22967,447000,-27467,-19179,447000,-25950,-21450,447000,-28000,-16500,447000,-28000,-11500,447000,-23679,-5033,447000,-21000,-4500,447000,-25950,-6550,447000,-27467,-8821,447000,-26824,-19246,449746,-25594,-21094,449607,-25041,-20541,451041,-25594,-19107,451594,-25950,-16500,451950,-27467,-16500,449679,-23746,-22324,449746,-23607,-21094,451594,-21000,-21450,451950,-21000,-22967,449679,-23679,-16500,453467,-21000,-19179,453467,-21000,-16500,454000,-23746,-19246,452824,-25950,-11500,451950,-26824,-8754,449746,-27467,-11500,449679,-25594,-8893,451594,-23679,-11500,453467,-21000,-11500,454000,-21000,-8821,453467,-23746,-8754,452824,-25594,-6906,449607,-25041,-7459,451041,-23746,-5676,449746,-21000,-6550,451950,-23607,-6906,451594,-21000,-5033,449679,21000,-11500,454000,21000,-23500,447000,21000,-4500,447000,23679,-22967,447000,25950,-21450,447000,27467,-19179,447000,28000,-16500,447000,23679,-5033,447000,25950,-6550,447000,28000,-11500,447000,27467,-8821,447000,21000,-19179,453467,21000,-21450,451950,21000,-22967,449679,21000,-16500,454000,21000,-5033,449679,21000,-6550,451950,21000,-8821,453467,23746,-22324,449746,23607,-21094,451594,25594,-21094,449607,25041,-20541,451041,27467,-16500,449679,26824,-19246,449746,25950,-16500,451950,25594,-19107,451594,23746,-19246,452824,23679,-16500,453467,27467,-11500,449679,26824,-8754,449746,25594,-8893,451594,25950,-11500,451950,23679,-11500,453467,23746,-8754,452824,23607,-6906,451594,23746,-5676,449746,25041,-7459,451041,25594,-6906,449607,13088,-19900,-186690,17172,-20704,-190826,13219,-20704,-186596,17070,-19900,-190950,10000,-19900,-181000,11189,-21840,-180472,14148,-21840,-185926,14805,-22000,-185452,10564,-21385,-180750,13591,-21385,-186328,10147,-20704,-180935,11925,-22000,-180145,18414,-22000,-189313,22620,-22000,-191926,17900,-21840,-189940,17464,-21385,-190471,6559,-19900,-171223,7786,-21840,-170804,8546,-22000,-170544,7141,-21385,-171024,6710,-20704,-171172,10000,-7100,-181000,13088,-7100,-186690,17070,-7100,-190950,17172,-6296,-190826,13219,-6296,-186596,10147,-6296,-180935,13591,-5615,-186328,10564,-5615,-180750,14148,-5160,-185926,11189,-5160,-180472,14805,-5000,-185452,11925,-5000,-180145,22620,-5000,-191926,18414,-5000,-189313,17900,-5160,-189940,17464,-5615,-190471,6559,-7100,-171223,6710,-6296,-171172,7141,-5615,-171024,7786,-5160,-170804,8546,-5000,-170544,21997,-21385,-193287,22283,-21840,-192662,21806,-20704,-193704,21739,-19900,-193851,26886,-19900,-195461,26916,-20704,-195303,27002,-21385,-194852,27280,-22000,-193384,32235,-22000,-193740,27130,-21840,-194178,32305,-19900,-195851,32300,-20704,-195690,32285,-21385,-195232,32262,-21840,-194548,42254,-22000,-191329,46896,-22000,-188675,37296,-22000,-193038,21739,-7100,-193851,26886,-7100,-195461,21997,-5615,-193287,21806,-6296,-193704,22283,-5160,-192662,27002,-5615,-194852,26916,-6296,-195303,32235,-5000,-193740,27280,-5000,-193384,32305,-7100,-195851,27130,-5160,-194178,32300,-6296,-195690,32285,-5615,-195232,32262,-5160,-194548,46896,-5000,-188675,42254,-5000,-191329,37296,-5000,-193038,3105,-19900,-160828,4338,-21840,-160428,3257,-20704,-160779,3690,-21385,-160638,5103,-22000,-160180,-192,-20704,-149882,243,-21385,-149748,893,-21840,-149546,-345,-19900,-149930,1661,-22000,-149308,4338,-5160,-160428,3690,-5615,-160638,3257,-6296,-160779,3105,-7100,-160828,5103,-5000,-160180,893,-5160,-149546,-345,-7100,-149930,243,-5615,-149748,-192,-6296,-149882,1661,-5000,-149308,39216,-22000,-137686,42748,-22000,-141866,44754,-22000,-143441,40863,-22000,-139987,46791,-22000,-144848,42748,-5000,-141866,44754,-5000,-143441,46791,-5000,-144848,40863,-5000,-139987,39216,-5000,-137686,37484,-21840,-193824,37643,-21385,-194489,37750,-20704,-194934,37787,-19900,-195090,51013,-22000,-185149,42587,-21840,-192064,42870,-21385,-192687,43059,-20704,-193104,43125,-19900,-193250,47361,-21840,-189335,47755,-21385,-189894,48018,-20704,-190268,37484,-5160,-193824,37643,-5615,-194489,37750,-6296,-194934,37787,-7100,-195090,51013,-5000,-185149,43125,-7100,-193250,42587,-5160,-192064,43059,-6296,-193104,42870,-5615,-192687,47361,-5160,-189335,47755,-5615,-189894,48018,-6296,-190268,56892,-22000,-175767,54408,-22000,-180824,58283,-5000,-170027,56892,-5000,-175767,54408,-5000,-180824,58283,-22000,-170027,52091,-21385,-186181,51596,-21840,-185707,48111,-19900,-190399,52537,-19900,-186609,52421,-20704,-186497,56059,-20704,-181862,55672,-21385,-181618,56195,-19900,-181948,55092,-21840,-181254,48111,-7100,-190399,51596,-5160,-185707,52091,-5615,-186181,52537,-7100,-186609,56195,-7100,-181948,52421,-6296,-186497,55092,-5160,-181254,55672,-5615,-181618,56059,-6296,-181862,58297,-21385,-176276,57652,-21840,-176042,58727,-20704,-176431,58879,-19900,-176486,59085,-21840,-170129,59765,-21385,-170216,60219,-20704,-170274,60379,-19900,-170294,58879,-7100,-176486,60379,-7100,-170294,57652,-5160,-176042,58297,-5615,-176276,58727,-6296,-176431,59085,-5160,-170129,60219,-6296,-170274,59765,-5615,-170216,58385,-5000,-163634,58385,-22000,-163634,60489,-19900,-163442,60329,-20704,-163457,59873,-21385,-163498,59190,-21840,-163561,59000,-19900,-156000,58847,-20704,-156048,57756,-21840,-156389,58410,-21385,-156185,56985,-22000,-156631,60489,-7100,-163442,59000,-7100,-156000,60329,-6296,-163457,59873,-5615,-163498,59190,-5160,-163561,57756,-5160,-156389,58410,-5615,-156185,58847,-6296,-156048,56985,-5000,-156631,55707,-22000,-153684,50720,-22000,-147666,48796,-22000,-146216,54849,-21840,-150794,54199,-22000,-151270,57571,-19900,-152705,57430,-20704,-152779,57025,-21385,-152992,56421,-21840,-153309,52529,-22000,-149310,53108,-21840,-148750,53598,-21385,-148275,55400,-21385,-150391,53926,-20704,-147958,55769,-20704,-150121,54041,-19900,-147846,55898,-19900,-150026,57571,-7100,-152705,55898,-7100,-150026,54041,-7100,-147846,55707,-5000,-153684,54199,-5000,-151270,54849,-5160,-150794,48796,-5000,-146216,50720,-5000,-147666,56421,-5160,-153309,57025,-5615,-152992,57430,-6296,-152779,52529,-5000,-149310,53108,-5160,-148750,53598,-5615,-148275,55400,-5615,-150391,53926,-6296,-147958,55769,-6296,-150121,-3773,-19900,-138644,-3619,-20704,-138599,-2530,-21840,-138274,-1760,-22000,-138044,-3183,-21385,-138468,-6570,-21385,-126917,-5916,-21840,-126728,-7008,-20704,-127043,-7161,-19900,-127088,-5144,-22000,-126505,-3773,-7100,-138644,-3619,-6296,-138599,-3183,-5615,-138468,-2530,-5160,-138274,-1760,-5000,-138044,-5916,-5160,-126728,-6570,-5615,-126917,-7008,-6296,-127043,-5144,-5000,-126505,-7161,-7100,-127088,36733,-22000,-127544,37929,-22000,-134885,37086,-22000,-131528,36904,-22000,-122865,37929,-5000,-134885,36733,-5000,-127544,37086,-5000,-131528,36904,-5000,-122865,-10493,-19900,-115376,-10339,-20704,-115333,-9901,-21385,-115210,-9245,-21840,-115026,-8471,-22000,-114808,-13157,-21385,-103462,-12500,-21840,-103282,-13596,-20704,-103583,-13750,-19900,-103625,-11725,-22000,-103070,-9245,-5160,-115026,-9901,-5615,-115210,-10493,-7100,-115376,-10339,-6296,-115333,-8471,-5000,-114808,-12500,-5160,-103282,-11725,-5000,-103070,-13750,-7100,-103625,-13596,-6296,-103583,-13157,-5615,-103462,37486,-5000,-116541,37486,-22000,-116541,38329,-22000,-110248,38329,-5000,-110248,39381,-22000,-104018,39381,-5000,-104018,40595,-22000,-97887,40595,-5000,-97887,41478,-21840,-139465,43282,-21840,-141264,41999,-21385,-139023,43734,-21385,-140753,42347,-20704,-138727,41041,-19900,-136627,42469,-19900,-138623,39915,-21840,-137281,40506,-21385,-136937,40902,-20704,-136707,45231,-21840,-142794,45635,-21385,-142245,47246,-21840,-144185,44037,-20704,-140411,44143,-19900,-140292,45905,-20704,-141879,46000,-19900,-141750,49265,-21840,-145563,47632,-21385,-143624,49662,-21385,-145009,47889,-20704,-143248,49927,-20704,-144639,47980,-19900,-143117,50020,-19900,-144509,51233,-21840,-147046,51668,-21385,-146521,51959,-20704,-146170,52061,-19900,-146047,42469,-7100,-138623,44143,-7100,-140292,46000,-7100,-141750,41041,-7100,-136627,43282,-5160,-141264,41478,-5160,-139465,41999,-5615,-139023,43734,-5615,-140753,42347,-6296,-138727,39915,-5160,-137281,40506,-5615,-136937,40902,-6296,-136707,45231,-5160,-142794,47246,-5160,-144185,45635,-5615,-142245,44037,-6296,-140411,45905,-6296,-141879,47980,-7100,-143117,50020,-7100,-144509,52061,-7100,-146047,49265,-5160,-145563,47632,-5615,-143624,49662,-5615,-145009,47889,-6296,-143248,49927,-6296,-144639,51959,-6296,-146170,51668,-5615,-146521,51233,-5160,-147046,38690,-21840,-134617,39767,-20704,-134238,39918,-19900,-134184,39336,-21385,-134389,37881,-21840,-131394,38555,-21385,-131281,39005,-20704,-131205,39163,-19900,-131178,37538,-21840,-127523,38221,-21385,-127505,38677,-20704,-127493,38837,-19900,-127489,39000,-19900,-123000,38840,-20704,-122990,38386,-21385,-122961,37706,-21840,-122917,39918,-7100,-134184,39163,-7100,-131178,39767,-6296,-134238,39336,-5615,-134389,38690,-5160,-134617,37881,-5160,-131394,39005,-6296,-131205,38555,-5615,-131281,38837,-7100,-127489,39000,-7100,-123000,38221,-5615,-127505,38677,-6296,-127493,37538,-5160,-127523,38840,-6296,-122990,38386,-5615,-122961,37706,-5160,-122917,38285,-21840,-116631,38962,-21385,-116708,39415,-20704,-116759,39574,-19900,-116777,40405,-19900,-110563,40247,-20704,-110539,39797,-21385,-110471,39123,-21840,-110369,39574,-7100,-116777,40405,-7100,-110563,38285,-5160,-116631,38962,-5615,-116708,39415,-6296,-116759,39123,-5160,-110369,39797,-5615,-110471,40247,-6296,-110539,40172,-21840,-104163,40842,-21385,-104286,41290,-20704,-104368,41447,-19900,-104396,42494,-20704,-98285,42048,-21385,-98192,42650,-19900,-98318,41381,-21840,-98052,41447,-7100,-104396,42650,-7100,-98318,40172,-5160,-104163,40842,-5615,-104286,41290,-6296,-104368,42494,-6296,-98285,42048,-5615,-98192,41381,-5160,-98052,-16915,-19900,-91950,-16761,-20704,-91909,-16321,-21385,-91791,-15663,-21840,-91614,-14887,-22000,-91406,-19972,-19900,-80468,-19817,-20704,-80427,-19377,-21385,-80311,-18718,-21840,-80137,-17941,-22000,-79932,-16915,-7100,-91950,-15663,-5160,-91614,-14887,-5000,-91406,-16321,-5615,-91791,-16761,-6296,-91909,-19972,-7100,-80468,-18718,-5160,-80137,-19377,-5615,-80311,-19817,-6296,-80427,-17941,-5000,-79932,43310,-5000,-86081,43310,-22000,-86081,-21646,-21840,-68967,-20869,-22000,-68765,-22306,-21385,-69139,-22901,-19900,-69294,-22746,-20704,-69254,-25686,-19900,-58545,-22306,-5615,-69139,-22901,-7100,-69294,-22746,-6296,-69254,-21646,-5160,-68967,-20869,-5000,-68765,-25686,-7100,-58545,-25531,-20704,-58505,-25090,-21385,-58391,-24431,-21840,-58221,-23652,-22000,-58020,-28154,-20704,-48296,-27053,-21840,-48013,-26275,-22000,-47814,-27713,-21385,-48183,-28309,-19900,-48335,-25531,-6296,-58505,-24431,-5160,-58221,-25090,-5615,-58391,-23652,-5000,-58020,-28154,-6296,-48296,-27713,-5615,-48183,-27053,-5160,-48013,-28309,-7100,-48335,-26275,-5000,-47814,35565,-5000,-41692,32332,-22000,-38236,35565,-22000,-41692,32332,-5000,-38236,44715,-5000,-80484,46085,-5000,-75144,41921,-22000,-91895,44715,-22000,-80484,41921,-5000,-91895,46085,-22000,-75144,43811,-20704,-92330,43368,-21385,-92228,42704,-21840,-92075,43967,-19900,-92366,44091,-21840,-86272,44752,-21385,-86434,45195,-20704,-86542,45350,-19900,-86580,43967,-7100,-92366,45350,-7100,-86580,42704,-5160,-92075,43368,-5615,-92228,43811,-6296,-92330,45195,-6296,-86542,44752,-5615,-86434,44091,-5160,-86272,45493,-21840,-80681,46154,-21385,-80849,46595,-20704,-80961,46750,-19900,-81000,47965,-20704,-75625,48120,-19900,-75665,46864,-21840,-75343,47524,-21385,-75512,48153,-21840,-70298,47374,-22000,-70102,48814,-21385,-70464,49255,-20704,-70575,49410,-19900,-70614,46750,-7100,-81000,48120,-7100,-75665,45493,-5160,-80681,46154,-5615,-80849,46595,-6296,-80961,47965,-6296,-75625,49410,-7100,-70614,47524,-5615,-75512,46864,-5160,-75343,48814,-5615,-70464,47374,-5000,-70102,48153,-5160,-70298,49255,-6296,-70575,49976,-21385,-65745,49313,-21840,-65588,48531,-22000,-65402,50419,-20704,-65849,50574,-19900,-65886,39159,-22000,-44909,50961,-21385,-61395,50295,-21840,-61254,49508,-22000,-61089,51407,-20704,-61489,51563,-19900,-61522,51050,-21840,-57346,50257,-22000,-57214,51723,-21385,-57458,52172,-20704,-57533,52329,-19900,-57560,49313,-5160,-65588,48531,-5000,-65402,50419,-6296,-65849,50574,-7100,-65886,49976,-5615,-65745,39159,-5000,-44909,51563,-7100,-61522,52329,-7100,-57560,51407,-6296,-61489,50961,-5615,-61395,50295,-5160,-61254,49508,-5000,-61089,51723,-5615,-57458,52172,-6296,-57533,51050,-5160,-57346,50257,-5000,-57214,43117,-22000,-47866,47440,-22000,-50541,50733,-22000,-53832,52212,-21385,-53979,51533,-21840,-53912,52665,-20704,-54024,52824,-19900,-54039,52240,-21385,-52871,51583,-21840,-52591,50824,-22000,-52253,52695,-20704,-53048,52879,-19900,-53097,52810,-19900,-52206,51126,-19900,-50052,48390,-20704,-48847,51075,-20704,-50235,48469,-19900,-48707,48167,-21385,-49244,50912,-21840,-51426,51000,-21385,-50718,47834,-21840,-49839,51693,-21647,-51752,52223,-21278,-52023,51726,-21278,-51158,52119,-21112,-51507,52453,-19900,-51315,52309,-20682,-51398,52596,-20724,-52124,51826,-20724,-50785,51862,-19900,-50558,43117,-5000,-47866,47440,-5000,-50541,52824,-7100,-54039,52879,-7100,-53097,52810,-7100,-52206,51126,-7100,-50052,48469,-7100,-48707,51862,-7100,-50558,52453,-7100,-51315,50733,-5000,-53832,52212,-5615,-53979,51533,-5160,-53912,52665,-6296,-54024,51583,-5160,-52591,52240,-5615,-52871,52695,-6296,-53048,50824,-5000,-52253,47834,-5160,-49839,50912,-5160,-51426,48167,-5615,-49244,48390,-6296,-48847,51075,-6296,-50235,51000,-5615,-50718,52223,-5722,-52023,52119,-5888,-51507,52309,-6318,-51398,52596,-6276,-52124,51726,-5722,-51158,51693,-5353,-51752,51826,-6276,-50785,-29497,-21840,-38460,-28718,-22000,-38261,-30157,-21385,-38629,-30598,-20704,-38742,-30753,-19900,-38782,-32404,-21385,-29846,-32845,-20704,-29960,-33000,-19900,-30000,-30753,-7100,-38782,-30598,-6296,-38742,-30157,-5615,-38629,-29497,-5160,-38460,-28718,-5000,-38261,-33000,-7100,-30000,-32845,-6296,-29960,-32404,-5615,-29846,-31745,-21840,-29676,-30967,-22000,-29475,-31860,-22000,-26091,-33776,-20704,-26436,-33934,-19900,-26464,-33326,-21385,-26355,-32654,-21840,-26234,-33606,-21385,-23512,-34064,-20704,-23511,-32114,-22000,-23518,-32921,-21840,-23515,-34224,-19900,-23510,-22819,-22000,-11152,-24518,-22000,-12918,-31745,-5160,-29676,-30967,-5000,-29475,-34224,-7100,-23510,-33934,-7100,-26464,-32654,-5160,-26234,-31860,-5000,-26091,-33326,-5615,-26355,-33776,-6296,-26436,-32921,-5160,-23515,-32114,-5000,-23518,-33606,-5615,-23512,-34064,-6296,-23511,-24518,-5000,-12918,-22819,-5000,-11152,29459,-5000,-34563,26941,-5000,-30696,24776,-5000,-26656,26941,-22000,-30696,24776,-22000,-26656,29459,-22000,-34563,22958,-5000,-22466,22958,-22000,-22466,-32691,-21840,-21331,-33360,-21385,-21181,-33807,-20704,-21081,-33964,-19900,-21046,-32067,-21840,-19540,-31901,-22000,-21507,-31337,-22000,-19887,-30465,-22000,-18474,-32686,-21385,-19245,-33100,-20704,-19049,-33245,-19900,-18980,-32158,-19900,-17219,-32029,-20704,-17315,-31662,-21385,-17587,-31113,-21840,-17994,-26235,-22000,-14442,-27858,-22000,-15823,-29293,-22000,-17144,-29868,-21840,-16581,-30796,-19900,-15673,-30681,-20704,-15785,-30356,-21385,-16104,-29250,-19900,-14250,-29144,-20704,-14370,-28842,-21385,-14711,-27612,-19900,-12857,-27507,-20704,-12978,-28391,-21840,-15221,-27209,-21385,-13321,-26762,-21840,-13836,-25974,-19900,-11403,-25864,-20704,-11518,-25548,-21385,-11847,-25076,-21840,-12339,-23435,-21840,-10633,-32158,-7100,-17219,-33245,-7100,-18980,-33964,-7100,-21046,-33807,-6296,-21081,-33360,-5615,-21181,-32691,-5160,-21331,-31901,-5000,-21507,-32067,-5160,-19540,-30465,-5000,-18474,-31337,-5000,-19887,-33100,-6296,-19049,-32029,-6296,-17315,-32686,-5615,-19245,-31662,-5615,-17587,-31113,-5160,-17994,-29868,-5160,-16581,-29293,-5000,-17144,-26235,-5000,-14442,-27858,-5000,-15823,-25974,-7100,-11403,-27612,-7100,-12857,-29250,-7100,-14250,-30796,-7100,-15673,-30681,-6296,-15785,-30356,-5615,-16104,-29144,-6296,-14370,-28842,-5615,-14711,-28391,-5160,-15221,-27507,-6296,-12978,-27209,-5615,-13321,-26762,-5160,-13836,-25864,-6296,-11518,-25548,-5615,-11847,-25076,-5160,-12339,-23435,-5160,-10633,-24429,-19900,-9796,-24306,-20704,-9899,-23957,-21385,-10193,-22929,-20704,-8027,-22539,-21385,-8265,-23066,-19900,-7944,-21955,-21840,-8621,-21267,-22000,-9041,-21980,-19900,-5755,-21830,-20704,-5812,-21402,-21385,-5975,-20763,-21840,-6219,-20008,-22000,-6507,-19184,-22000,-3506,-19978,-21840,-3365,-20652,-21385,-3246,-21102,-20704,-3166,-21260,-19900,-3138,-20555,-21385,-2096,-21012,-20704,-2094,-19872,-21840,-2098,-19067,-22000,-2100,-21174,-19900,-2093,-20752,-20724,-1272,-20948,-19900,-1291,-20385,-21278,-1316,-20437,-19900,-611,-20338,-20682,-720,-20184,-21112,-886,-19826,-21647,-1276,-19740,-21278,-722,-19002,-21840,-1297,-18948,-21385,-617,-19752,-20724,-352,-18912,-20704,-161,-19718,-19900,-158,-18900,-19900,0,-21980,-7100,-5755,-23066,-7100,-7944,-24429,-7100,-9796,-24306,-6296,-9899,-23957,-5615,-10193,-22929,-6296,-8027,-22539,-5615,-8265,-21955,-5160,-8621,-21267,-5000,-9041,-21402,-5615,-5975,-20763,-5160,-6219,-21830,-6296,-5812,-20008,-5000,-6507,-21174,-7100,-2093,-21260,-7100,-3138,-18900,-7100,0,-19718,-7100,-158,-20437,-7100,-611,-20948,-7100,-1291,-19184,-5000,-3506,-19978,-5160,-3365,-20652,-5615,-3246,-21102,-6296,-3166,-21012,-6296,-2094,-20555,-5615,-2096,-19872,-5160,-2098,-19067,-5000,-2100,-20752,-6276,-1272,-20338,-6318,-720,-20184,-5888,-886,-20385,-5722,-1316,-19826,-5353,-1276,-19740,-5722,-722,-19002,-5160,-1297,-18948,-5615,-617,-19752,-6276,-352,-18912,-6296,-161,21482,-22000,-18147,20344,-22000,-13720,19537,-22000,-9207,19058,-22000,-4627,18971,-22000,-2100,18944,-21840,-1297,18920,-21385,-615,18905,-20704,-160,18900,-19900,0,20344,-5000,-13720,21482,-5000,-18147,19537,-5000,-9207,18900,-7100,0,18971,-5000,-2100,19058,-5000,-4627,18905,-6296,-160,18920,-5615,-615,18944,-5160,-1297,36923,-20704,-40304,33462,-21385,-37270,36604,-21385,-40630,32943,-21840,-37713,36128,-21840,-41117,37035,-19900,-40190,33929,-19900,-36869,33808,-20704,-36973,40389,-20704,-43406,40101,-21385,-43759,39669,-21840,-44287,40491,-19900,-43282,44210,-20704,-46261,43570,-21840,-47201,43954,-21385,-46637,44300,-19900,-46128,40491,-7100,-43282,37035,-7100,-40190,33929,-7100,-36869,33808,-6296,-36973,36923,-6296,-40304,33462,-5615,-37270,36604,-5615,-40630,32943,-5160,-37713,36128,-5160,-41117,40389,-6296,-43406,40101,-5615,-43759,39669,-5160,-44287,44300,-7100,-46128,43570,-5160,-47201,43954,-5615,-46637,44210,-6296,-46261,31169,-19900,-33341,31039,-20704,-33434,30113,-21840,-34096,30668,-21385,-33699,28612,-20704,-29707,28220,-21385,-29939,27633,-21840,-30286,28750,-19900,-29625,26524,-20704,-25810,25500,-21840,-26306,26114,-21385,-26009,26668,-19900,-25741,31169,-7100,-33341,28750,-7100,-29625,30113,-5160,-34096,30668,-5615,-33699,31039,-6296,-33434,27633,-5160,-30286,28220,-5615,-29939,28612,-6296,-29707,26668,-7100,-25741,26524,-6296,-25810,25500,-5160,-26306,26114,-5615,-26009,23708,-21840,-22176,24344,-21385,-21930,24768,-20704,-21765,24918,-19900,-21707,22906,-21385,-17721,22253,-21840,-17917,23496,-19900,-17545,23342,-20704,-17591,21130,-21840,-13550,21796,-21385,-13405,22241,-20704,-13308,22397,-19900,-13274,24918,-7100,-21707,24768,-6296,-21765,23708,-5160,-22176,24344,-5615,-21930,22906,-5615,-17721,22253,-5160,-17917,23496,-7100,-17545,22397,-7100,-13274,23342,-6296,-17591,21130,-5160,-13550,21796,-5615,-13405,22241,-6296,-13308,21460,-20704,-8935,21618,-19900,-8913,21009,-21385,-8999,20334,-21840,-9094,20994,-20704,-4492,20540,-21385,-4524,19860,-21840,-4571,21154,-19900,-4481,20456,-21385,-2099,19775,-21840,-2100,20912,-20704,-2099,21072,-19900,-2099,19767,-21647,-1276,20323,-21278,-1318,20143,-21112,-887,19706,-21278,-722,19709,-19900,-160,19736,-20724,-353,20303,-20682,-721,20406,-19900,-614,20691,-20724,-1276,20885,-19900,-1295,20885,-7100,-1295,20406,-7100,-614,21618,-7100,-8913,21154,-7100,-4481,21460,-6296,-8935,21009,-5615,-8999,20334,-5160,-9094,20540,-5615,-4524,19860,-5160,-4571,20994,-6296,-4492,21072,-7100,-2099,19709,-7100,-160,19775,-5160,-2100,20456,-5615,-2099,20912,-6296,-2099,19736,-6276,-353,20143,-5888,-887,19706,-5722,-722,20303,-6318,-721,19767,-5353,-1276,20323,-5722,-1318,20691,-6276,-1276],\"faces\":[0,1,2,0,3,4,5,1,0,0,2,3,0,4,6,5,0,7,7,6,8,7,0,6,9,10,11,11,12,13,11,10,12,9,14,10,10,1,5,10,14,2,10,2,1,10,5,12,15,14,9,15,3,2,4,3,15,4,15,16,16,15,17,16,17,18,15,2,14,15,9,17,19,9,11,20,17,9,21,18,17,20,21,17,19,20,9,7,8,22,16,23,24,25,8,6,6,4,26,4,16,24,25,6,27,6,26,27,16,18,23,4,24,26,28,29,30,28,31,32,27,33,25,26,28,27,28,32,33,28,30,31,26,29,28,27,28,33,34,26,24,34,30,29,35,24,23,35,34,24,36,37,34,36,34,35,34,37,30,34,29,26,38,39,40,38,40,41,32,31,39,32,39,38,39,31,30,39,37,36,39,30,37,39,36,40,41,40,42,40,36,43,36,35,44,36,44,43,40,43,42,45,38,41,46,19,11,21,47,18,46,11,13,48,23,18,48,18,47,49,19,46,50,51,52,50,20,19,53,50,49,49,50,19,53,54,50,50,52,20,50,54,51,21,55,47,20,56,21,56,57,55,56,51,58,21,56,55,20,52,56,56,58,57,56,52,51,59,58,51,59,54,53,57,58,59,60,59,61,59,51,54,59,53,61,60,61,62,57,59,60,63,64,60,64,65,57,65,66,55,63,60,62,64,57,60,65,55,57,55,48,47,55,66,48,67,49,46,41,42,68,35,48,44,35,23,48,66,69,44,65,70,69,69,71,43,66,44,48,65,69,66,69,43,44,69,72,71,69,70,72,73,71,72,42,73,74,43,71,73,73,75,76,73,72,75,73,76,74,43,73,42,42,74,68,77,72,70,77,65,64,76,77,78,78,64,63,78,77,64,76,75,77,77,70,65,77,75,72,78,63,79,13,80,81,12,82,80,5,83,82,7,22,83,13,12,80,12,5,82,5,7,83,84,85,83,86,87,85,85,88,82,85,87,89,85,89,88,85,82,83,86,85,84,84,83,22,90,88,89,80,91,81,82,90,80,90,92,91,90,89,93,80,90,91,82,88,90,90,93,92,94,89,87,94,93,89,94,87,86,92,93,94,95,94,96,95,96,97,92,94,95,94,86,96,92,95,98,91,99,100,92,98,99,91,92,99,81,91,100,101,102,25,103,101,33,104,103,32,45,104,38,25,22,8,25,102,22,101,25,33,103,33,32,104,32,38,96,86,105,97,96,106,86,84,107,107,84,22,107,22,102,86,107,105,97,106,108,96,105,106,109,105,107,103,109,101,109,110,111,101,107,102,101,109,107,109,111,112,109,112,105,103,110,109,113,103,104,114,113,115,115,104,45,113,111,110,115,113,104,113,116,111,113,110,103,114,116,113,106,117,118,117,114,118,117,111,116,105,117,106,105,112,117,106,118,108,117,116,114,117,112,111,119,108,118,120,118,114,121,120,114,120,119,118,121,114,115,81,46,13,81,67,46,122,62,61,122,123,62,124,122,61,125,124,53,67,125,49,124,61,53,125,53,49,95,97,126,81,100,67,95,126,98,127,128,129,100,125,67,99,127,100,127,124,125,100,127,125,99,130,127,127,129,124,127,130,128,131,132,98,133,134,132,132,130,99,132,134,128,133,132,131,132,99,98,132,128,130,131,98,126,122,135,136,124,129,135,135,134,133,135,129,128,122,136,123,124,135,122,135,133,136,135,128,134,41,68,137,41,137,45,76,78,138,74,76,139,68,74,140,68,140,137,74,139,140,76,138,139,78,79,138,79,62,123,79,63,62,137,115,45,108,126,97,108,141,126,119,141,108,137,121,115,79,136,142,133,143,144,131,126,141,133,131,143,136,133,144,79,123,136,131,141,143,136,144,142,120,145,146,146,147,144,120,146,119,146,145,148,119,146,143,119,143,141,146,144,143,146,148,147,139,149,140,140,121,137,139,150,149,149,145,120,140,149,121,149,150,148,149,120,121,149,148,145,142,138,79,144,147,151,151,147,148,151,150,139,151,139,138,144,151,142,142,151,138,151,148,150,152,153,154,153,155,154,156,157,153,158,159,156,156,159,157,152,154,160,153,157,155,161,162,163,158,161,159,155,164,165,159,161,163,157,166,164,155,157,164,159,163,166,157,159,166,167,152,160,168,152,167,167,160,169,170,156,153,168,170,152,170,153,152,171,172,170,172,156,170,171,170,168,172,158,156,173,162,158,158,172,173,161,158,162,172,171,173,174,168,167,174,175,168,176,167,169,175,171,168,176,174,167,175,173,171,177,178,175,179,177,174,178,162,173,177,175,174,178,173,175,179,174,176,154,180,181,160,154,181,154,155,180,160,181,182,183,184,185,184,180,185,186,181,184,186,182,181,187,186,184,184,181,180,183,185,188,189,183,188,187,184,183,180,190,191,192,193,194,188,195,193,155,165,190,188,193,192,189,188,192,185,195,188,185,191,195,155,190,180,180,191,185,179,196,197,179,176,196,176,169,198,176,198,196,169,182,198,169,160,182,199,200,186,201,187,183,200,182,186,199,186,187,202,199,187,202,187,201,200,198,182,203,199,202,196,198,200,196,200,204,204,199,203,204,200,199,192,194,189,194,205,189,201,183,189,201,189,205,205,202,201,203,202,205,206,203,205,206,205,194,197,196,204,197,204,207,207,204,203,207,203,206,166,208,209,163,208,166,164,209,210,164,210,165,166,209,164,163,211,208,208,211,212,210,213,214,210,209,213,209,215,213,209,208,215,208,212,215,210,214,216,210,216,217,165,217,190,165,210,217,193,218,219,195,191,220,191,217,220,193,195,218,191,190,217,195,220,218,220,221,218,217,216,222,217,222,220,218,221,223,218,223,219,220,222,221,224,225,211,211,163,224,162,224,163,226,177,179,227,228,178,226,227,177,228,162,178,228,224,162,227,178,177,229,225,224,230,228,227,229,224,228,231,227,226,231,230,227,230,229,228,232,233,219,193,219,233,233,194,193,226,179,197,226,197,234,231,234,235,231,226,234,234,207,236,236,207,206,236,206,237,237,206,194,234,197,207,237,194,233,235,234,236,235,236,238,239,233,232,238,236,237,238,237,239,239,237,233,215,240,213,241,212,225,212,242,243,212,211,225,213,240,244,212,243,215,242,212,241,213,244,214,215,243,240,214,245,216,222,245,246,223,247,248,223,221,247,222,216,245,214,244,245,221,222,246,221,246,247,219,223,232,223,248,249,223,249,232,250,251,252,250,253,251,243,254,240,250,242,241,242,252,243,242,250,252,240,255,244,240,254,255,243,252,254,244,256,245,246,256,257,258,259,260,244,255,256,248,261,258,247,257,261,247,246,257,248,247,261,246,245,256,258,261,259,248,258,249,262,263,229,262,229,230,264,262,230,264,230,231,263,241,225,263,225,229,265,266,241,267,262,264,265,241,263,268,263,262,267,268,262,268,265,263,253,266,269,253,250,266,250,241,266,264,231,235,264,235,270,270,235,238,270,238,271,272,232,249,271,239,272,271,238,239,272,239,232,273,272,249,274,271,272,274,272,273,275,271,274,275,270,271,273,249,276,276,260,277,258,260,276,249,258,276,278,279,265,279,266,265,279,269,266,278,265,268,280,268,267,280,278,268,281,269,279,282,283,278,282,278,280,283,279,278,281,284,269,283,281,279,267,270,275,285,274,273,280,275,286,286,274,285,267,264,270,286,275,274,280,267,275,282,280,286,282,286,287,288,289,290,287,285,288,289,276,277,290,277,291,289,273,276,290,289,277,287,286,285,285,273,289,288,285,289,292,293,283,294,283,293,292,283,282,295,284,281,294,281,283,295,281,294,296,294,297,298,292,299,297,294,293,297,293,298,296,295,294,298,293,292,299,292,300,299,300,301,300,292,282,302,298,299,303,297,298,303,304,297,304,296,297,302,303,298,304,305,296,306,307,303,307,304,303,308,309,305,306,303,302,307,308,304,308,305,304,302,299,301,306,310,311,302,301,310,306,302,310,284,312,313,284,295,312,300,282,287,300,287,288,314,315,288,314,288,290,316,290,291,316,314,290,300,288,315,317,318,314,318,315,314,319,300,315,317,314,316,318,319,315,319,301,300,310,319,320,321,317,322,320,319,318,320,318,321,321,318,317,310,301,319,323,321,322,324,321,323,311,310,320,311,320,324,323,322,325,324,320,321,326,327,291,316,291,327,253,328,251,251,329,330,254,331,255,330,332,331,251,328,329,253,333,328,252,251,330,252,330,254,254,330,331,330,329,332,329,334,335,328,334,329,328,336,334,333,337,336,329,335,332,333,336,328,331,332,338,255,331,339,255,339,256,331,338,339,340,338,341,259,341,342,261,340,259,260,342,343,260,259,342,261,257,340,259,340,341,257,256,339,257,339,340,340,339,338,341,338,344,342,341,345,332,335,344,343,342,346,343,346,347,341,344,345,332,344,338,342,345,346,348,337,284,337,333,284,333,253,269,269,284,333,347,349,291,343,347,291,260,343,277,291,277,343,336,350,351,351,350,352,337,350,336,351,352,353,337,348,350,354,353,355,334,354,335,336,351,334,334,351,354,354,351,353,346,345,356,347,346,357,346,356,357,345,344,358,335,354,358,335,358,344,347,357,349,345,358,356,354,359,358,358,359,360,354,355,359,356,360,361,358,360,356,356,361,357,353,352,362,352,363,364,353,362,365,350,348,363,355,365,366,350,363,352,352,364,362,355,353,365,359,367,368,355,366,367,361,369,370,359,368,360,355,367,359,361,370,371,357,361,371,357,371,349,360,368,369,360,369,361,348,372,373,364,363,374,363,348,373,348,313,372,284,313,348,375,349,376,371,370,377,349,371,376,326,349,375,326,291,349,378,379,308,379,380,309,381,307,306,378,308,307,379,309,308,381,378,307,382,378,381,383,379,384,383,380,379,382,381,385,384,378,382,384,379,378,381,306,311,385,381,386,385,386,387,381,311,386,388,385,389,390,382,388,390,384,382,391,383,384,391,384,390,388,382,385,392,388,389,393,391,390,393,390,394,394,390,388,394,388,392,392,389,395,383,391,396,396,397,383,380,383,397,398,392,399,399,395,400,401,393,394,401,394,398,398,394,392,399,392,395,402,403,399,403,398,399,403,404,398,404,401,398,402,399,400,391,393,405,393,401,406,404,406,401,405,393,406,407,406,404,408,405,407,405,396,391,407,405,406,408,396,405,389,387,409,395,409,410,400,410,411,402,411,412,389,385,387,395,389,409,402,400,411,400,395,410,295,296,312,296,305,312,312,309,413,309,380,413,305,309,312,414,312,413,415,413,397,416,397,396,414,413,415,415,397,416,413,380,397,417,323,325,417,325,418,386,311,324,419,323,417,419,324,323,386,324,419,420,386,419,421,420,419,422,417,418,420,387,386,421,419,417,422,421,417,423,424,421,425,387,420,424,425,420,425,409,387,424,420,421,423,421,422,426,424,423,427,409,425,428,425,424,428,427,425,427,410,409,426,428,424,423,422,429,422,418,430,430,429,422,431,427,428,432,410,427,433,428,426,431,432,427,432,411,410,433,431,428,412,411,432,434,432,431,435,431,433,434,431,435,412,432,434,435,433,436,437,436,426,426,423,437,433,426,436,438,435,436,429,437,423,438,436,437,439,437,429,439,438,437,317,316,327,325,327,440,322,317,327,418,325,440,325,322,327,441,442,430,443,441,440,442,429,430,441,430,440,430,418,440,443,440,327,444,407,404,445,408,407,446,444,403,446,403,402,447,444,446,447,445,444,444,404,403,445,407,444,448,447,449,450,449,451,448,408,445,448,445,447,450,416,448,416,396,408,450,448,449,450,415,416,448,416,408,446,412,452,451,449,453,449,447,454,447,452,454,447,446,452,446,402,412,455,456,457,456,450,451,455,457,458,456,414,415,455,414,456,456,451,457,456,415,450,455,459,414,459,312,414,460,313,459,459,313,312,458,457,461,461,457,451,461,451,462,463,458,464,465,455,463,463,455,458,460,459,465,465,459,455,466,465,467,468,469,463,467,463,469,467,465,463,468,463,464,466,460,465,464,458,470,468,464,471,451,453,462,449,454,453,454,452,472,454,472,473,452,434,472,473,472,438,452,412,434,473,438,439,472,434,435,472,435,438,474,439,442,475,442,441,475,474,442,474,473,439,474,454,473,474,453,454,442,439,429,475,453,474,475,462,453,458,461,470,476,470,461,476,461,477,477,462,475,477,461,462,476,477,443,477,475,441,477,441,443,478,479,326,479,327,326,476,443,479,479,443,327,464,470,471,468,471,480,481,471,470,482,481,476,482,476,479,481,470,476,478,482,479,483,484,482,480,481,485,484,481,482,484,485,481,480,471,481,483,482,478,486,487,488,489,490,491,492,491,487,491,490,493,489,494,490,487,493,495,491,493,487,492,487,486,487,495,488,486,488,496,497,486,496,498,491,492,499,498,492,499,500,498,501,499,492,497,501,486,501,492,486,498,500,489,494,489,500,498,489,491,500,502,494,493,503,495,490,504,493,494,505,490,490,505,504,493,504,503,494,506,505,506,507,505,505,508,504,505,507,508,504,508,509,504,509,503,506,510,507,502,511,506,510,506,511,506,494,502,496,512,513,488,514,512,497,513,515,495,516,514,503,517,516,497,496,513,503,509,517,495,503,516,488,495,514,496,488,512,518,501,497,519,520,499,519,499,501,520,502,500,518,519,501,520,500,499,521,520,519,521,519,522,522,519,518,522,518,523,511,520,521,511,502,520,524,523,525,526,511,521,527,521,522,524,522,523,526,521,527,527,522,524,518,515,528,518,497,515,523,518,528,525,523,529,523,528,529,525,529,530,508,531,509,507,532,533,508,533,531,510,532,507,510,534,532,509,531,535,534,510,526,507,533,508,526,536,534,509,535,517,511,526,510,537,538,527,537,527,524,537,524,525,537,525,539,538,526,527,538,536,526,539,525,530,540,513,512,541,542,543,544,541,545,542,512,514,542,514,543,546,540,542,544,545,547,540,512,542,541,543,545,546,542,541,548,546,549,515,540,548,550,546,541,549,546,550,515,513,540,549,550,551,548,540,546,550,541,544,551,550,544,547,551,544,552,551,547,543,514,516,547,553,554,547,545,553,545,555,553,545,543,555,543,516,555,555,516,517,554,556,557,553,555,558,554,553,556,555,517,558,553,558,556,547,554,552,554,557,559,552,554,559,560,548,549,560,549,561,561,549,551,528,548,560,528,515,548,561,551,552,559,561,552,559,562,561,563,528,560,563,529,528,562,563,560,562,560,561,564,563,562,565,564,562,565,562,559,566,530,529,566,529,563,564,566,563,558,535,567,556,558,567,558,517,535,557,568,569,556,567,568,557,556,568,557,569,565,565,569,570,565,559,557,571,564,565,572,566,564,572,530,566,571,565,570,572,573,530,539,530,573,572,564,571,532,574,575,532,575,533,531,575,576,534,577,574,534,574,532,531,533,575,576,575,578,577,579,574,577,580,579,574,579,578,574,578,575,576,578,581,535,531,576,576,581,582,581,468,480,580,466,467,580,467,579,579,469,578,579,467,469,581,578,469,466,580,583,580,577,584,584,583,580,581,469,468,535,576,585,576,582,585,535,586,567,568,586,587,535,585,586,569,568,587,569,587,588,568,567,586,585,589,586,585,582,589,588,587,590,587,586,589,587,589,590,588,590,591,590,589,485,590,485,484,581,480,582,582,480,485,592,593,591,588,591,593,591,483,592,591,590,484,582,485,589,591,484,483,594,595,536,594,537,596,594,538,537,536,595,534,596,537,539,594,536,538,596,539,597,577,534,595,598,595,594,599,596,597,595,584,577,599,594,596,599,598,594,599,597,600,598,584,595,601,602,573,603,570,604,603,601,572,604,570,569,597,539,573,597,573,602,603,572,571,569,588,604,603,571,570,601,573,572,605,602,601,600,602,606,607,603,604,600,597,602,605,601,603,607,604,593,605,603,607,605,606,602,593,604,588,376,371,377,363,373,374,478,326,375,478,375,608,483,478,608,483,608,592,313,460,372,372,460,609,460,466,609,609,466,583,610,611,598,610,600,612,611,583,584,613,609,583,610,599,600,610,598,599,611,584,598,613,583,611,614,611,610,615,613,614,616,614,617,615,618,613,617,610,612,618,372,609,614,613,611,618,609,613,616,615,614,617,614,610,619,620,606,619,607,621,619,605,607,621,593,592,612,600,606,621,607,593,622,592,608,622,621,592,619,606,605,612,606,620,616,623,624,616,617,623,617,612,620,617,620,623,623,619,625,624,625,626,624,623,625,623,620,619,627,608,375,626,625,622,627,622,608,625,621,622,626,622,627,625,619,621,373,618,628,629,616,630,630,616,624,630,624,631,628,618,615,373,372,618,628,615,629,629,615,616,632,629,630,633,629,632,374,373,628,634,631,635,633,628,629,632,630,634,374,628,633,634,630,631,636,626,627,637,631,624,636,637,626,637,624,626,376,627,375,376,636,627,377,638,636,377,636,376,639,631,637,638,639,637,638,637,636,639,635,631,365,640,641,365,362,640,362,364,642,366,641,643,366,365,641,362,642,640,367,644,368,368,645,369,367,646,644,366,643,646,368,644,645,369,645,647,643,648,649,643,649,646,369,647,370,366,646,367,641,650,651,648,651,652,643,641,651,643,651,648,640,642,653,648,652,654,641,640,650,640,653,650,649,655,656,644,657,645,644,656,657,648,654,658,645,657,659,646,656,644,646,649,656,645,659,647,649,658,655,648,658,649,654,660,661,654,652,660,651,650,662,650,663,662,652,662,664,651,662,652,652,664,660,650,653,663,655,665,666,654,661,667,655,668,665,656,655,666,656,666,657,658,667,668,657,666,669,654,667,658,658,668,655,657,669,659,661,660,670,661,670,671,660,664,672,664,673,674,662,663,673,662,673,664,660,672,670,664,674,672,668,675,676,668,676,665,667,675,668,661,677,667,661,671,677,665,678,679,666,679,669,665,676,678,666,665,679,667,677,675,680,681,642,642,364,680,682,683,647,370,647,683,670,684,685,671,670,685,670,672,684,671,685,686,672,674,687,672,687,684,684,688,689,685,689,690,686,685,690,686,690,691,684,687,688,685,684,689,677,692,675,671,686,693,671,693,677,677,693,692,675,692,694,675,694,676,676,694,695,676,695,678,694,696,695,692,697,698,694,698,696,686,699,693,692,698,694,693,699,697,686,691,699,693,697,692,700,701,678,678,695,700,679,678,701,669,679,701,663,653,702,659,669,701,673,663,702,687,674,703,674,673,702,703,674,702,704,688,705,688,687,705,691,706,707,690,689,708,691,690,706,690,708,706,689,688,704,689,704,708,704,709,708,706,710,711,708,709,710,706,711,707,708,710,706,699,712,713,697,713,714,691,712,699,699,713,697,698,715,696,698,714,715,691,707,712,697,714,698,696,715,716,695,696,716,715,714,717,714,718,717,714,713,718,707,719,712,713,719,718,707,711,719,713,712,719,703,705,687,710,720,721,710,721,711,709,720,710,705,722,709,709,722,720,704,705,709,716,717,723,717,718,724,716,700,695,718,719,725,711,721,725,715,717,716,711,725,719,717,724,723,718,725,724,653,681,702,653,642,681,682,659,701,647,659,682,722,726,720,720,726,727,703,728,722,703,702,728,720,727,721,705,703,722,722,728,726,724,725,729,716,723,700,700,723,730,700,730,701,724,729,731,723,724,731,721,727,729,723,731,730,721,729,725,702,732,728,728,733,726,702,681,732,727,734,729,728,732,733,727,726,733,727,735,734,727,733,735,729,736,731,729,734,736,701,737,682,701,730,737,730,731,736,730,736,737,683,377,370,374,680,364,738,632,634,739,635,740,680,633,741,738,634,739,741,632,738,739,634,635,741,633,632,680,374,633,742,738,739,742,739,743,743,739,740,743,740,744,745,639,638,746,740,635,747,740,746,746,635,639,747,744,740,683,638,377,745,746,639,683,745,638,748,741,749,750,744,751,752,743,750,753,742,752,749,741,738,750,743,744,752,742,743,753,749,742,749,738,742,748,680,741,754,755,747,755,744,747,756,746,745,755,751,744,757,756,745,757,745,683,756,747,746,754,747,756,758,750,759,760,752,758,758,752,750,761,748,749,762,753,760,761,749,753,759,750,751,759,751,763,760,753,752,762,761,753,764,754,756,765,766,754,764,756,757,765,754,764,766,767,755,766,755,754,767,751,755,767,763,751,768,759,769,768,758,759,770,758,768,771,760,770,769,763,772,769,759,763,770,760,758,771,762,760,773,774,767,775,773,766,775,766,765,773,767,766,774,772,763,774,763,767,757,683,776,682,776,683,680,748,777,777,681,680,732,681,777,735,778,779,733,780,781,732,777,780,735,733,781,735,779,734,733,732,780,735,781,778,737,776,682,736,782,737,734,779,783,736,783,782,737,782,776,734,783,736,778,781,784,780,777,785,778,784,786,780,785,787,778,786,788,781,780,787,781,787,784,778,788,779,783,789,782,779,788,790,783,790,789,782,789,791,782,791,776,779,790,783,762,771,785,771,792,785,793,775,791,748,761,777,785,761,762,785,777,761,764,791,765,764,757,776,775,765,791,776,791,764,794,772,795,794,769,772,796,768,797,797,769,794,797,768,769,792,771,770,792,770,796,796,770,768,798,797,799,800,796,798,799,794,801,798,796,797,799,797,794,800,792,796,801,794,795,801,795,802,803,795,772,804,803,774,803,772,774,804,774,773,793,773,775,793,804,773,805,806,804,806,807,803,807,795,803,805,804,793,806,803,804,807,802,795,784,787,808,787,785,809,808,809,810,784,808,811,786,811,812,787,809,808,786,784,811,809,785,792,791,813,793,788,814,815,786,812,814,789,813,791,816,817,813,786,814,788,790,815,816,790,816,789,788,815,790,789,816,813,792,800,809,818,801,819,820,799,818,810,798,820,810,809,800,818,799,801,810,800,798,820,798,799,811,808,820,812,811,818,812,818,819,811,820,818,808,810,820,817,806,805,817,821,806,822,802,807,819,802,823,822,823,802,819,801,802,793,813,805,821,807,806,813,817,805,821,822,807,815,822,821,815,821,816,812,823,814,814,822,815,816,821,817,812,819,823,814,823,822,824,825,826,827,824,828,824,829,825,830,829,827,827,829,824,830,827,831,830,825,829,832,826,825,832,833,834,832,834,835,830,833,825,834,830,836,834,833,830,836,831,837,832,825,833,836,830,831,838,839,840,841,842,843,838,841,839,828,824,841,841,843,839,824,842,841,824,826,842,828,841,838,844,845,846,842,846,843,844,847,845,842,826,832,844,835,847,842,832,844,844,832,835,842,844,846,843,848,849,849,850,851,849,848,852,839,849,853,849,852,850,849,851,853,843,849,839,839,853,840,854,855,846,855,856,852,855,848,843,857,856,855,854,846,845,857,855,854,855,843,846,855,852,848,858,850,852,859,860,861,851,858,859,858,857,860,858,852,856,859,858,860,851,850,858,858,856,857,837,831,862,863,840,853,831,827,864,827,828,865,828,838,866,840,867,866,840,866,838,837,862,868,831,864,862,828,866,865,827,865,864,869,859,861,870,851,859,863,867,840,871,863,853,870,871,851,869,870,859,871,853,851,872,873,874,864,872,862,875,873,864,864,873,872,875,864,865,875,874,873,875,876,874,877,874,876,877,878,874,879,877,880,872,878,879,879,878,877,862,872,881,862,881,868,872,874,878,872,879,881,882,867,883,884,883,885,882,865,866,884,875,882,882,866,867,884,882,883,882,875,865,884,876,875,886,884,885,887,886,888,880,877,886,877,884,886,877,876,884,880,886,887,887,888,889,886,885,888,863,883,867,871,890,863,890,891,892,890,893,885,890,892,893,890,885,883,871,891,890,863,890,883,894,870,869,895,896,894,896,871,870,896,892,891,895,897,896,896,891,871,894,896,870,896,897,892,898,892,897,898,895,899,885,898,888,888,899,889,888,898,899,885,893,898,898,893,892,898,897,895,900,845,847,901,836,837,902,834,836,900,847,903,901,902,836,904,903,847,905,904,835,902,905,834,905,835,834,904,847,835,860,906,907,861,907,908,857,909,906,854,900,909,861,860,907,860,857,906,857,854,909,854,845,900,861,910,869,861,908,910,868,901,837,868,911,901,881,912,913,879,914,912,880,915,914,889,916,915,889,915,887,868,913,911,868,881,913,881,879,912,879,880,914,880,887,915,910,917,894,917,918,895,918,919,899,919,916,889,919,889,899,918,899,895,917,895,894,910,894,869,905,920,921,922,923,920,922,905,902,921,920,923,924,902,901,924,922,902,905,921,904,922,920,905,921,923,925,926,927,922,922,927,923,928,923,927,926,922,924,928,927,926,928,926,929,928,925,923,904,921,930,921,925,931,932,903,930,933,930,931,904,930,903,921,931,930,932,900,903,933,932,930,934,933,931,935,934,936,936,928,929,935,936,937,936,929,937,931,925,928,931,928,936,934,931,936,932,938,909,933,939,938,938,940,906,938,939,941,938,941,940,938,906,909,933,938,932,932,909,900,942,941,939,943,942,934,944,945,942,942,939,933,942,945,941,942,933,934,944,942,943,943,934,935,907,946,947,906,940,946,946,945,944,946,940,941,946,941,945,946,944,947,906,946,907,907,947,908,948,937,929,908,947,949,950,937,951,911,952,924,952,953,926,950,935,937,911,924,901,952,926,924,953,929,926,953,948,929,948,951,937,944,943,954,947,944,955,943,935,950,947,955,949,944,954,955,943,950,954,908,949,910,912,956,913,957,912,914,957,958,959,913,952,911,957,959,912,912,959,956,956,959,958,913,956,952,953,960,948,956,961,953,960,958,962,957,962,958,960,961,958,953,961,960,956,953,952,956,958,961,948,960,963,960,962,964,948,963,951,963,965,966,963,964,965,951,963,966,951,966,950,960,964,963,967,957,914,964,962,957,967,916,968,967,915,916,964,967,968,964,957,967,964,968,965,967,914,915,969,970,971,969,955,954,965,969,966,966,954,950,966,969,954,965,972,969,969,971,955,969,972,970,973,918,917,955,973,949,973,971,970,973,974,918,955,971,973,949,973,917,949,917,910,973,970,974,918,975,919,975,965,968,975,974,970,975,970,972,919,968,916,975,972,965,918,974,975,919,975,968,976,977,978,979,980,981,982,976,979,976,983,984,979,976,980,982,977,976,976,984,980,976,978,983,985,986,987,984,988,985,985,988,986,988,989,986,988,983,978,988,990,989,984,983,988,988,978,990,991,978,977,991,982,992,993,991,992,989,990,991,991,977,982,991,990,978,989,991,993,993,992,994,995,996,997,995,997,998,996,999,997,979,998,997,982,979,997,979,981,998,982,997,999,996,1000,999,992,999,1001,994,1001,1002,992,982,999,1001,1003,1004,994,992,1001,999,1000,1003,999,1003,1001,1001,1004,1002,1005,1006,1007,1005,1008,1009,1008,1007,996,1003,1000,1006,996,1007,1006,1008,996,995,1005,1007,1008,996,1006,1000,1010,1009,1011,1005,1012,1006,1013,1005,1010,1010,1005,1009,1003,1012,1013,1003,1006,1012,1013,1012,1005,1003,1013,1004,993,994,1014,1015,1010,1011,987,986,1016,986,989,1017,989,993,1018,987,1016,1019,986,1017,1016,989,1018,1017,993,1014,1018,1020,1021,1002,1022,1013,1010,1023,1004,1013,1023,1020,1004,1022,1023,1013,1015,1022,1010,1020,1002,1004,1002,1021,1014,1002,1014,994,1024,1025,1026,1024,1027,1028,1017,1029,1024,1024,1028,1025,1024,1029,1027,1016,1024,1026,1017,1024,1016,1016,1026,1019,1030,1031,1027,1030,1027,1029,1030,1029,1017,1032,1031,1030,1033,1030,1018,1030,1017,1018,1032,1030,1033,1033,1018,1014,1034,1027,1031,1034,1032,1035,1036,1034,1035,1025,1028,1034,1034,1031,1032,1034,1028,1027,1025,1034,1036,1036,1035,1037,1020,1038,1021,1039,1040,1038,1033,1014,1021,1032,1033,1038,1020,1039,1038,1032,1038,1040,1039,1041,1040,1033,1021,1038,1037,1035,1042,1035,1032,1040,1035,1040,1042,1037,1042,1043,1042,1044,1043,1040,1041,1045,1040,1045,1042,1042,1045,1044,1046,1022,1015,1023,1047,1039,1023,1039,1020,1039,1047,1048,1049,1048,1047,1049,1023,1022,1046,1049,1022,1049,1047,1023,1050,1051,1049,1049,1051,1048,1039,1048,1041,1045,1050,1044,1045,1041,1048,1045,1051,1050,1050,1049,1046,1045,1048,1051,1052,1053,985,1054,981,980,1053,1055,984,1055,1054,980,1054,1056,981,1052,985,987,1053,984,985,1055,980,984,1057,998,981,1011,1058,1059,1009,1060,1058,1008,1061,1060,995,1057,1061,1011,1009,1058,1009,1008,1060,1057,981,1056,1008,995,1061,995,998,1057,1062,1063,1064,1062,1065,1066,1055,1063,1062,1054,1062,1067,1054,1067,1056,1055,1062,1054,1062,1064,1065,1062,1066,1067,1068,1069,1064,1068,1063,1055,1070,1069,1068,1071,1068,1053,1070,1068,1071,1071,1053,1052,1068,1055,1053,1068,1064,1063,1072,1073,1074,1066,1075,1072,1075,1070,1073,1075,1064,1069,1075,1065,1064,1075,1069,1070,1066,1065,1075,1072,1075,1073,1076,1077,1078,1078,1061,1057,1076,1067,1066,1078,1056,1067,1078,1057,1056,1076,1079,1077,1078,1077,1061,1076,1078,1067,1080,1076,1066,1081,1080,1072,1082,1080,1081,1082,1083,1080,1083,1076,1080,1080,1066,1072,1081,1072,1074,1083,1079,1076,1077,1084,1060,1077,1085,1084,1077,1079,1085,1060,1086,1058,1060,1084,1086,1077,1060,1061,1086,1084,1085,1083,1085,1079,1087,1083,1082,1086,1088,1087,1058,1089,1059,1058,1086,1089,1086,1087,1089,1086,1085,1088,1087,1088,1083,1083,1088,1085,1082,1081,1090,1091,1071,1052,1011,1092,1015,1019,1052,987,1011,1059,1092,1019,1091,1052,1019,1093,1091,1026,1094,1093,1025,1095,1094,1036,1096,1095,1019,1026,1093,1036,1037,1096,1025,1036,1095,1026,1025,1094,1092,1097,1046,1098,1044,1050,1043,1099,1096,1097,1050,1046,1043,1096,1037,1092,1046,1015,1097,1098,1050,1098,1100,1044,1100,1099,1043,1100,1043,1044,1101,1074,1073,1102,1073,1070,1103,1070,1071,1091,1103,1071,1101,1104,1074,1102,1101,1073,1103,1102,1070,1059,1089,1105,1089,1087,1106,1087,1082,1107,1090,1081,1074,1059,1105,1092,1089,1106,1105,1087,1107,1106,1082,1090,1107,1090,1074,1104,1108,1109,1102,1094,1110,1108,1093,1108,1103,1108,1111,1109,1108,1102,1103,1094,1108,1093,1108,1110,1111,1093,1103,1091,1112,1113,1095,1114,1115,1113,1113,1110,1094,1113,1111,1110,1113,1094,1095,1114,1113,1112,1112,1095,1096,1113,1115,1111,1116,1111,1115,1101,1117,1104,1102,1116,1101,1116,1109,1111,1116,1114,1117,1116,1115,1114,1102,1109,1116,1101,1116,1117,1114,1112,1118,1119,1120,1121,1100,1118,1099,1112,1099,1118,1114,1118,1121,1112,1096,1099,1100,1119,1118,1119,1121,1118,1104,1122,1090,1121,1120,1123,1122,1123,1107,1122,1107,1090,1117,1121,1122,1121,1123,1122,1104,1117,1122,1117,1114,1121,1106,1124,1125,1123,1106,1107,1125,1124,1126,1123,1126,1124,1105,1125,1097,1106,1125,1105,1105,1097,1092,1123,1124,1106,1119,1126,1120,1123,1120,1126,1125,1098,1097,1098,1119,1100,1119,1127,1126,1125,1126,1127,1125,1127,1098,1098,1127,1119,1128,1129,1130,1128,1131,1129,1132,1128,1130,1133,1134,1135,1136,1137,1134,1138,1130,1137,1133,1135,1139,1132,1130,1138,1138,1137,1136,1136,1134,1133,1135,1140,1141,1134,1140,1135,1137,1142,1134,1130,1129,1143,1137,1143,1142,1134,1142,1140,1130,1143,1137,1144,1132,1138,1145,1139,1146,1147,1133,1145,1148,1136,1147,1144,1138,1148,1148,1138,1136,1147,1136,1133,1145,1133,1139,1149,1150,1128,1150,1151,1131,1150,1131,1128,1149,1128,1132,1152,1150,1153,1153,1149,1154,1155,1154,1156,1157,1156,1158,1152,1151,1150,1159,1158,1160,1153,1150,1149,1159,1157,1158,1157,1155,1156,1155,1153,1154,1161,1162,1159,1162,1163,1157,1163,1164,1155,1164,1152,1153,1164,1153,1155,1163,1155,1157,1162,1157,1159,1165,1149,1132,1154,1149,1165,1156,1154,1166,1158,1156,1167,1165,1132,1144,1160,1168,1169,1158,1167,1168,1156,1166,1167,1154,1165,1166,1160,1158,1168,1170,1171,1142,1171,1141,1140,1172,1170,1143,1173,1172,1129,1173,1129,1131,1172,1143,1129,1170,1142,1143,1171,1140,1142,1174,1175,1172,1175,1176,1170,1176,1171,1170,1175,1170,1172,1174,1172,1173,1177,1178,1135,1141,1177,1135,1139,1135,1178,1176,1179,1171,1179,1141,1171,1179,1177,1141,1180,1175,1174,1181,1182,1176,1180,1181,1175,1181,1176,1175,1182,1179,1176,1183,1177,1179,1182,1183,1179,1183,1178,1177,1184,1185,1139,1186,1184,1139,1178,1186,1139,1187,1174,1173,1151,1187,1173,1187,1188,1174,1151,1173,1131,1164,1189,1190,1152,1190,1187,1163,1189,1164,1164,1190,1152,1163,1191,1189,1162,1161,1191,1152,1187,1151,1162,1191,1163,1189,1192,1193,1189,1193,1190,1191,1192,1189,1190,1188,1187,1190,1193,1188,1159,1160,1194,1194,1195,1159,1195,1161,1159,1188,1196,1180,1188,1180,1174,1191,1197,1192,1161,1195,1197,1161,1197,1191,1193,1196,1188,1192,1198,1193,1193,1198,1196,1197,1199,1192,1195,1200,1197,1192,1199,1198,1197,1200,1199,1195,1194,1200,1201,1202,1160,1203,1194,1160,1202,1203,1160,1204,1144,1148,1205,1145,1146,1206,1148,1147,1204,1148,1206,1206,1147,1207,1207,1145,1205,1205,1146,1208,1207,1147,1145,1209,1207,1210,1210,1205,1211,1210,1207,1205,1209,1206,1207,1212,1206,1209,1211,1208,1213,1211,1205,1208,1212,1204,1206,1169,1168,1214,1168,1167,1215,1167,1166,1216,1166,1165,1217,1169,1214,1218,1168,1215,1214,1167,1216,1215,1166,1217,1216,1217,1165,1144,1217,1144,1204,1218,1214,1219,1220,1217,1204,1220,1204,1212,1214,1215,1221,1215,1216,1222,1216,1217,1220,1216,1220,1222,1215,1222,1221,1214,1221,1219,1218,1219,1223,1213,1208,1224,1208,1146,1225,1225,1146,1226,1208,1227,1224,1208,1225,1227,1228,1226,1146,1169,1218,1229,1230,1231,1169,1229,1218,1232,1232,1218,1233,1218,1223,1233,1169,1229,1230,1234,1186,1178,1235,1234,1183,1236,1235,1182,1237,1236,1181,1237,1181,1180,1236,1182,1181,1235,1183,1182,1234,1178,1183,1185,1238,1139,1239,1186,1234,1239,1184,1186,1240,1239,1234,1241,1240,1235,1242,1241,1236,1240,1234,1235,1242,1236,1237,1241,1235,1236,1239,1243,1185,1239,1185,1184,1240,1243,1239,1241,1244,1240,1242,1245,1241,1241,1245,1244,1240,1244,1243,1194,1203,1246,1200,1246,1247,1196,1237,1180,1198,1248,1249,1199,1247,1248,1196,1249,1237,1194,1246,1200,1200,1247,1199,1199,1248,1198,1198,1249,1196,1250,1201,1160,1249,1242,1237,1249,1251,1242,1203,1202,1252,1248,1253,1251,1247,1254,1253,1246,1252,1254,1203,1252,1246,1248,1251,1249,1247,1253,1248,1246,1254,1247,1201,1252,1202,1201,1255,1252,1255,1256,1254,1256,1257,1253,1257,1251,1253,1255,1254,1252,1256,1253,1254,1146,1139,1258,1238,1259,1139,1259,1258,1139,1260,1261,1169,1262,1250,1160,1261,1262,1160,1258,1263,1146,1160,1169,1261,1244,1264,1265,1243,1238,1185,1244,1265,1243,1245,1264,1244,1243,1265,1238,1242,1266,1245,1266,1267,1268,1245,1268,1264,1266,1268,1245,1268,1269,1270,1265,1259,1238,1267,1269,1268,1267,1271,1269,1268,1270,1264,1264,1272,1265,1265,1272,1259,1264,1270,1272,1250,1255,1201,1257,1273,1251,1250,1274,1255,1274,1275,1256,1274,1256,1255,1251,1266,1242,1251,1273,1266,1275,1257,1256,1273,1276,1267,1273,1267,1266,1276,1271,1267,1276,1277,1271,1278,1276,1273,1275,1278,1257,1278,1273,1257,1262,1279,1274,1280,1278,1275,1279,1280,1275,1280,1281,1278,1281,1277,1276,1262,1274,1250,1279,1275,1274,1281,1276,1278,1270,1282,1283,1269,1284,1282,1271,1285,1284,1271,1284,1269,1269,1282,1270,1270,1283,1272,1272,1258,1259,1272,1283,1258,1282,1286,1283,1284,1287,1282,1285,1288,1284,1284,1288,1287,1282,1287,1286,1283,1286,1263,1283,1263,1258,1285,1289,1288,1277,1285,1271,1290,1289,1285,1277,1290,1285,1290,1291,1289,1292,1293,1280,1293,1294,1281,1294,1277,1281,1261,1292,1279,1293,1281,1280,1294,1290,1277,1261,1279,1262,1292,1280,1279,1260,1295,1292,1296,1291,1290,1260,1292,1261,1295,1293,1292,1297,1296,1294,1295,1297,1293,1297,1294,1293,1296,1290,1294,1298,1169,1231,1260,1169,1298,1146,1263,1299,1146,1299,1228,1300,1301,1288,1301,1302,1287,1302,1303,1286,1303,1299,1263,1300,1288,1289,1303,1263,1286,1302,1286,1287,1301,1287,1288,1304,1305,1301,1306,1299,1303,1307,1303,1302,1305,1302,1301,1304,1301,1300,1305,1307,1302,1307,1306,1303,1306,1308,1299,1309,1310,1304,1309,1304,1300,1291,1309,1300,1291,1300,1289,1296,1311,1309,1297,1312,1311,1295,1313,1312,1296,1309,1291,1297,1311,1296,1295,1312,1297,1260,1313,1295,1260,1298,1313,1311,1310,1309,1298,1314,1313,1313,1315,1312,1311,1316,1310,1312,1315,1316,1313,1314,1315,1298,1317,1314,1312,1316,1311,1308,1318,1319,1299,1308,1320,1320,1228,1299,1321,1322,1318,1323,1324,1305,1323,1305,1304,1324,1325,1307,1324,1307,1305,1325,1306,1307,1326,1308,1306,1325,1326,1306,1326,1318,1308,1321,1318,1326,1318,1322,1327,1328,1322,1321,1329,1321,1330,1319,1320,1308,1331,1329,1330,1329,1328,1321,1328,1327,1322,1319,1318,1327,1332,1330,1325,1331,1330,1332,1332,1325,1324,1333,1332,1334,1334,1332,1324,1330,1321,1326,1333,1331,1332,1334,1324,1323,1330,1326,1325,1310,1323,1304,1335,1334,1323,1310,1335,1323,1335,1336,1334,1336,1337,1333,1336,1333,1334,1338,1339,1340,1231,1341,1298,1317,1298,1341,1338,1317,1342,1317,1338,1343,1314,1343,1344,1315,1344,1345,1338,1340,1343,1316,1345,1335,1317,1343,1314,1314,1344,1315,1315,1345,1316,1316,1335,1310,1339,1346,1347,1341,1342,1317,1346,1339,1338,1338,1342,1346,1339,1347,1340,1340,1348,1349,1340,1347,1348,1349,1348,1350,1351,1337,1336,1349,1350,1351,1343,1340,1349,1344,1349,1351,1345,1336,1335,1344,1351,1345,1343,1349,1344,1345,1351,1336,1351,1350,1337,1352,1209,1353,1354,1213,1355,1352,1212,1209,1353,1209,1210,1356,1210,1211,1354,1211,1213,1356,1211,1354,1353,1210,1356,1357,1356,1354,1358,1354,1355,1357,1354,1358,1359,1356,1357,1360,1353,1359,1359,1353,1356,1360,1352,1353,1358,1355,1361,1222,1362,1363,1221,1363,1364,1219,1364,1365,1362,1212,1352,1362,1220,1212,1223,1365,1366,1223,1219,1365,1222,1220,1362,1221,1222,1363,1219,1221,1364,1366,1365,1367,1365,1364,1368,1364,1363,1369,1366,1367,1370,1365,1368,1367,1364,1369,1368,1363,1362,1371,1363,1371,1369,1371,1352,1360,1371,1362,1352,1361,1355,1372,1355,1213,1373,1213,1224,1373,1373,1374,1355,1374,1372,1355,1372,1375,1361,1223,1366,1376,1366,1370,1377,1376,1233,1223,1378,1376,1366,1379,1377,1370,1377,1378,1366,1380,1359,1381,1380,1360,1359,1381,1357,1382,1382,1358,1383,1383,1361,1384,1381,1359,1357,1382,1357,1358,1383,1358,1361,1385,1383,1386,1387,1381,1382,1388,1380,1381,1386,1384,1389,1387,1382,1385,1385,1382,1383,1388,1381,1387,1386,1383,1384,1370,1367,1390,1367,1368,1391,1392,1360,1380,1392,1371,1360,1369,1392,1393,1368,1369,1393,1370,1390,1394,1369,1371,1392,1367,1391,1390,1368,1393,1391,1394,1395,1396,1397,1380,1388,1397,1392,1380,1393,1397,1398,1391,1398,1399,1390,1399,1395,1394,1390,1395,1390,1391,1399,1391,1393,1398,1393,1392,1397,1370,1400,1379,1384,1361,1401,1401,1361,1375,1402,1384,1401,1370,1394,1400,1394,1403,1400,1404,1384,1402,1394,1396,1405,1406,1389,1404,1389,1384,1404,1396,1407,1405,1394,1405,1403,1408,1225,1409,1410,1409,1411,1408,1227,1225,1410,1408,1409,1412,1410,1411,1413,1412,1414,1415,1224,1227,1416,1415,1408,1417,1410,1412,1416,1408,1410,1415,1227,1408,1417,1416,1410,1413,1417,1412,1418,1226,1228,1409,1226,1418,1411,1418,1419,1418,1228,1420,1411,1409,1418,1419,1418,1420,1409,1225,1226,1412,1411,1421,1414,1421,1422,1422,1423,1424,1421,1411,1419,1422,1421,1423,1414,1412,1421,1421,1419,1423,1425,1320,1319,1420,1228,1320,1426,1420,1425,1420,1320,1425,1426,1425,1427,1428,1427,1429,1423,1419,1426,1424,1423,1428,1424,1428,1430,1430,1428,1429,1428,1426,1427,1430,1429,1431,1423,1426,1428,1419,1420,1426,1432,1319,1327,1433,1432,1328,1434,1433,1329,1435,1434,1331,1432,1327,1328,1435,1331,1333,1434,1329,1331,1433,1328,1329,1431,1429,1434,1429,1427,1433,1427,1425,1432,1425,1319,1432,1427,1432,1433,1429,1433,1434,1431,1434,1435,1436,1413,1414,1437,1414,1422,1438,1422,1424,1436,1439,1413,1438,1437,1422,1437,1436,1414,1440,1441,1442,1229,1232,1441,1443,1442,1444,1440,1442,1443,1229,1441,1440,1441,1445,1446,1444,1439,1436,1442,1447,1444,1442,1446,1447,1444,1447,1439,1232,1233,1445,1441,1446,1442,1232,1445,1441,1231,1448,1449,1230,1440,1448,1448,1443,1450,1449,1448,1450,1230,1229,1440,1231,1230,1448,1448,1440,1443,1450,1443,1451,1452,1451,1437,1450,1451,1452,1452,1437,1438,1443,1444,1451,1451,1444,1436,1451,1436,1437,1453,1438,1424,1454,1453,1430,1455,1454,1431,1337,1435,1333,1455,1431,1435,1454,1430,1431,1453,1424,1430,1337,1455,1435,1456,1457,1458,1456,1449,1457,1341,1231,1449,1342,1341,1456,1341,1449,1456,1457,1452,1459,1459,1438,1453,1458,1457,1459,1460,1459,1453,1449,1450,1457,1460,1453,1454,1458,1459,1460,1459,1452,1438,1457,1450,1452,1350,1455,1337,1348,1461,1350,1347,1462,1348,1346,1342,1463,1347,1463,1462,1348,1462,1461,1350,1461,1455,1346,1463,1347,1462,1458,1460,1463,1456,1458,1461,1460,1454,1461,1454,1455,1462,1460,1461,1463,1458,1462,1342,1456,1463,1415,1464,1373,1413,1465,1417,1413,1466,1465,1415,1373,1224,1417,1465,1467,1416,1467,1464,1417,1467,1416,1416,1464,1415,1467,1468,1464,1465,1469,1467,1466,1470,1465,1464,1374,1373,1464,1468,1374,1467,1469,1468,1465,1470,1469,1466,1471,1470,1468,1472,1372,1469,1473,1472,1470,1474,1473,1471,1475,1474,1471,1474,1470,1470,1473,1469,1469,1472,1468,1468,1372,1374,1475,1476,1477,1474,1477,1478,1473,1478,1479,1472,1479,1375,1472,1375,1372,1473,1479,1472,1474,1478,1473,1475,1477,1474,1480,1481,1471,1439,1480,1466,1439,1466,1413,1480,1471,1466,1482,1480,1439,1483,1482,1447,1376,1445,1233,1484,1446,1445,1484,1483,1446,1376,1484,1445,1482,1439,1447,1483,1447,1446,1378,1484,1376,1485,1483,1484,1486,1480,1482,1487,1482,1483,1378,1485,1484,1485,1487,1483,1486,1481,1480,1487,1486,1482,1488,1476,1475,1481,1475,1471,1481,1488,1475,1488,1489,1476,1490,1486,1487,1491,1481,1486,1492,1487,1485,1377,1485,1378,1491,1488,1481,1490,1491,1486,1492,1490,1487,1377,1492,1485,1493,1489,1488,1494,1493,1491,1493,1488,1491,1494,1491,1490,1495,1490,1492,1379,1492,1377,1495,1494,1490,1379,1495,1492,1479,1401,1375,1478,1496,1479,1477,1497,1478,1476,1498,1477,1479,1496,1401,1478,1497,1496,1477,1498,1497,1476,1499,1498,1499,1500,1501,1498,1501,1502,1497,1502,1503,1496,1503,1402,1499,1501,1498,1498,1502,1497,1497,1503,1496,1496,1402,1401,1489,1499,1476,1504,1500,1499,1489,1504,1499,1504,1505,1500,1506,1494,1495,1507,1493,1494,1400,1495,1379,1508,1504,1489,1508,1489,1493,1400,1506,1495,1506,1507,1494,1507,1508,1493,1403,1506,1400,1403,1509,1506,1509,1510,1507,1511,1504,1508,1510,1511,1508,1511,1505,1504,1510,1508,1507,1509,1507,1506,1503,1404,1402,1502,1512,1503,1501,1513,1502,1500,1514,1501,1501,1514,1513,1500,1515,1514,1502,1513,1512,1503,1512,1404,1515,1516,1514,1514,1517,1513,1515,1518,1516,1514,1516,1517,1513,1517,1519,1512,1519,1406,1513,1519,1512,1512,1406,1404,1520,1518,1515,1505,1515,1500,1505,1520,1515,1520,1521,1518,1405,1522,1509,1522,1523,1510,1523,1524,1511,1524,1520,1505,1524,1505,1511,1523,1511,1510,1522,1510,1509,1405,1509,1403,1525,1521,1520,1526,1525,1524,1527,1526,1523,1407,1527,1522,1407,1522,1405,1527,1523,1522,1526,1524,1523,1525,1520,1524,1528,1388,1387,1529,1387,1385,1530,1385,1386,1531,1386,1389,1531,1389,1532,1530,1386,1531,1528,1387,1529,1529,1385,1530,1533,1529,1534,1533,1528,1529,1534,1529,1530,1535,1530,1531,1536,1531,1532,1534,1530,1535,1535,1531,1536,1536,1532,1537,1538,1388,1528,1396,1539,1540,1395,1541,1539,1399,1542,1541,1398,1538,1542,1538,1397,1388,1398,1397,1538,1399,1398,1542,1395,1399,1541,1396,1395,1539,1543,1538,1528,1540,1539,1544,1539,1541,1545,1543,1528,1533,1542,1543,1546,1541,1546,1545,1539,1545,1544,1540,1544,1547,1541,1542,1546,1542,1538,1543,1396,1540,1407,1540,1547,1548,1537,1532,1549,1532,1389,1406,1550,1537,1551,1552,1536,1550,1553,1533,1534,1554,1535,1552,1553,1534,1554,1555,1553,1554,1554,1534,1535,1552,1535,1536,1550,1536,1537,1544,1545,1556,1557,1533,1553,1557,1543,1533,1546,1543,1557,1545,1546,1558,1547,1559,1560,1544,1556,1559,1545,1558,1556,1546,1557,1558,1547,1544,1559,1558,1557,1561,1561,1557,1553,1561,1553,1555,1562,1554,1552,1563,1552,1550,1555,1554,1562,1562,1552,1563,1563,1550,1564,1564,1551,1565,1564,1550,1551,1566,1562,1563,1567,1565,1568,1569,1564,1567,1566,1563,1569,1570,1562,1566,1570,1555,1562,1569,1563,1564,1567,1564,1565,1556,1558,1571,1560,1559,1572,1559,1556,1573,1560,1572,1574,1559,1573,1572,1556,1571,1573,1558,1561,1571,1573,1571,1575,1572,1573,1576,1574,1572,1577,1571,1561,1578,1578,1561,1555,1571,1578,1575,1573,1575,1576,1572,1576,1577,1574,1577,1579,1578,1555,1570,1547,1560,1580,1581,1551,1582,1551,1581,1565,1551,1537,1582,1583,1580,1560,1574,1583,1560,1584,1547,1585,1532,1586,1549,1586,1532,1406,1537,1549,1587,1548,1547,1584,1588,1540,1548,1407,1540,1588,1537,1587,1589,1516,1590,1591,1517,1591,1592,1519,1592,1586,1519,1586,1406,1517,1592,1519,1516,1591,1517,1518,1593,1590,1518,1590,1516,1592,1594,1549,1591,1595,1594,1590,1596,1595,1590,1595,1591,1593,1596,1590,1592,1549,1586,1591,1594,1592,1593,1597,1596,1521,1593,1518,1598,1597,1593,1598,1599,1597,1521,1598,1593,1588,1600,1527,1600,1601,1526,1601,1602,1525,1602,1598,1521,1588,1527,1407,1600,1526,1527,1601,1525,1526,1602,1521,1525,1603,1599,1598,1604,1603,1602,1605,1604,1601,1548,1605,1600,1548,1600,1588,1605,1601,1600,1604,1602,1601,1603,1598,1602,1594,1606,1587,1595,1607,1606,1594,1587,1549,1595,1606,1594,1596,1607,1595,1597,1608,1596,1596,1608,1607,1597,1609,1608,1609,1610,1608,1609,1611,1610,1607,1612,1606,1606,1589,1587,1606,1612,1589,1607,1613,1612,1608,1610,1613,1608,1613,1607,1612,1614,1615,1613,1616,1614,1610,1617,1616,1611,1617,1610,1610,1616,1613,1613,1614,1612,1612,1615,1589,1611,1618,1617,1619,1620,1611,1599,1609,1597,1619,1611,1609,1599,1619,1609,1621,1604,1605,1584,1605,1548,1622,1603,1604,1622,1623,1603,1623,1619,1599,1623,1599,1603,1624,1620,1619,1621,1622,1604,1624,1619,1623,1584,1621,1605,1620,1625,1618,1620,1618,1611,1585,1621,1584,1626,1623,1622,1626,1624,1623,1627,1622,1621,1585,1627,1621,1627,1626,1622,1628,1624,1626,1629,1627,1585,1629,1630,1627,1630,1628,1626,1628,1631,1624,1631,1625,1620,1631,1620,1624,1630,1626,1627,1589,1582,1537,1547,1580,1585,1617,1632,1616,1614,1633,1634,1614,1634,1615,1616,1632,1633,1616,1633,1614,1617,1635,1632,1618,1636,1635,1618,1635,1617,1615,1637,1589,1635,1638,1632,1632,1639,1633,1633,1640,1634,1636,1641,1635,1633,1639,1640,1632,1638,1639,1635,1641,1638,1636,1642,1641,1639,1643,1644,1638,1645,1643,1641,1646,1645,1642,1647,1646,1638,1643,1639,1641,1645,1638,1639,1644,1640,1642,1646,1641,1648,1628,1630,1649,1630,1629,1650,1651,1625,1652,1650,1631,1625,1636,1618,1625,1651,1636,1648,1652,1628,1649,1648,1630,1650,1625,1631,1652,1631,1628,1629,1585,1653,1654,1647,1642,1651,1642,1636,1651,1654,1642,1654,1655,1647,1656,1654,1651,1657,1656,1650,1658,1657,1652,1659,1658,1648,1659,1648,1649,1658,1652,1648,1656,1651,1650,1657,1650,1652,1660,1661,1656,1661,1655,1654,1661,1654,1656,1660,1656,1657,1662,1657,1658,1663,1658,1659,1663,1662,1658,1662,1660,1657,1637,1582,1589,1664,1637,1634,1637,1615,1634,1640,1664,1634,1665,1664,1640,1640,1644,1665,1666,1665,1644,1643,1666,1644,1645,1667,1668,1643,1668,1666,1646,1669,1667,1645,1668,1643,1646,1667,1645,1647,1669,1646,1647,1670,1669,1671,1668,1667,1672,1666,1668,1672,1673,1666,1674,1667,1669,1675,1669,1670,1671,1672,1668,1674,1671,1667,1675,1674,1669,1676,1674,1675,1677,1678,1679,1677,1680,1678,1666,1673,1665,1679,1678,1681,1682,1665,1673,1683,1684,1682,1679,1681,1683,1682,1684,1665,1683,1681,1684,1673,1685,1682,1672,1686,1685,1682,1685,1687,1672,1671,1686,1685,1686,1688,1673,1672,1685,1685,1688,1687,1689,1690,1691,1691,1686,1671,1676,1691,1674,1689,1691,1676,1691,1671,1674,1690,1686,1691,1690,1688,1686,1683,1687,1692,1692,1690,1689,1687,1688,1690,1679,1692,1693,1687,1690,1692,1682,1687,1683,1692,1689,1693,1679,1693,1677,1683,1692,1679,1649,1629,1653,1659,1649,1694,1694,1695,1659,1653,1694,1649,1585,1580,1653,1696,1675,1670,1655,1670,1647,1697,1698,1676,1697,1676,1675,1655,1696,1670,1696,1697,1675,1699,1700,1680,1693,1701,1699,1702,1701,1693,1698,1702,1689,1698,1689,1676,1702,1693,1689,1693,1699,1677,1699,1680,1677,1703,1662,1663,1663,1659,1695,1703,1663,1695,1704,1661,1660,1705,1660,1662,1703,1705,1662,1705,1704,1660,1704,1706,1661,1706,1696,1655,1706,1655,1661,1705,1707,1708,1706,1709,1697,1703,1707,1705,1703,1710,1707,1705,1708,1704,1704,1709,1706,1706,1697,1696,1709,1698,1697,1704,1708,1709,1695,1711,1712,1713,1714,1715,1714,1700,1699,1711,1713,1716,1695,1710,1703,1714,1699,1715,1713,1715,1716,1711,1716,1712,1695,1712,1710,1717,1718,1719,1720,1702,1698,1720,1719,1702,1708,1717,1720,1708,1720,1709,1709,1720,1698,1717,1719,1720,1712,1721,1722,1707,1717,1708,1722,1718,1717,1710,1722,1707,1710,1712,1722,1722,1721,1718,1707,1722,1717,1723,1716,1715,1719,1721,1723,1712,1716,1721,1719,1718,1721,1702,1723,1701,1701,1715,1699,1701,1723,1715,1702,1719,1723,1723,1721,1716,1724,1568,1725,1726,1567,1724,1727,1569,1726,1728,1566,1727,1724,1567,1568,1726,1569,1567,1728,1570,1566,1727,1566,1569,1729,1726,1724,1730,1727,1726,1731,1728,1727,1730,1726,1729,1731,1727,1730,1732,1578,1570,1576,1575,1733,1575,1732,1733,1576,1733,1734,1575,1578,1732,1579,1735,1736,1577,1734,1735,1579,1577,1735,1577,1576,1734,1732,1570,1728,1737,1728,1731,1733,1732,1737,1734,1733,1738,1733,1737,1738,1734,1738,1739,1735,1734,1739,1737,1732,1728,1740,1724,1725,1740,1725,1741,1729,1724,1740,1740,1741,1742,1731,1743,1744,1730,1745,1743,1729,1746,1745,1740,1742,1746,1730,1729,1745,1731,1730,1743,1729,1740,1746,1743,1747,1748,1746,1742,1749,1745,1746,1750,1743,1745,1747,1744,1743,1748,1745,1750,1747,1746,1749,1750,1744,1748,1751,1752,1753,1725,1725,1753,1741,1736,1754,1755,1735,1739,1754,1736,1735,1754,1756,1744,1751,1756,1757,1744,1757,1731,1744,1757,1737,1731,1758,1754,1739,1759,1755,1754,1759,1754,1758,1758,1739,1760,1760,1738,1761,1761,1737,1757,1761,1738,1737,1760,1739,1738,1762,1758,1760,1763,1759,1758,1764,1760,1761,1765,1761,1757,1765,1757,1756,1764,1761,1765,1762,1760,1764,1763,1758,1762,1766,1767,1736,1766,1736,1755,1768,1583,1574,1574,1579,1769,1769,1768,1574,1736,1770,1579,1770,1769,1579,1771,1772,1568,1773,1771,1565,1568,1565,1771,1581,1773,1565,1772,1725,1568,1767,1774,1736,1774,1770,1736,1772,1775,1725,1775,1752,1725,1747,1776,1777,1751,1748,1778,1748,1747,1777,1748,1777,1778,1751,1778,1779,1747,1750,1776,1780,1781,1782,1750,1781,1776,1781,1749,1783,1750,1749,1781,1780,1776,1781,1784,1777,1776,1785,1778,1777,1786,1779,1778,1787,1786,1785,1788,1785,1784,1784,1776,1780,1785,1777,1784,1787,1785,1788,1786,1778,1785,1789,1780,1790,1788,1784,1789,1789,1784,1780,1790,1780,1782,1783,1782,1781,1790,1782,1783,1791,1792,1741,1792,1793,1742,1753,1791,1741,1794,1783,1793,1792,1742,1741,1793,1783,1749,1742,1793,1749,1794,1790,1783,1795,1788,1796,1795,1787,1788,1796,1789,1797,1797,1790,1794,1796,1788,1789,1797,1789,1790,1798,1796,1799,1798,1795,1796,1800,1797,1794,1799,1796,1797,1799,1797,1800,1801,1799,1802,1803,1793,1792,1800,1794,1803,1802,1800,1804,1804,1803,1805,1803,1794,1793,1801,1798,1799,1802,1799,1800,1804,1800,1803,1805,1803,1792,1805,1792,1791,1806,1802,1807,1807,1804,1808,1808,1805,1809,1809,1791,1753,1809,1805,1791,1806,1801,1802,1807,1802,1804,1808,1804,1805,1810,1753,1752,1810,1809,1753,1811,1812,1786,1812,1813,1779,1813,1756,1751,1811,1786,1787,1812,1779,1786,1813,1751,1779,1814,1765,1756,1815,1764,1765,1816,1762,1764,1814,1756,1813,1815,1765,1814,1816,1764,1815,1817,1762,1816,1817,1816,1818,1817,1763,1762,1763,1817,1819,1817,1818,1820,1814,1812,1821,1821,1811,1822,1814,1813,1812,1815,1814,1821,1816,1815,1823,1821,1812,1811,1816,1823,1818,1823,1821,1822,1815,1821,1823,1817,1820,1819,1818,1823,1824,1820,1825,1819,1818,1824,1825,1823,1822,1824,1820,1818,1825,1819,1826,1827,1759,1763,1827,1819,1827,1763,1828,1766,1755,1819,1825,1826,1759,1829,1755,1829,1828,1755,1827,1829,1759,1830,1831,1801,1831,1832,1798,1832,1833,1795,1833,1811,1787,1832,1795,1798,1833,1787,1795,1831,1798,1801,1830,1801,1806,1822,1833,1834,1824,1834,1835,1825,1835,1826,1822,1811,1833,1824,1822,1834,1825,1824,1835,1834,1832,1836,1835,1836,1837,1834,1833,1832,1835,1834,1836,1826,1835,1837,1827,1826,1838,1836,1832,1831,1827,1838,1829,1826,1837,1838,1836,1831,1839,1837,1836,1839,1837,1839,1840,1838,1840,1841,1829,1838,1841,1838,1837,1840,1840,1842,1843,1829,1841,1828,1839,1831,1830,1841,1843,1844,1828,1841,1844,1841,1840,1843,1840,1839,1842,1839,1830,1842,1828,1844,1766,1766,1844,1845,1766,1845,1767,1846,1807,1847,1847,1808,1848,1848,1809,1810,1848,1808,1809,1847,1807,1808,1846,1806,1807,1849,1848,1850,1851,1847,1849,1851,1846,1847,1849,1847,1848,1850,1848,1810,1852,1810,1752,1850,1810,1852,1852,1752,1853,1854,1849,1855,1855,1850,1856,1856,1852,1857,1857,1852,1853,1856,1850,1852,1857,1853,1858,1854,1851,1849,1855,1849,1850,1857,1859,1860,1856,1860,1861,1854,1855,1862,1855,1856,1861,1856,1857,1860,1857,1858,1859,1855,1861,1862,1854,1862,1863,1862,1861,1864,1863,1862,1865,1861,1860,1866,1860,1859,1867,1861,1866,1864,1860,1867,1866,1863,1865,1868,1862,1864,1865,1865,1869,1870,1864,1871,1869,1866,1871,1864,1864,1869,1865,1869,1872,1870,1869,1873,1872,1869,1874,1873,1869,1871,1874,1865,1870,1868,1867,1875,1866,1875,1876,1874,1877,1876,1875,1866,1875,1871,1875,1874,1871,1867,1877,1875,1877,1878,1876,1879,1878,1880,1879,1874,1876,1872,1879,1881,1881,1880,1882,1879,1873,1874,1879,1876,1878,1872,1873,1879,1881,1879,1880,1883,1851,1854,1884,1846,1851,1885,1830,1806,1884,1885,1846,1883,1884,1851,1885,1806,1846,1843,1842,1886,1842,1830,1885,1844,1887,1845,1843,1886,1887,1844,1843,1887,1842,1885,1886,1887,1886,1888,1886,1885,1884,1845,1887,1889,1887,1888,1889,1886,1884,1888,1845,1889,1890,1767,1845,1890,1767,1890,1891,1890,1892,1893,1891,1890,1893,1890,1889,1892,1889,1894,1892,1888,1883,1894,1889,1888,1894,1888,1884,1883,1891,1893,1895,1896,1897,1863,1897,1883,1854,1897,1854,1863,1896,1863,1868,1882,1898,1899,1899,1900,1872,1900,1901,1870,1901,1896,1868,1901,1868,1870,1900,1870,1872,1899,1872,1881,1882,1899,1881,1902,1895,1893,1903,1893,1892,1904,1892,1894,1905,1894,1883,1905,1883,1897,1904,1894,1905,1903,1892,1904,1902,1893,1903,1906,1897,1896,1907,1905,1906,1908,1904,1907,1909,1903,1908,1909,1902,1903,1908,1903,1904,1906,1905,1897,1907,1904,1905,1910,1911,1912,1910,1913,1907,1908,1907,1913,1910,1912,1913,1910,1907,1906,1900,1911,1910,1901,1910,1906,1900,1910,1901,1901,1906,1896,1914,1912,1915,1909,1908,1914,1909,1914,1916,1916,1915,1917,1914,1913,1912,1916,1914,1915,1908,1913,1914,1918,1900,1899,1919,1899,1898,1917,1918,1919,1919,1918,1899,1918,1912,1911,1918,1915,1912,1918,1911,1900,1917,1915,1918,1775,1920,1752,1920,1853,1752,1920,1921,1853,1921,1858,1853,1921,1922,1858,1922,1859,1858,1922,1923,1859,1923,1867,1859,1923,1924,1867,1924,1877,1867,1925,1878,1877,1926,1880,1878,1927,1882,1880,1927,1928,1882,1926,1927,1880,1925,1926,1878,1924,1925,1877,1891,1895,1929,1767,1930,1774,1891,1929,1930,1767,1891,1930,1895,1931,1929,1932,1882,1928,1932,1898,1882,1895,1902,1931,1909,1933,1934,1902,1909,1934,1902,1934,1931,1898,1935,1919,1919,1936,1917,1917,1937,1916,1916,1933,1909,1916,1937,1933,1917,1936,1937,1919,1935,1936,1898,1932,1935,1938,1939,1940,1940,1941,1942,1942,1581,1582,1943,1944,1945,1943,1945,1938,1938,1945,1939,1940,1939,1941,1942,1941,1581,1943,1938,1946,1938,1940,1947,1940,1942,1948,1942,1582,1637,1938,1947,1946,1942,1637,1948,1940,1948,1947,1943,1946,1949,1949,1946,1950,1948,1664,1951,1947,1951,1952,1946,1952,1950,1948,1637,1664,1947,1948,1951,1946,1947,1952,1949,1950,1953,1951,1664,1665,1952,1951,1684,1950,1952,1681,1953,1678,1680,1953,1950,1678,1950,1681,1678,1952,1684,1681,1951,1665,1684,1954,1943,1949,1955,1944,1943,1955,1956,1944,1954,1955,1943,1957,1956,1955,1957,1955,1958,1959,1958,1960,1961,1960,1962,1583,1962,1580,1959,1957,1958,1961,1959,1960,1583,1961,1962,1963,1958,1955,1964,1960,1958,1965,1962,1960,1653,1580,1962,1653,1962,1965,1965,1960,1964,1964,1958,1963,1963,1955,1954,1966,1949,1953,1700,1953,1680,1700,1966,1953,1966,1954,1949,1694,1653,1965,1967,1965,1964,1968,1964,1963,1969,1963,1954,1694,1965,1967,1967,1964,1968,1968,1963,1969,1969,1954,1966,1714,1969,1966,1713,1968,1969,1711,1967,1968,1695,1694,1967,1714,1966,1700,1713,1969,1714,1711,1968,1713,1695,1967,1711,1944,1970,1971,1941,1972,1773,1939,1973,1972,1944,1971,1945,1941,1773,1581,1945,1971,1973,1939,1972,1941,1945,1973,1939,1971,1974,1975,1972,1771,1773,1973,1976,1972,1971,1975,1973,1970,1974,1971,1973,1975,1976,1972,1976,1771,1970,1977,1974,1977,1978,1974,1979,1775,1772,1974,1980,1975,1975,1979,1976,1976,1772,1771,1974,1978,1980,1975,1980,1979,1976,1979,1772,1977,1981,1978,1982,1977,1970,1956,1970,1944,1982,1983,1977,1956,1982,1970,1984,1985,1959,1985,1986,1957,1986,1982,1956,1768,1984,1961,1984,1959,1961,1985,1957,1959,1986,1956,1957,1768,1961,1583,1769,1987,1984,1987,1988,1985,1988,1989,1986,1989,1982,1986,1769,1984,1768,1989,1983,1982,1987,1985,1984,1988,1986,1985,1983,1981,1977,1983,1990,1981,1991,1983,1989,1774,1992,1770,1770,1987,1769,1992,1988,1987,1991,1990,1983,1993,1991,1989,1992,1993,1988,1770,1992,1987,1993,1989,1988,1979,1994,1775,1980,1994,1979,1978,1995,1980,1981,1996,1978,1978,1996,1995,1980,1995,1994,1981,1997,1996,1995,1998,1999,1994,1999,1920,1996,1998,1995,1995,1999,1994,1994,1920,1775,1997,2000,2001,1996,2001,1998,1997,2001,1996,1999,1921,1920,1998,2002,1999,2001,2003,1998,2000,2004,2001,1999,2002,1921,1998,2003,2002,2001,2004,2003,2000,2005,2004,1990,2006,1997,1990,1997,1981,2007,1990,1991,2007,2006,1990,1774,2008,1992,2008,2009,1993,2009,1991,1993,2008,1993,1992,2009,2007,1991,2010,2007,2009,1930,2011,2008,2011,2010,2009,1930,2008,1774,2011,2009,2008,2012,2013,2005,2012,2005,2000,2006,2000,1997,2006,2012,2000,2014,2006,2007,2014,2012,2006,2010,2014,2007,2015,2010,2011,2015,2016,2010,2016,2017,2014,2017,2012,2014,2017,2013,2012,1929,2011,1930,1929,2015,2011,2016,2014,2010,2005,2018,2004,2005,2019,2018,2004,2018,2020,2003,2020,2021,2003,2021,2002,2002,2021,1922,2002,1922,1921,2004,2020,2003,2021,1923,1922,2018,2022,2023,2020,2023,2024,2019,2022,2018,2018,2023,2020,2021,2024,1923,2019,2025,2022,2020,2024,2021,2023,2026,2027,2024,2027,1924,2025,2028,2022,2022,2028,2026,2025,2029,2028,2022,2026,2023,2023,2027,2024,2024,1924,1923,2027,2030,1925,2027,1925,1924,2030,2031,2032,2030,2033,1926,2030,2032,2033,2030,1926,1925,2026,2030,2027,2026,2031,2030,1927,2034,1928,1927,2035,2034,1926,2033,2035,2035,2036,2037,2035,2032,2036,2035,2037,2034,1926,2035,1927,2035,2033,2032,2038,2036,2032,2038,2031,2026,2037,2036,2038,2039,2038,2028,2037,2038,2039,2038,2026,2028,2038,2032,2031,2039,2028,2029,2029,2040,2039,2039,2041,2037,2039,2040,2041,2042,2043,2025,2013,2042,2019,2042,2025,2019,2013,2019,2005,2044,2042,2013,2044,2013,2017,2045,2044,2017,2046,2045,2016,2045,2017,2016,1931,2046,2015,2046,2016,2015,1931,2015,1929,2047,2044,2045,2048,2045,2046,1934,2046,1931,2049,2042,2044,1934,2048,2046,2048,2047,2045,2047,2049,2044,2049,2043,2042,2043,2029,2025,2043,2050,2029,2029,2050,2040,2041,2051,2034,2051,1932,1928,2051,1928,2034,2041,2034,2037,1933,2048,1934,2052,2047,2048,2053,2049,2047,2054,2043,2049,1933,2052,2048,2052,2053,2047,2053,2054,2049,2054,2050,2043,2055,2056,2057,2051,1935,1932,2041,2058,2055,2055,2057,1936,2055,2058,2056,2051,2055,1935,2041,2055,2051,2055,1936,1935,2059,2056,2060,1937,2059,2052,1936,2057,2059,2059,2053,2052,2059,2057,2056,1937,2052,1933,1936,2059,1937,2059,2060,2053,2061,2056,2058,2054,2061,2040,2053,2060,2061,2061,2058,2041,2061,2060,2056,2061,2041,2040,2053,2061,2054,2054,2040,2050]}"),
 	acoustic: /* @__PURE__ */ JSON.parse("{\"vertices\":[-22738,-41156,346544,-24850,-39750,346703,-24219,-39119,345064,-22579,-39750,344432,-19600,-40157,344026,-25257,-40157,349682,-22662,-41891,349682,-19600,-41891,346621,-19600,-42500,349682,-26256,-37638,346544,-24850,-37479,344432,-25257,-34500,344026,-26991,-34500,346621,-26991,-37561,349682,-27600,-34500,349682,-19600,-37561,342291,-22662,-34500,342291,-19600,-34500,341682,-22738,-37638,343026,-22662,-13500,342291,-25257,-13500,344026,-26991,-13500,346621,-19600,-13500,341682,-27600,-13500,349682,-19600,-42500,388682,-22662,-41891,388682,-25257,-40157,388682,-26991,-37561,388682,-27600,-34500,388682,-27600,-13500,388682,-26991,-10439,349682,-26256,-10362,346544,-25257,-7843,349682,-24850,-8250,346703,-24219,-8881,345064,-24850,-10521,344432,-19600,-10439,342291,-22738,-10362,343026,-22579,-8250,344432,-19600,-7843,344026,-19600,-6109,346621,-22738,-6844,346544,-22662,-6109,349682,-19600,-5500,349682,-26991,-10439,388682,-25257,-7843,388682,-22662,-6109,388682,-19600,-5500,388682,-19600,-41891,391744,-22738,-41156,391821,-19600,-40157,394339,-22579,-39750,393932,-24850,-39750,391661,-24219,-39119,393301,-26991,-34500,391744,-26256,-37638,391821,-24850,-37479,393932,-25257,-34500,394339,-22662,-34500,396073,-19600,-37561,396073,-19600,-34500,396682,-22738,-37638,395339,-19600,-13500,396682,-22662,-13500,396073,-25257,-13500,394339,-26991,-13500,391744,-26256,-10362,391821,-24850,-10521,393932,-24850,-8250,391661,-24219,-8881,393301,-22738,-6844,391821,-19600,-6109,391744,-22579,-8250,393932,-19600,-7843,394339,-22738,-10362,395339,-19600,-10439,396073,19600,-13500,341682,19600,-34500,341682,19600,-41891,346621,19600,-42500,349682,19600,-40157,344026,19600,-37561,342291,22738,-41156,346544,22579,-39750,344432,24219,-39119,345064,24850,-39750,346703,25257,-40157,349682,22662,-41891,349682,22738,-37638,343026,25257,-34500,344026,22662,-34500,342291,24850,-37479,344432,26256,-37638,346544,26991,-34500,346621,26991,-37561,349682,27600,-34500,349682,25257,-13500,344026,22662,-13500,342291,26991,-13500,346621,27600,-13500,349682,19600,-10439,342291,19600,-7843,344026,19600,-6109,346621,19600,-5500,349682,22738,-10362,343026,24219,-8881,345064,24850,-10521,344432,22579,-8250,344432,25257,-7843,349682,24850,-8250,346703,22738,-6844,346544,22662,-6109,349682,26256,-10362,346544,26991,-10439,349682,19600,-37561,396073,19600,-40157,394339,19600,-41891,391744,19600,-42500,388682,19600,-34500,396682,27600,-34500,388682,26991,-37561,388682,25257,-40157,388682,22662,-41891,388682,22738,-41156,391821,24219,-39119,393301,22579,-39750,393932,24850,-39750,391661,26256,-37638,391821,24850,-37479,393932,26991,-34500,391744,25257,-34500,394339,22738,-37638,395339,22662,-34500,396073,19600,-5500,388682,19600,-13500,396682,19600,-10439,396073,19600,-7843,394339,19600,-6109,391744,27600,-13500,388682,25257,-7843,388682,22662,-6109,388682,26991,-10439,388682,26991,-13500,391744,25257,-13500,394339,22662,-13500,396073,26256,-10362,391821,24850,-10521,393932,24219,-8881,393301,24850,-8250,391661,22579,-8250,393932,22738,-6844,391821,22738,-10362,395339,-132409,-106000,435182,-93933,-105391,385182,-90171,-106000,385182,-135817,-103657,431166,-99252,-101061,385182,-97121,-103657,385182,-134306,-105391,433072,-136712,-101061,429756,-100000,-98000,385182,-136854,-98000,429057,-51000,-98000,359182,-51378,-101061,359791,-52456,-103657,361526,-54068,-105391,364121,-55970,-106000,367182,-100000,-15000,385182,-51000,-15000,359182,-136854,-15000,429057,-136988,-104506,435295,-139017,-102601,435460,-137829,-103318,433587,-135962,-105391,437300,-138386,-100954,432741,-140363,-98000,435728,-138790,-98000,432009,-139818,-100878,435570,-140409,-100954,438480,-139182,-103318,437231,-138948,-103657,439561,-141334,-98000,439647,-140912,-101061,441623,-141556,-98000,443170,-129506,-106000,489182,-133139,-105391,489182,-140363,-15000,435728,-138790,-15000,432009,-141556,-15000,443170,-141334,-15000,439647,-97121,-9343,385182,-135817,-9343,431166,-134306,-7609,433072,-99252,-11939,385182,-136712,-11939,429756,-93933,-7609,385182,-132409,-7000,435182,-90171,-7000,385182,-52456,-9343,361526,-54068,-7609,364121,-51378,-11939,359791,-55970,-7000,367182,-138386,-12046,432741,-139017,-10399,435460,-137829,-9682,433587,-139818,-12122,435570,-136988,-8494,435295,-135962,-7609,437300,-139182,-9682,437231,-138948,-9343,439561,-140409,-12046,438480,-140912,-11939,441623,-133139,-7609,489182,-129506,-7000,489182,52456,-103657,361526,51378,-101061,359791,129506,-106000,489182,51000,-98000,359182,55970,-7000,367182,90171,-7000,385182,54068,-105391,364121,-139000,-98000,489182,-138277,-101061,489182,-136219,-103657,489182,-139000,-15000,489182,-136219,-9343,489182,-138277,-11939,489182,-108494,-103657,560891,-111375,-101061,558758,-104679,-105391,562796,-100512,-106000,564182,-112885,-98000,556721,-110829,-100954,561452,-112123,-98000,560080,-109186,-103318,562604,-110860,-100878,563941,-112163,-98000,563935,-107136,-104506,563872,-109791,-102601,563895,-108819,-103657,566532,-109338,-103318,565101,-111273,-100954,566265,-112997,-98000,567698,-112262,-101061,568571,-114498,-98000,570798,-104693,-105391,564991,-112997,-15000,567698,-112163,-15000,563935,-114498,-15000,570798,-112123,-15000,560080,-112885,-15000,556721,-111375,-11939,558758,-108494,-9343,560891,-104679,-7609,562796,-100512,-7000,564182,-109186,-9682,562604,-107136,-8494,563872,-110829,-12046,561452,-109791,-10399,563895,-110860,-12122,563941,-109338,-9682,565101,-108819,-9343,566532,-111273,-12046,566265,-112262,-11939,568571,-104693,-7609,564991,100512,-106000,564182,55970,-106000,367182,90171,-106000,385182,132409,-106000,435182,51000,-15000,359182,52456,-9343,361526,51378,-11939,359791,54068,-7609,364121,132409,-7000,435182,129506,-7000,489182,99252,-101061,385182,97121,-103657,385182,93933,-105391,385182,100000,-98000,385182,134306,-105391,433072,136854,-98000,429057,136712,-101061,429756,135817,-103657,431166,136854,-15000,429057,100000,-15000,385182,137829,-103318,433587,136988,-104506,435295,135962,-105391,437300,139017,-102601,435460,138386,-100954,432741,138790,-98000,432009,140363,-98000,435728,139818,-100878,435570,139182,-103318,437231,140409,-100954,438480,138948,-103657,439561,141334,-98000,439647,140912,-101061,441623,141556,-98000,443170,133139,-105391,489182,138790,-15000,432009,140363,-15000,435728,141334,-15000,439647,141556,-15000,443170,99252,-11939,385182,97121,-9343,385182,93933,-7609,385182,136712,-11939,429756,135817,-9343,431166,134306,-7609,433072,138386,-12046,432741,139017,-10399,435460,139818,-12122,435570,137829,-9682,433587,136988,-8494,435295,135962,-7609,437300,138948,-9343,439561,139182,-9682,437231,140409,-12046,438480,140912,-11939,441623,133139,-7609,489182,100512,-7000,564182,139000,-15000,489182,139000,-98000,489182,136219,-103657,489182,138277,-101061,489182,136219,-9343,489182,138277,-11939,489182,104679,-105391,562796,108494,-103657,560891,111375,-101061,558758,112885,-98000,556721,107136,-104506,563872,109186,-103318,562604,110829,-100954,561452,109791,-102601,563895,112123,-98000,560080,112163,-98000,563935,110860,-100878,563941,108819,-103657,566532,104693,-105391,564991,111273,-100954,566265,109338,-103318,565101,112997,-98000,567698,112262,-101061,568571,114498,-98000,570798,112997,-15000,567698,114498,-15000,570798,112885,-15000,556721,112163,-15000,563935,112123,-15000,560080,104679,-7609,562796,108494,-9343,560891,111375,-11939,558758,107136,-8494,563872,109186,-9682,562604,110829,-12046,561452,109791,-10399,563895,110860,-12122,563941,104693,-7609,564991,108819,-9343,566532,109338,-9682,565101,111273,-12046,566265,112262,-11939,568571,-160275,-101061,639182,-161000,-98000,639182,-158212,-103657,639182,-155124,-105391,639182,-151481,-106000,639182,-161000,-15000,639182,-158212,-9343,639182,-155124,-7609,639182,-151481,-7000,639182,-160275,-11939,639182,-185014,-105391,701915,-187083,-103657,699747,-182434,-106000,704182,-188327,-101061,698008,-188556,-98000,696962,-185412,-105391,706448,-188378,-103318,702292,-187045,-104506,704208,-189032,-102601,704247,-189147,-100954,701241,-189698,-98000,700308,-190315,-98000,704311,-189800,-100878,704273,-188703,-103318,706177,-189634,-100954,707325,-190312,-98000,708361,-187836,-103657,708699,-189338,-101061,710593,-189690,-98000,711842,-190315,-15000,704311,-190312,-15000,708361,-188556,-15000,696962,-189690,-15000,711842,-189698,-15000,700308,-182434,-7000,704182,-185014,-7609,701915,-188327,-11939,698008,-187083,-9343,699747,-189147,-12046,701241,-189032,-10399,704247,-188378,-9682,702292,-189800,-12122,704273,-187045,-8494,704208,-185412,-7609,706448,-188703,-9682,706177,-187836,-9343,708699,-189634,-12046,707325,-189338,-11939,710593,151481,-7000,639182,-172263,-101061,767182,-170165,-103657,767182,-167024,-105391,767182,-163319,-106000,767182,-173000,-98000,767182,-173000,-15000,767182,-125546,-101061,820420,-128276,-98000,818168,-117325,-105391,823675,-121701,-103657,822353,-113085,-106000,824182,-123485,-100954,821972,-122300,-98000,823091,-125673,-98000,820644,-121072,-103318,823131,-121345,-100878,823462,-125673,-15000,820644,-128275,-15000,818168,-122300,-15000,823091,-113554,-105391,825175,-117602,-104506,824181,-114146,-103657,825958,-117789,-103318,824719,-120158,-102601,823767,-118271,-100954,824903,-114771,-101061,826413,-118669,-98000,825137,-115334,-98000,826471,-72191,-106000,836182,-115334,-15000,826471,-118669,-15000,825137,-172263,-11939,767182,-170165,-9343,767182,-167024,-7609,767182,-163319,-7000,767182,-121701,-9343,822353,-125546,-11939,820420,-117325,-7609,823675,-113085,-7000,824182,-123485,-12046,821972,-121345,-12122,823462,-121072,-9682,823131,-118271,-12046,824903,-117789,-9682,824719,-120158,-10399,823767,-114771,-11939,826413,-114146,-9343,825958,-117602,-8494,824181,-113554,-7609,825175,-72191,-7000,836182,163319,-106000,767182,-65995,-105391,839244,-60742,-103657,841839,-57232,-101061,843573,-56000,-98000,844182,60742,-103657,841839,113085,-106000,824182,72191,-106000,836182,-56000,-15000,844182,-57232,-11939,843573,-60742,-9343,841839,-65995,-7609,839244,56000,-15000,844182,57232,-11939,843573,65995,-7609,839244,151481,-106000,639182,182434,-106000,704182,182434,-7000,704182,155124,-105391,639182,161000,-15000,639182,161000,-98000,639182,158212,-103657,639182,160275,-101061,639182,155124,-7609,639182,158212,-9343,639182,160275,-11939,639182,185014,-105391,701915,188327,-101061,698008,188556,-98000,696962,187083,-103657,699747,187045,-104506,704208,185412,-105391,706448,188378,-103318,702292,189032,-102601,704247,189698,-98000,700308,189147,-100954,701241,190315,-98000,704311,189800,-100878,704273,188703,-103318,706177,189634,-100954,707325,190312,-98000,708361,187836,-103657,708699,189338,-101061,710593,189690,-98000,711842,188556,-15000,696962,189698,-15000,700308,190315,-15000,704311,190312,-15000,708361,189690,-15000,711842,188327,-11939,698008,185014,-7609,701915,187083,-9343,699747,189147,-12046,701241,189032,-10399,704247,189800,-12122,704273,188378,-9682,702292,187045,-8494,704208,185412,-7609,706448,188703,-9682,706177,189634,-12046,707325,187836,-9343,708699,189338,-11939,710593,163319,-7000,767182,65995,-105391,839244,57232,-101061,843573,56000,-98000,844182,113554,-105391,825175,114146,-103657,825958,115334,-98000,826471,114771,-101061,826413,113085,-7000,824182,60742,-9343,841839,72191,-7000,836182,114146,-9343,825958,113554,-7609,825175,114771,-11939,826413,115334,-15000,826471,167024,-105391,767182,170165,-103657,767182,172263,-101061,767182,173000,-15000,767182,173000,-98000,767182,117602,-104506,824181,121072,-103318,823131,120158,-102601,823767,117325,-105391,823675,117789,-103318,824719,121701,-103657,822353,118271,-100954,824903,118669,-98000,825137,121345,-100878,823462,122300,-98000,823091,118669,-15000,825137,122300,-15000,823091,128275,-98000,818168,125546,-101061,820420,125673,-98000,820644,123485,-100954,821972,125673,-15000,820644,128276,-15000,818168,167024,-7609,767182,170165,-9343,767182,172263,-11939,767182,121072,-9682,823131,120158,-10399,823767,121345,-12122,823462,118271,-12046,824903,117789,-9682,824719,117602,-8494,824181,117325,-7609,823675,121701,-9343,822353,125546,-11939,820420,123485,-12046,821972,-35246,-17746,-177824,-36541,-19041,-176041,-37094,-17607,-176594,-32500,-19950,-176950,-32500,-17679,-178467,-35107,-19594,-176594,-35246,-20824,-174746,-32500,-21467,-174679,-38324,-17746,-174746,-37094,-19594,-174607,-37450,-19950,-172000,-38967,-17679,-172000,-35179,-21467,-172000,-32500,-22000,-172000,-32500,-15000,-179000,-35179,-13000,-178467,-32500,-13000,-179000,-35179,-15000,-178467,-37450,-15000,-176950,-37450,-13000,-176950,-38967,-13000,-174679,-39500,-15000,-172000,-39500,-13000,-172000,-38967,-15000,-174679,-35246,-10254,-177824,-35107,-8406,-176594,-32500,-8050,-176950,-37094,-10393,-176594,-36541,-8959,-176041,-32500,-10321,-178467,-38324,-10254,-174746,-37094,-8406,-174607,-37450,-8050,-172000,-38967,-10321,-172000,-32500,-6533,-174679,-35179,-6533,-172000,-32500,-6000,-172000,-35246,-7176,-174746,32500,-15000,-179000,32500,-6000,-172000,32500,-21467,-174679,32500,-19950,-176950,32500,-17679,-178467,32500,-22000,-172000,32500,-13000,-179000,32500,-6533,-174679,32500,-8050,-176950,32500,-10321,-178467,35246,-20824,-174746,35107,-19594,-176594,36541,-19041,-176041,35246,-17746,-177824,37094,-17607,-176594,38324,-17746,-174746,37094,-19594,-174607,37450,-19950,-172000,38967,-17679,-172000,35179,-21467,-172000,35179,-15000,-178467,35179,-13000,-178467,37450,-15000,-176950,37450,-13000,-176950,38967,-15000,-174679,39500,-13000,-172000,39500,-15000,-172000,38967,-13000,-174679,35246,-10254,-177824,35107,-8406,-176594,36541,-8959,-176041,37094,-10393,-176594,38324,-10254,-174746,37094,-8406,-174607,37450,-8050,-172000,38967,-10321,-172000,35246,-7176,-174746,35179,-6533,-172000,-39500,-13000,-6000,-32500,-22000,-6000,-35179,-21467,-6000,-39500,-15000,-6000,-38967,-17679,-6000,-37450,-19950,-6000,-37450,-8050,-6000,-35179,-6533,-6000,-32500,-6000,-6000,-38967,-10321,-6000,32500,-6000,-6000,32500,-22000,-6000,37450,-19950,-6000,35179,-21467,-6000,38967,-17679,-6000,39500,-15000,-6000,39500,-13000,-6000,35179,-6533,-6000,37450,-8050,-6000,38967,-10321,-6000,-37094,-19594,-3393,-38324,-17746,-3254,-35246,-20824,-3254,-36541,-19041,-1959,-32500,-21467,-3321,-37094,-17607,-1406,-32500,-19950,-1050,-35107,-19594,-1406,-35246,-17746,-176,-32500,-17679,467,-38967,-15000,-3321,-37450,-15000,-1050,-37450,-13000,-1050,-38967,-13000,-3321,-35179,-13000,467,-32500,-13000,1000,-35179,-15000,467,-32500,-15000,1000,-38324,-10254,-3254,-36541,-8959,-1959,-37094,-8406,-3393,-37094,-10393,-1406,-35246,-10254,-176,-32500,-8050,-1050,-32500,-10321,467,-35107,-8406,-1406,-35246,-7176,-3254,-32500,-6533,-3321,32500,-13000,1000,32500,-15000,1000,32500,-21467,-3321,32500,-19950,-1050,32500,-17679,467,32500,-8050,-1050,32500,-6533,-3321,32500,-10321,467,35246,-20824,-3254,38324,-17746,-3254,36541,-19041,-1959,37094,-19594,-3393,35246,-17746,-176,35107,-19594,-1406,37094,-17607,-1406,38967,-15000,-3321,37450,-15000,-1050,38967,-13000,-3321,37450,-13000,-1050,35179,-15000,467,35179,-13000,467,38324,-10254,-3254,36541,-8959,-1959,37094,-10393,-1406,37094,-8406,-3393,35246,-10254,-176,35107,-8406,-1406,35246,-7176,-3254,-23144,-70669,345831,-21021,-76021,352500,-24706,-70506,352500,-15669,-70669,338356,-15330,-75156,341344,-18815,-73815,342685,-15669,-78144,345831,-20156,-75156,346170,-15506,-79706,352500,-20156,-70330,341344,-21021,-64000,340479,-15506,-64000,336794,-24706,-64000,345994,-26000,-64000,352500,-9000,-76021,340479,-9000,-79706,345994,9000,-76021,340479,-9000,-81000,352500,9000,-79706,345994,-9000,-70506,336794,-9000,-64000,335500,9000,-70506,336794,9000,-64000,335500,-24706,-20000,345994,-26000,-20000,352500,-21021,-20000,340479,-15506,-20000,336794,-9000,-20000,335500,-9000,-81000,367500,-15669,-78144,374169,-21021,-76021,367500,-15506,-79706,367500,-20156,-75156,373830,-9000,-79706,374006,-24706,-70506,367500,-23144,-70669,374169,-24706,-64000,374006,-26000,-64000,367500,-15330,-75156,378656,-18815,-73815,377315,-9000,-76021,379521,-15669,-70669,381644,-9000,-70506,383206,-15506,-64000,383206,-9000,-64000,384500,-20156,-70330,378656,-21021,-64000,379521,-9000,-20000,384500,-15506,-20000,383206,-26000,-20000,367500,-21021,-20000,379521,-24706,-20000,374006,9000,-81000,352500,15669,-78144,345831,15506,-79706,352500,15506,-64000,336794,15669,-70669,338356,15330,-75156,341344,21021,-76021,352500,23144,-70669,345831,24706,-70506,352500,18815,-73815,342685,20156,-75156,346170,21021,-64000,340479,20156,-70330,341344,24706,-64000,345994,26000,-64000,352500,15506,-20000,336794,21021,-20000,340479,26000,-20000,352500,9000,-20000,335500,24706,-20000,345994,9000,-81000,367500,15506,-79706,367500,9000,-79706,374006,15669,-78144,374169,9000,-76021,379521,9000,-70506,383206,9000,-64000,384500,15330,-75156,378656,15669,-70669,381644,15506,-64000,383206,26000,-64000,367500,24706,-70506,367500,21021,-76021,367500,20156,-75156,373830,24706,-64000,374006,23144,-70669,374169,18815,-73815,377315,21021,-64000,379521,20156,-70330,378656,9000,-20000,384500,15506,-20000,383206,26000,-20000,367500,24706,-20000,374006,21021,-20000,379521,-23144,-13331,345831,-18815,-10185,342685,-20156,-13670,341344,-21021,-7979,352500,-24706,-13494,352500,-20156,-8844,346170,-15669,-13331,338356,-15330,-8844,341344,-9000,-7979,340479,-9000,-13494,336794,-9000,-4294,345994,-15669,-5856,345831,-15506,-4294,352500,-9000,-3000,352500,-21021,-7979,367500,-15506,-4294,367500,-24706,-13494,367500,-20156,-8844,373830,-15669,-5856,374169,-23144,-13331,374169,-18815,-10185,377315,-15669,-13331,381644,-20156,-13670,378656,-15330,-8844,378656,-9000,-4294,374006,-9000,-3000,367500,9000,-4294,374006,-9000,-7979,379521,-9000,-13494,383206,9000,-7979,379521,9000,-13494,383206,9000,-7979,340479,15330,-8844,341344,15669,-13331,338356,9000,-13494,336794,15669,-5856,345831,9000,-3000,352500,9000,-4294,345994,15506,-4294,352500,20156,-13670,341344,23144,-13331,345831,18815,-10185,342685,24706,-13494,352500,21021,-7979,352500,20156,-8844,346170,9000,-3000,367500,15506,-4294,367500,15669,-5856,374169,15669,-13331,381644,15330,-8844,378656,24706,-13494,367500,21021,-7979,367500,23144,-13331,374169,18815,-10185,377315,20156,-8844,373830,20156,-13670,378656,-39118,-21076,-171096,-39049,-21478,-170832,-39334,-21358,-170597,-38456,-21884,-170614,-39026,-21745,-170411,-38520,-21555,-171118,-38569,-21062,-171458,-39135,-20480,-171252,-39565,-20480,-170737,-39469,-21046,-170679,-38596,-20480,-171584,-38387,-22000,-170025,-38941,-21884,-169812,-39409,-21478,-170236,-39417,-21555,-169634,-39676,-21076,-170174,-39821,-20480,-170117,-39741,-21062,-169520,-39865,-20480,-169486,-36836,-21884,-171299,-36990,-21555,-171769,-36655,-22000,-170744,-37092,-21062,-172084,-37128,-20480,-172194,-37860,-22000,-164116,-39259,-21062,-163995,-39374,-20480,-163985,-38930,-21555,-164023,-38439,-21884,-164066,-32945,-20480,-173204,-32922,-21062,-173090,-32858,-21555,-172767,-32648,-22000,-171712,-32762,-21884,-172283,-27471,-22000,-172523,-39821,-7220,-170117,-39565,-7220,-170737,-39135,-7220,-171252,-37852,-21884,-157078,-37272,-22000,-157124,-38343,-21555,-157038,-38672,-21062,-157012,-38787,-20480,-157003,-39865,-7220,-169486,-38596,-7220,-171584,-39374,-7220,-163985,-37128,-7220,-172194,-32945,-7220,-173204,-39118,-6624,-171096,-39469,-6654,-170679,-39334,-6342,-170597,-38569,-6638,-171458,-39049,-6222,-170832,-38520,-6145,-171118,-39026,-5955,-170411,-38456,-5816,-170614,-39417,-6145,-169634,-39676,-6624,-170174,-39741,-6638,-169520,-39409,-6222,-170236,-38387,-5700,-170025,-38941,-5816,-169812,-37092,-6638,-172084,-36990,-6145,-171769,-36836,-5816,-171299,-36655,-5700,-170744,-38439,-5816,-164066,-38930,-6145,-164023,-37860,-5700,-164116,-39259,-6638,-163995,-32762,-5816,-172283,-32858,-6145,-172767,-32922,-6638,-173090,-32648,-5700,-171712,-27471,-5700,-172523,-38787,-7220,-157003,-38343,-6145,-157038,-38672,-6638,-157012,-37272,-5700,-157124,-37852,-5816,-157078,-27668,-20480,-174031,-27653,-21062,-173916,-27610,-21555,-173589,-27546,-21884,-173100,-21506,-21062,-174558,-21478,-21555,-174230,-21436,-21884,-173738,-21386,-22000,-173159,-21516,-20480,-174673,-14629,-22000,-173615,-36732,-22000,-150041,-7426,-22000,-173889,-36249,-22000,-142748,-27668,-7220,-174031,-21516,-7220,-174673,-27546,-5816,-173100,-27610,-6145,-173589,-27653,-6638,-173916,-21506,-6638,-174558,-21478,-6145,-174230,-21436,-5816,-173738,-21386,-5700,-173159,-36732,-5700,-150041,-36249,-5700,-142748,-14629,-5700,-173615,-7426,-5700,-173889,-14708,-20480,-175133,-14702,-21062,-175017,-14659,-21884,-174195,-14685,-21555,-174688,-7464,-20480,-175408,-7452,-21555,-174963,-7461,-21062,-175292,-7440,-21884,-174470,0,-21555,-175055,0,-21884,-174562,0,-21062,-175384,0,-20480,-175500,0,-22000,-173980,-14708,-7220,-175133,-7464,-7220,-175408,-14702,-6638,-175017,-14685,-6145,-174688,-14659,-5816,-174195,-7452,-6145,-174963,-7461,-6638,-175292,-7440,-5816,-174470,0,-7220,-175500,0,-6638,-175384,0,-6145,-175055,0,-5816,-174562,0,-5700,-173980,-38249,-20480,-149933,-38133,-21062,-149942,-37804,-21555,-149965,-37313,-21884,-150000,-36830,-21884,-142712,-37322,-21555,-142683,-37651,-21062,-142663,-37767,-20480,-142656,-37351,-20480,-135051,-37235,-21062,-135056,-36906,-21555,-135072,-36413,-21884,-135096,-35832,-22000,-135124,-38249,-7220,-149933,-37767,-7220,-142656,-38133,-6638,-149942,-37804,-6145,-149965,-37313,-5816,-150000,-37651,-6638,-142663,-37322,-6145,-142683,-36830,-5816,-142712,-36906,-6145,-135072,-36413,-5816,-135096,-37235,-6638,-135056,-37351,-7220,-135051,-35832,-5700,-135124,7426,-22000,-173889,7440,-21884,-174470,7452,-21555,-174963,7461,-21062,-175292,7464,-20480,-175408,14708,-20480,-175133,14702,-21062,-175017,14685,-21555,-174688,14659,-21884,-174196,14629,-22000,-173615,21506,-21062,-174558,21478,-21555,-174230,21516,-20480,-174673,21436,-21884,-173738,21386,-22000,-173159,7440,-5816,-174470,7452,-6145,-174963,7426,-5700,-173889,7461,-6638,-175292,7464,-7220,-175408,14708,-7220,-175133,21516,-7220,-174673,14659,-5816,-174196,14685,-6145,-174688,14702,-6638,-175017,14629,-5700,-173615,21478,-6145,-174230,21506,-6638,-174558,21436,-5816,-173738,21386,-5700,-173159,36250,-22000,-142748,35832,-22000,-135124,35832,-5700,-135124,36250,-5700,-142748,27546,-21884,-173100,27471,-22000,-172523,27610,-21555,-173589,27653,-21062,-173916,27668,-20480,-174031,32762,-21884,-172283,32648,-22000,-171712,32858,-21555,-172767,32922,-21062,-173090,32945,-20480,-173204,36732,-22000,-150041,37272,-22000,-157124,27668,-7220,-174031,32945,-7220,-173204,27546,-5816,-173100,27610,-6145,-173589,27653,-6638,-173916,27471,-5700,-172523,32762,-5816,-172283,32648,-5700,-171712,32858,-6145,-172767,32922,-6638,-173090,36732,-5700,-150041,37272,-5700,-157124,36655,-22000,-170744,37860,-22000,-164116,36836,-21884,-171299,36990,-21555,-171769,37092,-21062,-172084,37128,-20480,-172194,38520,-21555,-171118,38456,-21884,-170614,38569,-21062,-171458,38596,-20480,-171584,38387,-22000,-170025,39118,-21076,-171096,39049,-21478,-170832,39026,-21745,-170411,39334,-21358,-170597,39135,-20480,-171252,39565,-20480,-170737,39469,-21046,-170679,38941,-21884,-169812,39409,-21478,-170236,39417,-21555,-169634,39741,-21062,-169520,39821,-20480,-170117,39865,-20480,-169486,39676,-21076,-170174,38439,-21884,-164066,38930,-21555,-164023,39259,-21062,-163995,39374,-20480,-163985,39135,-7220,-171252,39565,-7220,-170737,39821,-7220,-170117,38787,-20480,-157003,38672,-21062,-157012,38343,-21555,-157038,37852,-21884,-157078,38596,-7220,-171584,37128,-7220,-172194,39865,-7220,-169486,39374,-7220,-163985,36655,-5700,-170744,36836,-5816,-171299,36990,-6145,-171769,37092,-6638,-172084,37860,-5700,-164116,38569,-6638,-171458,38520,-6145,-171118,38456,-5816,-170614,38387,-5700,-170025,39118,-6624,-171096,39334,-6342,-170597,39469,-6654,-170679,39026,-5955,-170411,39049,-6222,-170832,39676,-6624,-170174,39409,-6222,-170236,39417,-6145,-169634,39741,-6638,-169520,38941,-5816,-169812,38439,-5816,-164066,38930,-6145,-164023,39259,-6638,-163995,38787,-7220,-157003,37852,-5816,-157078,38343,-6145,-157038,38672,-6638,-157012,38249,-20480,-149933,38133,-21062,-149942,37804,-21555,-149965,37313,-21884,-150000,37651,-21062,-142663,36830,-21884,-142712,37767,-20480,-142656,37322,-21555,-142683,36413,-21884,-135096,36906,-21555,-135072,37235,-21062,-135056,37351,-20480,-135051,38249,-7220,-149933,37767,-7220,-142656,37313,-5816,-150000,37804,-6145,-149965,38133,-6638,-149942,36830,-5816,-142712,37322,-6145,-142683,37651,-6638,-142663,36413,-5816,-135096,36906,-6145,-135072,37235,-6638,-135056,37351,-7220,-135051,-37009,-20480,-126997,-36893,-21062,-127001,-36564,-21555,-127013,-36071,-21884,-127031,-35490,-22000,-127052,-36634,-21062,-118378,-36305,-21555,-118386,-36750,-20480,-118375,-35812,-21884,-118397,-35230,-22000,-118411,-36564,-6145,-127013,-37009,-7220,-126997,-36893,-6638,-127001,-36071,-5816,-127031,-35490,-5700,-127052,-36750,-7220,-118375,-36634,-6638,-118378,-36305,-6145,-118386,-35812,-5816,-118397,-35230,-5700,-118411,-35645,-21884,-109075,-36138,-21555,-109069,-35063,-22000,-109082,-36467,-21062,-109066,-36583,-20480,-109064,-36467,-6638,-109066,-36583,-7220,-109064,-35645,-5816,-109075,-35063,-5700,-109082,-36138,-6145,-109069,35063,-22000,-109082,35230,-5700,-118411,35490,-5700,-127052,-36401,-21062,-98944,-36072,-21555,-98945,-36517,-20480,-98944,-35578,-21884,-98945,-34997,-22000,-98946,-36115,-21555,-87891,-36444,-21062,-87894,-35621,-21884,-87887,-35040,-22000,-87882,-36560,-20480,-87895,-36401,-6638,-98944,-36517,-7220,-98944,-36072,-6145,-98945,-35578,-5816,-98945,-34997,-5700,-98946,-35040,-5700,-87882,-35621,-5816,-87887,-36444,-6638,-87894,-36115,-6145,-87891,-36560,-7220,-87895,34997,-5700,-98946,34997,-22000,-98946,35230,-22000,-118411,35490,-22000,-127052,35063,-5700,-109082,36071,-21884,-127031,36564,-21555,-127013,36893,-21062,-127001,37009,-20480,-126997,35812,-21884,-118397,36305,-21555,-118386,36634,-21062,-118378,36750,-20480,-118375,37009,-7220,-126997,36071,-5816,-127031,36564,-6145,-127013,36893,-6638,-127001,35812,-5816,-118397,36305,-6145,-118386,36634,-6638,-118378,36750,-7220,-118375,36138,-21555,-109069,35645,-21884,-109075,36467,-21062,-109066,36583,-20480,-109064,35645,-5816,-109075,36138,-6145,-109069,36467,-6638,-109066,36583,-7220,-109064,35040,-5700,-87882,35040,-22000,-87882,35578,-21884,-98945,36072,-21555,-98945,36401,-21062,-98944,36517,-20480,-98944,36444,-21062,-87894,36115,-21555,-87891,35621,-21884,-87887,36560,-20480,-87895,36401,-6638,-98944,36072,-6145,-98945,36517,-7220,-98944,35578,-5816,-98945,36444,-6638,-87894,36115,-6145,-87891,36560,-7220,-87895,35621,-5816,-87887,-36605,-21062,-75794,-36721,-20480,-75796,-36276,-21555,-75788,-35783,-21884,-75780,-35201,-22000,-75769,-36071,-21884,-62504,-36564,-21555,-62516,-36893,-21062,-62525,-37009,-20480,-62528,-35489,-22000,-62489,-36605,-6638,-75794,-36276,-6145,-75788,-36721,-7220,-75796,-35201,-5700,-75769,-35783,-5816,-75780,-36893,-6638,-62525,-37009,-7220,-62528,-36564,-6145,-62516,-36071,-5816,-62504,-35489,-5700,-62489,-36494,-21884,-47939,-36987,-21555,-47955,-37317,-21062,-47965,-35913,-22000,-47920,-37432,-20480,-47969,-37432,-7220,-47969,-35913,-5700,-47920,-36494,-5816,-47939,-36987,-6145,-47955,-37317,-6638,-47965,35489,-22000,-62489,35201,-22000,-75769,35489,-5700,-62489,35201,-5700,-75769,35913,-5700,-47920,35913,-22000,-47920,36276,-21555,-75788,35783,-21884,-75780,36605,-21062,-75794,36721,-20480,-75796,36071,-21884,-62504,36564,-21555,-62516,36893,-21062,-62525,37009,-20480,-62528,36605,-6638,-75794,36276,-6145,-75788,35783,-5816,-75780,36721,-7220,-75796,36071,-5816,-62504,36564,-6145,-62516,36893,-6638,-62525,37009,-7220,-62528,37432,-20480,-47969,37317,-21062,-47965,36987,-21555,-47955,36494,-21884,-47939,36494,-5816,-47939,36987,-6145,-47955,37317,-6638,-47965,37432,-7220,-47969,-37033,-21884,-32793,-36459,-22000,-32566,-37517,-21555,-33054,-37838,-21062,-33309,-37946,-20480,-33519,-35744,-22000,-31782,-34469,-22000,-30546,-31496,-22000,-27808,-33038,-22000,-29231,-29889,-22000,-26243,-28261,-22000,-24499,-37536,-21491,-32551,-37734,-21041,-32702,-37889,-20480,-32852,-37179,-21716,-32301,-37289,-21491,-31880,-37491,-21354,-32187,-36750,-21884,-32021,-37611,-21027,-32143,-37684,-20480,-32116,-36950,-21555,-31509,-37342,-21041,-31637,-37364,-20480,-31422,-37029,-21062,-31107,-36162,-21884,-31377,-36516,-21555,-31034,-36976,-20480,-30877,-36753,-21062,-30804,-36836,-20480,-30723,-34868,-21884,-30123,-37364,-7220,-31422,-37684,-7220,-32116,-37889,-7220,-32852,-37946,-7220,-33519,-37517,-6145,-33054,-37033,-5816,-32793,-36459,-5700,-32566,-35744,-5700,-31782,-37838,-6638,-33309,-34469,-5700,-30546,-31496,-5700,-27808,-29889,-5700,-26243,-33038,-5700,-29231,-28261,-5700,-24499,-36836,-7220,-30723,-36976,-7220,-30877,-37536,-6209,-32551,-37734,-6659,-32702,-37289,-6209,-31880,-37491,-6346,-32187,-37611,-6673,-32143,-37179,-5984,-32301,-36750,-5816,-32021,-37342,-6659,-31637,-36162,-5816,-31377,-36950,-6145,-31509,-37029,-6638,-31107,-36753,-6638,-30804,-36516,-6145,-31034,-34868,-5816,-30123,-35432,-21062,-29524,-35206,-21555,-29764,-35512,-20480,-29440,-34067,-20480,-28113,-33989,-21062,-28198,-33432,-21884,-28804,-33766,-21555,-28441,-31896,-21884,-27386,-32236,-21555,-27029,-32542,-20480,-26706,-32463,-21062,-26789,-30657,-21555,-25491,-30305,-21884,-25836,-30893,-21062,-25261,-30976,-20480,-25180,-29071,-21555,-23792,-28700,-21884,-24116,-29320,-21062,-23575,-29407,-20480,-23499,-27125,-21884,-22190,-26660,-22000,-22540,-27519,-21555,-21893,-27782,-21062,-21695,-27875,-20480,-21625,-25624,-21884,-20021,-25131,-22000,-20330,-26042,-21555,-19759,-26420,-20480,-19522,-26322,-21062,-19583,-30976,-7220,-25180,-32542,-7220,-26706,-34067,-7220,-28113,-35512,-7220,-29440,-35432,-6638,-29524,-35206,-6145,-29764,-33989,-6638,-28198,-33766,-6145,-28441,-33432,-5816,-28804,-32463,-6638,-26789,-32236,-6145,-27029,-31896,-5816,-27386,-30657,-6145,-25491,-30305,-5816,-25836,-30893,-6638,-25261,-29407,-7220,-23499,-27875,-7220,-21625,-26420,-7220,-19522,-28700,-5816,-24116,-29320,-6638,-23575,-29071,-6145,-23792,-27782,-6638,-21695,-27519,-6145,-21893,-27125,-5816,-22190,-26660,-5700,-22540,-26322,-6638,-19583,-26042,-6145,-19759,-25624,-5816,-20021,-25131,-5700,-20330,26660,-22000,-22540,28261,-22000,-24499,25131,-5700,-20330,26660,-5700,-22540,28261,-5700,-24499,-24977,-21062,-17204,-24682,-21555,-17352,-25081,-20480,-17152,-24241,-21884,-17574,-23721,-22000,-17835,-23788,-21062,-14520,-23480,-21555,-14638,-23897,-20480,-14478,-23020,-21884,-14815,-22476,-22000,-15024,-21440,-22000,-11866,-22001,-21884,-11712,-22477,-21555,-11581,-22795,-21062,-11494,-22907,-20480,-11463,-22037,-21062,-8090,-22152,-20480,-8070,-21713,-21555,-8146,-21226,-21884,-8231,-20653,-22000,-8331,-25081,-7220,-17152,-23897,-7220,-14478,-24682,-6145,-17352,-24241,-5816,-17574,-24977,-6638,-17204,-23721,-5700,-17835,-23788,-6638,-14520,-23480,-6145,-14638,-23020,-5816,-14815,-22476,-5700,-15024,-22152,-7220,-8070,-22907,-7220,-11463,-21440,-5700,-11866,-22001,-5816,-11712,-22477,-6145,-11581,-22795,-6638,-11494,-21226,-5816,-8231,-20653,-5700,-8331,-22037,-6638,-8090,-21713,-6145,-8146,-20153,-22000,-4387,-20733,-21884,-4339,-21225,-21555,-4298,-21554,-21062,-4271,-21669,-20480,-4261,-20621,-21884,-1520,-21115,-21555,-1519,-21444,-21062,-1519,-20039,-22000,-1520,-21560,-20480,-1519,-21281,-21076,-923,-20883,-21358,-642,-20998,-21046,-522,-21015,-21478,-954,-21073,-20480,-445,-21422,-20480,-937,-20016,-21884,-939,-20566,-21478,-522,-20612,-21745,-924,-19997,-21555,-445,-20586,-21076,-255,-20566,-20480,-115,-19984,-21062,-116,-19980,-20480,0,-20566,-7220,-115,-21073,-7220,-445,-21422,-7220,-937,-21560,-7220,-1519,-19980,-7220,0,-21669,-7220,-4261,-21554,-6638,-4271,-21225,-6145,-4298,-20733,-5816,-4339,-20153,-5700,-4387,-21444,-6638,-1519,-21115,-6145,-1519,-20621,-5816,-1520,-20039,-5700,-1520,-21281,-6624,-923,-20998,-6654,-522,-20883,-6342,-642,-21015,-6222,-954,-20612,-5955,-924,-20566,-6222,-522,-20016,-5816,-939,-19997,-6145,-445,-19984,-6638,-116,-20586,-6624,-255,23721,-5700,-17835,22476,-5700,-15024,20653,-5700,-8331,21440,-22000,-11866,25131,-22000,-20330,20039,-5700,-1520,20153,-5700,-4387,19980,-7220,0,19984,-6638,-116,19997,-6145,-445,20016,-5816,-939,29889,-22000,-26243,33038,-22000,-29231,31496,-22000,-27808,34469,-22000,-30546,35744,-22000,-31782,37946,-20480,-33519,37838,-21062,-33309,36459,-22000,-32566,37517,-21555,-33054,37033,-21884,-32793,36750,-21884,-32021,36162,-21884,-31377,34868,-21884,-30123,37536,-21491,-32551,37889,-20480,-32852,37734,-21041,-32702,37179,-21716,-32301,37289,-21491,-31880,37491,-21354,-32187,37611,-21027,-32143,37684,-20480,-32116,36950,-21555,-31509,37029,-21062,-31107,37342,-21041,-31637,37364,-20480,-31422,36976,-20480,-30877,36836,-20480,-30723,36753,-21062,-30804,36516,-21555,-31034,37684,-7220,-32116,37364,-7220,-31422,37889,-7220,-32852,37946,-7220,-33519,31496,-5700,-27808,33038,-5700,-29231,34469,-5700,-30546,29889,-5700,-26243,35744,-5700,-31782,36459,-5700,-32566,37033,-5816,-32793,37517,-6145,-33054,37838,-6638,-33309,36976,-7220,-30877,36836,-7220,-30723,36750,-5816,-32021,34868,-5816,-30123,36162,-5816,-31377,37734,-6659,-32702,37536,-6209,-32551,37611,-6673,-32143,37491,-6346,-32187,37289,-6209,-31880,37179,-5984,-32301,37342,-6659,-31637,37029,-6638,-31107,36950,-6145,-31509,36516,-6145,-31034,36753,-6638,-30804,28700,-21884,-24116,30305,-21884,-25836,29071,-21555,-23792,30657,-21555,-25491,29320,-21062,-23575,30893,-21062,-25261,29407,-20480,-23499,30976,-20480,-25180,26420,-20480,-19522,26322,-21062,-19583,27782,-21062,-21695,26042,-21555,-19759,27519,-21555,-21893,27875,-20480,-21625,27125,-21884,-22190,25624,-21884,-20021,32542,-20480,-26706,32463,-21062,-26789,33989,-21062,-28198,32236,-21555,-27029,33766,-21555,-28441,31896,-21884,-27386,33432,-21884,-28804,34067,-20480,-28113,35206,-21555,-29764,35432,-21062,-29524,35512,-20480,-29440,27875,-7220,-21625,29407,-7220,-23499,30976,-7220,-25180,26420,-7220,-19522,30893,-6638,-25261,30657,-6145,-25491,29320,-6638,-23575,29071,-6145,-23792,30305,-5816,-25836,28700,-5816,-24116,25624,-5816,-20021,27125,-5816,-22190,26042,-6145,-19759,27519,-6145,-21893,26322,-6638,-19583,27782,-6638,-21695,35512,-7220,-29440,32542,-7220,-26706,34067,-7220,-28113,31896,-5816,-27386,33432,-5816,-28804,32236,-6145,-27029,33766,-6145,-28441,32463,-6638,-26789,33989,-6638,-28198,35432,-6638,-29524,35206,-6145,-29764,23721,-22000,-17835,22476,-22000,-15024,20653,-22000,-8331,21440,-5700,-11866,20153,-22000,-4387,20016,-21884,-939,19997,-21555,-445,20039,-22000,-1520,19984,-21062,-116,19980,-20480,0,24241,-21884,-17574,24682,-21555,-17352,24977,-21062,-17204,25081,-20480,-17152,23788,-21062,-14520,23480,-21555,-14638,23020,-21884,-14815,23897,-20480,-14478,22001,-21884,-11712,22477,-21555,-11581,22795,-21062,-11494,22907,-20480,-11463,21226,-21884,-8231,22037,-21062,-8090,21713,-21555,-8146,22152,-20480,-8070,25081,-7220,-17152,23897,-7220,-14478,24241,-5816,-17574,24682,-6145,-17352,24977,-6638,-17204,23480,-6145,-14638,23020,-5816,-14815,23788,-6638,-14520,22907,-7220,-11463,22152,-7220,-8070,22001,-5816,-11712,22795,-6638,-11494,22477,-6145,-11581,21226,-5816,-8231,21713,-6145,-8146,22037,-6638,-8090,20733,-21884,-4339,21554,-21062,-4271,21225,-21555,-4298,21669,-20480,-4261,21115,-21555,-1519,20621,-21884,-1520,21444,-21062,-1519,21560,-20480,-1519,21015,-21478,-954,20612,-21745,-924,20883,-21358,-642,20566,-21478,-522,20566,-20480,-115,20586,-21076,-255,21073,-20480,-445,20998,-21046,-522,21281,-21076,-923,21422,-20480,-937,21422,-7220,-937,21073,-7220,-445,20566,-7220,-115,21669,-7220,-4261,21560,-7220,-1519,21554,-6638,-4271,21225,-6145,-4298,20733,-5816,-4339,21444,-6638,-1519,21115,-6145,-1519,20621,-5816,-1520,20612,-5955,-924,20566,-6222,-522,20883,-6342,-642,21015,-6222,-954,20998,-6654,-522,20586,-6624,-255,21281,-6624,-923],\"faces\":[0,1,2,0,3,4,5,1,0,6,0,7,0,2,3,0,4,7,5,0,6,6,7,8,9,10,2,9,1,5,11,10,9,12,9,13,9,2,1,12,13,14,11,9,12,9,5,13,15,16,17,4,18,15,18,11,16,18,2,10,18,3,2,15,18,16,4,3,18,18,10,11,17,16,19,16,11,20,11,12,21,17,19,22,16,20,19,11,21,20,12,23,21,12,14,23,24,6,8,25,5,6,26,13,5,27,14,13,27,28,14,26,27,13,25,26,5,24,25,6,29,14,28,29,23,14,30,31,21,32,33,31,30,21,23,32,31,30,31,20,21,31,34,35,31,35,20,31,33,34,19,36,22,20,37,19,37,34,38,37,39,36,19,37,36,20,35,37,37,38,39,37,35,34,40,41,42,39,38,41,41,33,32,40,42,43,41,38,34,39,41,40,41,32,42,41,34,33,30,29,44,32,44,45,42,45,46,43,46,47,43,42,46,42,32,45,32,30,44,30,23,29,48,25,24,48,49,25,50,51,49,49,52,26,49,51,53,49,53,52,49,26,25,50,49,48,27,54,28,27,55,54,26,52,55,55,56,57,55,52,53,26,55,27,55,57,54,55,53,56,58,59,60,57,61,58,61,50,59,61,53,51,61,56,53,61,51,50,57,56,61,58,61,59,62,63,58,63,64,57,62,58,60,63,57,58,64,54,57,65,28,54,64,65,54,65,29,28,65,66,44,64,67,66,66,68,45,66,67,69,65,44,29,64,66,65,66,45,44,66,69,68,70,68,69,46,70,71,70,72,73,45,68,70,46,71,47,45,70,46,70,73,71,70,69,72,74,69,67,75,74,63,73,72,74,74,67,64,74,72,69,74,64,63,73,74,75,75,63,62,22,76,77,8,78,79,7,80,78,4,81,80,15,77,81,22,77,17,8,7,78,7,4,80,4,15,81,15,17,77,82,83,84,82,85,86,80,83,82,82,84,85,82,86,87,80,82,78,78,87,79,78,82,87,88,84,83,88,80,81,89,88,90,90,81,77,88,91,84,88,83,80,89,91,88,90,88,81,92,89,93,86,92,94,94,93,95,92,84,91,92,85,84,92,91,89,86,85,92,94,92,93,93,89,96,89,90,97,90,77,76,95,93,98,95,98,99,93,96,98,89,97,96,90,76,97,100,76,22,101,100,36,102,101,39,103,102,40,100,22,36,101,36,39,102,39,40,103,40,43,100,97,76,101,104,100,104,96,97,104,105,106,100,104,97,101,107,104,104,106,96,104,107,105,108,109,110,110,107,101,110,109,105,111,110,102,110,101,102,108,110,111,111,102,103,110,105,107,112,106,105,112,109,108,96,106,112,98,112,113,112,105,109,98,113,99,96,112,98,112,108,113,79,24,8,114,60,59,115,59,50,116,50,48,117,48,24,117,116,48,116,115,50,79,117,24,114,118,60,115,114,59,94,119,120,86,120,121,94,95,119,86,94,120,87,86,121,79,87,122,87,121,122,79,122,117,122,116,117,123,124,125,123,126,124,123,125,115,121,126,123,122,123,116,123,115,116,121,123,122,127,128,124,127,126,121,129,127,120,129,120,119,130,127,129,127,124,126,127,121,120,130,128,127,131,125,124,131,128,130,115,125,131,114,132,118,115,131,114,131,130,132,114,131,132,131,124,128,43,47,133,43,133,103,75,62,134,73,75,135,71,73,136,75,134,135,47,71,137,134,60,118,134,62,60,47,137,133,71,136,137,73,135,136,99,138,119,139,113,108,140,108,111,141,138,99,139,141,113,133,111,103,99,119,95,140,139,108,133,140,111,141,99,113,129,119,138,129,138,142,130,142,143,132,143,144,118,144,134,130,129,142,132,130,143,118,132,144,145,143,142,139,145,141,141,142,138,145,146,143,145,147,146,145,148,147,141,145,142,139,148,145,136,149,150,137,150,140,150,139,140,136,150,137,150,149,147,150,148,139,150,147,148,137,140,133,144,151,135,143,146,151,151,147,149,151,136,135,143,151,144,144,135,134,151,149,136,151,146,147,152,153,154,155,156,157,158,157,153,159,160,156,152,158,153,158,155,157,155,159,156,159,161,160,156,162,163,157,163,164,153,164,165,154,165,166,156,160,162,157,156,163,153,157,164,154,153,165,161,167,160,160,167,168,160,168,162,161,169,167,170,171,172,158,172,155,173,158,152,158,170,172,173,170,158,174,175,176,155,174,159,159,176,161,174,171,177,174,172,171,159,174,176,155,172,174,174,177,175,175,177,178,178,179,180,173,180,179,177,171,179,177,179,178,175,178,181,170,179,171,173,179,170,181,182,183,181,178,182,178,180,182,184,173,152,184,185,173,185,180,173,176,186,187,161,187,169,181,183,188,175,181,189,176,175,186,161,176,187,175,189,186,181,188,189,190,191,192,193,194,191,167,169,194,195,192,196,167,194,193,193,191,190,190,192,195,195,196,197,198,190,195,199,195,197,168,167,193,200,193,190,168,193,200,199,197,201,198,195,199,200,190,198,202,191,194,202,203,204,186,202,187,187,202,194,202,205,203,187,194,169,186,205,202,202,204,191,206,204,203,192,204,206,192,191,204,192,206,207,192,207,196,206,203,208,207,208,209,207,206,208,208,203,205,208,205,210,210,186,189,210,205,186,209,208,210,211,189,188,209,210,211,211,210,189,207,212,213,207,213,196,209,212,207,165,164,214,164,163,215,216,184,152,163,162,217,197,218,201,196,219,197,163,217,215,166,165,220,221,188,183,222,183,182,223,182,180,222,221,183,223,222,182,185,223,180,221,224,188,211,225,209,188,226,211,209,225,212,211,226,225,188,224,226,223,227,228,185,229,227,184,230,229,222,231,221,223,228,222,185,227,223,184,229,185,222,228,231,228,232,233,227,234,232,232,235,236,237,227,229,227,232,228,237,234,227,232,238,235,232,234,238,232,236,233,228,233,231,239,240,237,235,240,241,241,240,239,236,241,242,240,234,237,240,238,234,236,235,241,235,238,240,241,239,243,242,241,243,242,243,244,239,237,245,245,229,230,245,237,229,236,246,247,242,248,246,231,224,221,233,247,249,231,249,250,231,250,224,242,244,248,236,242,246,233,236,247,231,233,249,250,251,226,251,252,225,252,253,212,253,254,213,250,226,224,251,225,226,252,212,225,253,213,212,249,251,250,252,255,256,247,257,249,257,252,251,257,258,255,252,256,253,249,257,251,257,259,258,257,255,252,247,259,257,260,258,259,255,260,256,255,258,260,261,260,262,256,260,261,260,259,262,262,247,246,262,259,247,263,246,248,261,262,263,263,262,246,253,256,264,253,264,254,256,261,264,265,230,184,165,214,220,164,215,214,166,220,266,267,166,266,267,154,166,268,152,154,268,154,267,168,217,162,168,269,217,270,271,200,272,270,198,218,272,199,270,200,198,218,199,201,272,198,199,197,219,218,271,269,168,271,168,200,196,273,219,213,274,273,213,273,196,216,152,268,215,275,276,217,275,215,215,276,214,214,277,220,220,267,266,214,276,277,217,278,275,220,277,267,276,279,277,278,280,281,275,281,282,276,282,279,277,279,268,275,282,276,278,281,275,277,268,267,283,278,284,283,280,278,284,278,217,284,217,269,279,282,285,279,285,286,279,286,287,286,285,288,279,287,268,289,288,285,289,282,281,290,289,281,291,292,289,291,289,290,290,281,280,289,285,282,289,292,288,293,292,294,295,293,294,294,292,291,293,288,292,287,293,295,286,288,293,287,286,293,294,291,296,295,294,297,297,294,296,297,296,298,287,216,268,295,299,287,287,299,216,290,280,283,291,290,300,296,291,301,298,296,302,290,283,300,291,300,301,296,301,302,298,302,303,304,269,271,304,284,269,305,304,271,306,305,270,219,306,272,219,272,218,306,270,272,305,271,270,307,284,304,308,304,305,309,305,306,273,306,219,307,283,284,308,307,304,309,308,305,273,309,306,310,301,300,308,310,307,307,300,283,310,311,312,307,310,300,308,313,310,310,312,301,310,313,311,309,313,308,314,311,313,315,314,309,309,314,313,315,309,273,315,316,317,315,317,314,312,317,318,312,311,317,301,318,302,318,317,316,301,312,318,314,317,311,302,318,319,318,316,319,302,319,303,274,320,315,274,315,273,320,316,315,265,184,216,254,274,213,254,321,274,322,323,298,297,324,295,298,325,297,322,298,303,298,323,325,297,325,324,295,324,299,326,319,316,327,303,319,327,322,303,326,327,319,320,326,316,328,216,299,329,299,324,330,324,325,331,325,323,328,265,216,329,328,299,331,330,325,330,329,324,329,332,328,329,333,332,334,335,333,336,330,331,337,334,336,334,329,330,334,338,335,336,334,330,337,338,334,334,333,329,332,339,340,328,340,265,328,332,340,341,338,337,342,335,338,339,342,341,333,342,332,332,342,339,333,335,342,341,337,343,342,338,341,344,341,343,344,343,345,339,341,344,345,346,347,348,331,323,343,349,346,348,323,322,336,331,348,337,336,350,343,337,349,345,343,346,336,348,350,337,350,349,274,321,351,320,351,352,326,352,353,327,353,348,274,351,320,320,352,326,327,348,322,326,353,327,354,355,352,356,357,358,356,355,357,354,352,351,356,358,349,352,355,356,356,349,350,352,356,353,353,350,348,353,356,350,359,351,321,359,354,351,360,354,359,358,357,361,361,355,354,349,358,362,358,361,362,360,361,354,349,362,346,361,357,355,362,361,360,362,360,363,346,363,347,346,362,363,364,244,243,365,248,244,366,243,239,367,239,245,368,245,230,364,365,244,366,364,243,365,369,248,368,367,245,367,366,239,263,370,261,261,371,264,264,372,254,264,371,372,261,370,371,263,373,370,248,369,373,248,373,263,374,375,366,376,374,367,364,377,378,364,378,365,366,377,364,374,366,367,376,367,368,366,375,377,379,374,376,374,380,375,381,382,380,379,381,374,374,381,380,383,380,382,377,384,378,375,383,377,383,385,384,383,386,385,375,380,383,383,382,386,377,383,384,379,387,381,386,382,387,385,388,389,379,390,387,385,386,388,386,387,388,388,387,390,381,387,382,388,390,391,389,388,391,389,391,392,384,385,393,378,369,365,385,389,394,378,395,369,389,396,394,385,394,393,384,393,397,378,397,395,378,384,397,389,392,396,371,398,372,370,399,371,400,370,373,395,373,369,371,399,398,370,401,399,395,400,373,400,401,370,402,403,404,397,402,400,393,405,402,402,404,401,402,401,400,393,402,397,397,400,395,402,405,403,406,404,403,399,407,398,399,401,404,399,406,407,399,404,406,407,408,409,406,403,408,407,406,408,408,405,410,408,403,405,410,405,393,409,408,410,410,393,394,411,410,394,409,410,411,411,394,396,398,412,372,372,321,254,413,392,391,414,391,390,415,390,379,416,379,376,416,415,379,415,414,390,417,418,396,417,396,392,413,417,392,414,413,391,414,419,413,413,420,417,416,421,415,415,422,414,414,422,419,413,419,420,416,423,421,415,421,422,424,425,426,427,428,424,422,424,419,419,424,426,419,426,420,424,428,425,422,427,424,420,418,417,420,429,430,426,431,429,420,426,429,426,425,431,420,430,418,432,433,421,434,435,433,421,427,422,432,421,423,434,433,432,433,435,436,421,433,427,433,436,427,437,436,435,438,435,434,439,428,437,440,439,437,439,425,428,438,437,435,440,437,438,437,428,436,427,436,428,441,432,423,439,442,443,425,443,431,425,439,443,439,440,442,396,418,444,411,444,445,409,445,446,407,446,447,396,444,411,411,445,409,409,446,407,407,447,398,448,446,445,449,445,444,430,444,418,450,451,447,448,450,446,449,448,445,430,449,444,450,447,446,431,452,429,429,452,449,431,453,452,452,454,448,452,448,449,453,454,452,429,449,430,443,455,453,455,456,457,453,457,454,442,458,455,442,455,443,458,456,455,443,453,431,455,457,453,458,459,456,450,454,460,460,459,461,460,457,456,450,461,451,460,454,457,460,456,459,450,448,454,450,460,461,461,462,451,463,416,376,464,434,432,441,464,432,464,465,434,466,440,438,465,438,434,465,466,438,466,467,440,466,465,468,468,465,464,469,423,416,470,441,423,442,471,472,458,472,473,459,473,474,459,474,461,458,473,459,442,472,458,467,442,440,467,471,442,461,474,462,475,472,471,476,473,472,477,462,474,372,412,321,478,230,265,478,368,230,479,368,478,479,376,368,398,480,412,340,478,265,339,481,340,482,483,345,482,345,347,344,484,339,345,485,344,345,483,485,344,485,484,339,484,481,340,481,478,412,359,321,486,360,359,487,363,360,488,347,363,488,482,347,487,488,363,486,487,360,412,486,359,481,479,478,484,489,481,490,484,485,491,490,485,491,485,483,490,492,484,484,492,489,481,489,479,489,493,494,489,492,495,493,495,496,489,494,479,489,495,493,497,498,490,498,496,495,499,500,498,498,495,492,498,492,490,499,498,497,497,490,491,498,500,496,494,493,501,501,500,502,502,499,503,501,496,500,502,500,499,494,501,504,493,496,501,504,501,502,505,503,506,505,502,503,504,502,505,507,491,483,507,483,482,497,507,508,499,508,509,503,509,510,506,510,511,506,503,510,503,499,509,499,497,508,497,491,507,487,512,488,513,487,486,480,486,412,488,507,482,488,512,507,487,514,512,513,514,487,480,513,486,512,508,507,514,515,512,515,509,508,515,516,517,515,517,509,514,518,515,512,515,508,515,518,516,519,516,518,520,513,480,513,519,518,513,518,514,520,519,513,517,516,521,522,521,523,517,521,522,520,523,521,509,522,510,520,521,519,509,517,522,519,521,516,510,524,511,522,523,524,510,522,524,463,376,479,447,525,480,447,480,398,464,470,526,468,464,526,464,441,470,466,468,527,470,423,469,469,416,463,467,527,528,467,466,527,529,526,470,530,468,526,531,527,532,532,468,530,532,527,468,530,526,529,531,528,527,467,528,475,467,475,471,462,533,451,451,525,447,476,534,473,462,535,533,473,477,474,473,534,477,477,535,462,475,476,472,451,533,525,477,536,537,534,538,536,475,528,531,476,539,538,476,475,539,534,476,538,477,534,536,535,477,537,475,531,539,494,463,479,504,540,494,505,541,504,506,542,505,494,540,463,504,541,540,543,544,506,543,506,511,506,544,542,505,542,541,529,470,469,545,546,547,548,529,469,545,530,529,545,549,530,548,550,546,545,547,549,548,545,529,548,546,545,531,532,551,532,530,549,551,549,547,552,551,553,553,547,546,531,551,552,551,547,553,552,553,554,532,549,551,531,552,555,552,554,556,531,555,539,552,556,555,557,558,542,548,463,540,550,540,541,548,469,463,550,548,540,558,550,541,557,542,544,558,541,542,559,558,557,560,546,550,554,553,560,553,546,560,559,560,558,560,550,558,554,560,559,554,559,561,562,544,543,559,557,562,559,562,561,562,557,544,554,561,556,525,563,520,563,564,523,564,565,524,565,543,511,525,520,480,563,523,520,564,524,523,565,511,524,535,537,533,566,567,568,538,569,570,539,569,538,569,568,567,555,568,569,539,555,569,555,556,568,569,567,570,538,570,536,571,570,567,536,570,571,572,571,566,571,567,566,572,566,573,537,571,572,536,571,537,537,572,533,565,562,543,564,574,565,525,533,572,563,573,564,563,572,573,525,572,563,565,574,562,564,573,574,574,561,562,573,575,574,575,556,561,575,568,556,573,566,575,566,568,575,574,575,561,576,577,578,579,576,580,576,581,577,582,581,579,579,581,576,582,579,583,582,577,581,584,578,577,584,585,586,584,586,587,582,585,577,586,582,588,586,585,582,588,583,589,584,577,585,588,582,583,590,591,592,593,594,595,590,593,591,580,576,593,593,595,591,576,594,593,576,578,594,580,593,590,596,597,598,594,596,595,596,599,597,594,578,584,599,587,597,594,584,599,599,584,587,594,599,596,600,601,602,600,603,604,591,600,605,595,603,600,600,604,601,600,602,605,595,600,591,591,605,592,606,607,604,606,603,595,608,607,606,609,606,596,609,596,598,608,606,609,606,595,596,606,604,603,610,611,612,602,613,610,613,608,611,613,604,607,613,601,604,610,613,611,602,601,613,613,607,608,580,590,614,615,610,612,589,583,616,583,579,617,579,580,618,592,614,590,589,616,619,583,617,616,592,620,614,580,614,618,579,618,617,621,602,610,622,605,602,623,620,592,622,623,605,621,622,602,615,621,610,623,592,605,624,625,626,617,624,616,627,625,617,617,625,624,627,617,618,627,626,625,627,628,626,629,626,628,629,630,626,631,629,632,624,630,631,631,630,629,616,624,633,616,633,619,624,626,630,624,631,633,634,620,635,636,635,637,634,618,614,636,627,634,634,614,620,636,634,635,634,627,618,636,628,627,638,636,637,639,640,638,632,629,638,629,636,638,629,628,636,632,638,640,639,638,641,638,637,641,623,635,620,622,642,623,642,643,644,642,645,637,642,644,645,642,637,635,622,643,642,623,642,635,646,647,648,646,645,644,637,645,646,641,646,649,641,649,639,637,646,641,646,648,649,646,644,647,650,647,644,651,650,621,650,643,622,648,647,650,650,644,643,650,622,621,648,650,651,651,621,615,652,598,597,653,588,589,654,586,588,652,597,655,653,654,588,656,655,597,657,656,587,654,657,586,657,587,586,656,597,587,611,658,659,612,659,660,608,661,658,609,652,661,612,611,659,611,608,658,608,609,661,609,598,652,612,662,615,612,660,662,619,653,589,619,663,653,633,664,665,631,666,664,632,667,666,639,668,667,639,667,640,619,665,663,619,633,665,633,631,664,631,632,666,632,640,667,662,669,651,669,670,648,670,671,649,671,668,639,671,639,649,670,649,648,669,648,651,662,651,615,657,672,673,674,675,672,674,657,654,673,672,675,676,654,653,676,674,654,657,673,656,674,672,657,673,675,677,678,679,674,674,679,675,680,675,679,678,674,676,680,679,678,680,678,681,680,677,675,656,673,682,673,677,683,684,682,683,682,652,655,656,682,655,673,683,682,682,685,652,684,685,682,686,684,683,687,686,688,687,688,689,686,683,688,688,681,689,688,680,681,683,680,688,683,677,680,690,658,661,684,690,685,685,661,652,690,691,692,685,690,661,690,693,691,690,692,658,684,693,690,694,691,693,694,684,686,695,694,696,696,686,687,694,697,691,694,693,684,695,697,694,696,694,686,698,691,697,658,692,698,698,697,695,698,692,691,698,695,699,658,698,659,659,699,660,659,698,699,663,676,653,696,687,700,700,689,701,663,702,676,702,703,678,700,687,689,702,678,676,703,681,678,704,689,681,703,704,681,704,701,689,699,695,705,660,699,706,695,696,707,699,705,706,695,707,705,696,700,707,660,706,662,664,708,665,709,664,666,709,710,711,665,702,663,709,711,664,664,711,708,708,711,710,665,708,702,703,712,704,708,713,703,712,710,714,709,714,710,712,713,710,703,713,712,708,703,702,708,710,713,715,666,667,716,709,715,716,717,718,716,715,717,716,714,709,715,709,666,717,715,667,717,667,668,701,719,720,719,716,718,712,716,719,701,720,700,719,718,720,712,714,716,704,719,701,704,712,719,721,722,723,721,724,722,721,723,718,721,718,717,670,721,671,671,717,668,670,724,721,671,721,717,725,723,722,725,726,705,720,707,700,718,725,720,725,705,707,725,722,726,718,723,725,720,725,707,727,726,722,727,724,670,705,726,727,706,727,669,727,722,724,706,669,662,705,727,706,727,670,669,728,729,730,731,732,733,734,735,733,729,735,734,734,733,732,728,735,729,729,734,736,728,733,735,731,737,738,728,737,733,731,738,739,738,737,728,740,728,730,731,733,737,740,730,741,738,728,740,734,732,742,736,734,743,743,742,744,745,743,746,743,744,746,734,742,743,736,743,745,747,731,739,742,732,731,742,731,747,747,739,748,742,749,744,747,750,749,742,747,749,747,748,750,751,741,752,738,751,753,739,753,754,755,739,754,751,740,741,738,740,751,739,738,753,755,748,739,756,736,745,757,758,759,759,758,729,757,760,758,761,759,756,761,757,759,756,759,736,759,729,736,762,763,764,758,760,763,758,730,729,762,741,730,762,765,741,758,762,730,762,764,765,758,763,762,757,766,767,768,766,757,769,767,766,769,768,770,769,766,768,768,757,761,757,767,760,763,760,767,771,770,772,763,773,774,769,773,767,774,769,771,763,767,773,763,774,764,771,769,770,774,773,769,772,775,776,764,777,765,778,764,774,776,774,771,772,776,771,776,778,774,778,779,764,764,779,777,765,777,752,765,752,741,745,746,780,746,781,782,746,782,780,744,781,746,783,749,750,784,744,749,744,785,781,783,784,749,784,785,744,786,787,788,781,786,782,781,789,790,781,785,789,781,790,786,786,790,787,784,789,785,787,790,789,791,784,783,787,792,791,788,787,793,791,792,784,788,793,794,787,789,792,787,791,793,784,792,789,795,783,750,791,783,795,793,791,796,797,794,793,748,798,750,795,750,798,748,755,798,791,795,796,793,796,799,797,793,799,780,800,756,780,782,801,800,761,756,800,802,761,801,803,802,801,802,800,780,756,745,780,801,800,804,805,770,802,804,768,805,806,772,802,768,761,805,772,770,804,770,768,803,807,804,804,808,805,804,807,808,805,808,809,803,804,802,805,809,806,788,794,810,786,788,811,782,786,812,782,812,801,788,810,811,786,811,812,812,813,803,814,811,810,814,815,811,812,803,801,815,816,813,815,812,811,803,813,816,815,813,812,808,817,809,808,816,818,817,818,815,808,818,817,815,818,816,817,815,814,803,816,807,808,807,816,819,806,809,819,809,820,806,819,775,806,775,772,794,821,810,822,814,810,822,810,821,817,822,823,809,823,820,817,814,822,809,817,823,794,797,821,824,825,826,824,753,751,827,824,828,828,751,752,828,824,751,827,829,824,824,826,753,824,829,825,830,826,825,830,831,832,753,826,830,754,830,833,754,833,755,753,830,754,830,832,833,830,825,831,834,835,836,832,831,835,835,829,827,835,831,825,834,836,837,832,835,834,835,827,836,835,825,829,836,838,839,827,840,838,836,827,838,827,828,840,828,752,777,828,777,840,838,841,842,843,841,838,838,842,839,842,841,844,843,844,841,779,840,777,843,838,840,779,843,840,845,778,776,845,844,846,778,843,779,842,844,847,843,846,844,778,846,843,845,846,778,845,847,844,839,842,848,837,836,839,839,848,849,837,839,849,849,848,850,842,851,848,852,845,776,848,851,853,851,852,854,842,847,851,852,776,775,851,845,852,851,847,845,855,856,857,855,857,858,858,795,798,858,857,795,858,755,833,855,833,832,855,858,833,858,798,755,859,856,855,860,834,837,861,832,834,862,859,861,861,855,832,859,855,861,860,861,834,862,861,860,857,796,795,857,863,796,864,863,865,857,865,863,796,863,864,799,864,866,796,864,799,799,866,797,867,859,862,864,867,866,864,865,868,859,865,856,867,868,859,859,868,865,864,868,867,857,856,865,869,870,862,850,870,869,837,869,860,850,871,870,837,849,869,869,862,860,849,850,869,872,853,854,848,853,850,851,854,853,852,775,819,820,854,819,852,819,854,872,873,853,853,873,871,820,872,854,853,871,850,874,797,866,870,875,867,875,874,866,874,821,797,875,866,867,870,867,862,871,875,870,874,822,821,875,876,874,871,877,878,876,878,877,874,876,822,875,878,876,871,878,875,871,873,877,823,879,872,876,879,823,872,877,873,823,872,820,876,877,879,876,823,822,872,879,877,880,881,882,883,884,881,885,880,886,883,881,885,884,882,881,885,881,880,886,880,887,880,888,887,880,889,888,886,887,890,880,882,889,891,892,884,891,884,883,892,893,884,892,894,893,884,893,882,888,895,896,895,893,894,895,889,882,888,889,895,896,895,897,895,894,897,896,897,898,895,882,893,885,899,883,885,900,899,883,901,891,886,902,900,890,903,902,886,900,885,890,902,886,883,899,901,892,891,904,898,905,906,904,891,901,897,907,905,894,892,908,894,908,907,898,897,905,892,904,908,897,894,907,909,902,903,910,900,902,911,899,900,904,901,912,913,901,899,913,912,901,909,910,902,910,911,900,912,914,904,911,913,899,915,916,888,916,917,887,917,890,887,916,887,888,915,888,896,918,904,919,920,908,918,920,907,908,921,905,907,921,907,920,918,908,904,922,906,905,919,904,914,922,905,921,923,896,898,917,924,890,923,915,896,925,898,906,890,926,903,926,909,903,925,923,898,890,924,926,926,927,909,916,928,917,928,929,930,916,929,928,917,928,931,917,931,924,928,930,932,928,933,931,934,932,930,928,932,933,935,932,934,935,933,932,936,937,938,938,915,923,937,929,916,936,939,937,938,937,915,937,939,930,937,916,915,937,930,929,940,934,941,934,930,939,941,939,936,940,935,934,941,934,939,942,924,931,943,931,933,944,933,935,945,935,940,942,926,924,943,942,931,944,943,933,945,944,935,946,941,936,947,936,938,948,940,941,949,923,925,947,938,949,946,936,947,945,940,948,948,941,946,949,938,923,945,950,944,944,951,943,943,952,942,942,952,927,942,927,926,943,951,952,944,950,951,945,953,950,953,945,948,954,953,948,955,906,922,955,925,906,946,947,956,947,949,957,949,925,955,948,958,954,949,955,957,947,957,956,948,946,959,946,956,959,948,959,958,960,910,909,961,911,910,962,913,911,963,912,913,963,914,912,962,963,913,960,961,910,961,962,911,964,962,961,965,963,962,966,967,914,968,961,960,965,966,963,964,965,962,968,964,961,966,914,963,967,969,970,914,967,919,971,972,969,970,919,967,972,970,969,973,968,960,927,960,909,927,973,960,973,974,968,953,954,975,950,975,976,951,976,977,952,977,973,952,973,927,951,977,952,950,976,951,953,975,950,977,978,974,976,979,978,975,980,979,954,981,980,954,980,975,975,979,976,976,978,977,977,974,973,982,983,984,983,985,984,958,982,981,982,984,981,981,954,958,986,987,964,988,969,967,989,988,966,987,989,965,986,964,968,989,966,965,988,967,966,987,965,964,990,987,986,991,988,989,992,989,987,993,971,969,991,993,988,992,991,989,990,992,987,993,969,988,994,995,993,996,994,991,997,996,992,995,998,971,997,992,990,996,991,992,994,993,991,995,971,993,999,990,986,999,1000,990,974,999,986,974,986,968,978,1001,999,979,1002,1001,980,1002,979,981,1003,980,978,999,974,980,1003,1002,981,984,1003,979,1001,978,1001,1000,999,1002,1004,1005,984,1006,1003,1003,1004,1002,1002,1005,1001,1001,1005,1000,984,985,1006,1003,1006,1004,1005,1007,1000,1000,997,990,1004,1008,1005,1005,1008,1007,1004,1009,1008,1006,1010,1009,985,1011,1010,1000,1007,997,985,1010,1006,1006,1009,1004,985,983,1011,972,971,998,1012,922,921,1013,921,920,1014,920,918,1015,918,919,1015,919,970,1014,918,1015,1013,920,1014,1012,921,1013,1016,1015,970,1017,1014,1015,1018,1013,1014,1019,1012,1013,1016,970,972,1017,1015,1016,1018,1014,1017,1019,1013,1018,1020,1018,1021,1021,1017,1022,1022,1016,1023,1023,972,1024,1020,1019,1018,1021,1018,1017,1022,1017,1016,1023,1016,972,1025,955,922,1026,1025,1012,1025,922,1012,1026,1012,1019,956,1027,1028,959,1028,1029,957,1025,1027,958,1029,982,958,959,1029,959,956,1028,956,957,1027,957,955,1025,1028,1030,1031,1027,1026,1030,1027,1025,1026,1028,1027,1030,1029,1031,1032,982,1032,983,1029,1028,1031,982,1029,1032,1032,1033,1034,1031,1035,1033,1030,1036,1035,1036,1026,1019,983,1034,1037,1036,1019,1020,1030,1026,1036,1031,1030,1035,1032,1031,1033,983,1032,1034,1024,972,998,983,1037,1011,995,1038,998,994,1039,995,996,1040,994,997,1041,996,997,1042,1041,996,1041,1040,994,1040,1039,995,1039,1038,1042,1043,1044,1041,1044,1045,1040,1045,1046,1039,1046,1047,1039,1047,1038,1040,1046,1039,1042,1044,1041,1041,1045,1040,1044,1048,1049,1043,1050,1048,1043,1048,1044,1044,1049,1045,1045,1051,1046,1046,1052,1047,1046,1051,1052,1045,1049,1051,1053,1054,1009,1055,1053,1010,1054,1056,1008,1056,1057,1007,1056,1007,1008,1007,1042,997,1054,1008,1009,1053,1009,1010,1007,1057,1042,1055,1010,1011,1057,1058,1043,1058,1059,1050,1057,1043,1042,1058,1050,1043,1060,1054,1053,1061,1056,1054,1062,1057,1056,1061,1062,1056,1062,1058,1057,1063,1053,1055,1063,1060,1053,1060,1061,1054,1064,1062,1061,1065,1058,1062,1065,1059,1058,1064,1065,1062,1066,1064,1061,1067,1066,1060,1066,1061,1060,1067,1060,1063,1068,1069,998,1069,1024,998,1038,1068,998,1037,1070,1011,1070,1071,1011,1071,1055,1011,1051,1072,1073,1049,1074,1072,1050,1075,1048,1048,1074,1049,1050,1076,1075,1048,1075,1074,1051,1073,1052,1049,1072,1051,1072,1077,1078,1074,1079,1077,1075,1080,1079,1076,1081,1080,1076,1080,1075,1075,1079,1074,1072,1078,1073,1074,1077,1072,1068,1038,1047,1082,1068,1047,1083,1082,1052,1082,1047,1052,1052,1073,1083,1084,1081,1076,1059,1076,1050,1084,1085,1081,1059,1084,1076,1086,1087,1064,1087,1088,1065,1088,1084,1059,1087,1065,1064,1086,1064,1066,1089,1066,1067,1089,1086,1066,1088,1059,1065,1090,1087,1086,1091,1086,1089,1092,1088,1087,1093,1085,1084,1093,1084,1088,1092,1093,1088,1090,1092,1087,1091,1090,1086,1055,1071,1063,1094,1095,1067,1071,1094,1063,1067,1063,1094,1089,1067,1095,1078,1096,1097,1073,1078,1097,1077,1096,1078,1079,1098,1077,1080,1099,1079,1081,1100,1080,1077,1098,1096,1079,1099,1098,1080,1100,1099,1081,1101,1100,1102,1098,1099,1103,1096,1098,1104,1099,1100,1105,1100,1101,1103,1106,1096,1102,1103,1098,1104,1102,1099,1105,1104,1100,1107,1102,1104,1103,1108,1109,1103,1102,1108,1107,1108,1102,1107,1110,1108,1109,1108,1110,1111,1107,1104,1112,1113,1107,1112,1107,1111,1107,1113,1110,1111,1104,1105,1106,1109,1114,1114,1109,1115,1114,1115,1116,1106,1103,1109,1109,1110,1115,1117,1118,1119,1116,1115,1120,1120,1110,1113,1120,1112,1118,1120,1115,1110,1116,1120,1117,1117,1120,1118,1120,1113,1112,1096,1106,1097,1116,1121,1114,1114,1097,1106,1117,1122,1116,1119,1123,1117,1114,1121,1097,1116,1122,1121,1117,1123,1122,1119,1124,1123,1125,1126,1112,1126,1127,1118,1127,1119,1118,1126,1118,1112,1125,1112,1111,1097,1083,1073,1128,1123,1124,1129,1122,1123,1130,1121,1122,1131,1083,1097,1130,1131,1121,1129,1130,1122,1128,1129,1123,1131,1097,1121,1132,1111,1105,1132,1125,1111,1085,1133,1101,1133,1132,1105,1127,1134,1119,1085,1101,1081,1133,1105,1101,1134,1124,1119,1134,1135,1124,1136,1090,1091,1137,1092,1090,1138,1093,1092,1139,1085,1093,1091,1089,1140,1137,1138,1092,1138,1139,1093,1139,1133,1085,1140,1136,1091,1136,1137,1090,1138,1141,1139,1139,1132,1133,1137,1142,1138,1136,1143,1137,1139,1141,1132,1138,1142,1141,1137,1143,1142,1136,1144,1143,1145,1126,1125,1145,1146,1147,1141,1145,1125,1141,1125,1132,1145,1147,1126,1143,1148,1149,1145,1149,1146,1142,1149,1145,1143,1149,1142,1142,1145,1141,1148,1146,1149,1150,1151,1152,1150,1147,1146,1126,1150,1127,1150,1152,1153,1150,1146,1151,1127,1150,1153,1126,1147,1150,1127,1153,1134,1148,1151,1146,1144,1148,1143,1154,1151,1148,1144,1154,1148,1154,1152,1151,1140,1154,1144,1155,1152,1154,1140,1144,1136,1156,1153,1152,1157,1134,1153,1140,1155,1154,1155,1156,1152,1156,1157,1153,1157,1135,1134,1135,1158,1128,1135,1128,1124,1140,1159,1155,1155,1159,1160,1155,1160,1156,1156,1161,1157,1157,1158,1135,1140,1095,1159,1095,1140,1089,1157,1161,1158,1156,1160,1161,1162,1163,1129,1163,1164,1130,1164,1165,1131,1165,1082,1083,1162,1129,1128,1165,1083,1131,1164,1131,1130,1163,1130,1129,1166,1164,1163,1167,1082,1165,1168,1163,1162,1169,1165,1164,1168,1166,1163,1166,1169,1164,1167,1068,1082,1169,1167,1165,1170,1069,1068,1171,1170,1167,1172,1171,1169,1173,1172,1166,1173,1166,1168,1172,1169,1166,1171,1167,1169,1170,1068,1167,1174,1175,1168,1174,1168,1162,1158,1162,1128,1158,1174,1162,1095,1094,1176,1095,1176,1159,1159,1177,1160,1159,1176,1177,1160,1177,1178,1161,1178,1174,1161,1174,1158,1160,1178,1161,1094,1179,1176,1176,1180,1177,1177,1181,1178,1178,1175,1174,1094,1071,1179,1176,1179,1180,1177,1180,1181,1178,1181,1175,1071,1070,1182,1179,1182,1183,1180,1183,1184,1181,1184,1185,1181,1185,1175,1180,1184,1181,1179,1183,1180,1071,1182,1179,1175,1173,1168,1175,1185,1173,1186,1021,1187,1187,1022,1188,1188,1023,1189,1189,1024,1190,1189,1023,1024,1188,1022,1023,1187,1021,1022,1186,1020,1021,1191,1188,1192,1193,1187,1191,1193,1186,1187,1191,1187,1188,1192,1188,1189,1194,1189,1190,1192,1189,1194,1194,1190,1195,1034,1033,1196,1197,1036,1020,1033,1035,1198,1035,1036,1197,1037,1034,1199,1197,1020,1186,1035,1197,1198,1033,1198,1196,1037,1199,1200,1034,1196,1199,1198,1201,1202,1196,1202,1203,1198,1197,1201,1201,1186,1193,1199,1203,1204,1200,1204,1205,1200,1199,1204,1199,1196,1203,1201,1197,1186,1196,1198,1202,1206,1194,1195,1207,1192,1194,1206,1195,1208,1209,1191,1192,1207,1194,1206,1210,1193,1191,1210,1191,1209,1209,1192,1207,1203,1202,1211,1212,1193,1210,1205,1204,1213,1205,1213,1214,1204,1215,1213,1203,1211,1215,1204,1203,1215,1212,1201,1193,1202,1212,1211,1202,1201,1212,1216,1208,1195,1200,1205,1217,1037,1200,1218,1210,1209,1219,1219,1209,1207,1220,1207,1206,1210,1219,1221,1219,1207,1220,1220,1206,1222,1222,1208,1223,1222,1206,1208,1219,1224,1225,1220,1226,1224,1222,1227,1226,1221,1219,1225,1221,1225,1228,1222,1223,1227,1220,1222,1226,1219,1220,1224,1229,1212,1230,1213,1231,1232,1230,1210,1221,1214,1232,1233,1230,1212,1210,1215,1229,1231,1214,1213,1232,1229,1211,1212,1215,1211,1229,1213,1215,1231,1234,1232,1235,1236,1229,1230,1237,1231,1229,1235,1232,1231,1234,1233,1232,1235,1231,1237,1237,1229,1236,1236,1230,1238,1238,1230,1221,1238,1221,1228,1214,1233,1239,1240,1227,1223,1241,1216,1195,1242,1241,1195,1242,1195,1190,1069,1242,1190,1069,1190,1024,1205,1214,1217,1214,1243,1217,1200,1217,1218,1037,1218,1070,1244,1069,1170,1245,1170,1171,1246,1171,1172,1247,1172,1173,1244,1242,1069,1245,1244,1170,1246,1245,1171,1247,1246,1172,1248,1241,1242,1249,1248,1244,1250,1249,1245,1251,1250,1246,1248,1242,1244,1249,1244,1245,1250,1245,1246,1251,1246,1247,1185,1252,1247,1070,1218,1253,1182,1253,1254,1183,1255,1184,1183,1254,1255,1182,1254,1183,1185,1247,1173,1070,1253,1182,1184,1252,1185,1184,1255,1252,1218,1217,1256,1253,1256,1257,1254,1257,1258,1218,1256,1253,1253,1257,1254,1254,1258,1255,1255,1259,1252,1252,1251,1247,1255,1258,1259,1252,1259,1251,1260,1261,1248,1262,1260,1249,1263,1262,1250,1263,1250,1251,1262,1249,1250,1260,1248,1249,1261,1241,1248,1261,1216,1241,1217,1243,1264,1256,1264,1265,1257,1265,1266,1258,1266,1267,1259,1267,1263,1217,1264,1256,1256,1265,1257,1257,1266,1258,1258,1267,1259,1259,1263,1251,1214,1239,1243,1233,1268,1239,1240,1269,1227,1233,1234,1268,1216,1240,1223,1216,1223,1208,1270,1240,1216,1271,1270,1261,1272,1271,1260,1263,1273,1272,1270,1216,1261,1271,1261,1260,1272,1260,1262,1263,1272,1262,1273,1274,1272,1272,1275,1271,1271,1276,1270,1270,1269,1240,1273,1277,1274,1272,1274,1275,1271,1275,1276,1270,1276,1269,1278,1267,1266,1267,1273,1263,1264,1279,1265,1267,1280,1273,1243,1281,1264,1265,1278,1266,1278,1280,1267,1265,1279,1278,1264,1281,1279,1243,1239,1281,1282,1280,1278,1283,1282,1278,1283,1278,1279,1282,1284,1280,1268,1285,1281,1280,1284,1277,1285,1279,1281,1285,1283,1279,1268,1281,1239,1280,1277,1273,1228,1286,1287,1225,1288,1286,1228,1225,1286,1224,1289,1288,1226,1290,1289,1226,1227,1290,1224,1226,1289,1225,1224,1288,1288,1291,1292,1287,1293,1294,1287,1286,1293,1286,1292,1293,1286,1288,1292,1289,1295,1291,1288,1289,1291,1289,1290,1295,1296,1236,1238,1297,1237,1236,1298,1228,1287,1299,1234,1235,1298,1238,1228,1300,1235,1237,1296,1238,1298,1297,1236,1296,1300,1237,1297,1299,1235,1300,1301,1298,1302,1303,1296,1301,1304,1297,1303,1302,1287,1294,1305,1300,1304,1302,1298,1287,1301,1296,1298,1303,1297,1296,1304,1300,1297,1305,1299,1300,1292,1306,1307,1293,1307,1308,1291,1309,1306,1294,1308,1310,1291,1295,1309,1292,1291,1306,1293,1292,1307,1294,1293,1308,1311,1294,1310,1312,1304,1313,1312,1305,1304,1313,1304,1303,1314,1303,1301,1311,1302,1294,1313,1303,1314,1314,1301,1315,1315,1302,1311,1315,1301,1302,1309,1295,1316,1295,1290,1317,1290,1227,1269,1317,1316,1295,1299,1305,1318,1319,1268,1234,1299,1319,1234,1318,1319,1299,1305,1312,1320,1320,1318,1305,1317,1290,1269,1316,1321,1309,1275,1322,1323,1274,1324,1322,1277,1325,1324,1276,1323,1317,1277,1324,1274,1276,1317,1269,1275,1323,1276,1274,1322,1275,1323,1326,1316,1323,1316,1317,1322,1326,1323,1324,1327,1322,1322,1327,1326,1324,1328,1327,1325,1329,1328,1325,1328,1324,1330,1284,1282,1331,1282,1283,1332,1283,1285,1284,1333,1325,1319,1285,1268,1284,1325,1277,1319,1332,1285,1330,1333,1284,1331,1330,1282,1332,1331,1283,1318,1334,1332,1335,1330,1331,1333,1329,1325,1336,1333,1330,1333,1337,1329,1334,1335,1331,1335,1336,1330,1336,1337,1333,1318,1332,1319,1334,1331,1332,1329,1338,1339,1328,1339,1340,1327,1340,1341,1326,1341,1321,1326,1321,1316,1327,1341,1326,1328,1340,1327,1329,1339,1328,1342,1343,1335,1320,1342,1334,1343,1344,1336,1344,1345,1337,1344,1337,1336,1343,1336,1335,1342,1335,1334,1320,1334,1318,1337,1345,1338,1337,1338,1329,1346,1309,1347,1348,1306,1346,1349,1307,1348,1346,1306,1309,1348,1307,1306,1349,1308,1307,1350,1308,1349,1350,1310,1308,1351,1347,1309,1352,1351,1309,1353,1354,1309,1354,1352,1309,1355,1353,1309,1356,1355,1309,1348,1357,1358,1349,1358,1359,1346,1357,1348,1349,1359,1350,1348,1358,1349,1346,1360,1357,1360,1361,1362,1347,1360,1346,1363,1361,1360,1347,1363,1360,1360,1362,1357,1357,1362,1364,1358,1364,1365,1364,1362,1361,1357,1364,1358,1358,1365,1359,1363,1366,1361,1364,1361,1367,1368,1367,1369,1365,1364,1367,1367,1361,1366,1367,1366,1369,1365,1367,1368,1366,1363,1370,1366,1370,1371,1372,1373,1374,1369,1371,1373,1372,1369,1373,1369,1366,1371,1368,1369,1372,1363,1347,1351,1375,1370,1351,1375,1351,1352,1363,1351,1370,1372,1376,1368,1376,1365,1368,1377,1359,1365,1378,1350,1359,1376,1377,1365,1377,1378,1359,1379,1310,1350,1379,1311,1310,1313,1314,1380,1312,1313,1381,1312,1381,1382,1313,1380,1381,1382,1383,1312,1315,1311,1379,1315,1379,1384,1383,1385,1312,1314,1315,1384,1314,1384,1380,1386,1387,1312,1385,1388,1312,1387,1389,1312,1388,1386,1312,1390,1372,1374,1372,1391,1376,1390,1391,1372,1378,1379,1350,1381,1380,1392,1393,1392,1380,1393,1380,1384,1378,1384,1379,1378,1393,1384,1394,1395,1396,1396,1395,1392,1396,1392,1393,1377,1393,1378,1377,1396,1393,1381,1392,1397,1398,1397,1394,1382,1397,1398,1382,1381,1397,1397,1395,1394,1397,1392,1395,1399,1396,1377,1394,1396,1399,1400,1398,1401,1399,1377,1376,1402,1399,1376,1401,1394,1399,1398,1394,1401,1401,1399,1402,1402,1376,1391,1403,1402,1391,1403,1391,1390,1404,1402,1403,1404,1401,1402,1400,1401,1404,1383,1382,1398,1383,1405,1385,1383,1398,1400,1383,1400,1405,1406,1371,1407,1408,1373,1406,1407,1370,1375,1408,1374,1373,1407,1371,1370,1406,1373,1371,1409,1406,1410,1411,1352,1354,1409,1408,1406,1410,1406,1407,1412,1407,1375,1412,1375,1411,1410,1407,1412,1411,1375,1352,1413,1354,1353,1413,1411,1354,1414,1412,1411,1414,1411,1413,1415,1409,1410,1416,1410,1412,1416,1412,1414,1415,1410,1416,1417,1413,1418,1418,1413,1353,1417,1414,1413,1419,1416,1414,1420,1415,1416,1419,1414,1417,1420,1416,1419,1421,1417,1418,1422,1418,1355,1423,1419,1417,1424,1420,1419,1422,1355,1356,1424,1419,1423,1418,1353,1355,1421,1418,1422,1423,1417,1421,1425,1356,1426,1427,1422,1425,1428,1421,1427,1429,1423,1428,1429,1424,1423,1428,1423,1421,1425,1422,1356,1427,1421,1422,1430,1426,1431,1432,1425,1430,1433,1429,1428,1434,1427,1432,1433,1428,1434,1434,1428,1427,1432,1427,1425,1430,1425,1426,1435,1436,1415,1436,1437,1409,1438,1374,1408,1437,1408,1409,1436,1409,1415,1435,1415,1420,1437,1438,1408,1438,1390,1374,1404,1439,1440,1403,1438,1439,1403,1390,1438,1400,1440,1405,1404,1403,1439,1400,1404,1440,1439,1438,1437,1440,1439,1441,1405,1440,1442,1440,1441,1442,1385,1405,1443,1405,1442,1443,1439,1437,1441,1385,1443,1388,1441,1436,1444,1442,1444,1445,1443,1445,1446,1388,1446,1386,1388,1443,1446,1443,1442,1445,1442,1441,1444,1441,1437,1436,1446,1445,1447,1446,1447,1448,1445,1449,1447,1444,1435,1449,1444,1436,1435,1386,1446,1448,1445,1444,1449,1450,1420,1424,1451,1424,1429,1452,1429,1433,1452,1451,1429,1451,1450,1424,1450,1435,1420,1387,1453,1389,1449,1435,1450,1447,1449,1454,1448,1447,1455,1448,1455,1453,1387,1448,1453,1447,1454,1455,1386,1448,1387,1449,1450,1454,1454,1450,1451,1455,1454,1456,1453,1455,1457,1454,1451,1456,1455,1456,1457,1453,1457,1458,1389,1458,1459,1389,1453,1458,1457,1460,1461,1458,1461,1462,1459,1462,1463,1456,1452,1460,1456,1451,1452,1457,1456,1460,1458,1457,1461,1459,1458,1462,1464,1431,1426,1465,1426,1356,1459,1463,1466,1459,1466,1467,1389,1459,1467,1389,1467,1468,1389,1468,1312,1469,1432,1470,1471,1434,1469,1472,1430,1431,1470,1432,1430,1469,1434,1432,1471,1433,1434,1470,1430,1472,1472,1431,1473,1474,1470,1475,1476,1469,1474,1475,1472,1477,1477,1473,1478,1475,1470,1472,1477,1472,1473,1476,1471,1469,1474,1469,1470,1477,1479,1480,1475,1480,1481,1477,1478,1479,1475,1477,1480,1476,1482,1483,1474,1481,1482,1476,1474,1482,1474,1475,1481,1483,1484,1485,1482,1486,1484,1483,1482,1484,1482,1481,1486,1481,1480,1487,1480,1479,1488,1481,1487,1486,1480,1488,1487,1489,1452,1433,1490,1489,1471,1489,1433,1471,1490,1471,1476,1462,1461,1491,1463,1462,1492,1460,1489,1493,1461,1493,1491,1462,1491,1492,1463,1492,1494,1460,1452,1489,1461,1460,1493,1491,1495,1496,1493,1490,1495,1492,1496,1497,1494,1497,1498,1494,1492,1497,1492,1491,1496,1491,1493,1495,1493,1489,1490,1499,1483,1485,1500,1476,1483,1500,1490,1476,1499,1500,1483,1501,1497,1502,1502,1496,1503,1501,1498,1497,1502,1497,1496,1503,1495,1504,1504,1490,1500,1503,1496,1495,1504,1495,1490,1505,1502,1503,1506,1501,1502,1507,1504,1500,1508,1503,1504,1506,1502,1505,1505,1503,1508,1508,1504,1507,1507,1500,1499,1487,1488,1509,1486,1487,1510,1484,1486,1511,1484,1511,1512,1485,1512,1513,1485,1484,1512,1486,1510,1511,1487,1509,1510,1511,1514,1515,1512,1515,1516,1510,1517,1514,1513,1516,1518,1510,1509,1517,1511,1510,1514,1513,1512,1516,1512,1511,1515,1519,1520,1521,1519,1522,1520,1519,1521,1523,1519,1523,1524,1516,1519,1524,1515,1522,1519,1515,1519,1516,1516,1524,1518,1514,1522,1515,1525,1526,1527,1525,1514,1517,1527,1526,1520,1527,1520,1522,1514,1527,1522,1525,1528,1526,1525,1527,1514,1523,1521,1529,1529,1526,1528,1529,1521,1520,1530,1531,1532,1530,1529,1531,1529,1520,1526,1529,1528,1531,1523,1529,1530,1533,1523,1530,1534,1524,1523,1535,1518,1524,1533,1534,1523,1534,1535,1524,1535,1536,1518,1537,1533,1530,1536,1538,1513,1538,1499,1485,1537,1530,1532,1538,1485,1513,1536,1513,1518,1539,1499,1538,1540,1507,1539,1541,1508,1540,1542,1505,1541,1542,1506,1505,1541,1505,1508,1540,1508,1507,1539,1507,1499,1543,1538,1536,1544,1539,1543,1545,1540,1544,1546,1541,1545,1546,1542,1541,1545,1541,1540,1544,1540,1539,1543,1539,1538,1547,1548,1549,1535,1543,1536,1534,1547,1535,1535,1547,1543,1547,1549,1550,1547,1544,1543,1534,1548,1547,1547,1550,1544,1551,1549,1552,1553,1552,1554,1545,1550,1551,1545,1553,1546,1545,1544,1550,1553,1551,1552,1551,1550,1549,1545,1551,1553,1555,1533,1537,1556,1552,1549,1556,1548,1534,1554,1556,1555,1554,1552,1556,1556,1534,1533,1555,1556,1533,1556,1549,1548,1463,1557,1466,1463,1494,1557,1494,1498,1558,1501,1506,1559,1560,1479,1478,1561,1473,1431,1542,1546,1562,1506,1542,1563,1564,1555,1537,1565,1554,1555,1566,1553,1554,1567,1546,1553,1464,1561,1431,1465,1464,1426,1465,1356,1321,1321,1356,1309,1312,1468,1320,1568,1465,1321,1569,1570,1321,1571,1569,1321,1570,1568,1321,1572,1571,1321,1573,1574,1339,1575,1572,1321,1574,1576,1340,1576,1577,1341,1577,1321,1341,1576,1341,1340,1574,1340,1339,1573,1339,1338,1577,1575,1321,1578,1579,1572,1578,1572,1575,1580,1572,1579,1580,1571,1572,1577,1576,1581,1582,1583,1574,1583,1581,1576,1583,1576,1574,1582,1574,1573,1575,1584,1578,1577,1581,1584,1578,1584,1585,1584,1586,1585,1575,1577,1584,1584,1581,1586,1585,1586,1587,1587,1581,1583,1587,1586,1581,1588,1583,1582,1588,1587,1583,1589,1579,1578,1590,1591,1592,1589,1585,1591,1591,1587,1588,1578,1585,1589,1585,1587,1591,1591,1588,1592,1589,1591,1590,1590,1592,1593,1593,1594,1595,1593,1595,1590,1590,1596,1589,1590,1595,1596,1589,1596,1579,1597,1598,1592,1599,1597,1588,1597,1592,1588,1598,1593,1592,1573,1599,1582,1599,1588,1582,1345,1573,1338,1345,1600,1573,1601,1602,1320,1602,1603,1320,1604,1601,1320,1468,1604,1320,1605,1606,1320,1603,1605,1320,1320,1606,1607,1342,1607,1608,1343,1608,1609,1344,1609,1600,1320,1607,1342,1342,1608,1343,1343,1609,1344,1344,1600,1345,1573,1600,1599,1598,1610,1593,1610,1611,1594,1610,1594,1593,1605,1612,1606,1605,1613,1614,1605,1614,1612,1605,1603,1613,1609,1615,1599,1608,1615,1609,1609,1599,1600,1608,1616,1615,1607,1616,1608,1617,1618,1619,1616,1618,1617,1615,1597,1599,1616,1617,1615,1615,1617,1597,1606,1612,1620,1620,1618,1616,1612,1619,1620,1606,1620,1607,1607,1620,1616,1620,1619,1618,1598,1621,1622,1597,1617,1621,1612,1623,1619,1621,1623,1622,1621,1619,1623,1597,1621,1598,1617,1619,1621,1614,1623,1612,1624,1625,1622,1614,1624,1623,1625,1611,1610,1598,1622,1610,1624,1622,1623,1625,1610,1622,1626,1465,1568,1626,1568,1627,1628,1627,1629,1630,1629,1631,1632,1631,1633,1627,1568,1570,1628,1626,1627,1630,1628,1629,1632,1630,1631,1634,1635,1636,1635,1637,1638,1634,1636,1639,1635,1638,1636,1637,1640,1638,1641,1464,1640,1641,1561,1464,1637,1641,1640,1636,1628,1630,1638,1626,1628,1640,1465,1626,1639,1630,1632,1639,1636,1630,1640,1464,1465,1638,1640,1626,1636,1638,1628,1642,1643,1644,1643,1645,1646,1645,1647,1648,1642,1644,1649,1643,1646,1644,1645,1648,1646,1647,1569,1648,1647,1570,1569,1627,1570,1647,1629,1627,1647,1629,1647,1645,1631,1645,1643,1633,1643,1642,1633,1631,1643,1631,1629,1645,1646,1580,1650,1648,1571,1580,1648,1569,1571,1646,1648,1580,1644,1646,1650,1644,1650,1651,1649,1651,1652,1649,1644,1651,1650,1579,1596,1651,1596,1595,1652,1595,1594,1650,1580,1579,1652,1651,1595,1651,1650,1596,1653,1634,1639,1654,1639,1632,1655,1632,1633,1655,1654,1632,1654,1653,1639,1653,1656,1634,1657,1654,1655,1658,1659,1657,1657,1659,1654,1658,1660,1659,1661,1662,1660,1604,1468,1662,1661,1660,1658,1604,1662,1661,1601,1604,1661,1467,1466,1663,1467,1663,1664,1664,1665,1666,1666,1667,1668,1664,1663,1665,1666,1665,1667,1668,1656,1653,1668,1667,1656,1468,1664,1662,1662,1666,1660,1660,1668,1659,1659,1653,1654,1468,1467,1664,1662,1664,1666,1660,1666,1668,1659,1668,1653,1669,1649,1652,1670,1633,1642,1611,1652,1594,1671,1642,1649,1670,1655,1633,1671,1670,1642,1669,1671,1649,1611,1669,1652,1602,1672,1673,1673,1674,1675,1675,1676,1677,1673,1672,1674,1675,1674,1676,1677,1676,1670,1677,1670,1671,1602,1601,1672,1601,1661,1672,1672,1658,1674,1676,1657,1655,1674,1657,1676,1674,1658,1657,1672,1661,1658,1676,1655,1670,1678,1671,1669,1679,1677,1678,1613,1673,1675,1613,1675,1679,1603,1673,1613,1679,1675,1677,1603,1602,1673,1678,1677,1671,1624,1678,1625,1614,1613,1679,1614,1679,1624,1625,1669,1611,1625,1678,1669,1624,1679,1678,1561,1680,1473,1680,1478,1473,1680,1681,1478,1681,1560,1478,1560,1488,1479,1560,1682,1488,1501,1559,1683,1498,1501,1558,1501,1683,1558,1494,1558,1557,1682,1509,1488,1682,1684,1509,1685,1686,1528,1687,1525,1517,1685,1528,1525,1686,1531,1528,1688,1532,1531,1687,1685,1525,1684,1687,1517,1684,1517,1509,1686,1688,1531,1688,1689,1532,1564,1565,1555,1506,1563,1559,1565,1566,1554,1566,1567,1553,1567,1562,1546,1542,1562,1563,1564,1532,1689,1564,1537,1532,1690,1680,1561,1691,1690,1641,1692,1691,1637,1693,1692,1635,1693,1635,1634,1692,1637,1635,1691,1641,1637,1690,1561,1641,1694,1695,1691,1695,1696,1690,1696,1681,1680,1696,1680,1690,1695,1690,1691,1694,1691,1692,1697,1692,1693,1697,1694,1692,1695,1698,1696,1694,1699,1695,1697,1700,1694,1696,1560,1681,1697,1701,1700,1694,1700,1699,1695,1699,1698,1696,1698,1560,1698,1702,1682,1700,1703,1704,1701,1705,1703,1699,1704,1702,1698,1682,1560,1699,1702,1698,1700,1704,1699,1701,1703,1700,1706,1707,1697,1656,1706,1693,1656,1693,1634,1706,1697,1693,1466,1708,1663,1663,1708,1709,1466,1557,1708,1663,1709,1665,1665,1710,1667,1667,1706,1656,1667,1710,1706,1665,1709,1710,1708,1711,1709,1557,1712,1708,1709,1713,1710,1710,1707,1706,1710,1713,1707,1709,1711,1713,1708,1712,1711,1557,1558,1712,1707,1701,1697,1714,1705,1701,1714,1715,1705,1707,1714,1701,1716,1711,1712,1683,1712,1558,1717,1707,1713,1683,1716,1712,1718,1713,1711,1716,1718,1711,1718,1717,1713,1717,1714,1707,1559,1719,1716,1719,1720,1718,1721,1714,1717,1720,1717,1718,1719,1718,1716,1559,1716,1683,1720,1721,1717,1721,1715,1714,1702,1722,1684,1705,1723,1703,1704,1724,1722,1703,1723,1724,1705,1725,1723,1703,1724,1704,1702,1684,1682,1704,1722,1702,1723,1726,1724,1724,1727,1722,1722,1687,1684,1725,1728,1723,1722,1727,1687,1724,1726,1727,1723,1728,1726,1725,1729,1728,1727,1730,1731,1731,1730,1732,1685,1733,1686,1727,1685,1687,1731,1732,1733,1727,1731,1685,1727,1726,1730,1685,1731,1733,1688,1734,1689,1735,1736,1734,1735,1732,1737,1686,1735,1688,1688,1735,1734,1686,1733,1735,1735,1733,1732,1735,1737,1736,1736,1738,1739,1739,1728,1729,1738,1726,1728,1736,1737,1738,1738,1730,1726,1738,1737,1732,1738,1732,1730,1739,1738,1728,1740,1741,1736,1741,1742,1734,1740,1736,1739,1741,1734,1736,1742,1689,1734,1742,1564,1689,1715,1743,1725,1743,1744,1729,1744,1739,1729,1744,1740,1739,1715,1725,1705,1743,1729,1725,1745,1715,1721,1746,1721,1720,1747,1746,1720,1747,1720,1719,1563,1719,1559,1563,1747,1719,1746,1745,1721,1745,1743,1715,1748,1743,1745,1749,1745,1746,1750,1746,1747,1562,1747,1563,1748,1744,1743,1562,1750,1747,1750,1749,1746,1749,1748,1745,1751,1752,1753,1751,1753,1754,1750,1751,1754,1750,1754,1749,1567,1752,1751,1567,1751,1750,1567,1566,1752,1567,1750,1562,1741,1755,1756,1756,1755,1753,1756,1566,1565,1756,1753,1752,1742,1756,1565,1756,1752,1566,1742,1565,1564,1741,1756,1742,1757,1753,1755,1757,1741,1740,1749,1757,1748,1748,1740,1744,1748,1757,1740,1757,1754,1753,1757,1755,1741,1749,1754,1757]}")
-}, YP = /* @__PURE__ */ new Map();
-function XP(e) {
-	let t = YP.get(e);
+}, OF = /* @__PURE__ */ new Map();
+function kF(e) {
+	let t = OF.get(e);
 	if (t) return t;
-	let { vertices: n, faces: r } = JP[e], i = new Uh(new cc().setAttribute("position", new ys(Float32Array.from(n, (e) => e / 1e3), 3)).setIndex(r.slice())), a = {
+	let { vertices: n, faces: r } = DF[e], i = new Uh(new cc().setAttribute("position", new ys(Float32Array.from(n, (e) => e / 1e3), 3)).setIndex(r.slice())), a = {
 		tree: i,
 		box: i.getBoundingBox(new wo())
 	};
-	return YP.set(e, a), a;
+	return OF.set(e, a), a;
 }
-var ZP = new L(), QP = new S_();
-function* $P() {
-	let e = zP();
+var AF = new L(), jF = new S_();
+function* MF() {
+	let e = GP();
 	yield;
 	let t = e.geometry, n = t.index.array, r = t.attributes.digitId.array, i = Array.from({ length: 6 }, () => []);
 	for (let e = 0; e < n.length; e += 3) {
@@ -42918,12 +43020,12 @@ function* $P() {
 	function o() {
 		for (let [e, t] of a.entries()) for (let n = 0; n < e; n++) {
 			let e = a[n];
-			if (t.box.intersectsBox(e.box) && t.tree.bvhcast(e.tree, ZP, { intersectsTriangles(n, r, i, a) {
+			if (t.box.intersectsBox(e.box) && t.tree.bvhcast(e.tree, AF, { intersectsTriangles(n, r, i, a) {
 				for (let n = 3 * i; n < 3 * i + 3; n++) {
 					let r = t.ids[n];
 					if (r === e.ids[3 * a] || r === e.ids[3 * a + 1] || r === e.ids[3 * a + 2]) return !1;
 				}
-				return n.intersectsTriangle(r, QP, !0) && QP.distanceSq() > 1e-10;
+				return n.intersectsTriangle(r, jF, !0) && jF.distanceSq() > 1e-10;
 			} })) return !0;
 		}
 		return !1;
@@ -42946,21 +43048,21 @@ function* $P() {
 	}
 	return (t) => {
 		let n = k0(t);
-		if (!OF(e.pose(t, n))) return "joint";
+		if (!PF(e.pose(t, n))) return "joint";
 		for (let e of a) e.tree.refit(), e.tree.getBoundingBox(e.box);
 		if (o()) return "intersection";
 		for (let e of t.motions) if (!u(n[6 - e.s])) return "string " + e.s;
-		let r = XP(t.spec.id);
-		for (let e of a) if (e.box.intersectsBox(r.box) && e.tree.bvhcast(r.tree, ZP, { intersectsTriangles: (e, t) => e.intersectsTriangle(t, QP, !0) && QP.distanceSq() > 1e-10 })) return "body";
+		let r = kF(t.spec.id);
+		for (let e of a) if (e.box.intersectsBox(r.box) && e.tree.bvhcast(r.tree, AF, { intersectsTriangles: (e, t) => e.intersectsTriangle(t, jF, !0) && jF.distanceSq() > 1e-10 })) return "body";
 		return "";
 	};
 }
-var DF = (e) => new I(...e);
-function OF(e) {
+var NF = (e) => new I(...e);
+function PF(e) {
 	if (e.reachError > .05) return !1;
 	let t = [];
 	for (let n of X_.slice(1)) {
-		let r = e.fingers[n].map(DF);
+		let r = e.fingers[n].map(NF);
 		for (let e = 0; e < 3; e++) {
 			let n = r[e + 1].clone().sub(r[e]), i = n.lengthSq(), a = new wc(r[e], n.normalize()), o = new I();
 			for (let n of t) for (let t = 0; t < 3; t++) if (!(a.distanceSqToSegment(n[t], n[t + 1], o) >= 49) && (o.distanceToSquared(r[e]) <= i || (new S_(n[t], n[t + 1]).closestPointToPoint(r[e + 1], !0, o), o.distanceToSquared(r[e + 1]) < 49))) return !1;
@@ -42971,15 +43073,15 @@ function OF(e) {
 	}
 	return !0;
 }
-var kF;
-function* AF(e) {
-	kF ??= yield* $P(), YP.has(e) || (yield, XP(e));
+var FF;
+function* IF(e) {
+	FF ??= yield* MF(), OF.has(e) || (yield, kF(e));
 }
-var jF = {
+var LF = {
 	electric: y,
 	acoustic: b
-}, MF = (e, t) => t * (1 - 2 ** (-e / 12));
-function NF({ frets: e, fingers: t = {}, capo: n = 0 }, r) {
+}, RF = (e, t) => t * (1 - 2 ** (-e / 12));
+function zF({ frets: e, fingers: t = {}, capo: n = 0 }, r) {
 	if (!r || !Array.isArray(e) || e.length !== 6 || !Number.isInteger(n) || n < 0 || n > r.frets || !Array.from(e).every((e) => e == null ? e === null : Number.isInteger(e) && e >= 0 && e <= r.frets && (!e || e >= n)) || Object.entries(t).some(([e, t]) => !/^[1-6]$/.test(e) || ![
 		1,
 		2,
@@ -43027,7 +43129,7 @@ function NF({ frets: e, fingers: t = {}, capo: n = 0 }, r) {
 				} else {
 					let e = m - n.fret;
 					e * (i - n.d) < 0 && (a += 7 * Math.abs(e)), e === 0 && i < n.d && (a += 5.5);
-					let t = Math.hypot(MF(m, r.scale) - MF(n.fret, r.scale), 7.6 * (n.string - p));
+					let t = Math.hypot(RF(m, r.scale) - RF(n.fret, r.scale), 7.6 * (n.string - p));
 					a += .012 * Math.max(0, t - 24 - 21 * Math.abs(i - n.d)) ** 2;
 				}
 			}
@@ -43040,20 +43142,20 @@ function NF({ frets: e, fingers: t = {}, capo: n = 0 }, r) {
 	}
 	return u(0, 0), a.sort((e, t) => e.cost - t.cost);
 }
-function PF(e, t, n) {
+function BF(e, t, n) {
 	if (!e.pads.length || !t.pads.length) return 0;
-	let r = MF(t.position, n) - MF(e.position, n), i = Math.abs(r) / 20;
+	let r = RF(t.position, n) - RF(e.position, n), i = Math.abs(r) / 20;
 	for (let a of t.pads) {
 		let t = e.pads.find((e) => e.string === a.string && e.fret === a.fret);
 		if (t) i += t.d === a.d ? -1.5 : 2.7;
 		else {
 			let t = e.pads.find((e) => e.d === a.d);
-			t && (i += .35 + Math.hypot(MF(a.fret, n) - MF(t.fret, n) - r, 8 * (t.string - a.string)) / 30);
+			t && (i += .35 + Math.hypot(RF(a.fret, n) - RF(t.fret, n) - r, 8 * (t.string - a.string)) / 30);
 		}
 	}
 	return i;
 }
-var FF = [
+var VF = [
 	"",
 	"joint",
 	"intersection",
@@ -43067,25 +43169,25 @@ var FF = [
 		6
 	].map((e) => "string " + e)
 ];
-function IF(e) {
+function HF(e) {
 	let t = /* @__PURE__ */ new Map(), n = x[e];
 	for (let [e, r] of Object.entries(n)) for (let n of r.split(" ")) {
 		let [r, i] = n.split(":");
-		t.set("0/" + e + "/" + r, FF[+i]);
+		t.set("0/" + e + "/" + r, VF[+i]);
 	}
 	return t;
 }
-var LF = ({ pads: e }) => e.length > 3 && e.some((t) => e.some((e) => t.d && t.d < e.d && t.fret > e.fret)), RF = (e, { pads: t }) => (e.capo ?? 0) + "/" + e.frets.join(",") + "/" + t.map((e) => e.d).join(""), zF = /* @__PURE__ */ new WeakMap();
-function* BF(e, t, n) {
+var UF = ({ pads: e }) => e.length > 3 && e.some((t) => e.some((e) => t.d && t.d < e.d && t.fret > e.fret)), WF = (e, { pads: t }) => (e.capo ?? 0) + "/" + e.frets.join(",") + "/" + t.map((e) => e.d).join(""), GF = /* @__PURE__ */ new WeakMap();
+function* KF(e, t, n) {
 	if (!t.pads.length) return "";
-	let r = zF.get(n);
-	r || zF.set(n, r = {
-		ready: IF(n.id),
+	let r = GF.get(n);
+	r || GF.set(n, r = {
+		ready: HF(n.id),
 		made: /* @__PURE__ */ new Map()
 	});
-	let i = RF(e, t), a = r.ready.get(i) ?? r.made.get(i);
+	let i = WF(e, t), a = r.ready.get(i) ?? r.made.get(i);
 	if (a !== void 0) return a;
-	yield* AF(n.id), yield;
+	yield* IF(n.id), yield;
 	let o = function(e, t, n) {
 		let r = e.capo ?? 0, i = e.frets.flatMap((e, t) => e === null ? [] : [{
 			s: 6 - t,
@@ -43093,30 +43195,30 @@ function* BF(e, t, n) {
 			bend: 0
 		}]);
 		return z2(n, i, t.fingers) ? "body" : function(e) {
-			return (kF ??= A4($P()))(e);
+			return (FF ??= A4(MF()))(e);
 		}({
 			spec: n,
 			motions: i,
 			capo: r,
 			fingers: t.fingers,
 			arm: []
-		}) || (LF(t) ? "intersection" : "");
+		}) || (UF(t) ? "intersection" : "");
 	}(e, t, n), { made: s } = r;
 	return s.size >= 2048 && s.delete(s.keys().next().value), s.set(i, o), o;
 }
-var VF = (e) => A4(HF(e));
-function* HF(e) {
+var qF = (e) => A4(JF(e));
+function* JF(e) {
 	if (!e.length) return [];
 	let t = e.map((e, t) => {
 		let n = e.instrument ?? "electric";
 		if (e.requireBodyClearance !== void 0 && typeof e.requireBodyClearance != "boolean") throw RangeError("Invalid body clearance option");
 		if (n !== "electric" && n !== "acoustic") throw RangeError("Unknown guitar at step " + t);
-		let r = jF[n];
+		let r = LF[n];
 		return {
 			spec: r,
 			step: e,
 			travel: e.frets.filter((e) => e !== null).length > 3 ? .15 : 1,
-			choices: NF(e, r),
+			choices: zF(e, r),
 			reason: ""
 		};
 	});
@@ -43128,7 +43230,7 @@ function* HF(e) {
 				if (e.score = e.cost, !r) continue;
 				let t = 1e400;
 				for (let i = 0; i < r.length; i++) {
-					let a = r[i].score + n.travel * PF(r[i], e, n.spec.scale);
+					let a = r[i].score + n.travel * BF(r[i], e, n.spec.scale);
 					a < t && (t = a, e.parent = i);
 				}
 				e.score += t;
@@ -43136,13 +43238,13 @@ function* HF(e) {
 		}
 		let e = t.at(-1).choices, n = e.reduce((t, n, r) => n.score < e[t].score ? r : t, 0), r = [], i = !1;
 		for (let e = t.length - 1; e >= 0; e--) {
-			let a = t[e], o = a.choices[n], s = o.assessed ? "" : yield* BF(a.step, o, a.spec);
+			let a = t[e], o = a.choices[n], s = o.assessed ? "" : yield* KF(a.step, o, a.spec);
 			o.assessed = !0, s === "body" && !a.step.requireBodyClearance ? (o.cost += 80, i = !0) : s && (a.reason !== "body" && (a.reason = s), a.choices.splice(n, 1), i = !0), r[e] = o.fingers, n = o.parent;
 		}
 		if (!i) return r;
 	}
 }
-var UF = [
+var YF = [
 	"1",
 	"♭2",
 	"2",
@@ -43155,7 +43257,7 @@ var UF = [
 	"6",
 	"♭7",
 	"7"
-], WF = {
+], XF = {
 	major: [
 		0,
 		2,
@@ -43259,8 +43361,8 @@ var UF = [
 		9,
 		11
 	],
-	chromatic: UF.map((e, t) => t)
-}, GF = {
+	chromatic: YF.map((e, t) => t)
+}, ZF = {
 	"": [
 		0,
 		4,
@@ -43382,7 +43484,7 @@ var UF = [
 		4,
 		10
 	]
-}, KF = {
+}, QF = {
 	C: "x32010",
 	D: "xx0232",
 	Dm: "xx0231",
@@ -43403,7 +43505,7 @@ var UF = [
 	Em7: "020000",
 	"C/G": "332010",
 	"D/F#": "200232"
-}, qF = class extends Error {
+}, $F = class extends Error {
 	issue;
 	constructor(e, t, n = {}) {
 		super(t), this.issue = {
@@ -43414,23 +43516,23 @@ var UF = [
 		};
 	}
 };
-function JF(e, t, n = {}) {
-	if (!e) throw new qF("INVALID_INPUT", t, n);
+function DI(e, t, n = {}) {
+	if (!e) throw new $F("INVALID_INPUT", t, n);
 }
-function YF(e) {
+function OI(e) {
 	if (typeof e == "number" && Number.isInteger(e) && e >= 0 && e <= 127) return e;
 	let t = /^([A-Ga-g])([#b♭♯]?)(-?\d)$/.exec(String(e));
-	if (!t) throw new qF("PITCH", "Use a pitch with an octave such as E4 or a MIDI number.", { original: e });
+	if (!t) throw new $F("PITCH", "Use a pitch with an octave such as E4 or a MIDI number.", { original: e });
 	let n = d(t[1]) + (t[2] ? "b♭".includes(t[2]) ? -1 : 1 : 0);
 	return 12 * (+t[3] + 1) + n;
 }
-var XF = (e) => typeof e == "object" ? { ...e } : { pitch: e }, ZF = (e) => typeof e == "number" ? e : {
+var kI = (e) => typeof e == "object" ? { ...e } : { pitch: e }, AI = (e) => typeof e == "number" ? e : {
 	whole: 4,
 	half: 2,
 	quarter: 1,
 	eighth: .5,
 	sixteenth: .25
-}[e ?? "eighth"], QF = (e) => (e % 12 + 12) % 12, $F = (t, n, r) => (r.tuning ?? e)[6 - t] + (r.capo ?? 0) + n, DI = (e, t) => UF[QF(e - d(t))], OI = {
+}[e ?? "eighth"], jI = (e) => (e % 12 + 12) % 12, MI = (t, n, r) => (r.tuning ?? e)[6 - t] + (r.capo ?? 0) + n, NI = (e, t) => YF[jI(e - d(t))], PI = {
 	dim7: { 9: "♭♭7" },
 	aug: { 8: "♯5" },
 	"7#5": { 8: "♯5" },
@@ -43441,11 +43543,11 @@ var XF = (e) => typeof e == "object" ? { ...e } : { pitch: e }, ZF = (e) => type
 	maj9: { 2: "9" },
 	add9: { 2: "9" }
 };
-function kI(e, t, n) {
-	let r = QF(t - d(n.root));
+function FI(e, t, n) {
+	let r = jI(t - d(n.root));
 	if (e.role !== void 0) {
 		let t = /^([♭♯]{0,2})([1-9]|1[0-3])$/.exec(e.role), i = t ? t[1].length * (t[1][0] === "♭" ? -1 : 1) : 0;
-		return JF(t && QF([
+		return DI(t && jI([
 			0,
 			2,
 			4,
@@ -43456,24 +43558,24 @@ function kI(e, t, n) {
 		][(t[2] - 1) % 7] + i) === r, "The degree does not match the note and root.", { eventId: n.id }), e.role;
 	}
 	if (n.input.chord) try {
-		let { q: e } = jI(n.input.chord);
-		return OI[e]?.[r] ?? UF[r];
+		let { q: e } = LI(n.input.chord);
+		return PI[e]?.[r] ?? YF[r];
 	} catch (e) {
 		if (!n.input.frets) throw e;
 	}
-	return UF[r];
+	return YF[r];
 }
-function AI(t, n = e) {
+function II(t, n = e) {
 	let r = [], i = t.split(/\r?\n/).map((e, t) => ({
 		raw: e,
 		line: t + 1
 	})).filter((e) => e.raw.trim());
-	if (!i.length || i.length % 6) throw new qF("TAB_LINES", "Paste complete groups of six strings, high to low.");
+	if (!i.length || i.length % 6) throw new $F("TAB_LINES", "Paste complete groups of six strings, high to low.");
 	for (let e = 0; e < i.length; e += 6) {
 		let t = /* @__PURE__ */ new Map(), a, o;
 		for (let r = 0; r < 6; r++) {
 			let { raw: s, line: c } = i[e + r], l = /^\s*([A-Ga-g][#b♯♭]?)?\s*\|([^\t]*?)\s*$/.exec(s), u = (e, t = 0, n = 1) => {
-				throw new qF("TAB_SYNTAX", e, {
+				throw new $F("TAB_SYNTAX", e, {
 					location: {
 						line: c,
 						column: Math.max(0, s.indexOf("|") + 1) + t + 1,
@@ -43484,7 +43586,7 @@ function AI(t, n = e) {
 			};
 			if (!l) return u("Use a string label and | followed by frets and dashes.");
 			let f = r + 1;
-			l[1] && d(l[1]) !== QF(n[6 - f]) && u("String " + f + " does not match this tuning.");
+			l[1] && d(l[1]) !== jI(n[6 - f]) && u("String " + f + " does not match this tuning.");
 			let p = l[2], m = [...p.matchAll(/\|/g)].map((e) => e.index).join(","), h;
 			a !== void 0 && (a !== p.length || o !== m) && u("Align the six lines and bar lines."), a = p.length, o = m;
 			for (let e = 0; e < p.length;) {
@@ -43519,13 +43621,13 @@ function AI(t, n = e) {
 		}
 		for (let [, e] of [...t].sort((e, t) => e[0] - t[0])) r.push({ notes: e });
 	}
-	return JF(r.length, "No notes in TAB."), r;
+	return DI(r.length, "No notes in TAB."), r;
 }
-function jI(e) {
+function LI(e) {
 	let t = e.trim().replaceAll("♯", "#").replaceAll("♭", "b"), n = /^([A-Ga-g][b#]?)([^/]*)(?:\/([A-Ga-g][b#]?))?$/.exec(t);
-	if (!n) throw new qF("CHORD", "Unknown chord. Supply a chord symbol or an explicit six-string shape.", { original: e });
+	if (!n) throw new $F("CHORD", "Unknown chord. Supply a chord symbol or an explicit six-string shape.", { original: e });
 	let r = d(n[1]), i = d(n[3] ?? r), a = n[2].replace(/^major$|^maj$|^M$/, "").replace(/^minor|^min/, "m").replace(/^M7$/, "maj7").replace(/^sus$/, "sus4");
-	if (!Object.hasOwn(GF, a)) throw new qF("CHORD", "Unknown quality in " + e + ". Supply a six-string shape.", { original: e });
+	if (!Object.hasOwn(ZF, a)) throw new $F("CHORD", "Unknown quality in " + e + ". Supply a six-string shape.", { original: e });
 	return {
 		name: t,
 		match: n,
@@ -43534,12 +43636,12 @@ function jI(e) {
 		q: a
 	};
 }
-function MI(t, n, r) {
-	let { name: i, match: a, root: o, bass: s, q: c } = jI(t), l = new Set(GF[c].map((e) => QF(o + e))), u = n.tuning ?? e;
-	if (!n.position && !n.capo && u.every((t, n) => t === e[n]) && Object.hasOwn(KF, i)) {
-		let e = Array.from(KF[i], (e) => e === "x" ? null : +e);
+function RI(t, n, r) {
+	let { name: i, match: a, root: o, bass: s, q: c } = LI(t), l = new Set(ZF[c].map((e) => jI(o + e))), u = n.tuning ?? e;
+	if (!n.position && !n.capo && u.every((t, n) => t === e[n]) && Object.hasOwn(QF, i)) {
+		let e = Array.from(QF[i], (e) => e === "x" ? null : +e);
 		try {
-			return VF([{
+			return qF([{
 				frets: e,
 				instrument: n.instrument
 			}]), {
@@ -43569,7 +43671,7 @@ function MI(t, n, r) {
 				f[i] = null, t(i + 1, a);
 				for (let o = 0; o <= Math.min(r, e + 3); o++) {
 					if (o < e && (o !== 0 || e > 4)) continue;
-					let r = QF($F(6 - i, o, n));
+					let r = jI(MI(6 - i, o, n));
 					(a.length ? !l.has(r) : r !== s) || (f[i] = o, t(i + 1, [...a, r]));
 				}
 				f[i] = null;
@@ -43578,7 +43680,7 @@ function MI(t, n, r) {
 		t(0, []);
 	}
 	for (let { shape: e } of [...d.values()].sort((e, t) => e.cost - t.cost).slice(0, 64)) try {
-		return VF([{
+		return qF([{
 			frets: e.map((e) => e && e + (n.capo ?? 0)),
 			capo: n.capo,
 			instrument: n.instrument
@@ -43587,21 +43689,21 @@ function MI(t, n, r) {
 			root: a[1]
 		};
 	} catch {}
-	throw new qF(d.size ? "SEARCH_LIMIT" : "NO_VOICING", "No verified grip for " + t + ". Try a different position or supply a shape.");
+	throw new $F(d.size ? "SEARCH_LIMIT" : "NO_VOICING", "No verified grip for " + t + ". Try a different position or supply a shape.");
 }
-function NI(e, t) {
-	let n = (e.family ?? "major").toLowerCase().trim().replace(/^natural minor$|^aeolian$/, "minor").replace(/^ionian$/, "major"), r = e.intervals ?? (Object.hasOwn(WF, n) ? WF[n] : void 0);
-	JF(r?.length && r[0] === 0 && r.every((e, t) => Number.isInteger(e) && e < 12 && (!t || e > r[t - 1])), "Supply a known scale or increasing semitones from 0 to 11.");
+function zI(e, t) {
+	let n = (e.family ?? "major").toLowerCase().trim().replace(/^natural minor$|^aeolian$/, "minor").replace(/^ionian$/, "major"), r = e.intervals ?? (Object.hasOwn(XF, n) ? XF[n] : void 0);
+	DI(r?.length && r[0] === 0 && r.every((e, t) => Number.isInteger(e) && e < 12 && (!t || e > r[t - 1])), "Supply a known scale or increasing semitones from 0 to 11.");
 	let i = e.position ?? 1, a = e.octaves ?? 1;
-	JF(Number.isInteger(a) && a >= 1 && a <= 5, "Choose one to five octaves.");
+	DI(Number.isInteger(a) && a >= 1 && a <= 5, "Choose one to five octaves.");
 	let o = [];
 	for (let n = 6; n >= 1; n--) for (let i = 0; i <= t; i++) {
-		let t = $F(n, i, e);
-		r.includes(QF(t - d(e.root))) && o.push({
+		let t = MI(n, i, e);
+		r.includes(jI(t - d(e.root))) && o.push({
 			fret: i,
 			string: n,
 			midi: t,
-			role: DI(t, e.root)
+			role: NI(t, e.root)
 		});
 	}
 	let s = o.filter((e) => e.fret >= i && e.fret <= i + 3), c = Array.from({ length: a }, (e, t) => r.map((e) => e + t * 12)).flat().concat(a * 12), l = [...new Set(o.filter((e) => e.role === "1").map((e) => e.midi))].flatMap((e) => {
@@ -43612,9 +43714,9 @@ function NI(e, t) {
 			base: e
 		}] : [];
 	}).sort((e, t) => e.cost - t.cost || t.base - e.base);
-	JF(l.length, "The scale exceeds the fretboard range.");
+	DI(l.length, "The scale exceeds the fretboard range.");
 	let u = l[0].sequence, f = e.direction === "down" ? u.toReversed() : e.direction === "both" ? [...u, ...u.slice(0, -1).reverse()] : u;
-	for (let [t, n] of Object.entries(e.pins ?? {})) JF(Number.isInteger(+t) && +t >= 0 && +t < f.length, "Scale pin outside this phrase.", { original: n }), JF(n.pitch === void 0 || YF(n.pitch) === f[+t], "Pinned pitch conflicts with the requested scale.", { original: n });
+	for (let [t, n] of Object.entries(e.pins ?? {})) DI(Number.isInteger(+t) && +t >= 0 && +t < f.length, "Scale pin outside this phrase.", { original: n }), DI(n.pitch === void 0 || OI(n.pitch) === f[+t], "Pinned pitch conflicts with the requested scale.", { original: n });
 	return {
 		map: s,
 		events: f.map((t, n) => ({ notes: [{
@@ -43623,7 +43725,7 @@ function NI(e, t) {
 		}] }))
 	};
 }
-function PI(e, t) {
+function BI(e, t) {
 	switch (e.kind) {
 		case "tab":
 		case "events": return { events: e.events };
@@ -43635,21 +43737,21 @@ function PI(e, t) {
 			stroke: e.stroke ?? "down",
 			duration: e.timebase === "ms" ? 6e4 / (e.bpm ?? 100) : 1
 		}] };
-		case "scale": return NI(e, t);
-		case "textTab": return { events: AI(e.text, e.tuning) };
+		case "scale": return zI(e, t);
+		case "textTab": return { events: II(e.text, e.tuning) };
 		case "progression": {
 			let t = e.beatsPerChord ?? e.meter?.[0] ?? 4;
-			return JF(Number.isInteger(t) && t > 0 && t <= 128, "Invalid beats per chord."), { events: e.chords.flatMap((n, r) => Array.from({ length: e.pattern === "once" ? 1 : t }, (i, a) => ({
+			return DI(Number.isInteger(t) && t > 0 && t <= 128, "Invalid beats per chord."), { events: e.chords.flatMap((n, r) => Array.from({ length: e.pattern === "once" ? 1 : t }, (i, a) => ({
 				id: "chord-" + (r + 1) + "-" + (a + 1),
 				chord: n,
 				stroke: e.pattern === "alternate" && (a + r * t) % 2 ? "up" : "down",
 				duration: (e.pattern === "once" ? t : 1) * (e.timebase === "ms" ? 6e4 / (e.bpm ?? 100) : 1)
 			}))) };
 		}
-		default: throw new qF("INPUT", "Unknown passage type.");
+		default: throw new $F("INPUT", "Unknown passage type.");
 	}
 }
-function FI(e, t, n, r, i) {
+function VI(e, t, n, r, i) {
 	let a = {
 		tuning: t.tuning,
 		capo: t.capo
@@ -43659,29 +43761,29 @@ function FI(e, t, n, r, i) {
 			location: e.location,
 			original: e
 		};
-		JF(e.finger === void 0 || [
+		DI(e.finger === void 0 || [
 			1,
 			2,
 			3,
 			4,
 			"T"
-		].includes(e.finger), "Choose a fretting finger from 1 to 4 or T.", s), JF(e.player === void 0 || [
+		].includes(e.finger), "Choose a fretting finger from 1 to 4 or T.", s), DI(e.player === void 0 || [
 			"pick",
 			"thumb",
 			"index",
 			"middle",
 			"ring",
 			"pinky"
-		].includes(e.player), "Invalid picking finger.", s), JF(e.velocity === void 0 || e.velocity >= 0 && e.velocity <= 1, "Velocity must be between 0 and 1.", s), JF(e.technique === void 0 || [
+		].includes(e.player), "Invalid picking finger.", s), DI(e.velocity === void 0 || e.velocity >= 0 && e.velocity <= 1, "Velocity must be between 0 and 1.", s), DI(e.technique === void 0 || [
 			"pluck",
 			"dead",
 			"hammer",
 			"pull",
 			"harmonic"
-		].includes(e.technique), "Unknown technique.", s), JF(e.string === void 0 || Number.isInteger(e.string) && e.string >= 1 && e.string <= 6, "String must be 1 through 6.", s), JF(e.fret === void 0 || Number.isInteger(e.fret) && e.fret >= 0 && e.fret <= r, "Fret outside this instrument.", s), JF(e.pitch !== void 0 || e.string !== void 0 && e.fret !== void 0, "Give a pitch or a string and fret.", s);
-		let c = e.pitch === void 0 ? $F(e.string, e.fret, a) : YF(e.pitch), l = [];
+		].includes(e.technique), "Unknown technique.", s), DI(e.string === void 0 || Number.isInteger(e.string) && e.string >= 1 && e.string <= 6, "String must be 1 through 6.", s), DI(e.fret === void 0 || Number.isInteger(e.fret) && e.fret >= 0 && e.fret <= r, "Fret outside this instrument.", s), DI(e.pitch !== void 0 || e.string !== void 0 && e.fret !== void 0, "Give a pitch or a string and fret.", s);
+		let c = e.pitch === void 0 ? MI(e.string, e.fret, a) : OI(e.pitch), l = [];
 		for (let i = 1; i <= 6; i++) {
-			let o = c - $F(i, 0, a);
+			let o = c - MI(i, 0, a);
 			if (!(o < 0 || o > r || (e.bend !== void 0 || e.slideTo !== void 0 || e.finger !== void 0) && o === 0) && !(e.slideTo !== void 0 && (!Number.isInteger(e.slideTo) || e.slideTo < 1 || e.slideTo > r || e.slideTo === o)) && (e.bend === void 0 || e.bend > 0 && e.bend <= 2)) {
 				if (e.technique === "hammer" || e.technique === "pull") {
 					let t = n.find((e) => e.string === i);
@@ -43692,14 +43794,14 @@ function FI(e, t, n, r, i) {
 					string: i,
 					fret: o,
 					midi: c,
-					role: kI(e, c, t)
+					role: FI(e, c, t)
 				});
 			}
 		}
 		let u = (t) => (!e.string || t.string === e.string) && (e.fret === void 0 || e.fret === t.fret), d = t.position ?? n[0]?.fret ?? 1, f = (e) => Math.abs(e.fret - d - 1.25) + (e.fret === 0 && t.position === void 0 ? -3 : 0) + Math.abs((n[0]?.string ?? e.string) - e.string) * .3;
 		l.sort((e, t) => f(e) - f(t));
 		let p = l.filter(u);
-		if (!p.length && !l.length) throw new qF("POSITION", "No legal position for this note or technique. Check the direction, fret, capo and bend range.", s);
+		if (!p.length && !l.length) throw new $F("POSITION", "No legal position for this note or technique. Check the direction, fret, capo and bend range.", s);
 		return {
 			i,
 			meta: s,
@@ -43726,7 +43828,7 @@ function FI(e, t, n, r, i) {
 	}
 	u(!1);
 	let d = !c;
-	if (d && u(!0), !c) throw new qF("UNPLAYABLE", "The notes cannot share this grip. Split the group or change the requested pitches.", o);
+	if (d && u(!0), !c) throw new $F("UNPLAYABLE", "The notes cannot share this grip. Split the group or change the requested pitches.", o);
 	if (l.length > 1) {
 		let e = l.sort((e, t) => e.cost - t.cost);
 		for (let n of e.slice(0, 64)) {
@@ -43740,7 +43842,7 @@ function FI(e, t, n, r, i) {
 			].fill(null), r = {};
 			for (let i of n.row) e[6 - i.string] = i.fret ? i.fret + t.capo : 0, i.finger && (r[i.string] = i.finger);
 			try {
-				VF([{
+				qF([{
 					instrument: t.instrument,
 					capo: t.capo,
 					frets: e,
@@ -43756,7 +43858,7 @@ function FI(e, t, n, r, i) {
 	if (d) for (let n of s) {
 		let r = c[n.i];
 		if (n.exact(r)) continue;
-		let { string: a, fret: o } = r, s = new qF(n.pinned.length ? "STRING_CONFLICT" : "POSITION_CONFLICT", "The specified positions conflict. Try string " + a + ", fret " + o + ".", {
+		let { string: a, fret: o } = r, s = new $F(n.pinned.length ? "STRING_CONFLICT" : "POSITION_CONFLICT", "The specified positions conflict. Try string " + a + ", fret " + o + ".", {
 			...n.meta,
 			suggestion: {
 				...e[n.i],
@@ -43770,7 +43872,7 @@ function FI(e, t, n, r, i) {
 	}
 	return c;
 }
-function II(t, n) {
+function HI(t, n) {
 	let r = [], i = [], a = /* @__PURE__ */ new Set(), o = t.kind === "song" ? t.sections : [{
 		name: "",
 		music: t
@@ -43781,33 +43883,33 @@ function II(t, n) {
 			...t,
 			...d.music
 		}, p = f.beatUnit ?? f.meter?.[1] ?? 4;
-		JF([
+		DI([
 			1,
 			2,
 			4,
 			8,
 			16
 		].includes(p), "Choose a valid beat unit.");
-		let m = f.bpm ?? 100, h = 6e4 / m, v = ZF(f.subdivision) * (typeof f.subdivision == "number" ? 1 : p / 4);
-		JF(Number.isFinite(h) && m >= 1 && m <= 600 && Number.isFinite(v) && v > 0, "Check the tempo and subdivision.");
+		let m = f.bpm ?? 100, h = 6e4 / m, v = AI(f.subdivision) * (typeof f.subdivision == "number" ? 1 : p / 4);
+		DI(Number.isFinite(h) && m >= 1 && m <= 600 && Number.isFinite(v) && v > 0, "Check the tempo and subdivision.");
 		let y = f.instrument ?? "acoustic", b = f.capo ?? 0, x = f.tuning ?? e;
-		JF(["acoustic", "electric"].includes(y), "Select an acoustic or electric guitar."), _(x, b);
+		DI(["acoustic", "electric"].includes(y), "Select an acoustic or electric guitar."), _(x, b);
 		let S = (y === "acoustic" ? 20 : 22) - b;
-		JF(f.position === void 0 || Number.isInteger(f.position) && f.position >= 0 && f.position <= S, "Position outside the fretboard."), JF(!f.meter || f.meter.length === 2 && Number.isInteger(f.meter[0]) && f.meter[0] > 0 && [
+		DI(f.position === void 0 || Number.isInteger(f.position) && f.position >= 0 && f.position <= S, "Position outside the fretboard."), DI(!f.meter || f.meter.length === 2 && Number.isInteger(f.meter[0]) && f.meter[0] > 0 && [
 			1,
 			2,
 			4,
 			8,
 			16
-		].includes(f.meter[1]), "Use a meter such as [4,4]."), JF(!f.timebase || ["ms", "beats"].includes(f.timebase), "Use beats or milliseconds."), JF(!f.style || [
+		].includes(f.meter[1]), "Use a meter such as [4,4]."), DI(!f.timebase || ["ms", "beats"].includes(f.timebase), "Use beats or milliseconds."), DI(!f.style || [
 			"hybrid",
 			"fingerstyle",
 			"pick"
 		].includes(f.style), "Invalid playing style.");
-		let C = PI(f, S), w = /* @__PURE__ */ new Map();
+		let C = BI(f, S), w = /* @__PURE__ */ new Map();
 		C.map && o.length === 1 && (s = C.map);
 		let T = d.repeat ?? 1;
-		JF(Number.isInteger(T) && T > 0 && T <= 1024, "Invalid repeat count."), f.onsets && JF(f.onsets.length === C.events.length, "Supply one onset per event.");
+		DI(Number.isInteger(T) && T > 0 && T <= 1024, "Invalid repeat count."), f.onsets && DI(f.onsets.length === C.events.length, "Supply one onset per event.");
 		for (let e = 0; e < T; e++) {
 			let n = c, o = 0;
 			for (let [s, p] of C.events.entries()) {
@@ -43816,22 +43918,22 @@ function II(t, n) {
 					e,
 					E
 				].join("/") : E;
-				JF(typeof D == "string" && D && !a.has(D), "Each event needs a unique ID.", { eventId: D }), a.add(D), JF(Number.isFinite(C) && C >= 0 && Number.isFinite(T) && T >= 1 && (!r.length || C > r.at(-1).at), "Use increasing onsets and positive durations. Group simultaneous notes.", { eventId: D }), o = C - n + T, c = Math.max(c, C + T);
+				DI(typeof D == "string" && D && !a.has(D), "Each event needs a unique ID.", { eventId: D }), a.add(D), DI(Number.isFinite(C) && C >= 0 && Number.isFinite(T) && T >= 1 && (!r.length || C > r.at(-1).at), "Use increasing onsets and positive durations. Group simultaneous notes.", { eventId: D }), o = C - n + T, c = Math.max(c, C + T);
 				let O = p.root ?? f.root ?? "C", k = p.frets;
-				if (JF(!(p.notes?.length && (p.chord || k)), "Choose notes or a chord shape for one attack.", { eventId: D }), JF(!p.stroke || ["down", "up"].includes(p.stroke), "Invalid stroke direction.", { eventId: D }), JF(p.velocity === void 0 || p.velocity >= 0 && p.velocity <= 1, "Velocity must be between 0 and 1.", { eventId: D }), p.chord && k) {
+				if (DI(!(p.notes?.length && (p.chord || k)), "Choose notes or a chord shape for one attack.", { eventId: D }), DI(!p.stroke || ["down", "up"].includes(p.stroke), "Invalid stroke direction.", { eventId: D }), DI(p.velocity === void 0 || p.velocity >= 0 && p.velocity <= 1, "Velocity must be between 0 and 1.", { eventId: D }), p.chord && k) {
 					let e = /^[A-Ga-g][#b♯♭]?/.exec(p.chord);
 					e && (O = e[0]);
 				}
 				if (p.chord && !k) {
-					let e = w.get(p.chord) ?? MI(p.chord, f, S);
+					let e = w.get(p.chord) ?? RI(p.chord, f, S);
 					w.set(p.chord, e), O = e.root, k = e.shape;
 				}
-				k && JF(k.length === 6, "Use six frets in low-to-high order.", { eventId: D });
+				k && DI(k.length === 6, "Use six frets in low-to-high order.", { eventId: D });
 				let A = k ? k.flatMap((e, t) => e === null ? [] : [{
 					fret: e,
 					string: 6 - t
-				}]) : p.notes?.map(XF) ?? [], j = p.rest || p.mute;
-				JF(j ? !A.length : A.length >= 1 && A.length <= 6, "Supply at most six notes, or a rest or mute.", { eventId: D });
+				}]) : p.notes?.map(kI) ?? [], j = p.rest || p.mute;
+				DI(j ? !A.length : A.length >= 1 && A.length <= 6, "Supply at most six notes, or a rest or mute.", { eventId: D });
 				let M = {
 					id: D,
 					sourceId: E,
@@ -43852,15 +43954,15 @@ function II(t, n) {
 					correct: f.correct
 				};
 				if (!j) {
-					M.notes = FI(A, M, r.at(-1)?.notes ?? [], S, i);
-					for (let e of M.notes) e.duration !== void 0 && (e.duration *= m, JF(Number.isFinite(e.duration) && e.duration > 0, "Invalid note duration.", { eventId: D }), c = Math.max(c, C + e.duration));
+					M.notes = VI(A, M, r.at(-1)?.notes ?? [], S, i);
+					for (let e of M.notes) e.duration !== void 0 && (e.duration *= m, DI(Number.isFinite(e.duration) && e.duration > 0, "Invalid note duration.", { eventId: D }), c = Math.max(c, C + e.duration));
 				}
 				r.push(M);
 			}
 			l += (c - n) / h;
 		}
 	}
-	return JF(r.length > 0, "The passage needs at least one event."), LI({
+	return DI(r.length > 0, "The passage needs at least one event."), UI({
 		version: 1,
 		source: t,
 		duration: c,
@@ -43869,8 +43971,8 @@ function II(t, n) {
 		issues: i
 	});
 }
-var LI = (e) => A4(RI(e));
-function* RI(e) {
+var UI = (e) => A4(WI(e));
+function* WI(e) {
 	let { events: t, duration: n } = e, r = [], i = [], a = Gh(t.map((e) => e.notes.map((e) => e.string)), "pick"), o = Gh(t.map((e) => e.notes.map((e) => e.string)), "fingerstyle"), s = t.filter((e) => e.notes.length), c = /* @__PURE__ */ new Map(), l = t.flatMap((e) => {
 		if (e.input.mute && c.clear(), !e.notes.length) return [];
 		let t = JSON.stringify([
@@ -43901,10 +44003,10 @@ function* RI(e) {
 		}];
 	}), u;
 	try {
-		u = yield* HF(l);
+		u = yield* JF(l);
 	} catch (e) {
 		let t = String(e.message), n = Number(t.match(/step (\d+)/)?.[1] ?? 0);
-		throw new qF("GRIP", t + ". Try another position or relax a finger instruction.", { eventId: s[n]?.id });
+		throw new $F("GRIP", t + ". Try another position or relax a finger instruction.", { eventId: s[n]?.id });
 	}
 	let d = 0;
 	for (let [e, s] of t.entries()) {
@@ -43927,9 +44029,9 @@ function* RI(e) {
 			vibrato: {}
 		}, _ = t[e + 1]?.at ?? n, v = f.length > 1 && (s.style === "pick" || s.style === "hybrid" && f.length > 3), y = c.stroke ?? (c.chord || c.frets || f.length > 4 ? "down" : v ? a[e][0].direction : void 0), b = [], x = Math.min(s.duration, _ - p), S = {}, C = {};
 		if (y) {
-			JF(!f.some((e) => e.player || e.technique), "A sweep cannot also specify individual attacks.", { eventId: s.id });
+			DI(!f.some((e) => e.player || e.technique), "A sweep cannot also specify individual attacks.", { eventId: s.id });
 			let e = c.spreadMs ?? Math.min(18, x / (2 * f.length));
-			JF(e >= 0 && e * (f.length - 1) < x, "Strum extends past the next event.", { eventId: s.id });
+			DI(e >= 0 && e * (f.length - 1) < x, "Strum extends past the next event.", { eventId: s.id });
 			let t = f.map((e) => e.string).sort((e, t) => y === "up" ? e - t : t - e);
 			b.push({
 				type: "strum",
@@ -43957,10 +44059,10 @@ function* RI(e) {
 				"index",
 				"middle",
 				"ring"
-			]).find((e) => !E.has(e) && !T.has(e)) ?? l), JF(!l || !T.has(l), "One picking finger cannot pluck two strings simultaneously.", {
+			]).find((e) => !E.has(e) && !T.has(e)) ?? l), DI(!l || !T.has(l), "One picking finger cannot pluck two strings simultaneously.", {
 				eventId: s.id,
 				location: t.location
-			}), l && T.add(l), r && JF(i.some((e) => e.string === n && (t.technique === "hammer" ? e.fret < t.fret : e.fret > t.fret)), "Legato requires a preceding note on the same string.", { eventId: s.id }), t.player = l, b.push({
+			}), l && T.add(l), r && DI(i.some((e) => e.string === n && (t.technique === "hammer" ? e.fret < t.fret : e.fret > t.fret)), "Legato requires a preceding note on the same string.", { eventId: s.id }), t.player = l, b.push({
 				type: t.technique ?? "pluck",
 				player: l,
 				string: n,
@@ -43995,50 +44097,50 @@ function* RI(e) {
 		cues: r
 	};
 }
-function zI(e) {
+function GI(e) {
 	return {
 		ok: !1,
-		issues: [e instanceof qF ? e.issue : {
+		issues: [e instanceof $F ? e.issue : {
 			code: "INVALID_INPUT",
 			message: e instanceof Error ? e.message : String(e),
 			applied: !1
 		}]
 	};
 }
-function BI(e, t = {}) {
+function KI(e, t = {}) {
 	try {
-		let n = II(structuredClone(e), structuredClone(t));
+		let n = HI(structuredClone(e), structuredClone(t));
 		return {
 			ok: !0,
 			arrangement: n,
 			issues: n.issues
 		};
 	} catch (e) {
-		return zI(e);
+		return GI(e);
 	}
 }
-function VI(e, n) {
+function qI(e, n) {
 	return n === "none" ? [] : e.map.map((r) => ({
 		string: r.string,
 		fret: r.fret ? r.fret + (e.events[0].capo ?? 0) : 0,
-		text: n === "note" ? t[QF(r.midi)] : r.role,
+		text: n === "note" ? t[jI(r.midi)] : r.role,
 		ghost: !0,
 		hideOnNote: !0,
 		layer: "scale"
 	}));
 }
-var HI = [
+var JI = [
 	6,
 	5,
 	4,
 	3,
 	2,
 	1
-], UI = (e, t, n) => Number.isFinite(e) && e >= t && e <= n, WI = (...e) => A4(GI(...e));
-function* GI(e, t, n, r) {
+], YI = (e, t, n) => Number.isFinite(e) && e >= t && e <= n, XI = (...e) => A4(ZI(...e));
+function* ZI(e, t, n, r) {
 	let i = yield* J4(e, t, n), a = [], o = [], s = e, c = i.duration;
 	for (let { at: e, state: t, actions: n } of i.keys) {
-		for (let n of HI) (t.instrument !== s.instrument || t.frets[6 - n] !== s.frets[6 - n] || t.capo !== s.capo || t.tuning[6 - n] !== s.tuning[6 - n]) && a.push({
+		for (let n of JI) (t.instrument !== s.instrument || t.frets[6 - n] !== s.frets[6 - n] || t.capo !== s.capo || t.tuning[6 - n] !== s.tuning[6 - n]) && a.push({
 			at: e,
 			s: n
 		});
@@ -44053,9 +44155,9 @@ function* GI(e, t, n, r) {
 				"harmonic"
 			].includes(r.type)) throw RangeError("Unknown action");
 			let n = r.velocity ?? .85, l = r.type === "strum" ? r.spread ?? 22 : 0;
-			if (!UI(n, 0, 1) || !UI(l, 0, 1e3) || r.duration !== void 0 && !UI(r.duration, 1, 12e4)) throw RangeError("Invalid dynamics or duration");
+			if (!YI(n, 0, 1) || !YI(l, 0, 1e3) || r.duration !== void 0 && !YI(r.duration, 1, 12e4)) throw RangeError("Invalid dynamics or duration");
 			if (r.player !== void 0 && !F1(r.player) || r.hybrid !== void 0 && typeof r.hybrid != "boolean" || r.direction !== void 0 && !["up", "down"].includes(r.direction)) throw RangeError("Invalid strum");
-			let u = r.type === "strum" ? r.strings ?? (r.direction === "up" ? [...HI].reverse() : HI) : r.type === "mute" && r.string === void 0 ? HI : [r.string];
+			let u = r.type === "strum" ? r.strings ?? (r.direction === "up" ? [...JI].reverse() : JI) : r.type === "mute" && r.string === void 0 ? JI : [r.string];
 			if (!Array.isArray(u) || !u.length || new Set(u).size !== u.length) throw RangeError("Invalid string pattern");
 			r.type === "mute" && o.push({
 				at: e,
@@ -44063,7 +44165,7 @@ function* GI(e, t, n, r) {
 			});
 			let d = u.filter((e) => t.frets[6 - e] !== null).length, f = (e) => Yh(e, d, l, r.direction === "up", t.physics), p = d > 1 ? f(d - 1) : 0, m = 0;
 			for (let o of u) {
-				if (!HI.includes(o)) throw RangeError("Invalid action string");
+				if (!JI.includes(o)) throw RangeError("Invalid action string");
 				if (r.type === "mute") {
 					a.push({
 						at: e,
@@ -44280,40 +44382,41 @@ function* GI(e, t, n, r) {
 				cycles: !r && n >= 0 && e < t.end && n < 6e3 ? p(t, n) : void 0
 			});
 		}
-		if (a) for (let t of a.late) {
-			let n = e + a.span - t.at;
-			t.at < a.end && t.end > t.at && (n < 400 || !u && t === s.at(-1) || !c && t === o.at(-1)) && m(t, n, !0);
+		let b = a ? Math.ceil(400 / Math.max(50, a.span)) : 0;
+		if (a) for (let t = b; t >= 1; t--) for (let n of a.late) {
+			let r = e + t * a.span - n.at;
+			n.at < a.end && n.end > n.at && (r < 400 || t === 1 && !u && n === s.at(-1) || t === 1 && !c && n === o.at(-1)) && m(n, r, !0);
 		}
 		for (let t of d) {
 			if (a && (t.at < a.start || t.at >= a.end)) continue;
 			let n = e - t.at;
 			t.end <= t.at || u !== t && f !== t && c !== t && l !== t && (n < -400 || e >= t.end && n > 400) || m(t, n);
 		}
-		if (a) for (let t of a.early) {
-			let n = e - a.span - t.at;
-			n <= 0 && t.end > t.at && (n > -400 || !f && t === s[0] || !l && t === o[0]) && m(t, n, !0);
+		if (a) for (let t = 1; t <= b; t++) for (let n of a.early) {
+			let r = e - t * a.span - n.at;
+			r <= 0 && n.end > n.at && (r > -400 || t === 1 && !f && n === s[0] || t === 1 && !l && n === o[0]) && m(n, r, !0);
 		}
-		let b = h.find((t) => e >= t.start && e < t.key.at);
-		if (!b) return {
+		let x = h.find((t) => e >= t.start && e < t.key.at);
+		if (!x) return {
 			strokes: i,
 			damping: r,
 			...n
 		};
-		let x = b.key.state, S = K4(x).map((e) => ({
+		let S = x.key.state, C = K4(S).map((e) => ({
 			s: e.s,
 			fret: e.actual,
-			bend: x.bends[e.s] ?? 0
+			bend: S.bends[e.s] ?? 0
 		}));
 		return {
 			strokes: i,
 			damping: r,
 			...n,
 			transition: {
-				motions: S,
-				fingers: x.fingers,
+				motions: C,
+				fingers: S.fingers,
 				previous: !1,
-				amount: g(b, e),
-				duration: b.land - b.start
+				amount: g(x, e),
+				duration: x.land - x.start
 			}
 		};
 	}
@@ -44404,7 +44507,7 @@ function* GI(e, t, n, r) {
 		caption: (e) => ee.findLast((t) => t.at <= e)?.caption ?? ""
 	};
 }
-function KI(e, t, n, r, i, a, o = !1, s = -1e400, c = 1e400) {
+function QI(e, t, n, r, i, a, o = !1, s = -1e400, c = 1e400) {
 	for (let l of t.voices) {
 		if (l.at < s || l.at >= c) continue;
 		let u = Math.max(n, l.at), d = Math.min(l.end, r);
@@ -44426,7 +44529,7 @@ function KI(e, t, n, r, i, a, o = !1, s = -1e400, c = 1e400) {
 		e.damp(y, C, w ? Dg.struck : T ? Dg.last : l.f > m.capo ? Dg.lifted : Dg.laid);
 	}
 }
-function qI(e, t) {
+function $I(e, t) {
 	let { duration: n } = e, r, i = () => a, a = 0, o = 1, s = !1, c = !1, l = !1, u = 0, d = 0, f = 0, p = !1, m = /* @__PURE__ */ new Set(), h, g = () => ({
 		time: a,
 		speed: o,
@@ -44444,7 +44547,7 @@ function qI(e, t) {
 		t.render(e.sample(a), g(), u, e.voices.filter((e) => (c || o) && e.at > i && (l ? e.at < a : e.at <= a) && (!s || e.at < s[1])));
 	}
 	function y(e) {
-		if (t.guard(), !UI(e, 0, Number.MAX_VALUE)) throw RangeError("Invalid cursor");
+		if (t.guard(), !YI(e, 0, Number.MAX_VALUE)) throw RangeError("Invalid cursor");
 		t.claim(_), v(e);
 	}
 	async function b(h = a >= n ? 0 : a, g = !1) {
@@ -44489,7 +44592,7 @@ function qI(e, t) {
 					if ((r = e.at) <= A) return !0;
 				}
 			}
-			return KI(S, e, T, k, E, o, s, A, r), A = r, !0;
+			return QI(S, e, T, k, E, o, s, A, r), A = r, !0;
 		}
 		if (i = () => c && !l ? Math.min(k, T + Math.max(0, w() - E) * o * 1e3) : a, p = !1, r = (t, n) => {
 			if (M) throw Error("Waiting for samples");
@@ -44518,7 +44621,7 @@ function qI(e, t) {
 			}
 			let n = T + Math.max(0, w() - E) * o * 1e3;
 			if (te(n)) {
-				if (s && S && !O && t - w() < .18 && (j = Math.min(k, s[0] + ee()), KI(S, e, s[0], k, t, o, s, -1e400, j), O = !0), n >= k) {
+				if (s && S && !O && t - w() < .18 && (j = Math.min(k, s[0] + ee()), QI(S, e, s[0], k, t, o, s, -1e400, j), O = !0), n >= k) {
 					if (!s) {
 						if (c = !1, v(k, D, !0), x !== d) return;
 						for (let e of [...m]) try {
@@ -44539,11 +44642,11 @@ function qI(e, t) {
 	}
 	function x(e) {
 		let t = e === !0 ? [0, n] : e;
-		if (t !== !1 && (!Array.isArray(t) || t.length !== 2 || !UI(t[0], 0, n) || !UI(t[1], t[0] + 50, n))) throw RangeError("Invalid loop");
+		if (t !== !1 && (!Array.isArray(t) || t.length !== 2 || !YI(t[0], 0, n) || !YI(t[1], t[0] + 50, n))) throw RangeError("Invalid loop");
 		s = t ? [...t] : !1;
 	}
 	function S(e) {
-		if (!UI(e, .1, 3)) throw RangeError("Speed must be between 0.1 and 3");
+		if (!YI(e, .1, 3)) throw RangeError("Speed must be between 0.1 and 3");
 		o = e;
 	}
 	return {
@@ -44605,17 +44708,17 @@ function qI(e, t) {
 		}
 	};
 }
-function JI(e) {
-	return zI(e).issues;
+function DL(e) {
+	return GI(e).issues;
 }
-function YI(e, t = "EDIT") {
+function OL(e, t = "EDIT") {
 	return [{
 		code: t,
 		message: e,
 		applied: !1
 	}];
 }
-function XI(e, t) {
+function kL(e, t) {
 	let n = new Set(t.voices.map((e) => e.s + "@" + e.at));
 	for (let r = 0; r < e.events.length; r++) {
 		let i = e.events[r], a = e.events[r + 1]?.at ?? e.duration;
@@ -44630,7 +44733,7 @@ function XI(e, t) {
 	}
 	return { plan: t };
 }
-async function ZI(e, t) {
+async function AL(e, t) {
 	let n = e.guitar, r = n.snapshot(), i = {
 		instrument: r.instrument,
 		tuning: r.tuning,
@@ -44640,7 +44743,7 @@ async function ZI(e, t) {
 	try {
 		let t = a.arrangement;
 		await Promise.all([...new Set(t.events.map((e) => e.instrument))].map((e) => n.prepareInstrument(e))), e.guard();
-		let i = XI(t, await j4(GI(r, t.cues, e.specs, VP), e.guard));
+		let i = kL(t, await j4(ZI(r, t.cues, e.specs, qP), e.guard));
 		if (!i.plan) return {
 			ok: !1,
 			issues: i.issues
@@ -44651,7 +44754,7 @@ async function ZI(e, t) {
 		}
 		let d = !1;
 		function f() {
-			return s.map === "full" && ((s.hands ?? r.hands) !== "both" || s.camera?.whole === !1 || s.camera?.target || s.camera?.range || d) ? VI(t, s.labels ?? r.labels) : [];
+			return s.map === "full" && ((s.hands ?? r.hands) !== "both" || s.camera?.whole === !1 || s.camera?.target || s.camera?.range || d) ? qI(t, s.labels ?? r.labels) : [];
 		}
 		let p = f();
 		function m() {
@@ -44726,12 +44829,12 @@ async function ZI(e, t) {
 				ok: !1,
 				issues: e
 			}), f = () => !c || l !== o || g.generation !== s;
-			if (i.at !== void 0 || i.duration !== void 0 || i.id !== void 0) return d(YI("Edit note content in place. Prepare a new passage to change its timing or IDs."));
-			if (await Promise.resolve(), f()) return d(YI("Superseded by a newer edit or transport change.", "CANCELLED"));
+			if (i.at !== void 0 || i.duration !== void 0 || i.id !== void 0) return d(OL("Edit note content in place. Prepare a new passage to change its timing or IDs."));
+			if (await Promise.resolve(), f()) return d(OL("Superseded by a newer edit or transport change.", "CANCELLED"));
 			let p = g.cursor(), m = a.when === "now";
-			if (i.chord !== void 0 && !i.chord.trim()) return d(YI("Supply a chord symbol.", "CHORD"));
+			if (i.chord !== void 0 && !i.chord.trim()) return d(OL("Supply a chord symbol.", "CHORD"));
 			let h = g.snapshot(), _ = h.loop ? h.loop[1] : t.duration;
-			if (n !== void 0 && !t.events.some((e) => e.id === n)) return d(YI("Unknown event ID.", "EVENT_ID"));
+			if (n !== void 0 && !t.events.some((e) => e.id === n)) return d(OL("Unknown event ID.", "EVENT_ID"));
 			let v = t.events.filter((e) => n === void 0 ? e.at >= p && e.at < _ && !e.input.rest && !e.input.mute : e.id === n);
 			if (m && !n && h.playing) {
 				let e = t.events.findLast((e) => e.at <= p && e.notes.length > 0);
@@ -44778,7 +44881,7 @@ async function ZI(e, t) {
 					let x = b.arrangement.events.at(-1);
 					x.input.at = l.at;
 					let S = e.sound();
-					if (S?.ctx && await Promise.all(x.notes.map((e) => S.load(x.instrument, e.string, e.fret ? e.fret + x.capo : x.capo))), f()) return d(YI("Superseded by a newer edit or transport change.", "CANCELLED"));
+					if (S?.ctx && await Promise.all(x.notes.map((e) => S.load(x.instrument, e.string, e.fret ? e.fret + x.capo : x.capo))), f()) return d(OL("Superseded by a newer edit or transport change.", "CANCELLED"));
 					let C = c.input.stroke || c.input.chord || c.input.frets ? (c.notes.length - 1) * (c.input.spreadMs ?? Math.min(18, c.duration / (2 * c.notes.length))) : 0, w = m && h.playing ? Math.max(g.cursor() + 65 * h.speed, c.at <= p ? c.at + C + 1 : 0) : c.at;
 					if (w >= _) continue;
 					let T = structuredClone(t.events), E = T.findIndex((e) => e.id === c.id);
@@ -44796,10 +44899,10 @@ async function ZI(e, t) {
 						if (t.input.chord !== c.input.chord || t.section !== c.section || t.instrument !== c.instrument) break;
 						t.notes = structuredClone(x.notes), t.root = x.root, t.input.chord = i.chord;
 					}
-					let D = await j4($I(t, T, b.issues), u), O = XI(D, await j4(GI(r, D.cues, e.specs, VP), u));
+					let D = await j4(ML(t, T, b.issues), u), O = kL(D, await j4(ZI(r, D.cues, e.specs, qP), u));
 					if (!O.plan) return d(O.issues);
 					for (; g.held && !f();) await new Promise((e) => setTimeout(e, 20));
-					if (f()) return d(YI("Superseded by a newer request.", "CANCELLED"));
+					if (f()) return d(OL("Superseded by a newer request.", "CANCELLED"));
 					if (h.playing && w - g.cursor() < (m ? 3 * h.speed : Math.max(40 * h.speed, O.plan.lead(w)))) continue;
 					let k = t;
 					t = D;
@@ -44819,9 +44922,9 @@ async function ZI(e, t) {
 						issues: b.issues
 					};
 				}
-				return d(YI("No reachable attack remains in this passage.", "NO_FUTURE_ATTACK"));
+				return d(OL("No reachable attack remains in this passage.", "NO_FUTURE_ATTACK"));
 			} catch (e) {
-				return d(JI(e));
+				return d(DL(e));
 			}
 		}
 		let y = /* @__PURE__ */ new Set();
@@ -44853,7 +44956,7 @@ async function ZI(e, t) {
 					return structuredClone(t);
 				},
 				exportMusic() {
-					return structuredClone(QI(t));
+					return structuredClone(jL(t));
 				},
 				get duration() {
 					return g.duration;
@@ -44902,11 +45005,11 @@ async function ZI(e, t) {
 	} catch (e) {
 		return {
 			ok: !1,
-			issues: JI(e)
+			issues: DL(e)
 		};
 	}
 }
-function QI(e) {
+function jL(e) {
 	let t = [], n = new Map(e.cues.map((e) => [e.at, e])), r = "", i = 0, a = 0, o = [];
 	for (let s of e.events) {
 		let e = JSON.stringify([
@@ -44952,12 +45055,12 @@ function QI(e) {
 		sections: t
 	};
 }
-var $I = (e, t, n) => RI({
+var ML = (e, t, n) => WI({
 	...e,
 	events: t,
 	issues: [...e.issues, ...n]
-}), DL = ({ picture: e, shadow: t }) => e.size + t.size, OL = 30, { scheduler: kL } = globalThis, AL = () => kL?.postTask?.(() => {}, { priority: "user-visible" }) ?? new Promise((e) => setTimeout(e)), jL = () => kL?.postTask?.(() => {}, { priority: "background" }) ?? new Promise((e) => setTimeout(e)), ML = () => new Promise((e) => setTimeout(e, 2)), NL = () => Promise.race([new Promise((e) => requestAnimationFrame(() => e())), new Promise((e) => setTimeout(e, 100))]), PL = (e) => e instanceof mg ? 0 : 1;
-function FL(e, t) {
+}), NL = ({ picture: e, shadow: t }) => e.size + t.size, PL = 30, { scheduler: FL } = globalThis, IL = () => FL?.postTask?.(() => {}, { priority: "user-visible" }) ?? new Promise((e) => setTimeout(e)), LL = () => FL?.postTask?.(() => {}, { priority: "background" }) ?? new Promise((e) => setTimeout(e)), RL = () => new Promise((e) => setTimeout(e, 2)), zL = () => Promise.race([new Promise((e) => requestAnimationFrame(() => e())), new Promise((e) => setTimeout(e, 100))]), BL = (e) => e instanceof mg ? 0 : 1;
+function VL(e, t) {
 	let n = e._pipelines;
 	if (!n?.getForRender) return;
 	let r = n.getForRender.bind(n), i = /* @__PURE__ */ new Set(), a = i, o = !1, s = [], c = /* @__PURE__ */ new WeakSet(), l = 0, u = !1;
@@ -44990,7 +45093,7 @@ function FL(e, t) {
 		/* @__PURE__ */ new WeakMap(),
 		/* @__PURE__ */ new WeakMap()
 	], _ = (e) => ({
-		picture: PL(e) ? h : m,
+		picture: BL(e) ? h : m,
 		shadow: g
 	});
 	function v({ picture: n, shadow: r }, i, a, o) {
@@ -45047,9 +45150,9 @@ function FL(e, t) {
 	}, { gl: b } = e.backend;
 	async function x(e, t, n) {
 		let r = 1;
-		for (; b && DL(e) && n();) {
+		for (; b && NL(e) && n();) {
 			l = 0;
-			let i = performance.now() + OL;
+			let i = performance.now() + PL;
 			u = !0;
 			try {
 				v(e, t, (e) => e === "picture" && l >= r || performance.now() > i);
@@ -45060,7 +45163,7 @@ function FL(e, t) {
 			b.flush();
 			let o = performance.now();
 			do
-				await ML();
+				await RL();
 			while (a && n() && b.getSyncParameter(a, b.SYNC_STATUS) === b.UNSIGNALED);
 			b.deleteSync(a), r = performance.now() - o < 50 ? 2 * r : 1;
 		}
@@ -45093,9 +45196,9 @@ function FL(e, t) {
 				picture: /* @__PURE__ */ new Map(),
 				shadow: /* @__PURE__ */ new Map()
 			}, u = /* @__PURE__ */ new Set(), d = (async () => {
-				for (; DL(c) && s();) {
+				for (; NL(c) && s();) {
 					a = u;
-					let e = performance.now() + OL;
+					let e = performance.now() + PL;
 					try {
 						v(c, r, () => performance.now() > e, l);
 					} finally {
@@ -45124,13 +45227,13 @@ function FL(e, t) {
 		pending: () => i.size ? Promise.all(i) : void 0
 	};
 }
-function IL(e) {
+function HL(e) {
 	return e.string + ":" + e.fret;
 }
-function LL(e) {
-	return e.map(IL).sort().join("|");
+function UL(e) {
+	return e.map(HL).sort().join("|");
 }
-function RL(e, t) {
+function WL(e, t) {
 	let n = structuredClone(t);
 	if (n.version !== 2 || !n.id || !Array.isArray(n.steps) || !n.steps.length) throw TypeError("Invalid lesson");
 	let r = n.initial ??= e.snapshot(), i = new Map(n.steps.map((e) => [e.id, e]));
@@ -45147,7 +45250,7 @@ function RL(e, t) {
 			if (!n.prompt || !n.answers?.length || !n.retry || !n.correct) throw RangeError("Incomplete question");
 			let e = (t.cues[0].set?.instrument ?? r.instrument) === "electric" ? 22 : 20;
 			for (let t of n.answers) {
-				if (!t.length || new Set(t.map(IL)).size !== t.length) throw RangeError("Invalid answer");
+				if (!t.length || new Set(t.map(HL)).size !== t.length) throw RangeError("Invalid answer");
 				for (let n of t) if (!Number.isInteger(n.fret) || n.fret < 0 || n.fret > e || !Number.isInteger(n.string) || n.string < 1 || n.string > 6) throw RangeError("Answer outside fretboard");
 			}
 		}
@@ -45167,7 +45270,7 @@ function RL(e, t) {
 		submit: function(e) {
 			let t = o.question;
 			if (!t) throw Error("Current step has no question");
-			let n = LL(Array.isArray(e) ? e : [e]), r = t.answers.some((e) => LL(e) === n);
+			let n = UL(Array.isArray(e) ? e : [e]), r = t.answers.some((e) => UL(e) === n);
 			return c = r ? "correct" : "retry", r && l.add(o.id), s++, {
 				ok: r,
 				feedback: r ? t.correct : t.retry,
@@ -45199,16 +45302,16 @@ function RL(e, t) {
 		definition: () => structuredClone(n)
 	};
 }
-var zL = 128, BL = 8, VL = 16, HL = 256, UL = 1.2, WL = 6.8, GL = 7.5, KL = .3;
-function qL(e, t, n) {
+var GL = 128, KL = 8, qL = 16, JL = 256, YL = 1.2, XL = 6.8, ZL = 7.5, QL = .3;
+function $L(e, t, n) {
 	n = Math.max(0, Math.min(e.frets, n));
 	let r = e.frames[t + ":" + Math.floor(n)], i = e.frames[t + ":" + Math.ceil(n)], a = (e, t) => e + (t - e) * (n % 1), o = e.paths[6 - t].radius + (e.crown ?? 1);
-	return new I(a(r.label[0], i.label[0]), a(r.contact[1], i.contact[1]) - o + KL, a(r.label[2], i.label[2]));
+	return new I(a(r.label[0], i.label[0]), a(r.contact[1], i.contact[1]) - o + QL, a(r.label[2], i.label[2]));
 }
-function JL(e, t, n, r, i) {
-	let a = (t, n) => qL(e, t, n), { string: o, fret: s } = t, c = a(o, s), l = Math.abs(a(o === 6 ? 5 : o + 1, s).x - c.x), u = s > n ? a(o, s - .5) : c.clone(), d = a(o, s + .5).sub(u), f = d.length();
+function DR(e, t, n, r, i) {
+	let a = (t, n) => $L(e, t, n), { string: o, fret: s } = t, c = a(o, s), l = Math.abs(a(o === 6 ? 5 : o + 1, s).x - c.x), u = s > n ? a(o, s - .5) : c.clone(), d = a(o, s + .5).sub(u), f = d.length();
 	d.normalize(), c.x += r(s);
-	let p = .42 * l, m = !!i.more, h = m ? p : Math.min(.9 * l, t.r / t.apart * l), g = Math.abs(t.ux) > Math.abs(t.uy) ? t.ux > 0 ? 0 : Math.PI : Math.sign(t.uy) * Math.PI / 2, _ = s > n ? 0 : -(1 + WL * h / 2);
+	let p = .42 * l, m = !!i.more, h = m ? p : Math.min(.9 * l, t.r / t.apart * l), g = Math.abs(t.ux) > Math.abs(t.uy) ? t.ux > 0 ? 0 : Math.PI : Math.sign(t.uy) * Math.PI / 2, _ = s > n ? 0 : -(1 + XL * h / 2);
 	return c.addScaledVector(d, m ? _ + (g ? 1 : -1) * 4.8 * h / 2 : t.along * f / t.length), {
 		...i,
 		at: c.toArray(),
@@ -45218,16 +45321,16 @@ function JL(e, t, n, r, i) {
 		turn: g
 	};
 }
-var YL = ({ apart: e }) => .42 * e >= GL;
-function XL(e, t, n) {
+var OR = ({ apart: e }) => .42 * e >= ZL;
+function kR(e, t, n) {
 	return t.every(({ string: t, fret: r, apart: i, ux: a }) => {
-		if (Math.abs(a) < .7 || !YL({ apart: i })) return !1;
+		if (Math.abs(a) < .7 || !OR({ apart: i })) return !1;
 		if (r <= n) return !0;
-		let o = qL(e, t, r), s = Math.abs(qL(e, t === 6 ? 5 : t + 1, r).x - o.x), c = qL(e, t, r - .5).distanceTo(qL(e, t, r + .5));
-		return WL * .42 * s < c;
+		let o = $L(e, t, r), s = Math.abs($L(e, t === 6 ? 5 : t + 1, r).x - o.x), c = $L(e, t, r - .5).distanceTo($L(e, t, r + .5));
+		return XL * .42 * s < c;
 	});
 }
-function ZL(e, t, [n, r], i, a, o) {
+function AR(e, t, [n, r], i, a, o) {
 	let s = [
 		1,
 		2,
@@ -45236,12 +45339,12 @@ function ZL(e, t, [n, r], i, a, o) {
 		5,
 		6
 	].filter((e) => e >= Math.min(n, r) && e <= Math.max(n, r)).map((n) => {
-		let { normal: r } = e.frames[n + ":" + Math.floor(t)], i = qL(e, n, t);
-		return i.y -= KL / 2, {
+		let { normal: r } = e.frames[n + ":" + Math.floor(t)], i = $L(e, n, t);
+		return i.y -= QL / 2, {
 			at: i.toArray(),
 			normal: r
 		};
-	}), c = Math.abs(qL(e, 3, t).x - qL(e, 4, t).x);
+	}), c = Math.abs($L(e, 3, t).x - $L(e, 4, t).x);
 	return {
 		line: s,
 		radius: .8 * Math.min(.9 * c, i.r / i.apart * c),
@@ -45249,7 +45352,7 @@ function ZL(e, t, [n, r], i, a, o) {
 		ghost: o
 	};
 }
-var QL = class {
+var jR = class {
 	texture;
 	ctx;
 	faces = /* @__PURE__ */ new Map();
@@ -45259,7 +45362,7 @@ var QL = class {
 		e.width = 1024, e.height = 2048, this.ctx = e.getContext("2d"), this.texture = new fd(e), this.texture.colorSpace = hn, this.texture.anisotropy = 8, this.texture.flipY = !1;
 	}
 	room = (e) => {
-		let t = BL - this.next % BL;
+		let t = KL - this.next % KL;
 		return this.next + (e > t ? t : 0) + e <= 128;
 	};
 	clear() {
@@ -45273,23 +45376,23 @@ var QL = class {
 		].join("\n"), i = t ? 3 : 1, a = this.faces.get(r);
 		if (a) return a;
 		if (!this.room(i)) return;
-		this.next % BL + i > BL && (this.next += BL - this.next % BL);
+		this.next % KL + i > KL && (this.next += KL - this.next % KL);
 		let o = [
-			this.next % BL,
-			Math.floor(this.next / BL),
+			this.next % KL,
+			Math.floor(this.next / KL),
 			i
 		];
 		return this.next += i, this.faces.set(r, o), this.draw(e, t, n, o), this.texture.needsUpdate = !0, o;
 	}
 	draw(e, t, n, [r, i, a]) {
-		let { ctx: o } = this, s = zL / 2 / UL, c = r * zL + zL / 2, l = i * zL + zL / 2, u = c + (a - 1) * zL, d = (e) => {
+		let { ctx: o } = this, s = GL / 2 / YL, c = r * GL + GL / 2, l = i * GL + GL / 2, u = c + (a - 1) * GL, d = (e) => {
 			o.beginPath(), o.arc(c, l, e, Math.PI / 2, -Math.PI / 2), o.arc(u, l, e, -Math.PI / 2, Math.PI / 2), o.closePath();
 		};
 		if (!e) {
 			o.fillStyle = n, d(s), o.fill();
 			return;
 		}
-		o.save(), o.shadowColor = "#0009", o.shadowBlur = zL * .05, o.fillStyle = "white", d(s), o.fill(), o.restore(), o.fillStyle = n, o.beginPath(), o.arc(c, l, s * .88, 0, 2 * Math.PI), o.fill(), o.textAlign = "center", o.textBaseline = "middle";
+		o.save(), o.shadowColor = "#0009", o.shadowBlur = GL * .05, o.fillStyle = "white", d(s), o.fill(), o.restore(), o.fillStyle = n, o.beginPath(), o.arc(c, l, s * .88, 0, 2 * Math.PI), o.fill(), o.textAlign = "center", o.textBaseline = "middle";
 		let f = (e, t, n, r) => {
 			let i = (e) => {
 				o.font = `650 ${e}px system-ui, sans-serif`;
@@ -45300,8 +45403,8 @@ var QL = class {
 		};
 		o.fillStyle = "white", f(e, c, s * 1.3, s * 1.45), t && (o.fillStyle = n, f(t, (c + s + u + s * .8) / 2, s * 1.1, u - c - s * .4));
 	}
-}, $L = class extends Ea {
-	sheet = new QL();
+}, MR = class extends Ea {
+	sheet = new jR();
 	geometry = new cc();
 	on;
 	through;
@@ -45314,10 +45417,10 @@ var QL = class {
 			["uv", 2],
 			["color", 4]
 		]) {
-			let r = new ys(new Float32Array(4 * HL * n), n);
+			let r = new ys(new Float32Array(4 * JL * n), n);
 			r.setUsage(er), e.setAttribute(t, r);
 		}
-		e.setIndex(Array.from({ length: HL }, (e, t) => [
+		e.setIndex(Array.from({ length: JL }, (e, t) => [
 			0,
 			1,
 			2,
@@ -45355,16 +45458,16 @@ var QL = class {
 		let o = a.map((e) => i.face(e));
 		o.includes(void 0) && (i.clear(), o = a.map((e) => i.face(e)));
 		let { position: s, normal: c, uv: l, color: u } = r.attributes, d = 0, f = (e, t, n) => {
-			if (d !== HL) {
+			if (d !== JL) {
 				for (let r = 0; r < 4; r++) {
 					let { at: i, up: a, n: o, u: f } = e[r & 1], p = 4 * d + r, m = r >> 1 ? 1 : -1;
-					s.setXYZ(p, i.x + m * a.x, i.y + m * a.y, i.z + m * a.z), c.setXYZ(p, o.x, o.y, o.z), l.setXY(p, f / BL, (t + +(m < 0)) / VL), u.setXYZW(p, 1, 1, 1, n);
+					s.setXYZ(p, i.x + m * a.x, i.y + m * a.y, i.z + m * a.z), c.setXYZ(p, o.x, o.y, o.z), l.setXY(p, f / KL, (t + +(m < 0)) / qL), u.setXYZW(p, 1, 1, 1, n);
 				}
 				d++;
 			}
 		};
 		for (let [e, { line: n, radius: r, ghost: i }] of t.entries()) {
-			let [t, a] = o[e] ?? [0, 0], s = r * UL, c = t + .5, l = n.map(({ at: e, normal: t }) => ({
+			let [t, a] = o[e] ?? [0, 0], s = r * YL, c = t + .5, l = n.map(({ at: e, normal: t }) => ({
 				at: new I(...e),
 				n: new I(...t)
 			})), u = l.at(-1).at.clone().sub(l[0].at).normalize(), d = ({ at: e, n: t }, n, r) => ({
@@ -45384,7 +45487,7 @@ var QL = class {
 				0,
 				0,
 				1
-			], s = new I(...r.normal), c = new I(...r.along).applyAxisAngle(s, r.turn).normalize(), l = new I().crossVectors(s, c), u = r.radius * UL;
+			], s = new I(...r.normal), c = new I(...r.along).applyAxisAngle(s, r.turn).normalize(), l = new I().crossVectors(s, c), u = r.radius * YL;
 			l.setLength(u);
 			let d = (e, t) => ({
 				at: new I(...r.at).addScaledVector(c, e * u),
@@ -45406,9 +45509,9 @@ var QL = class {
 		this.geometry.dispose(), this.sheet.texture.dispose();
 		for (let e of [this.on, this.through]) e.material.dispose();
 	}
-}, DR = 1.5;
-function OR(e, t, n, r, i) {
-	let [a, o] = e(r), [s, c] = e(r + .5), [l, u] = r > i ? e(r - .5) : [a, o], d = Math.hypot(s - l, c - u) || 1, f = (s - l) / d, p = (c - u) / d, [m, h] = t(r), g = Math.abs((m - a) * p - (h - o) * f), _ = Math.min(20, Math.max(6, Math.min(10, g - DR / 2), .425 * g)), v = Math.sqrt(Math.max(0, (2 * _ + DR) ** 2 - g ** 2)), y = n % 2 == 0, b = .5 * d, x = r > i ? (y ? -1 : 1) * Math.min(v / 2, .9 * b) : -(_ + 3 + (y ? 0 : v));
+}, NR = 1.5;
+function PR(e, t, n, r, i) {
+	let [a, o] = e(r), [s, c] = e(r + .5), [l, u] = r > i ? e(r - .5) : [a, o], d = Math.hypot(s - l, c - u) || 1, f = (s - l) / d, p = (c - u) / d, [m, h] = t(r), g = Math.abs((m - a) * p - (h - o) * f), _ = Math.min(20, Math.max(6, Math.min(10, g - NR / 2), .425 * g)), v = Math.sqrt(Math.max(0, (2 * _ + NR) ** 2 - g ** 2)), y = n % 2 == 0, b = .5 * d, x = r > i ? (y ? -1 : 1) * Math.min(v / 2, .9 * b) : -(_ + 3 + (y ? 0 : v));
 	return {
 		x: a + x * f,
 		y: o + x * p,
@@ -45423,7 +45526,7 @@ function OR(e, t, n, r, i) {
 		most: r > i ? b : 0
 	};
 }
-function kR(e) {
+function FR(e) {
 	let t = (e, t) => {
 		let n = Math.max(-e.most, Math.min(e.most, e.along + t));
 		e.x += (n - e.along) * e.ux, e.y += (n - e.along) * e.uy, e.along = n;
@@ -45432,7 +45535,7 @@ function kR(e) {
 		let n = !0;
 		for (let [r, i] of e.entries()) for (let a of e.slice(r + 1)) {
 			if (i.string === a.string || !(i.most || a.most)) continue;
-			let e = a.x - i.x, r = a.y - i.y, o = i.r + a.r + DR;
+			let e = a.x - i.x, r = a.y - i.y, o = i.r + a.r + NR;
 			if (e * e + r * r >= o * o - .5) continue;
 			let s = e * i.ux + r * i.uy, c = e * i.uy - r * i.ux, l = Math.sign(a.fret - i.fret || s || i.string - a.string), u = Math.sqrt(o * o - c * c) - l * s;
 			u > 0 && (t(i, -l * u / 2), t(a, l * u / 2), n = !1);
@@ -45440,7 +45543,7 @@ function kR(e) {
 		if (n) return;
 	}
 }
-function AR(e, t, n, r, i) {
+function IR(e, t, n, r, i) {
 	if (Math.abs(e.ux) < .7) return;
 	let [a, o] = [-Math.sign(e.ux), Math.sign(e.ux)];
 	for (let s of e.string % 2 && e.most ? [o, a] : [a, o]) {
@@ -45460,7 +45563,7 @@ function AR(e, t, n, r, i) {
 		};
 	}
 }
-function jR(e, t) {
+function LR(e, t) {
 	let n = [];
 	function r(r, i, a) {
 		return r >= a + 2 && r <= e - a - 2 && i >= a + 2 && i <= t - a - 2 && n.every((e) => (e.x - r) ** 2 + (e.y - i) ** 2 >= (e.r + a + 3) ** 2);
@@ -45495,10 +45598,10 @@ function jR(e, t) {
 		}
 	};
 }
-function MR(e) {
+function RR(e) {
 	return Object.create(e, { iridescenceThicknessRange: { value: void 0 } });
 }
-var NR = {
+var zR = {
 	acoustic: [.206, .285],
 	electric: [.163, .39],
 	sapele: [.195, .38],
@@ -45508,22 +45611,22 @@ var NR = {
 	veneer: [.18, .23],
 	jacaranda: [.27, .13]
 };
-function PR(e, t, n, r) {
+function BR(e, t, n, r) {
 	let { reflectedLight: i } = t.context;
 	i.indirectSpecular.mulAssign(n), r && i.indirectDiffuse.mulAssign(r);
 	let { clearcoatSpecularIndirect: a } = e;
 	a?.mulAssign(n);
 }
-var FR = class extends mX {
+var VR = class extends mX {
 	mirror;
 	room;
 	constructor(e, t, n) {
 		super(t), this.mirror = e, this.room = n;
 	}
 	indirectSpecular(e) {
-		super.indirectSpecular(e), PR(this, e, this.mirror, this.room);
+		super.indirectSpecular(e), BR(this, e, this.mirror, this.room);
 	}
-}, IR = class extends mX {
+}, HR = class extends mX {
 	map;
 	width;
 	amount;
@@ -45534,7 +45637,7 @@ var FR = class extends mX {
 		super(!0), this.map = e, this.width = t, this.amount = n, this.mirror = r, this.calm = i, this.room = a;
 	}
 	indirectSpecular(e) {
-		super.indirectSpecular(e), this.mirror && PR(this, e, this.mirror, this.room);
+		super.indirectSpecular(e), this.mirror && BR(this, e, this.mirror, this.room);
 	}
 	direct(e, t) {
 		let n = G(0).toVar();
@@ -45549,8 +45652,8 @@ var FR = class extends mX {
 		e.reflectedLight.directDiffuse.addAssign(n.mul(h));
 	}
 };
-function LR(e, t, n, r) {
-	let i = e.userData.stock, a = NR[i];
+function UR(e, t, n, r) {
+	let i = e.userData.stock, a = zR[i];
 	if (!a || !e.map || !e.normalMap || !e.roughnessMap || !e.isMeshPhysicalMaterial) throw Error("Incomplete wood surface " + e.name);
 	for (let t of [
 		e.map,
@@ -45558,38 +45661,38 @@ function LR(e, t, n, r) {
 		e.roughnessMap
 	]) t && t.anisotropy !== 4 && (t.anisotropy = 4, t.needsUpdate = !0);
 	let o = new CX();
-	o.copy(MR(e));
+	o.copy(RR(e));
 	let [s, c] = a;
-	return o.setupLightingModel = () => new IR(e.roughnessMap, s, c, t, i.endsWith("electric") ? n : void 0, r), o;
+	return o.setupLightingModel = () => new HR(e.roughnessMap, s, c, t, i.endsWith("electric") ? n : void 0, r), o;
 }
-var RR = Math.PI * (3 - Math.sqrt(5)), zR = (e) => Array.from({ length: e }, (t, n) => {
+var WR = Math.PI * (3 - Math.sqrt(5)), GR = (e) => Array.from({ length: e }, (t, n) => {
 	let r = Math.sqrt((n + .5) / e);
-	return W(r * Math.cos(n * RR), r * Math.sin(n * RR));
-}), BR = zR(3), VR = zR(5), HR = zR(9), UR = zR(16);
-function WR({ depthTexture: e, shadowCoord: t }, n, r, i, a, o) {
+	return W(r * Math.cos(n * WR), r * Math.sin(n * WR));
+}), KR = GR(3), qR = GR(5), JR = GR(9), YR = GR(16);
+function XR({ depthTexture: e, shadowCoord: t }, n, r, i, a, o) {
 	let s = V(0), c = c8(vC.xy).mul(2 * Math.PI), [l, u] = o ? [h6(c).toVar(), p6(c).toVar()] : [];
 	return n.forEach((c, d) => {
 		let f = (l && u ? W(c.dot(W(l, u.negate())), c.dot(W(u, l))) : c).mul(r), p = a ? i.add(f.dot(a)) : i;
 		o && (p = p.sub(o.mul(Math.sqrt((d + .5) / n.length)))), s = s.add(Ag(e, t.xy.add(f)).compare(p));
 	}), s.div(n.length);
 }
-var GR = (e) => W(ak("radius", "float", e)).div(ak("mapSize", "vec2", e));
-B((e) => WR(e, HR, GR(e.shadow), e.shadowCoord.z));
-var KR = 8, qR = [-40, -90], JR = 12, YR = 128, XR = 512, ZR = 6, QR = .17;
-function $R() {
-	let e = new wi(XR, XR, {
+var ZR = (e) => W(ak("radius", "float", e)).div(ak("mapSize", "vec2", e));
+B((e) => XR(e, JR, ZR(e.shadow), e.shadowCoord.z));
+var QR = 8, $R = [-40, -90], Dz = 12, Oz = 128, kz = 512, Az = 6, jz = .17;
+function Mz() {
+	let e = new wi(kz, kz, {
 		format: be,
 		depthBuffer: !1,
 		generateMipmaps: !0,
 		minFilter: j,
 		magFilter: k
 	});
-	e.texture.mipmaps = Array.from({ length: ZR }, (e, t) => ({
+	e.texture.mipmaps = Array.from({ length: Az }, (e, t) => ({
 		data: null,
-		width: XR >> t,
-		height: XR >> t
+		width: kz >> t,
+		height: kz >> t
 	}));
-	let t = q(new I()), n = q(-.001), r = q(new F()), i = q(new I()), a = (e, t) => t.dot(e.yz).add(e.x), o = (e) => a(t, e).sub(r8(a(i, e), 0, 1).mul(n).mul(JR)), s, c, l = new EP(), u = new L(), d = new I(), f = new I();
+	let t = q(new I()), n = q(-.001), r = q(new F()), i = q(new I()), a = (e, t) => t.dot(e.yz).add(e.x), o = (e) => a(t, e).sub(r8(a(i, e), 0, 1).mul(n).mul(Dz)), s, c, l = new EP(), u = new L(), d = new I(), f = new I();
 	return {
 		map: e.texture,
 		depth: o,
@@ -45600,7 +45703,7 @@ function $R() {
 				c = r;
 				let e = V(0), t = o(gC).toVar();
 				for (let i = .5; i > 1 / 80; i /= 2) {
-					let a = Ag(r, gC).compare(t.add(n.mul(YR).mul(e.add(i))));
+					let a = Ag(r, gC).compare(t.add(n.mul(Oz).mul(e.add(i))));
 					e = e.add(a.lessThan(.5).select(i, 0)).toVar();
 				}
 				let i = e.greaterThan(0).select(1, 0);
@@ -45611,15 +45714,15 @@ function $R() {
 		},
 		follow(e, a) {
 			let o = u.copy(e.matrix).invert().elements;
-			d.set(0, 1, 0).transformDirection(a), f.set(0, KR, 0).applyMatrix4(a);
+			d.set(0, 1, 0).transformDirection(a), f.set(0, QR, 0).applyMatrix4(a);
 			let s = (e) => d.x * o[e] + d.y * o[e + 1] + d.z * o[e + 2], [c, l, p] = [
 				s(0),
 				s(4),
 				s(8)
 			];
-			t.value.set(d.dot(f) - s(12) - l, -c, l).divideScalar(p), n.value = 1 / p, d.set(1, 0, 0).transformDirection(a), f.set(qR[0], 0, 0).applyMatrix4(a);
+			t.value.set(d.dot(f) - s(12) - l, -c, l).divideScalar(p), n.value = 1 / p, d.set(1, 0, 0).transformDirection(a), f.set($R[0], 0, 0).applyMatrix4(a);
 			let { x: m, y: h, z: g } = t.value;
-			i.value.set(s(12) - d.dot(f) + s(4) + s(8) * m, s(0) + s(8) * h, s(8) * g - s(4)).divideScalar(qR[1] - qR[0]), d.set(0, 1, 0).transformDirection(a);
+			i.value.set(s(12) - d.dot(f) + s(4) + s(8) * m, s(0) + s(8) * h, s(8) * g - s(4)).divideScalar($R[1] - $R[0]), d.set(0, 1, 0).transformDirection(a);
 			let _ = e.matrix.elements, v = (e) => _[e] * d.x + _[e + 4] * d.y + _[e + 8] * d.z;
 			r.value.set(v(0), -v(1));
 		},
@@ -45628,7 +45731,7 @@ function $R() {
 		}
 	};
 }
-var Dz = class extends sH {
+var Nz = class extends sH {
 	after;
 	constructor(e, t) {
 		super(e, e.shadow), this.after = t;
@@ -45641,18 +45744,18 @@ var Dz = class extends sH {
 		sH.prototype.updateShadow.call(this, e), this.after(e.renderer, t.shadowMap.depthTexture);
 	}
 };
-function Oz(e, t) {
-	let n = q(1), r = q(0), i = q(new I()), a = q(new I()), o = q(new I()), s = q(new F()), c = $R(), l = new Dz(e, (n, i) => {
+function Pz(e, t) {
+	let n = q(1), r = q(0), i = q(new I()), a = q(new I()), o = q(new I()), s = q(new F()), c = Mz(), l = new Nz(e, (n, i) => {
 		r.value && (c.follow(e.shadow, t.matrixWorld), c.draw(n, i));
 	});
 	e.shadow.shadowNode = l;
-	let u = s.x.div(XR);
+	let u = s.x.div(kz);
 	function d(e, t) {
 		let n = (e, t) => Ag(c.map, e).level(o6(pb(1, t.div(u)))), r = n(e.add(c.straight.mul(25)), V(45)).toVar(), i = r.x.mul(.25).toVar();
 		return ay(r.x.greaterThan(0), () => {
-			let a = n(e, V(6)).add(r.mul(.08)), o = a.y.div(a.x.max(.002)).mul(YR), l = t.sub(c.depth(e)).div(c.rise), u = o.sub(l).toVar(), d = pb(0, u.sub(9)).mul(QR).add(1.3).toVar(), f = V(0);
-			for (let t of VR) f = f.add(n(e.add(t.mul(d).div(s)), d.mul(.8)).x);
-			i.addAssign(f.div(VR.length).mul(o8(3, 10, u)).mul(n8(1.35, 1, o8(10, 40, u))));
+			let a = n(e, V(6)).add(r.mul(.08)), o = a.y.div(a.x.max(.002)).mul(Oz), l = t.sub(c.depth(e)).div(c.rise), u = o.sub(l).toVar(), d = pb(0, u.sub(9)).mul(jz).add(1.3).toVar(), f = V(0);
+			for (let t of qR) f = f.add(n(e.add(t.mul(d).div(s)), d.mul(.8)).x);
+			i.addAssign(f.div(qR.length).mul(o8(3, 10, u)).mul(n8(1.35, 1, o8(10, 40, u))));
 		}), i.min(1.2);
 	}
 	let f = (e, { userData: t }) => {
@@ -45660,26 +45763,26 @@ function Oz(e, t) {
 		if (m) {
 			let t = V(0).toVar();
 			return ay(u.dot(o).greaterThan(-.15), () => {
-				t.assign(WR(e, VR, W(28).div(s), l, f, V(28 / QR).div(n)));
+				t.assign(XR(e, qR, W(28).div(s), l, f, V(28 / jz).div(n)));
 			}), ay(r.greaterThan(0), () => {
 				let n = V(0);
-				BR.forEach((t, r) => {
+				KR.forEach((t, r) => {
 					let i = 24 + 40 * r, a = e.shadowCoord.xy.add(c.straight.mul(i)).add(t.mul(.7 * i).div(s));
 					n = n.add(Ag(e.depthTexture, a).compare(l.add(c.rise.mul(i))));
-				}), t.subAssign(n.div(BR.length).oneMinus().mul(.4));
+				}), t.subAssign(n.div(KR.length).oneMinus().mul(.4));
 			}), t;
 		}
-		if (!p) return WR(e, UR, GR(e.shadow).mul(5), l, f, V(18).div(n));
+		if (!p) return XR(e, YR, ZR(e.shadow).mul(5), l, f, V(18).div(n));
 		let h = p > 12, g = V(1).toVar();
 		return ay(r.greaterThan(0), () => {
 			let t = e.shadowCoord.xy;
 			if (h) {
 				let n = Ag(c.map, t).level(V(1)).x;
-				g.assign(WR(e, VR, GR(e.shadow).mul(1.6), l, f).add(n));
+				g.assign(XR(e, qR, ZR(e.shadow).mul(1.6), l, f).add(n));
 			}
 			g.assign(g.min(d(t, l).oneMinus()));
 		}).Else(() => {
-			g.assign(WR(e, h ? HR : VR, GR(e.shadow), l, f));
+			g.assign(XR(e, h ? JR : qR, ZR(e.shadow), l, f));
 		}), g;
 	};
 	return {
@@ -45701,50 +45804,50 @@ function Oz(e, t) {
 		dispose: c.dispose
 	};
 }
-var kz = G(.27, .24, .21), Az = /* @__PURE__ */ new WeakMap();
-function jz(e, t, n) {
-	e.userData.lift = t, Az.has(n) || Az.set(n, /* @__PURE__ */ new Map());
-	let r = Az.get(n);
-	r.has(t) || r.set(t, B(([e]) => n8(kz, G(1), V(e).min(n)))), e.receivedShadowNode = r.get(t);
+var Fz = G(.27, .24, .21), Iz = /* @__PURE__ */ new WeakMap();
+function Lz(e, t, n) {
+	e.userData.lift = t, Iz.has(n) || Iz.set(n, /* @__PURE__ */ new Map());
+	let r = Iz.get(n);
+	r.has(t) || r.set(t, B(([e]) => n8(Fz, G(1), V(e).min(n)))), e.receivedShadowNode = r.get(t);
 }
-var Mz = (e) => rx(e).setInterpolation(ir.PERSPECTIVE, ar.CENTROID), Nz = vw.mul(K(0, 0, 1, 0)).xyz, Pz = Tw.mul(K(rT, 1)), Fz = cw.mul(Pz).w.mul(2).div(cw.mul(K(0, 1, 0, 0)).y.mul(_C.y)), Iz = rx(Fz), Lz = d6(Mz(eE(yT))), Rz = a7("wide", "float"), zz = Fz.div(Nz.length()), Bz = pb(Rz, zz.mul(.65)), Vz = Mz(Rz.div(Bz)), Hz = rx(Rz.mul(2).div(zz)), Uz = rT.add(yT.mul(Bz.sub(Rz))), Wz = a7("lean", "vec2"), Gz = d6(vw.mul(K(Wz, 1, 0)).xyz), Kz = (e, t = 0) => new ys(new Float32Array(e).fill(t), 1), qz = vA.mul(Vz);
-function Jz(e, t) {
-	e.positionNode = Uz, e.castShadowPositionNode = rT, e.opacityNode = qz, e.normalNode = t, e.transparent = !0, e.userData.fine = !0;
+var Rz = (e) => rx(e).setInterpolation(ir.PERSPECTIVE, ar.CENTROID), zz = vw.mul(K(0, 0, 1, 0)).xyz, Bz = Tw.mul(K(rT, 1)), Vz = cw.mul(Bz).w.mul(2).div(cw.mul(K(0, 1, 0, 0)).y.mul(_C.y)), Hz = rx(Vz), Uz = d6(Rz(eE(yT))), Wz = a7("wide", "float"), Gz = Vz.div(zz.length()), Kz = pb(Wz, Gz.mul(.65)), qz = Rz(Wz.div(Kz)), Jz = rx(Wz.mul(2).div(Gz)), Yz = rT.add(yT.mul(Kz.sub(Wz))), Xz = a7("lean", "vec2"), Zz = d6(vw.mul(K(Xz, 1, 0)).xyz), Qz = (e, t = 0) => new ys(new Float32Array(e).fill(t), 1), $z = vA.mul(qz);
+function DB(e, t) {
+	e.positionNode = Yz, e.castShadowPositionNode = rT, e.opacityNode = $z, e.normalNode = t, e.transparent = !0, e.userData.fine = !0;
 }
-var Yz = (e) => uw.mul(K(e, 0)).xyz, Xz = d6(ej.sub(ST).add(Yz(Lz))), Zz = n8(pb(wA, .7), wA, o8(1, 6, Hz)), Qz = /^(leader|slot|tail|afterlength)\./;
-function $z(e) {
+var OB = (e) => uw.mul(K(e, 0)).xyz, kB = d6(ej.sub(ST).add(OB(Uz))), AB = n8(pb(wA, .7), wA, o8(1, 6, Jz)), jB = /^(leader|slot|tail|afterlength)\./;
+function MB(e) {
 	let { geometry: t } = e;
 	t.computeBoundingBox();
 	let { min: n, max: r } = t.boundingBox, { count: i } = t.attributes.position;
-	t.setAttribute("wide", Kz(i, (r.x - n.x) / 2));
+	t.setAttribute("wide", Qz(i, (r.x - n.x) / 2));
 	let a = new xX();
-	a.copy(MR(e.material)), /^(tail|afterlength)/.test(e.name) || (a.colorNode = n8(G(mL(hA)), hA, .68).mul(.74)), a.normalScale.set(.35, .35), Jz(a, Xz), a.roughnessNode = Zz, a.side = 0, a.shadowSide = 2, e.material = a, e.renderOrder = .5;
+	a.copy(RR(e.material)), /^(tail|afterlength)/.test(e.name) || (a.colorNode = n8(G(mL(hA)), hA, .68).mul(.74)), a.normalScale.set(.35, .35), DB(a, kB), a.roughnessNode = AB, a.side = 0, a.shadowSide = 2, e.material = a, e.renderOrder = .5;
 }
-function DB(e, t, n) {
-	let r = d6(e.sub(Gz.mul(vb(e, Gz)))), i = yb(Gz, r), a = o8(4, 8, Hz).oneMinus(), o = fb(1, Hz.max(.001).reciprocal()).mul(a), s = r8(vb(Lz, i), -1, 1).mul(o.oneMinus()), c = (e) => {
+function NB(e, t, n) {
+	let r = d6(e.sub(Zz.mul(vb(e, Zz)))), i = yb(Zz, r), a = o8(4, 8, Jz).oneMinus(), o = fb(1, Jz.max(.001).reciprocal()).mul(a), s = r8(vb(Uz, i), -1, 1).mul(o.oneMinus()), c = (e) => {
 		let t = s.add(o.mul(e));
 		return r.mul(s6(pb(0, t.mul(t).oneMinus()))).add(i.mul(t));
-	}, l = (e) => Yz(e).negate();
+	}, l = (e) => OB(e).negate();
 	return {
 		half: o,
-		normal: d6(n8(d6(ej.add(ST).mul(n).add(l(Lz))), l(c(0)), a)),
+		normal: d6(n8(d6(ej.add(ST).mul(n).add(l(Uz))), l(c(0)), a)),
 		around: (e) => Array.from({ length: t }, (n, r) => d6(n8(e.negate(), c((2 * r + 1) / t - 1), a)))
 	};
 }
-var OB = /^edge\.1$/;
-function kB(e, t, n, r, i, a) {
+var PB = /^edge\.1$/;
+function FB(e, t, n, r, i, a) {
 	let o = q(new L()).onRenderUpdate(() => n.matrixWorld.clone().invert()), s = o.mul(K(oT, 1)).xyz, c = d6(pw.sub(oT)), l = TT.mul(vb(c, TT).mul(2)).sub(c), u = n8(wE(t, s.xz.add(W(208, 224)).div(W(416, 1104))).r, V(1), o8(2, -4, s.z).mul(V(1).sub(i))), d = r.open(s, o.mul(K(TT, 0)).xyz, o8(-38, -14, s.y)), f = r.lamp(s), p = r.mirror(s, o.mul(K(l, 0)).xyz), m = e === "acoustic", h = /* @__PURE__ */ new Map(), g = o8(.1, .82, TT.y), _ = r6(l.x.add(l.z.mul(.23)).sub(.49).mul(12).pow2().negate()), v = r6(l.x.add(l.z.mul(.15)).add(.31).mul(4).pow2().negate()), y = _.add(v.mul(.38)).mul(o8(0, .6, l.y)), b = (e, t) => s.x.sub(e).pow2().add(s.z.sub(t).pow2()).sqrt(), x = (e, t, n, r, i) => {
 		let a = pb(0, T6(s.x.sub(e)).sub(n)), o = pb(0, T6(s.z.sub(t)).sub(r));
 		return r6(a.pow2().add(o.pow2()).div(-i * i));
 	};
 	function S(e) {
 		let t = e.isMeshPhysicalMaterial ? new CX() : new xX();
-		t.copy(MR(e));
+		t.copy(RR(e));
 		let n = "clearcoat" in e && Number(e.clearcoat) > 0;
-		return t.setupLightingModel = () => new FR(p, n, a), t;
+		return t.setupLightingModel = () => new VR(p, n, a), t;
 	}
 	return { material: (e, t) => {
-		let n = t.name, r = e === "body" || e === "ribs" || e === "interior" || e === "back" || e === "pickguard.2" || OB.test(e) ? e : n;
+		let n = t.name, r = e === "body" || e === "ribs" || e === "interior" || e === "back" || e === "pickguard.2" || PB.test(e) ? e : n;
 		if (h.has(r)) return h.get(r);
 		if (!t.userData.stock && ![
 			"body",
@@ -45763,8 +45866,8 @@ function kB(e, t, n, r, i, a) {
 			"Tortoiseshell",
 			"Champagne"
 		].includes(r)) return t;
-		let o = t.userData.stock ? LR(t, p, i, a) : S(t);
-		jz(o, 22, f);
+		let o = t.userData.stock ? UR(t, p, i, a) : S(t);
+		Lz(o, 22, f);
 		let c = r8(s.x.mul(-.0013).add(s.z.sub(584).mul(-45e-5)).add(.97), .59, 1.27), _ = a4.rgb;
 		if (r === "body" || r === "back" || r === "ribs") {
 			let e = x(3, 417, 29, m ? 38 : 61, 7), t = x(3, m ? 656 : 654, m ? 75 : 40, m ? 15 : 20, 5.5), n = V(1).sub(t.mul(.18).add(e.mul(.19)).mul(g)), i = r6(T6(l.x).sub(.75).mul(6.1).pow2().negate()), a = y.mul(m ? .044 : .12).add(i.mul(m ? .055 : .42));
@@ -45793,16 +45896,16 @@ function kB(e, t, n, r, i, a) {
 			let e = r6(l.z.sub(.28).mul(4.2).pow2().negate());
 			_ = _.mul(.79).add(G(1, .99, .94).mul(y.mul(.99).add(e.mul(.33)).add(.008)));
 		} else r === "Parchment" && (_ = _.mul(c).mul(.99).add(G(1, .92, .8).mul(y.mul(.18))));
-		OB.test(r) && (_ = _.mul(n8(V(.4), V(1), o8(1, 3.6, V(.57).div(Iz))))), r === "Tortoiseshell" && (_ = _.add(G(.092, .081, .073).mul(y)));
+		PB.test(r) && (_ = _.mul(n8(V(.4), V(1), o8(1, 3.6, V(.57).div(Hz))))), r === "Tortoiseshell" && (_ = _.add(G(.092, .081, .073).mul(y)));
 		let v = o8(-.1, .87, TT.y).mul(o8(-12, -5, s.y));
 		return _ = _.mul(n8(V(1), u.pow(1.58), v)), _ = _.mul(d), o.outputNode = K(_, a4.a), h.set(r, o), o;
 	} };
 }
-var AB = 28, jB = {
+var IB = 28, LB = {
 	cells: 44,
 	step: 8
-}, MB = 128, NB = 2, PB = 25 * Math.PI / 180, FB = Math.cos(PB), IB = Math.sin(PB);
-function LB({ fingers: e, origin: t, arm: n }) {
+}, RB = 128, zB = 2, BB = 25 * Math.PI / 180, VB = Math.cos(BB), HB = Math.sin(BB);
+function UB({ fingers: e, origin: t, arm: n }) {
 	let r = t.map((e, t) => e + .42 * (n[t] - e)), i = t.map((e, t) => e + 1.5 * (n[t] - e));
 	return [
 		...X_.flatMap((t) => [
@@ -45834,8 +45937,8 @@ function LB({ fingers: e, origin: t, arm: n }) {
 		]
 	];
 }
-var RB = (e) => e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e);
-function zB({ cells: e, step: t }, n) {
+var WB = (e) => e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e);
+function GB({ cells: e, step: t }, n) {
 	let r = new Uint8Array(n * e * e), i = new wl(r, e, e, n === 2 ? be : he);
 	i.magFilter = i.minFilter = k;
 	let a = q(new F());
@@ -45849,17 +45952,17 @@ function zB({ cells: e, step: t }, n) {
 		},
 		rim: Float32Array.from({ length: e * e }, (t, n) => {
 			let r = n % e, i = Math.floor(n / e);
-			return RB((Math.min(r, i, e - 1 - r, e - 1 - i) - .5) / 5);
+			return WB((Math.min(r, i, e - 1 - r, e - 1 - i) - .5) / 5);
 		})
 	};
 }
-function BB(e, t, n = 160) {
+function KB(e, t, n = 160) {
 	let r = {
-		cells: AB,
-		step: 2 * n / AB
-	}, i = zB(r, 2), a = zB(jB, 4), o = [e, t], s = o.map(() => new Float32Array(r.cells ** 2)), c = new Float32Array(jB.cells ** 2), l = new Float32Array(jB.cells ** 2), u = new Float32Array(jB.cells ** 2), d = new Float32Array(jB.cells ** 2);
+		cells: IB,
+		step: 2 * n / IB
+	}, i = GB(r, 2), a = GB(LB, 4), o = [e, t], s = o.map(() => new Float32Array(r.cells ** 2)), c = new Float32Array(LB.cells ** 2), l = new Float32Array(LB.cells ** 2), u = new Float32Array(LB.cells ** 2), d = new Float32Array(LB.cells ** 2);
 	function f() {
-		let { cells: e } = jB, t = .6;
+		let { cells: e } = LB, t = .6;
 		for (let e = 0; e < d.length; e++) d[e] = c[e] + 1e-9, l[e] *= d[e];
 		let n = (n, r) => {
 			for (let i = 1, a = n + r; i < e; i++, a += r) d[a] += t * d[a - r], l[a] += t * l[a - r];
@@ -45888,7 +45991,7 @@ function BB(e, t, n = 160) {
 							y[h] += T;
 							continue;
 						}
-						let E = Math.min(1, Math.max(0, a / f)), D = a < 0 ? C : S < 0 ? w : Math.sqrt(x), O = ((i - E * e) * FB + (o - E * d) * IB) / D;
+						let E = Math.min(1, Math.max(0, a / f)), D = a < 0 ? C : S < 0 ? w : Math.sqrt(x), O = ((i - E * e) * VB + (o - E * d) * HB) / D;
 						y[h] += T * Math.max(0, 1 + g * O);
 					}
 				}
@@ -45898,10 +46001,10 @@ function BB(e, t, n = 160) {
 		i.map.needsUpdate = !0;
 	}
 	function b([e, t, n], { x: r, y: i }, a, o) {
-		let { cells: s, step: c } = jB, l = t[0] - e[0], u = t[2] - e[2], d = 1 / (l * l + u * u || 1), f = n + a, p = (e, t, n) => Math.max(0, Math.floor((Math.min(e, t) - f - n) / c)), m = (e, t, n) => Math.min(s, Math.ceil((Math.max(e, t) + f - n) / c)), h = p(e[0], t[0], r), g = m(e[0], t[0], r), _ = m(e[2], t[2], i);
+		let { cells: s, step: c } = LB, l = t[0] - e[0], u = t[2] - e[2], d = 1 / (l * l + u * u || 1), f = n + a, p = (e, t, n) => Math.max(0, Math.floor((Math.min(e, t) - f - n) / c)), m = (e, t, n) => Math.min(s, Math.ceil((Math.max(e, t) + f - n) / c)), h = p(e[0], t[0], r), g = m(e[0], t[0], r), _ = m(e[2], t[2], i);
 		for (let n = p(e[2], t[2], i); n < _; n++) for (let t = h; t < g; t++) {
 			let p = r + (t + .5) * c - e[0], m = i + (n + .5) * c - e[2], h = Math.min(1, Math.max(0, (p * l + m * u) * d)), g = p - h * l, _ = m - h * u, v = g * g + _ * _;
-			v >= f * f || o(n * s + t, RB((f - Math.sqrt(v)) / (2 * a)), h);
+			v >= f * f || o(n * s + t, WB((f - Math.sqrt(v)) / (2 * a)), h);
 		}
 	}
 	function x(e, n) {
@@ -45928,7 +46031,7 @@ function BB(e, t, n = 160) {
 			});
 		}
 		f();
-		for (let e = 0; e < a.rim.length; e++) a.data[4 * e] = 255 * c[e] * a.rim[e], a.data[4 * e + 1] = 255 * Math.min(1, Math.max(0, l[e] / MB)), a.data[4 * e + 2] = 255 * u[e] * a.rim[e];
+		for (let e = 0; e < a.rim.length; e++) a.data[4 * e] = 255 * c[e] * a.rim[e], a.data[4 * e + 1] = 255 * Math.min(1, Math.max(0, l[e] / RB)), a.data[4 * e + 2] = 255 * u[e] * a.rim[e];
 		a.map.needsUpdate = !0;
 	}
 	return {
@@ -45944,15 +46047,15 @@ function BB(e, t, n = 160) {
 			}), n;
 		})(),
 		mirror(e, t) {
-			let n = t.xz.div(pb(t.y, .25)), r = (t) => a.at(e.xz.add(n.mul(pb(t.sub(e.y), 0)))), i = r(r(V(34)).g.mul(MB)).r;
+			let n = t.xz.div(pb(t.y, .25)), r = (t) => a.at(e.xz.add(n.mul(pb(t.sub(e.y), 0)))), i = r(r(V(34)).g.mul(RB)).r;
 			return V(1).sub(G(.66, .76, .81).mul(i).mul(o8(.05, .35, t.y)).mul(p));
 		},
 		direction(e, t = !0, n = !1) {
-			v.value = +!t, g = n ? NB : 0, m.value.set(-e.x, -e.z).divideScalar(Math.max(1, e.y)), _.value.copy(m.value).multiplyScalar(50);
+			v.value = +!t, g = n ? zB : 0, m.value.set(-e.x, -e.z).divideScalar(Math.max(1, e.y)), _.value.copy(m.value).multiplyScalar(50);
 		},
 		set(e, t = 1) {
 			if (p.value = e ? t : 0, !e) return;
-			let [r, , o] = e.origin, s = (t) => e.origin[t] + .3 * (e.arm[t] - e.origin[t]), c = LB(e), l = [
+			let [r, , o] = e.origin, s = (t) => e.origin[t] + .3 * (e.arm[t] - e.origin[t]), c = UB(e), l = [
 				...c,
 				...m.value,
 				v.value,
@@ -45965,7 +46068,7 @@ function BB(e, t, n = 160) {
 		}
 	};
 }
-function VB() {
+function qB() {
 	let e = [
 		13,
 		17,
@@ -45998,15 +46101,15 @@ function VB() {
 		}
 	};
 }
-function HB() {
+function JB() {
 	let e = /* @__PURE__ */ new Uint8Array(65536), t = 413;
 	for (let n = 0; n < e.length; n++) t = Math.imul(1664525, t) + 0x3c6ef35f >>> 0, e[n] = t >>> 24;
 	let n = new wl(e, 256, 256, ve);
 	return n.wrapS = n.wrapT = C, n.generateMipmaps = !0, n.minFilter = j, n.magFilter = k, n.needsUpdate = !0, n;
 }
-var UB = 6.8;
-function WB(e, t) {
-	let n = HB(), r = e.paths.map((e) => ({
+var YB = 6.8;
+function XB(e, t) {
+	let n = JB(), r = e.paths.map((e) => ({
 		start: G(...e.nut),
 		pad: q(new I(...e.nut)),
 		contact: q(new I(...e.nut)),
@@ -46018,7 +46121,7 @@ function WB(e, t) {
 		shade: q(new I(1e3, 1, 0))
 	})), a = Array.from({ length: 5 }, () => q(new I(0, 1e3, 0))), o = q(new L()).onRenderUpdate(() => t.matrixWorld.clone().invert()), s = o.mul(K(oT, 1)).xyz, c = V(1);
 	for (let { at: e, bone: t, shade: n } of i) {
-		let r = s.sub(e), i = r8(vb(r, t).div(vb(t, t)), 0, 1), a = pb(0, r.sub(t.mul(i)).length().sub(UB)), o = pb(0, a.sub(n.x)).div(n.y);
+		let r = s.sub(e), i = r8(vb(r, t).div(vb(t, t)), 0, 1), a = pb(0, r.sub(t.mul(i)).length().sub(YB)), o = pb(0, a.sub(n.x)).div(n.y);
 		c = c.mul(V(1).sub(r6(o.pow2().negate()).mul(n.z)).sub(r6(a.div(-4)).mul(.15)));
 	}
 	let l = V(1);
@@ -46026,7 +46129,7 @@ function WB(e, t) {
 		let t = s.sub(e), n = r6(t.dot(t).div(-77));
 		l = l.mul(V(1).sub(n.mul(.74)));
 	}
-	let u = BB(4, -2), d = BB(3, -16, 240), f = VB(), p = o.mul(K(TT, 0)).xyz, m = d.open(s, p), h = d.lamp(s), g = u.open(s, p, V(.65)).mul(m), _ = u.lamp(s).min(h), v = d6(pw.sub(oT)), y = TT, b = y.mul(vb(y, v).mul(2)).sub(v), x = u.mirror(s, o.mul(K(b, 0)).xyz), S = Ag(n, s.xz.div(27.8)).r.sub(.5), C = q(new I(-.56, 1, -.334).normalize()), w = vb(b, C), T = e.id === "acoustic", E = q(.56), D = q(0), O = o8(.03, .3, C.y).mul(n8(.5, .66, D));
+	let u = KB(4, -2), d = KB(3, -16, 240), f = qB(), p = o.mul(K(TT, 0)).xyz, m = d.open(s, p), h = d.lamp(s), g = u.open(s, p, V(.65)).mul(m), _ = u.lamp(s).min(h), v = d6(pw.sub(oT)), y = TT, b = y.mul(vb(y, v).mul(2)).sub(v), x = u.mirror(s, o.mul(K(b, 0)).xyz), S = Ag(n, s.xz.div(27.8)).r.sub(.5), C = q(new I(-.56, 1, -.334).normalize()), w = vb(b, C), T = e.id === "acoustic", E = q(.56), D = q(0), O = o8(.03, .3, C.y).mul(n8(.5, .66, D));
 	function k(e) {
 		let t = V(1);
 		for (let { start: n, pad: i, contact: a, saddle: o, radius: c } of r) {
@@ -46035,7 +46138,7 @@ function WB(e, t) {
 		}
 		return t;
 	}
-	let A = q(1), j = q(new I(1, 1, 1)), M = k(!1), ee = k(!0), te = T6(f6(o6(V(e.scale).div(V(e.scale).sub(s.z))).mul(12).add(.5)).sub(.5)).mul(V(e.scale).sub(s.z)).mul(.057762), ne = r6(pb(0, te.sub(1.08)).mul(-2.5)), re = q(1), ie = V(1).sub(ne.mul(re).mul(.56)), ae = /* @__PURE__ */ new Map(), oe = q(1).onObjectUpdate(({ material: e }) => e.userData.winding), se = cb(s.z.mul(oe)), ce = V(1).sub(o8(.9, 2.3, se)), le = V(1).sub(o8(.5, 1.2, se)), ue = DB(v, 7, ce), de = n8(wA, pb(wA, .7), ue.half), fe = d6(uw.mul(K(Lz.mul(gT), 0)).xyz), pe = oT.add(C.mul(1.6));
+	let A = q(1), j = q(new I(1, 1, 1)), M = k(!1), ee = k(!0), te = T6(f6(o6(V(e.scale).div(V(e.scale).sub(s.z))).mul(12).add(.5)).sub(.5)).mul(V(e.scale).sub(s.z)).mul(.057762), ne = r6(pb(0, te.sub(1.08)).mul(-2.5)), re = q(1), ie = V(1).sub(ne.mul(re).mul(.56)), ae = /* @__PURE__ */ new Map(), oe = q(1).onObjectUpdate(({ material: e }) => e.userData.winding), se = cb(s.z.mul(oe)), ce = V(1).sub(o8(.9, 2.3, se)), le = V(1).sub(o8(.5, 1.2, se)), ue = NB(v, 7, ce), de = n8(wA, pb(wA, .7), ue.half), fe = d6(uw.mul(K(Uz.mul(gT), 0)).xyz), pe = oT.add(C.mul(1.6));
 	return {
 		picking: d,
 		calm: A,
@@ -46052,7 +46155,7 @@ function WB(e, t) {
 			i.forEach(({ at: e, bone: t, shade: n }, r) => {
 				let i = s[r];
 				e.value.fromArray(i?.[3] ?? o), i && t.value.fromArray(i[2]).sub(e.value);
-				let a = Math.max(0, e.value.y - UB);
+				let a = Math.max(0, e.value.y - YB);
 				n.value.set(a, 2.2 + .1 * a, .8 / (1 + .075 * a));
 			});
 			let c = r("pick").map((e) => e[3]);
@@ -46069,8 +46172,8 @@ function WB(e, t) {
 		},
 		finish(t, i) {
 			if (i.userData.stock) {
-				let e = LR(i, x, A, j);
-				if (jz(e, 9, _), t === "board") {
+				let e = UR(i, x, A, j);
+				if (Lz(e, 9, _), t === "board") {
 					let t = o8(.25, .74, T6(y.x)), n = r6(pb(0, te.sub(.16)).mul(-10)).mul(o8(-4.3, -2.1, s.y)), r = T ? V(.25) : V(1).sub(n.mul(.43)), i = n8(ie, r, t);
 					e.outputNode = K(a4.rgb.mul(M).mul(i).mul(c).mul(g), a4.a);
 				} else e.outputNode = K(a4.rgb.mul(f.open(s, p)), a4.a);
@@ -46079,14 +46182,14 @@ function WB(e, t) {
 			let a = t.startsWith("fret."), o = t.startsWith("string.");
 			if (!a && !o && !t.startsWith("inlay.") && t !== "nut") return i.clone();
 			let u = i.isMeshPhysicalMaterial ? new CX() : new xX();
-			u.copy(MR(i)), jz(u, 9, o ? h : _);
+			u.copy(RR(i)), Lz(u, 9, o ? h : _);
 			let d = t.startsWith("inlay.") && !t.includes("side"), E = 6 - Number(t.split(".")[1]), O = o && E < (T ? 4 : 3);
-			o && (u.receivedShadowPositionNode = pe, Jz(u, ue.normal), u.roughnessNode = de, u.userData.winding = 2 * Math.PI / (e.paths[E].radius * .31 + .097)), a && (u.normalNode = fe);
+			o && (u.receivedShadowPositionNode = pe, DB(u, ue.normal), u.roughnessNode = de, u.userData.winding = 2 * Math.PI / (e.paths[E].radius * .31 + .097)), a && (u.normalNode = fe);
 			let k = a ? "fret" : O ? "wound" : o ? "plain" : d ? "inlay" : "other";
 			if (ae.has(k)) return u.outputNode = ae.get(k), u;
 			let ne = a4.rgb;
 			if (a) {
-				let t = p6(s.x.mul(.7).add(s.z.mul(1.1))).mul(.045).add(S.mul(.092)), n = b.z.add(t).sub(C.z.add(.33).mul(.3)), a = o8(.73, .97, v.y), o = o8(-.66, -.44, n).mul(V(1).sub(o8(.44, .6, n))).mul(o8(.83, .98, v.y)), c = Iz.mul(1.8), l = (e, t) => {
+				let t = p6(s.x.mul(.7).add(s.z.mul(1.1))).mul(.045).add(S.mul(.092)), n = b.z.add(t).sub(C.z.add(.33).mul(.3)), a = o8(.73, .97, v.y), o = o8(-.66, -.44, n).mul(V(1).sub(o8(.44, .6, n))).mul(o8(.83, .98, v.y)), c = Hz.mul(1.8), l = (e, t) => {
 					let r = c.mul(t).pow2().div(3).add(1).sqrt();
 					return r6(n.sub(e).mul(t).div(r).pow2().negate()).div(r);
 				}, u = l(-.3, 36).mul(.72), d = o8(.47, .81, b.y), f = l(.68, 18), p = S.mul(.282).add(.96), m = G(1, .91, .74).mul(o.mul(d).mul(.94).add(f.mul(.17)).add(u)), h = V(0);
@@ -46100,7 +46203,7 @@ function WB(e, t) {
 				}, O = y.yz.length().pow2();
 				ne = n8(_, n8(T ? G(.035, .022, .014) : G(.13, .075, .024), G(1, .965, .9).mul(E(7).mul(1.2).add(E(1.9).mul(.5)).mul(O).add(.18)).add(G(.3, .285, .255).mul(O.oneMinus())).mul(S.mul(.2).add(1)), o8(.38, .72, y.y).max(O.oneMinus())).mul(i.map ? 1 : hA.div(G(...i.color.toArray()))).add(_A.mul(.8)), D).mul(V(1).sub(h.mul(.18))).mul(ee).add(g.mul(T ? .28 : .24).mul(o8(0, .6, y.y)));
 			} else if (o) {
-				let e = T && O ? G(1, .699, .389) : G(.99, .955, .885), t = s.z.mul(oe), n = r6(vb(d6(v.add(C)), Gz).div(.07).pow2().negate()), r = n8(V(1), n.mul(1.5).add(.5), D), i = ue.around(y).map((n) => {
+				let e = T && O ? G(1, .699, .389) : G(.99, .955, .885), t = s.z.mul(oe), n = r6(vb(d6(v.add(C)), Zz).div(.07).pow2().negate()), r = n8(V(1), n.mul(1.5).add(.5), D), i = ue.around(y).map((n) => {
 					let i = n.mul(vb(n, v).mul(2)).sub(v), a = i.div(n8(1, i.xy.length().max(.3), O ? .9 : .6)), o = a.x.sub(C.x.add(.48).mul(.33)), s = r6(o.mul(O ? 3.1 : 3.6).pow2().negate()).mul(o8(.15, .75, a.y)).mul(r).mul(O ? .72 : 1.15).add(o8(-.2, .95, a.y).mul(O ? .1 : .17)).add(o8(.75, .98, vb(a, C)).mul(O ? .2 : .4)), c = ne.mul(o8(-.3, .6, a.y).mul(.55).add(.13)).add(e.mul(s)).mul(o8(.5, 1, v.y).mul(.58).add(.61));
 					if (O) {
 						let e = t.add(n.x.mul(1.4));
@@ -46124,18 +46227,18 @@ function WB(e, t) {
 		}
 	};
 }
-var GB = 81, KB = 21, qB = a7("cover", "float").mul(Vz), JB = Array.from({ length: KB }, (e, t) => [Math.cos(t * Math.PI / 10), Math.sin(t * Math.PI / 10)]), YB = (e, t) => 1 - Z((e / t - .15) / .35);
-function XB(e, t, n) {
+var ZB = 81, QB = 21, $B = a7("cover", "float").mul(qz), DV = Array.from({ length: QB }, (e, t) => [Math.cos(t * Math.PI / 10), Math.sin(t * Math.PI / 10)]), OV = (e, t) => 1 - Z((e / t - .15) / .35);
+function kV(e, t, n) {
 	let r = (e) => Math.asin(ii.clamp(e / Math.max(t, 1e-6), -1, 1));
 	return ((r(e + n) - r(e - n)) / Math.PI) ** .55;
 }
-function ZB(e) {
+function AV(e) {
 	let t = e.geometry.clone(), n = new ys(/* @__PURE__ */ new Float32Array(1701), 1);
 	t.setAttribute("cover", n);
-	let r = Kz(1701);
+	let r = Qz(1701);
 	t.setAttribute("wide", r), t.setAttribute("lean", e.geometry.getAttribute("lean"));
 	let i = e.material.clone();
-	i.transparent = !0, i.depthWrite = !1, i.side = 0, i.opacityNode = qB;
+	i.transparent = !0, i.depthWrite = !1, i.side = 0, i.opacityNode = $B;
 	let a = new ul(t, i);
 	return a.frustumCulled = !1, a.visible = !1, a.receiveShadow = e.receiveShadow, a.renderOrder = 1, {
 		mesh: a,
@@ -46143,13 +46246,13 @@ function ZB(e) {
 			let l = Math.hypot(1, c), [u, d] = [1 / l, -c / l];
 			if (a.visible = !!i && e.visible, !i) return;
 			let { position: f, normal: p } = t.attributes;
-			for (let e = 0; e < GB; e++) {
+			for (let e = 0; e < ZB; e++) {
 				let [t, a] = i[e], m = (a - t) / 2 * l, h = (a + t) / 2, [g, _, v] = o[e], y = m + s;
-				for (let t = 0; t < KB; t++) {
-					let [i, a] = JB[t], o = e * KB + t, l = y * i, b = s * a;
+				for (let t = 0; t < QB; t++) {
+					let [i, a] = DV[t], o = e * QB + t, l = y * i, b = s * a;
 					f.setXYZ(o, (g + h + l * u - b * d) / 1e3, (_ - c * h + l * d + b * u) / 1e3, v / 1e3);
 					let x = i / y, S = a / s, C = Math.hypot(x, S);
-					p.setXYZ(o, (x * u - S * d) / C, (x * d + S * u) / C, 0), n.setX(o, XB(l, m, s)), r.setX(o, y / 1e3);
+					p.setXYZ(o, (x * u - S * d) / C, (x * d + S * u) / C, 0), n.setX(o, kV(l, m, s)), r.setX(o, y / 1e3);
 				}
 			}
 			for (let e of [
@@ -46161,37 +46264,37 @@ function ZB(e) {
 		}
 	};
 }
-var QB = 81, $B = 21, DV = Array.from({ length: $B }, (e, t) => [Math.cos(t * Math.PI / 10), Math.sin(t * Math.PI / 10)]);
-function OV() {
+var jV = 81, MV = 21, NV = Array.from({ length: MV }, (e, t) => [Math.cos(t * Math.PI / 10), Math.sin(t * Math.PI / 10)]);
+function PV() {
 	let e = new nm(1, 1, 20, 80), t = e.getAttribute("uv"), n = e.getAttribute("normal");
 	for (let e = 0; e < t.count; e++) {
 		t.setY(e, t.getY(e) * 160);
-		let [r, i] = DV[e % $B];
+		let [r, i] = NV[e % MV];
 		n.setXYZ(e, r, i, 0);
 	}
-	return e.setAttribute("wide", Kz(t.count)), e.setAttribute("lean", new ys(new Float32Array(2 * t.count), 2)), e.boundingSphere = new ec(), e.userData.path = /* @__PURE__ */ new Float64Array(324), e;
+	return e.setAttribute("wide", Qz(t.count)), e.setAttribute("lean", new ys(new Float32Array(2 * t.count), 2)), e.boundingSphere = new ec(), e.userData.path = /* @__PURE__ */ new Float64Array(324), e;
 }
-function kV(e, { points: t, swing: n }, r) {
+function FV(e, { points: t, swing: n }, r) {
 	let i = e.userData.path, a = !0, o = (e, t) => {
 		i[e] !== t && (i[e] = t, a = !1);
 	};
-	for (let e = 0; e < QB; e++) {
+	for (let e = 0; e < jV; e++) {
 		let [i, a, s] = t[e];
 		o(4 * e, i), o(4 * e + 1, a), o(4 * e + 2, s);
 		let c = n?.[e];
-		o(4 * e + 3, r * (c ? YB((c[1] - c[0]) / 2, r) : 1));
+		o(4 * e + 3, r * (c ? OV((c[1] - c[0]) / 2, r) : 1));
 	}
 	if (a) return;
 	let { position: s, wide: c, lean: l } = e.attributes, u = s.array, d = c.array, f = l.array;
-	for (let e = 0, t = 0; e < QB; e++) {
+	for (let e = 0, t = 0; e < jV; e++) {
 		let n = 4 * e, r = e ? n - 4 : n, a = e < 80 ? n + 4 : n, o = i[n + 3], s = i[a + 2] - i[r + 2] || 1, c = (i[a] - i[r]) / s, l = (i[a + 1] - i[r + 1]) / s;
-		for (let e = 0; e < $B; e++, t++) u[3 * t] = (i[n] + o * DV[e][0]) / 1e3, u[3 * t + 1] = (i[n + 1] + o * DV[e][1]) / 1e3, u[3 * t + 2] = i[n + 2] / 1e3, d[t] = o / 1e3, f[2 * t] = c, f[2 * t + 1] = l;
+		for (let e = 0; e < MV; e++, t++) u[3 * t] = (i[n] + o * NV[e][0]) / 1e3, u[3 * t + 1] = (i[n + 1] + o * NV[e][1]) / 1e3, u[3 * t + 2] = i[n + 2] / 1e3, d[t] = o / 1e3, f[2 * t] = c, f[2 * t + 1] = l;
 	}
 	s.needsUpdate = c.needsUpdate = l.needsUpdate = !0;
 	let { center: p } = e.boundingSphere;
 	p.set(i[0] + i[320], i[1] + i[321], i[2] + i[322]), p.multiplyScalar(5e-4), e.boundingSphere.radius = Math.abs(i[322] - i[2]) / 2e3 + .03;
 }
-var AV = B(([e, t, n, r]) => {
+var IV = B(([e, t, n, r]) => {
 	let i = r.rgb.add(n.rgb).mul(.5).toConst(), a = r.rgb.sub(n.rgb).mul(.5).add(1e-7).toConst(), o = t.sub(K(i, e.a)).toConst(), s = o.xyz.div(a).toConst().abs().toConst(), c = pb(s.x, s.y, s.z).toConst();
 	return c.greaterThan(1).select(K(i, e.a).add(o.div(c)), t);
 }, {
@@ -46200,39 +46303,39 @@ var AV = B(([e, t, n, r]) => {
 	minColor: "vec4",
 	maxColor: "vec4",
 	return: "vec4"
-}), jV = B(([e, t, n]) => {
+}), LV = B(([e, t, n]) => {
 	let r = e.mul(V(1).div(pb(e.r, e.g, e.b).add(1))).toConst(), i = t.mul(V(1).div(pb(t.r, t.g, t.b).add(1))).toConst(), a = mL(r.rgb).toConst(), o = mL(i.rgb).toConst(), s = n.div(a.add(1)).toConst(), c = n.oneMinus().div(o.add(1)).toConst();
 	return x4(e.mul(s), t.mul(c)).div(pb(s.add(c), 1e-5));
-}), MV = B(([e, t, n], r) => {
+}), RV = B(([e, t, n], r) => {
 	let i = V(2).toVar(), a = W(0).toVar(), o = V(-1).toVar();
 	for (let s = -1; s <= 1; ++s) for (let c = -1; c <= 1; ++c) {
 		let l = t.add(W(s, c)).toVar(), u = e.load(l).r;
-		r.renderer.reversedDepthBuffer && (u = u.oneMinus()), r.renderer.logarithmicDepthBuffer && (u = FV(u, n)), u = u.toVar(), ay(u.lessThan(i), () => {
+		r.renderer.reversedDepthBuffer && (u = u.oneMinus()), r.renderer.logarithmicDepthBuffer && (u = VV(u, n)), u = u.toVar(), ay(u.lessThan(i), () => {
 			i.assign(u), a.assign(l);
 		}), ay(u.greaterThan(o), () => {
 			o.assign(u);
 		});
 	}
-	return PV(i, a, o);
-}), NV = B(([e, t, n, r, i, a, o], s) => {
+	return BV(i, a, o);
+}), zV = B(([e, t, n, r, i, a, o], s) => {
 	let c = e.sample(t).r;
-	s.renderer.logarithmicDepthBuffer && (c = FV(c, a));
+	s.renderer.logarithmicDepthBuffer && (c = VV(c, a));
 	let l = vF(t, c, n), u = r.mul(K(l, 1)).xyz, d = i.mul(K(u, 1)).z;
 	return o.isOrthographicCamera ? fD(d, a.x, a.y) : hD(d, a.x, a.y);
-}), PV = _7({
+}), BV = _7({
 	closestDepth: "float",
 	closestPositionTexel: "vec2",
 	farthestDepth: "float"
-}), FV = (e, t) => {
+}), VV = (e, t) => {
 	let { x: n, y: r } = t;
 	return hD(yD(e, n, r), n, r);
 };
-function IV(e, t) {
+function HV(e, t) {
 	let n = 1, r = 0;
 	for (; e > 0;) n /= t, r += e % t * n, e = Math.floor(e / t);
 	return r;
 }
-var LV = /*@__PURE__*/ new rF(), RV = /*@__PURE__*/ new F(), zV, BV = class extends e0 {
+var UV = /*@__PURE__*/ new rF(), WV = /*@__PURE__*/ new F(), GV, KV = class extends e0 {
 	static get type() {
 		return "TRAANode";
 	}
@@ -46261,29 +46364,29 @@ var LV = /*@__PURE__*/ new rF(), RV = /*@__PURE__*/ new F(), zV, BV = class exte
 			offsetY: 0,
 			width: e,
 			height: t
-		}, r = VV[this._jitterIndex];
+		}, r = qV[this._jitterIndex];
 		this.camera.setViewOffset(n.fullWidth, n.fullHeight, n.offsetX + r[0] - .5, n.offsetY + r[1] - .5, n.width, n.height);
 	}
 	clearViewOffset() {
-		this.camera.clearViewOffset(), this._velocityNode.setProjectionMatrix(null), this._jitterIndex++, this._jitterIndex %= VV.length;
+		this.camera.clearViewOffset(), this._velocityNode.setProjectionMatrix(null), this._jitterIndex++, this._jitterIndex %= qV.length;
 	}
 	updateBefore(e) {
 		let { renderer: t } = e;
 		this._previousCameraWorldMatrix.value.copy(this._cameraWorldMatrix.value), this._previousCameraProjectionMatrixInverse.value.copy(this._cameraProjectionMatrixInverse.value), this._cameraNearFar.value.set(this.camera.near, this.camera.far), this._cameraWorldMatrix.value.copy(this.camera.matrixWorld), this._cameraWorldMatrixInverse.value.copy(this.camera.matrixWorldInverse), this._cameraProjectionMatrixInverse.value.copy(this.camera.projectionMatrixInverse);
 		let n = this.beautyNode.isRTTNode ? this.beautyNode.renderTarget : this.beautyNode.passNode.renderTarget, r = n.texture.width, i = n.texture.height;
-		zV = fF.resetRendererState(t, zV);
+		GV = fF.resetRendererState(t, GV);
 		let a = this._historyRenderTarget.width !== r || this._historyRenderTarget.height !== i;
-		this.setSize(r, i), a === !0 && t.copyTextureToTexture(n.texture, this._historyRenderTarget.texture), t.setRenderTarget(this._resolveRenderTarget), LV.material = this._resolveMaterial, LV.name = "TRAA", LV.render(t), t.setRenderTarget(null), t.copyTextureToTexture(this._resolveRenderTarget.texture, this._historyRenderTarget.texture);
-		let o = t.getDrawingBufferSize(RV);
+		this.setSize(r, i), a === !0 && t.copyTextureToTexture(n.texture, this._historyRenderTarget.texture), t.setRenderTarget(this._resolveRenderTarget), UV.material = this._resolveMaterial, UV.name = "TRAA", UV.render(t), t.setRenderTarget(null), t.copyTextureToTexture(this._resolveRenderTarget.texture, this._historyRenderTarget.texture);
+		let o = t.getDrawingBufferSize(WV);
 		if (this._historyRenderTarget.height === o.height && this._historyRenderTarget.width === o.width) {
 			let e = this.depthNode.value;
 			t.copyTextureToTexture(e, this._historyRenderTarget.depthTexture);
 		}
-		fF.restoreRendererState(t, zV);
+		fF.restoreRendererState(t, GV);
 	}
 	setup(e) {
 		this.depthNode.build(e), this.velocityNode.build(e), this.beautyNode.build(e), e.renderPipeline && !e.context.renderPipelineState.viewOffsetOwner && (e.context.renderPipelineState.viewOffsetOwner = this, uM(() => {
-			let t = e.renderer.getDrawingBufferSize(RV);
+			let t = e.renderer.getDrawingBufferSize(WV);
 			this.setViewOffset(t.width, t.height);
 		}), dM(() => {
 			this.clearViewOffset();
@@ -46304,7 +46407,7 @@ var LV = /*@__PURE__*/ new rF(), RV = /*@__PURE__*/ new F(), zV, BV = class exte
 				a.addAssign(r), o.addAssign(r.pow2());
 			}
 			let s = V(i.length + 1), c = a.div(s), l = o.div(s).sub(c.pow2()).max(0).sqrt().mul(r), u = c.sub(l), d = c.add(l);
-			return AV(c.clamp(u, d), n, u, d);
+			return IV(c.clamp(u, d), n, u, d);
 		}), n = B(([e, t]) => {
 			let n = e.mul(t).fract().abs(), r = pb(n, n.oneMinus());
 			return r.x.mul(r.y).oneMinus().div(.75);
@@ -46313,21 +46416,21 @@ var LV = /*@__PURE__*/ new rF(), RV = /*@__PURE__*/ new F(), zV, BV = class exte
 			textureSize: "ivec2",
 			return: "float"
 		}), r = wE(this._historyRenderTarget.texture), i = B(() => {
-			let e = uT(), i = this.beautyNode.size(), a = e.mul(i), o = MV(this.depthNode, a, this._cameraNearFar), s = o.get("closestDepth"), c = o.get("closestPositionTexel"), l = o.get("farthestDepth"), u = this.velocityNode.load(c).xy.mul(W(.5, -.5)), d = e.sub(u), f = NV(this._previousDepthNode, d, this._previousCameraProjectionMatrixInverse, this._previousCameraWorldMatrix, this._cameraWorldMatrixInverse, this._cameraNearFar, this.camera), p = d.greaterThanEqual(0).all().and(d.lessThanEqual(1).all()), m = l.sub(s).greaterThan(this.edgeDepthDiff), h = s.sub(f).greaterThan(this.depthThreshold), g = p.and(m.or(h.not())), _ = this.beautyNode.sample(e), v = r.sample(d), y = e.sub(d).mul(i).length().div(this.maxVelocityLength).saturate(), b = V(.05).toVar();
+			let e = uT(), i = this.beautyNode.size(), a = e.mul(i), o = RV(this.depthNode, a, this._cameraNearFar), s = o.get("closestDepth"), c = o.get("closestPositionTexel"), l = o.get("farthestDepth"), u = this.velocityNode.load(c).xy.mul(W(.5, -.5)), d = e.sub(u), f = zV(this._previousDepthNode, d, this._previousCameraProjectionMatrixInverse, this._previousCameraWorldMatrix, this._cameraWorldMatrixInverse, this._cameraNearFar, this.camera), p = d.greaterThanEqual(0).all().and(d.lessThanEqual(1).all()), m = l.sub(s).greaterThan(this.edgeDepthDiff), h = s.sub(f).greaterThan(this.depthThreshold), g = p.and(m.or(h.not())), _ = this.beautyNode.sample(e), v = r.sample(d), y = e.sub(d).mul(i).length().div(this.maxVelocityLength).saturate(), b = V(.05).toVar();
 			this.useSubpixelCorrection && b.addAssign(n(u, i).mul(.25)), b.assign(g.select(b.add(y).saturate(), 1));
 			let x = n8(.5, 1, y.oneMinus().pow2());
-			return jV(_, t(a, _, v, x), b);
+			return LV(_, t(a, _, v, x), b);
 		});
 		return this._resolveMaterial.contextNode = _8(e.getSharedContext()), this._resolveMaterial.colorNode = i(), this._textureNode;
 	}
 	dispose() {
 		super.dispose(), this._historyRenderTarget.dispose(), this._resolveRenderTarget.dispose(), this._resolveMaterial.dispose();
 	}
-}, VV = /* @__PURE__ */ Array.from({ length: 32 }, (e, t) => [IV(t + 1, 2), IV(t + 1, 3)]), HV = (e, t, n, r) => new BV(gF(e), t, n, r), UV = [
+}, qV = /* @__PURE__ */ Array.from({ length: 32 }, (e, t) => [HV(t + 1, 2), HV(t + 1, 3)]), JV = (e, t, n, r) => new KV(gF(e), t, n, r), YV = [
 	1,
 	.78,
 	.6
-], WV = 90, GV = 4, KV = 1e3 / 60, qV = class {
+], XV = 90, ZV = 4, QV = 1e3 / 60, $V = class {
 	level = 0;
 	prior = 0;
 	count = 0;
@@ -46339,7 +46442,7 @@ var LV = /*@__PURE__*/ new rF(), RV = /*@__PURE__*/ new F(), zV, BV = class exte
 	trial;
 	pause = 0;
 	get scale() {
-		return UV[this.level];
+		return YV[this.level];
 	}
 	forget() {
 		this.count = this.time = this.late = 0;
@@ -46348,29 +46451,29 @@ var LV = /*@__PURE__*/ new rF(), RV = /*@__PURE__*/ new F(), zV, BV = class exte
 		let n = e - this.prior;
 		if (this.prior = e, n > 250) return this.forget();
 		this.count++, this.time += n;
-		let r = t > .9 * KV && n < t + 1.25 * KV;
-		if (n > 1.3 * KV && !r && this.late++, this.count < WV) return;
-		let i = this.time / this.count, a = this.late > GV;
+		let r = t > .9 * QV && n < t + 1.25 * QV;
+		if (n > 1.3 * QV && !r && this.late++, this.count < XV) return;
+		let i = this.time / this.count, a = this.late > ZV;
 		this.forget(), a ? this.lower(i) : this.keep();
 	}
 	lower(e) {
 		this.good = 0, this.pause && this.pause-- || (this.raised && (this.patience = Math.min(40, 2 * this.patience)), this.raised = !1, this.trial && e < .9 * this.trial.took && (this.trial = void 0), this.trial ??= {
 			from: this.level,
 			took: e
-		}, this.level < UV.length - 1 ? this.level++ : (this.trial.from < this.level && (this.pause = 40), this.level = this.trial.from, this.trial = void 0));
+		}, this.level < YV.length - 1 ? this.level++ : (this.trial.from < this.level && (this.pause = 40), this.level = this.trial.from, this.trial = void 0));
 	}
 	keep() {
 		this.trial = void 0, this.raised && (this.patience = 5), this.raised = !1, !this.level || ++this.good < this.patience || (this.good = 0, this.level--, this.raised = !0);
 	}
 };
-async function JV(e) {
+async function DH(e) {
 	try {
 		return await e();
 	} catch {
 		return await new Promise((e) => setTimeout(e, 250)), e();
 	}
 }
-function YV(e, t) {
+function OH(e, t) {
 	if (t === 0) return console.warn("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Geometry already defined as triangles."), e;
 	if (t === 2 || t === 1) {
 		let n = e.getIndex();
@@ -46388,9 +46491,9 @@ function YV(e, t) {
 	}
 	return console.error("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Unknown draw mode:", t), e;
 }
-function XV(e) {
+function kH(e) {
 	let t = /* @__PURE__ */ new Map(), n = /* @__PURE__ */ new Map(), r = e.clone();
-	return ZV(e, r, function(e, r) {
+	return AH(e, r, function(e, r) {
 		t.set(r, e), n.set(e, r);
 	}), r.traverse(function(e) {
 		if (!e.isSkinnedMesh) return;
@@ -46400,18 +46503,26 @@ function XV(e) {
 		}), r.bind(r.skeleton, r.bindMatrix);
 	}), r;
 }
-function ZV(e, t, n) {
+function AH(e, t, n) {
 	n(e, t);
-	for (let r = 0; r < e.children.length; r++) ZV(e.children[r], t.children[r], n);
+	for (let r = 0; r < e.children.length; r++) AH(e.children[r], t.children[r], n);
 }
-var QV = class extends hh {
+var jH = class extends hh {
 	constructor(e) {
 		super(e), this.dracoLoader = null, this.ktx2Loader = null, this.meshoptDecoder = null, this.pluginCallbacks = [], this.register(function(e) {
-			return new MH(e);
+			return new RH(e);
 		}), this.register(function(e) {
-			return new NH(e);
+			return new zH(e);
 		}), this.register(function(e) {
-			return new PH(e);
+			return new BH(e);
+		}), this.register(function(e) {
+			return new YH(e);
+		}), this.register(function(e) {
+			return new XH(e);
+		}), this.register(function(e) {
+			return new ZH(e);
+		}), this.register(function(e) {
+			return new HH(e);
 		}), this.register(function(e) {
 			return new UH(e);
 		}), this.register(function(e) {
@@ -46419,31 +46530,23 @@ var QV = class extends hh {
 		}), this.register(function(e) {
 			return new GH(e);
 		}), this.register(function(e) {
-			return new IH(e);
-		}), this.register(function(e) {
 			return new LH(e);
 		}), this.register(function(e) {
-			return new RH(e);
-		}), this.register(function(e) {
-			return new zH(e);
-		}), this.register(function(e) {
-			return new jH(e);
-		}), this.register(function(e) {
-			return new BH(e);
-		}), this.register(function(e) {
-			return new FH(e);
-		}), this.register(function(e) {
-			return new HH(e);
+			return new KH(e);
 		}), this.register(function(e) {
 			return new VH(e);
 		}), this.register(function(e) {
-			return new kH(e);
-		}), this.register(function(e) {
-			return new KH(e, OH.EXT_MESHOPT_COMPRESSION);
-		}), this.register(function(e) {
-			return new KH(e, OH.KHR_MESHOPT_COMPRESSION);
+			return new JH(e);
 		}), this.register(function(e) {
 			return new qH(e);
+		}), this.register(function(e) {
+			return new FH(e);
+		}), this.register(function(e) {
+			return new QH(e, PH.EXT_MESHOPT_COMPRESSION);
+		}), this.register(function(e) {
+			return new QH(e, PH.KHR_MESHOPT_COMPRESSION);
+		}), this.register(function(e) {
+			return new $H(e);
 		});
 	}
 	load(e, t, n, r) {
@@ -46486,21 +46589,21 @@ var QV = class extends hh {
 		let i, a = {}, o = {}, s = new TextDecoder();
 		if (typeof e == "string") i = JSON.parse(e);
 		else if (e instanceof ArrayBuffer) {
-			if (s.decode(new Uint8Array(e, 0, 4)) === JH) {
+			if (s.decode(new Uint8Array(e, 0, 4)) === DU) {
 				try {
-					a[OH.KHR_BINARY_GLTF] = new ZH(e);
+					a[PH.KHR_BINARY_GLTF] = new AU(e);
 				} catch (e) {
 					r && r(e);
 					return;
 				}
-				i = JSON.parse(a[OH.KHR_BINARY_GLTF].content);
+				i = JSON.parse(a[PH.KHR_BINARY_GLTF].content);
 			} else i = JSON.parse(s.decode(e));
 		} else i = e;
 		if (i.asset === void 0 || i.asset.version[0] < 2) {
 			r && r(/* @__PURE__ */ Error("THREE.GLTFLoader: Unsupported asset. glTF versions >=2.0 are supported."));
 			return;
 		}
-		let c = new XU(i, {
+		let c = new kW(i, {
 			path: t || this.resourcePath || "",
 			crossOrigin: this.crossOrigin,
 			priority: this.priority,
@@ -46519,17 +46622,17 @@ var QV = class extends hh {
 		if (i.extensionsUsed) for (let e = 0; e < i.extensionsUsed.length; ++e) {
 			let t = i.extensionsUsed[e], n = i.extensionsRequired || [];
 			switch (t) {
-				case OH.KHR_MATERIALS_UNLIT:
-					a[t] = new AH();
+				case PH.KHR_MATERIALS_UNLIT:
+					a[t] = new IH();
 					break;
-				case OH.KHR_DRACO_MESH_COMPRESSION:
-					a[t] = new QH(i, this.dracoLoader);
+				case PH.KHR_DRACO_MESH_COMPRESSION:
+					a[t] = new jU(i, this.dracoLoader);
 					break;
-				case OH.KHR_TEXTURE_TRANSFORM:
-					a[t] = new $H();
+				case PH.KHR_TEXTURE_TRANSFORM:
+					a[t] = new MU();
 					break;
-				case OH.KHR_MESH_QUANTIZATION:
-					a[t] = new DU();
+				case PH.KHR_MESH_QUANTIZATION:
+					a[t] = new NU();
 					break;
 				default: n.indexOf(t) >= 0 && o[t] === void 0 && console.warn("THREE.GLTFLoader: Unknown extension \"" + t + "\".");
 			}
@@ -46543,7 +46646,7 @@ var QV = class extends hh {
 		});
 	}
 };
-function $V() {
+function MH() {
 	let e = {};
 	return {
 		get: function(t) {
@@ -46560,11 +46663,11 @@ function $V() {
 		}
 	};
 }
-function DH(e, t, n) {
+function NH(e, t, n) {
 	let r = e.json.materials[t];
 	return r.extensions && r.extensions[n] ? r.extensions[n] : null;
 }
-var OH = {
+var PH = {
 	KHR_BINARY_GLTF: "KHR_binary_glTF",
 	KHR_DRACO_MESH_COMPRESSION: "KHR_draco_mesh_compression",
 	KHR_LIGHTS_PUNCTUAL: "KHR_lights_punctual",
@@ -46589,9 +46692,9 @@ var OH = {
 	EXT_MESHOPT_COMPRESSION: "EXT_meshopt_compression",
 	KHR_MESHOPT_COMPRESSION: "KHR_meshopt_compression",
 	EXT_MESH_GPU_INSTANCING: "EXT_mesh_gpu_instancing"
-}, kH = class {
+}, FH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_LIGHTS_PUNCTUAL, this.cache = {
+		this.parser = e, this.name = PH.KHR_LIGHTS_PUNCTUAL, this.cache = {
 			refs: {},
 			uses: {}
 		};
@@ -46621,7 +46724,7 @@ var OH = {
 				break;
 			default: throw Error("THREE.GLTFLoader: Unexpected light type: " + a.type);
 		}
-		return o.position.set(0, 0, 0), HU(o, a), a.intensity !== void 0 && (o.intensity = a.intensity), o.name = t.createUniqueName(a.name || "light_" + e), r = Promise.resolve(o), t.cache.add(n, r), r;
+		return o.position.set(0, 0, 0), JU(o, a), a.intensity !== void 0 && (o.intensity = a.intensity), o.name = t.createUniqueName(a.name || "light_" + e), r = Promise.resolve(o), t.cache.add(n, r), r;
 	}
 	getDependency(e, t) {
 		if (e === "light") return this._loadLight(t);
@@ -46632,9 +46735,9 @@ var OH = {
 			return n._getNodeRef(t.cache, i, e);
 		});
 	}
-}, AH = class {
+}, IH = class {
 	constructor() {
-		this.name = OH.KHR_MATERIALS_UNLIT;
+		this.name = PH.KHR_MATERIALS_UNLIT;
 	}
 	getMaterialType() {
 		return Tc;
@@ -46652,23 +46755,23 @@ var OH = {
 		}
 		return Promise.all(r);
 	}
-}, jH = class {
+}, LH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_MATERIALS_EMISSIVE_STRENGTH;
+		this.parser = e, this.name = PH.KHR_MATERIALS_EMISSIVE_STRENGTH;
 	}
 	extendMaterialParams(e, t) {
-		let n = DH(this.parser, e, this.name);
+		let n = NH(this.parser, e, this.name);
 		return n === null || n.emissiveStrength !== void 0 && (t.emissiveIntensity = n.emissiveStrength), Promise.resolve();
 	}
-}, MH = class {
+}, RH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_MATERIALS_CLEARCOAT;
+		this.parser = e, this.name = PH.KHR_MATERIALS_CLEARCOAT;
 	}
 	getMaterialType(e) {
-		return DH(this.parser, e, this.name) === null ? null : om;
+		return NH(this.parser, e, this.name) === null ? null : om;
 	}
 	extendMaterialParams(e, t) {
-		let n = DH(this.parser, e, this.name);
+		let n = NH(this.parser, e, this.name);
 		if (n === null) return Promise.resolve();
 		let r = [];
 		if (n.clearcoatFactor !== void 0 && (t.clearcoat = n.clearcoatFactor), n.clearcoatTexture !== void 0 && r.push(this.parser.assignTexture(t, "clearcoatMap", n.clearcoatTexture)), n.clearcoatRoughnessFactor !== void 0 && (t.clearcoatRoughness = n.clearcoatRoughnessFactor), n.clearcoatRoughnessTexture !== void 0 && r.push(this.parser.assignTexture(t, "clearcoatRoughnessMap", n.clearcoatRoughnessTexture)), n.clearcoatNormalTexture !== void 0 && (r.push(this.parser.assignTexture(t, "clearcoatNormalMap", n.clearcoatNormalTexture)), n.clearcoatNormalTexture.scale !== void 0)) {
@@ -46677,52 +46780,52 @@ var OH = {
 		}
 		return Promise.all(r);
 	}
-}, NH = class {
+}, zH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_MATERIALS_DIFFUSE_ROUGHNESS;
+		this.parser = e, this.name = PH.KHR_MATERIALS_DIFFUSE_ROUGHNESS;
 	}
 	getMaterialType(e) {
-		return DH(this.parser, e, this.name) === null ? null : om;
+		return NH(this.parser, e, this.name) === null ? null : om;
 	}
 	extendMaterialParams(e, t) {
-		let n = DH(this.parser, e, this.name);
+		let n = NH(this.parser, e, this.name);
 		if (n === null) return Promise.resolve();
 		let r = [];
 		return t.diffuseRoughness = n.diffuseRoughnessFactor === void 0 ? 0 : n.diffuseRoughnessFactor, n.diffuseRoughnessTexture !== void 0 && r.push(this.parser.assignTexture(t, "diffuseRoughnessMap", n.diffuseRoughnessTexture)), Promise.all(r);
 	}
-}, PH = class {
+}, BH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_MATERIALS_DISPERSION;
+		this.parser = e, this.name = PH.KHR_MATERIALS_DISPERSION;
 	}
 	getMaterialType(e) {
-		return DH(this.parser, e, this.name) === null ? null : om;
+		return NH(this.parser, e, this.name) === null ? null : om;
 	}
 	extendMaterialParams(e, t) {
-		let n = DH(this.parser, e, this.name);
+		let n = NH(this.parser, e, this.name);
 		return n === null || (t.dispersion = n.dispersion === void 0 ? 0 : n.dispersion), Promise.resolve();
 	}
-}, FH = class {
+}, VH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_MATERIALS_IRIDESCENCE;
+		this.parser = e, this.name = PH.KHR_MATERIALS_IRIDESCENCE;
 	}
 	getMaterialType(e) {
-		return DH(this.parser, e, this.name) === null ? null : om;
+		return NH(this.parser, e, this.name) === null ? null : om;
 	}
 	extendMaterialParams(e, t) {
-		let n = DH(this.parser, e, this.name);
+		let n = NH(this.parser, e, this.name);
 		if (n === null) return Promise.resolve();
 		let r = [];
 		return n.iridescenceFactor !== void 0 && (t.iridescence = n.iridescenceFactor), n.iridescenceTexture !== void 0 && r.push(this.parser.assignTexture(t, "iridescenceMap", n.iridescenceTexture)), n.iridescenceIor !== void 0 && (t.iridescenceIOR = n.iridescenceIor), n.iridescenceThicknessMinimum !== void 0 && (t.iridescenceThicknessMinimum = n.iridescenceThicknessMinimum), n.iridescenceThicknessMaximum !== void 0 && (t.iridescenceThicknessMaximum = n.iridescenceThicknessMaximum), n.iridescenceThicknessTexture !== void 0 && r.push(this.parser.assignTexture(t, "iridescenceThicknessMap", n.iridescenceThicknessTexture)), Promise.all(r);
 	}
-}, IH = class {
+}, HH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_MATERIALS_SHEEN;
+		this.parser = e, this.name = PH.KHR_MATERIALS_SHEEN;
 	}
 	getMaterialType(e) {
-		return DH(this.parser, e, this.name) === null ? null : om;
+		return NH(this.parser, e, this.name) === null ? null : om;
 	}
 	extendMaterialParams(e, t) {
-		let n = DH(this.parser, e, this.name);
+		let n = NH(this.parser, e, this.name);
 		if (n === null) return Promise.resolve();
 		let r = [];
 		if (t.sheenColor = new oo(0, 0, 0), t.sheenRoughness = 0, t.sheen = 1, n.sheenColorFactor !== void 0) {
@@ -46731,28 +46834,28 @@ var OH = {
 		}
 		return n.sheenRoughnessFactor !== void 0 && (t.sheenRoughness = n.sheenRoughnessFactor), n.sheenColorTexture !== void 0 && r.push(this.parser.assignTexture(t, "sheenColorMap", n.sheenColorTexture, hn)), n.sheenRoughnessTexture !== void 0 && r.push(this.parser.assignTexture(t, "sheenRoughnessMap", n.sheenRoughnessTexture)), Promise.all(r);
 	}
-}, LH = class {
+}, UH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_MATERIALS_TRANSMISSION;
+		this.parser = e, this.name = PH.KHR_MATERIALS_TRANSMISSION;
 	}
 	getMaterialType(e) {
-		return DH(this.parser, e, this.name) === null ? null : om;
+		return NH(this.parser, e, this.name) === null ? null : om;
 	}
 	extendMaterialParams(e, t) {
-		let n = DH(this.parser, e, this.name);
+		let n = NH(this.parser, e, this.name);
 		if (n === null) return Promise.resolve();
 		let r = [];
 		return n.transmissionFactor !== void 0 && (t.transmission = n.transmissionFactor), n.transmissionTexture !== void 0 && r.push(this.parser.assignTexture(t, "transmissionMap", n.transmissionTexture)), Promise.all(r);
 	}
-}, RH = class {
+}, WH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_MATERIALS_VOLUME;
+		this.parser = e, this.name = PH.KHR_MATERIALS_VOLUME;
 	}
 	getMaterialType(e) {
-		return DH(this.parser, e, this.name) === null ? null : om;
+		return NH(this.parser, e, this.name) === null ? null : om;
 	}
 	extendMaterialParams(e, t) {
-		let n = DH(this.parser, e, this.name);
+		let n = NH(this.parser, e, this.name);
 		if (n === null) return Promise.resolve();
 		let r = [];
 		t.thickness = n.thicknessFactor === void 0 ? 0 : n.thicknessFactor, n.thicknessTexture !== void 0 && r.push(this.parser.assignTexture(t, "thicknessMap", n.thicknessTexture)), t.attenuationDistance = n.attenuationDistance || 1e400;
@@ -46763,26 +46866,26 @@ var OH = {
 		];
 		return t.attenuationColor = new oo().setRGB(i[0], i[1], i[2], gn), Promise.all(r);
 	}
-}, zH = class {
+}, GH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_MATERIALS_IOR;
+		this.parser = e, this.name = PH.KHR_MATERIALS_IOR;
 	}
 	getMaterialType(e) {
-		return DH(this.parser, e, this.name) === null ? null : om;
+		return NH(this.parser, e, this.name) === null ? null : om;
 	}
 	extendMaterialParams(e, t) {
-		let n = DH(this.parser, e, this.name);
+		let n = NH(this.parser, e, this.name);
 		return n === null || (t.ior = n.ior === void 0 ? 1.5 : n.ior, t.ior === 0 && (t.ior = 1e3)), Promise.resolve();
 	}
-}, BH = class {
+}, KH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_MATERIALS_SPECULAR;
+		this.parser = e, this.name = PH.KHR_MATERIALS_SPECULAR;
 	}
 	getMaterialType(e) {
-		return DH(this.parser, e, this.name) === null ? null : om;
+		return NH(this.parser, e, this.name) === null ? null : om;
 	}
 	extendMaterialParams(e, t) {
-		let n = DH(this.parser, e, this.name);
+		let n = NH(this.parser, e, this.name);
 		if (n === null) return Promise.resolve();
 		let r = [];
 		t.specularIntensity = n.specularFactor === void 0 ? 1 : n.specularFactor, n.specularTexture !== void 0 && r.push(this.parser.assignTexture(t, "specularIntensityMap", n.specularTexture));
@@ -46793,35 +46896,35 @@ var OH = {
 		];
 		return t.specularColor = new oo().setRGB(i[0], i[1], i[2], gn), n.specularColorTexture !== void 0 && r.push(this.parser.assignTexture(t, "specularColorMap", n.specularColorTexture, hn)), Promise.all(r);
 	}
-}, VH = class {
+}, qH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.EXT_MATERIALS_BUMP;
+		this.parser = e, this.name = PH.EXT_MATERIALS_BUMP;
 	}
 	getMaterialType(e) {
-		return DH(this.parser, e, this.name) === null ? null : om;
+		return NH(this.parser, e, this.name) === null ? null : om;
 	}
 	extendMaterialParams(e, t) {
-		let n = DH(this.parser, e, this.name);
+		let n = NH(this.parser, e, this.name);
 		if (n === null) return Promise.resolve();
 		let r = [];
 		return t.bumpScale = n.bumpFactor === void 0 ? 1 : n.bumpFactor, n.bumpTexture !== void 0 && r.push(this.parser.assignTexture(t, "bumpMap", n.bumpTexture)), Promise.all(r);
 	}
-}, HH = class {
+}, JH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_MATERIALS_ANISOTROPY;
+		this.parser = e, this.name = PH.KHR_MATERIALS_ANISOTROPY;
 	}
 	getMaterialType(e) {
-		return DH(this.parser, e, this.name) === null ? null : om;
+		return NH(this.parser, e, this.name) === null ? null : om;
 	}
 	extendMaterialParams(e, t) {
-		let n = DH(this.parser, e, this.name);
+		let n = NH(this.parser, e, this.name);
 		if (n === null) return Promise.resolve();
 		let r = [];
 		return n.anisotropyStrength !== void 0 && (t.anisotropy = n.anisotropyStrength), n.anisotropyRotation !== void 0 && (t.anisotropyRotation = n.anisotropyRotation), n.anisotropyTexture !== void 0 && r.push(this.parser.assignTexture(t, "anisotropyMap", n.anisotropyTexture)), Promise.all(r);
 	}
-}, UH = class {
+}, YH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.KHR_TEXTURE_BASISU;
+		this.parser = e, this.name = PH.KHR_TEXTURE_BASISU;
 	}
 	loadTexture(e) {
 		let t = this.parser, n = t.json, r = n.textures[e];
@@ -46833,9 +46936,9 @@ var OH = {
 		}
 		return t.loadTextureImage(e, i.source, a);
 	}
-}, WH = class {
+}, XH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.EXT_TEXTURE_WEBP;
+		this.parser = e, this.name = PH.EXT_TEXTURE_WEBP;
 	}
 	loadTexture(e) {
 		let t = this.name, n = this.parser, r = n.json, i = r.textures[e];
@@ -46847,9 +46950,9 @@ var OH = {
 		}
 		return n.loadTextureImage(e, a.source, s);
 	}
-}, GH = class {
+}, ZH = class {
 	constructor(e) {
-		this.parser = e, this.name = OH.EXT_TEXTURE_AVIF;
+		this.parser = e, this.name = PH.EXT_TEXTURE_AVIF;
 	}
 	loadTexture(e) {
 		let t = this.name, n = this.parser, r = n.json, i = r.textures[e];
@@ -46861,7 +46964,7 @@ var OH = {
 		}
 		return n.loadTextureImage(e, a.source, s);
 	}
-}, KH = class {
+}, QH = class {
 	constructor(e, t) {
 		this.name = t, this.parser = e;
 	}
@@ -46885,15 +46988,15 @@ var OH = {
 		}
 		return null;
 	}
-}, qH = class {
+}, $H = class {
 	constructor(e) {
-		this.name = OH.EXT_MESH_GPU_INSTANCING, this.parser = e;
+		this.name = PH.EXT_MESH_GPU_INSTANCING, this.parser = e;
 	}
 	createNodeMesh(e) {
 		let t = this.parser.json, n = t.nodes[e];
 		if (!n.extensions || !n.extensions[this.name] || n.mesh === void 0) return null;
 		let r = t.meshes[n.mesh];
-		for (let e of r.primitives) if (e.mode !== jU.TRIANGLES && e.mode !== jU.TRIANGLE_STRIP && e.mode !== jU.TRIANGLE_FAN && e.mode !== void 0) return null;
+		for (let e of r.primitives) if (e.mode !== LU.TRIANGLES && e.mode !== LU.TRIANGLE_STRIP && e.mode !== LU.TRIANGLE_FAN && e.mode !== void 0) return null;
 		let i = n.extensions[this.name].attributes, a = [], o = {};
 		for (let e in i) a.push(this.parser.getDependency("accessor", i[e]).then((t) => (o[e] = t, o[e])));
 		return a.length < 1 ? null : (a.push(this.parser.createNodeMesh(e)), Promise.all(a).then((e) => {
@@ -46923,51 +47026,51 @@ var OH = {
 			return t.isGroup ? (t.clear(), t.add(...i), t) : i[0];
 		}));
 	}
-}, JH = "glTF", YH = 12, XH = {
+}, DU = "glTF", OU = 12, kU = {
 	JSON: 0x4e4f534a,
 	BIN: 5130562
-}, ZH = class {
+}, AU = class {
 	constructor(e) {
-		this.name = OH.KHR_BINARY_GLTF, this.content = null, this.body = null;
-		let t = new DataView(e, 0, YH), n = new TextDecoder();
+		this.name = PH.KHR_BINARY_GLTF, this.content = null, this.body = null;
+		let t = new DataView(e, 0, OU), n = new TextDecoder();
 		if (this.header = {
 			magic: n.decode(new Uint8Array(e.slice(0, 4))),
 			version: t.getUint32(4, !0),
 			length: t.getUint32(8, !0)
-		}, this.header.magic !== JH) throw Error("THREE.GLTFLoader: Unsupported glTF-Binary header.");
+		}, this.header.magic !== DU) throw Error("THREE.GLTFLoader: Unsupported glTF-Binary header.");
 		if (this.header.version < 2) throw Error("THREE.GLTFLoader: Legacy binary file detected.");
-		let r = this.header.length - YH, i = new DataView(e, YH), a = 0;
+		let r = this.header.length - OU, i = new DataView(e, OU), a = 0;
 		for (; a < r;) {
 			let t = i.getUint32(a, !0);
 			a += 4;
 			let r = i.getUint32(a, !0);
-			if (a += 4, r === XH.JSON) {
-				let r = new Uint8Array(e, YH + a, t);
+			if (a += 4, r === kU.JSON) {
+				let r = new Uint8Array(e, OU + a, t);
 				this.content = n.decode(r);
-			} else if (r === XH.BIN) {
-				let n = YH + a;
+			} else if (r === kU.BIN) {
+				let n = OU + a;
 				this.body = e.slice(n, n + t);
 			}
 			a += t;
 		}
 		if (this.content === null) throw Error("THREE.GLTFLoader: JSON content not found.");
 	}
-}, QH = class {
+}, jU = class {
 	constructor(e, t) {
 		if (!t) throw Error("THREE.GLTFLoader: No DRACOLoader instance provided.");
-		this.name = OH.KHR_DRACO_MESH_COMPRESSION, this.json = e, this.dracoLoader = t, this.dracoLoader.preload();
+		this.name = PH.KHR_DRACO_MESH_COMPRESSION, this.json = e, this.dracoLoader = t, this.dracoLoader.preload();
 	}
 	decodePrimitive(e, t) {
 		let n = this.json, r = this.dracoLoader, i = e.extensions[this.name].bufferView, a = e.extensions[this.name].attributes, o = {}, s = {}, c = {};
 		for (let e in a) {
-			let t = IU[e] || e.toLowerCase();
+			let t = HU[e] || e.toLowerCase();
 			o[t] = a[e];
 		}
 		for (let t in e.attributes) {
-			let r = IU[t] || t.toLowerCase();
+			let r = HU[t] || t.toLowerCase();
 			if (a[t] !== void 0) {
 				let i = n.accessors[e.attributes[t]];
-				c[r] = MU[i.componentType].name, s[r] = i.normalized === !0;
+				c[r] = RU[i.componentType].name, s[r] = i.normalized === !0;
 			}
 		}
 		return t.getDependency("bufferView", i).then(function(e) {
@@ -46982,9 +47085,9 @@ var OH = {
 			});
 		});
 	}
-}, $H = class {
+}, MU = class {
 	constructor() {
-		this.name = OH.KHR_TEXTURE_TRANSFORM;
+		this.name = PH.KHR_TEXTURE_TRANSFORM;
 	}
 	extendTexture(e, t) {
 		if ((t.texCoord === void 0 || t.texCoord === e.channel) && t.offset === void 0 && t.rotation === void 0 && t.scale === void 0) return e;
@@ -46994,11 +47097,11 @@ var OH = {
 		}
 		return e.needsUpdate = !0, e;
 	}
-}, DU = class {
+}, NU = class {
 	constructor() {
-		this.name = OH.KHR_MESH_QUANTIZATION;
+		this.name = PH.KHR_MESH_QUANTIZATION;
 	}
-}, OU = class extends vm {
+}, PU = class extends vm {
 	constructor(e, t, n, r) {
 		super(e, t, n, r);
 	}
@@ -47015,12 +47118,12 @@ var OH = {
 		}
 		return i;
 	}
-}, kU = new ai(), AU = class extends OU {
+}, FU = new ai(), IU = class extends PU {
 	interpolate_(e, t, n, r) {
 		let i = super.interpolate_(e, t, n, r);
-		return kU.fromArray(i).normalize().toArray(i), i;
+		return FU.fromArray(i).normalize().toArray(i), i;
 	}
-}, jU = {
+}, LU = {
 	FLOAT: 5126,
 	FLOAT_MAT3: 35675,
 	FLOAT_MAT4: 35676,
@@ -47039,25 +47142,25 @@ var OH = {
 	TRIANGLE_FAN: 6,
 	UNSIGNED_BYTE: 5121,
 	UNSIGNED_SHORT: 5123
-}, MU = {
+}, RU = {
 	5120: Int8Array,
 	5121: Uint8Array,
 	5122: Int16Array,
 	5123: Uint16Array,
 	5125: Uint32Array,
 	5126: Float32Array
-}, NU = {
+}, zU = {
 	9728: E,
 	9729: k,
 	9984: D,
 	9985: A,
 	9986: O,
 	9987: j
-}, PU = {
+}, BU = {
 	33071: w,
 	33648: T,
 	10497: C
-}, FU = {
+}, VU = {
 	SCALAR: 1,
 	VEC2: 2,
 	VEC3: 3,
@@ -47065,7 +47168,7 @@ var OH = {
 	MAT2: 4,
 	MAT3: 9,
 	MAT4: 16
-}, IU = {
+}, HU = {
 	POSITION: "position",
 	NORMAL: "normal",
 	TANGENT: "tangent",
@@ -47076,21 +47179,21 @@ var OH = {
 	COLOR_0: "color",
 	WEIGHTS_0: "skinWeight",
 	JOINTS_0: "skinIndex"
-}, LU = {
+}, UU = {
 	scale: "scale",
 	translation: "position",
 	rotation: "quaternion",
 	weights: "morphTargetInfluences"
-}, RU = {
+}, WU = {
 	CUBICSPLINE: void 0,
 	LINEAR: cn,
 	STEP: sn
-}, zU = {
+}, GU = {
 	OPAQUE: "OPAQUE",
 	MASK: "MASK",
 	BLEND: "BLEND"
 };
-function BU(e) {
+function KU(e) {
 	return e.DefaultMaterial === void 0 && (e.DefaultMaterial = new am({
 		color: 0xffffff,
 		emissive: 0,
@@ -47101,13 +47204,13 @@ function BU(e) {
 		side: 0
 	})), e.DefaultMaterial;
 }
-function VU(e, t, n) {
+function qU(e, t, n) {
 	for (let r in n.extensions) e[r] === void 0 && (t.userData.gltfExtensions = t.userData.gltfExtensions || {}, t.userData.gltfExtensions[r] = n.extensions[r]);
 }
-function HU(e, t) {
+function JU(e, t) {
 	t.extras !== void 0 && (typeof t.extras == "object" ? Object.assign(e.userData, t.extras) : console.warn("THREE.GLTFLoader: Ignoring primitive type .extras, " + t.extras));
 }
-function UU(e, t, n) {
+function YU(e, t, n) {
 	let r = !1, i = !1, a = !1;
 	for (let e = 0, n = t.length; e < n; e++) {
 		let n = t[e];
@@ -47139,7 +47242,7 @@ function UU(e, t, n) {
 		return r && (e.morphAttributes.position = n), i && (e.morphAttributes.normal = o), a && (e.morphAttributes.color = s), e.morphTargetsRelative = !0, e;
 	});
 }
-function WU(e, t) {
+function XU(e, t) {
 	if (e.updateMorphTargets(), t.weights !== void 0) for (let n = 0, r = t.weights.length; n < r; n++) e.morphTargetInfluences[n] = t.weights[n];
 	if (t.extras && Array.isArray(t.extras.targetNames)) {
 		let n = t.extras.targetNames;
@@ -47149,17 +47252,17 @@ function WU(e, t) {
 		} else console.warn("THREE.GLTFLoader: Invalid extras.targetNames length. Ignoring names.");
 	}
 }
-function GU(e) {
-	let t, n = e.extensions && e.extensions[OH.KHR_DRACO_MESH_COMPRESSION];
-	if (t = n ? "draco:" + n.bufferView + ":" + n.indices + ":" + KU(n.attributes) : e.indices + ":" + KU(e.attributes) + ":" + e.mode, e.targets !== void 0) for (let n = 0, r = e.targets.length; n < r; n++) t += ":" + KU(e.targets[n]);
+function ZU(e) {
+	let t, n = e.extensions && e.extensions[PH.KHR_DRACO_MESH_COMPRESSION];
+	if (t = n ? "draco:" + n.bufferView + ":" + n.indices + ":" + QU(n.attributes) : e.indices + ":" + QU(e.attributes) + ":" + e.mode, e.targets !== void 0) for (let n = 0, r = e.targets.length; n < r; n++) t += ":" + QU(e.targets[n]);
 	return t;
 }
-function KU(e) {
+function QU(e) {
 	let t = "", n = Object.keys(e).sort();
 	for (let r = 0, i = n.length; r < i; r++) t += n[r] + ":" + e[n[r]] + ";";
 	return t;
 }
-function qU(e) {
+function $U(e) {
 	switch (e) {
 		case Int8Array: return 1 / 127;
 		case Uint8Array: return 1 / 255;
@@ -47168,12 +47271,12 @@ function qU(e) {
 		default: throw Error("THREE.GLTFLoader: Unsupported normalized accessor component type.");
 	}
 }
-function JU(e) {
+function DW(e) {
 	return e.search(/\.jpe?g($|\?)/i) > 0 || e.search(/^data\:image\/jpeg/) === 0 ? "image/jpeg" : e.search(/\.webp($|\?)/i) > 0 || e.search(/^data\:image\/webp/) === 0 ? "image/webp" : e.search(/\.ktx2($|\?)/i) > 0 || e.search(/^data\:image\/ktx2/) === 0 ? "image/ktx2" : "image/png";
 }
-var YU = new L(), XU = class {
+var OW = new L(), kW = class {
 	constructor(e = {}, t = {}) {
-		this.json = e, this.extensions = {}, this.plugins = {}, this.options = t, this.cache = new $V(), this.associations = /* @__PURE__ */ new Map(), this.primitiveCache = {}, this.nodeCache = {}, this.meshCache = {
+		this.json = e, this.extensions = {}, this.plugins = {}, this.options = t, this.cache = new MH(), this.associations = /* @__PURE__ */ new Map(), this.primitiveCache = {}, this.nodeCache = {}, this.meshCache = {
 			refs: {},
 			uses: {}
 		}, this.cameraCache = {
@@ -47220,7 +47323,7 @@ var YU = new L(), XU = class {
 				parser: n,
 				userData: {}
 			};
-			return VU(i, a, r), HU(a, r), Promise.all(n._invokeAll(function(e) {
+			return qU(i, a, r), JU(a, r), Promise.all(n._invokeAll(function(e) {
 				return e.afterRoot && e.afterRoot(a);
 			})).then(function() {
 				for (let e of a.scenes) e.updateMatrixWorld();
@@ -47340,7 +47443,7 @@ var YU = new L(), XU = class {
 	loadBuffer(e) {
 		let t = this.json.buffers[e], n = this.fileLoader;
 		if (t.type && t.type !== "arraybuffer") throw Error("THREE.GLTFLoader: " + t.type + " buffer type is not supported.");
-		if (t.uri === void 0 && e === 0) return Promise.resolve(this.extensions[OH.KHR_BINARY_GLTF].body);
+		if (t.uri === void 0 && e === 0) return Promise.resolve(this.extensions[PH.KHR_BINARY_GLTF].body);
 		let r = this.options;
 		return new Promise(function(e, i) {
 			n.load(xg.resolveURL(t.uri, r.path), e, void 0, function() {
@@ -47358,18 +47461,18 @@ var YU = new L(), XU = class {
 	loadAccessor(e) {
 		let t = this, n = this.json, r = this.json.accessors[e];
 		if (r.bufferView === void 0 && r.sparse === void 0) {
-			let e = FU[r.type], t = MU[r.componentType], n = r.normalized === !0, i = new t(r.count * e);
+			let e = VU[r.type], t = RU[r.componentType], n = r.normalized === !0, i = new t(r.count * e);
 			return Promise.resolve(new ys(i, e, n));
 		}
 		let i = [];
 		return r.bufferView === void 0 ? i.push(null) : i.push(this.getDependency("bufferView", r.bufferView)), r.sparse !== void 0 && (i.push(this.getDependency("bufferView", r.sparse.indices.bufferView)), i.push(this.getDependency("bufferView", r.sparse.values.bufferView))), Promise.all(i).then(function(e) {
-			let i = e[0], a = FU[r.type], o = MU[r.componentType], s = o.BYTES_PER_ELEMENT, c = s * a, l = r.byteOffset || 0, u = r.bufferView === void 0 ? void 0 : n.bufferViews[r.bufferView].byteStride, d = r.normalized === !0, f, p;
+			let i = e[0], a = VU[r.type], o = RU[r.componentType], s = o.BYTES_PER_ELEMENT, c = s * a, l = r.byteOffset || 0, u = r.bufferView === void 0 ? void 0 : n.bufferViews[r.bufferView].byteStride, d = r.normalized === !0, f, p;
 			if (u && u !== c) {
 				let e = Math.floor(l / u), n = "InterleavedBuffer:" + r.bufferView + ":" + r.componentType + ":" + e + ":" + r.count, c = t.cache.get(n);
 				c || (f = new o(i, e * u, r.count * u / s), c = new lc(f, u / s), t.cache.add(n, c)), p = new fc(c, a, l % u / s, d);
 			} else f = i === null ? new o(r.count * a) : new o(i, l, r.count * a), p = new ys(f, a, d);
 			if (r.sparse !== void 0) {
-				let t = FU.SCALAR, n = MU[r.sparse.indices.componentType], s = r.sparse.indices.byteOffset || 0, c = r.sparse.values.byteOffset || 0, l = new n(e[1], s, r.sparse.count * t), u = new o(e[2], c, r.sparse.count * a);
+				let t = VU.SCALAR, n = RU[r.sparse.indices.componentType], s = r.sparse.indices.byteOffset || 0, c = r.sparse.values.byteOffset || 0, l = new n(e[1], s, r.sparse.count * t), u = new o(e[2], c, r.sparse.count * a);
 				i !== null && (p = new ys(p.array.slice(), p.itemSize, p.normalized)), p.normalized = !1;
 				for (let e = 0, t = l.length; e < t; e++) {
 					let t = l[e];
@@ -47394,7 +47497,7 @@ var YU = new L(), XU = class {
 		let c = this.loadImageSource(t, n).then(function(t) {
 			t.flipY = !1, t.name = a.name || o.name || "", t.name === "" && typeof o.uri == "string" && o.uri.startsWith("data:image/") === !1 && (t.name = o.uri);
 			let n = (i.samplers || {})[a.sampler] || {};
-			return t.magFilter = NU[n.magFilter] || 1006, t.minFilter = NU[n.minFilter] || 1008, t.wrapS = PU[n.wrapS] || 1e3, t.wrapT = PU[n.wrapT] || 1e3, t.generateMipmaps = !t.isCompressedTexture && t.minFilter !== 1003 && t.minFilter !== 1006, r.associations.set(t, { textures: e }), t;
+			return t.magFilter = zU[n.magFilter] || 1006, t.minFilter = zU[n.minFilter] || 1008, t.wrapS = BU[n.wrapS] || 1e3, t.wrapT = BU[n.wrapT] || 1e3, t.generateMipmaps = !t.isCompressedTexture && t.minFilter !== 1003 && t.minFilter !== 1006, r.associations.set(t, { textures: e }), t;
 		}).catch(function() {
 			return null;
 		});
@@ -47427,7 +47530,7 @@ var YU = new L(), XU = class {
 			});
 		}
 		let u = l.then(function(e) {
-			return c === !0 && o.revokeObjectURL(s), HU(e, a), e.userData.mimeType = a.mimeType || JU(a.uri), e;
+			return c === !0 && o.revokeObjectURL(s), JU(e, a), e.userData.mimeType = a.mimeType || DW(a.uri), e;
 		}).catch(function(e) {
 			throw console.error("THREE.GLTFLoader: Couldn't load texture", s), e;
 		});
@@ -47437,11 +47540,11 @@ var YU = new L(), XU = class {
 		let i = this;
 		return this.getDependency("texture", n.index).then(function(a) {
 			if (!a) return null;
-			if (n.texCoord !== void 0 && n.texCoord > 0 && (a = a.clone(), a.channel = n.texCoord), i.extensions[OH.KHR_TEXTURE_TRANSFORM]) {
-				let e = n.extensions === void 0 ? void 0 : n.extensions[OH.KHR_TEXTURE_TRANSFORM];
+			if (n.texCoord !== void 0 && n.texCoord > 0 && (a = a.clone(), a.channel = n.texCoord), i.extensions[PH.KHR_TEXTURE_TRANSFORM]) {
+				let e = n.extensions === void 0 ? void 0 : n.extensions[PH.KHR_TEXTURE_TRANSFORM];
 				if (e) {
 					let t = i.associations.get(a);
-					a = i.extensions[OH.KHR_TEXTURE_TRANSFORM].extendTexture(a, e), i.associations.set(a, t);
+					a = i.extensions[PH.KHR_TEXTURE_TRANSFORM].extendTexture(a, e), i.associations.set(a, t);
 				}
 			}
 			return r !== void 0 && (a.colorSpace = r), e[t] = a, a;
@@ -47469,8 +47572,8 @@ var YU = new L(), XU = class {
 	}
 	loadMaterial(e) {
 		let t = this, n = this.json, r = this.extensions, i = n.materials[e], a, o = {}, s = i.extensions || {}, c = [];
-		if (s[OH.KHR_MATERIALS_UNLIT]) {
-			let e = r[OH.KHR_MATERIALS_UNLIT];
+		if (s[PH.KHR_MATERIALS_UNLIT]) {
+			let e = r[PH.KHR_MATERIALS_UNLIT];
 			a = e.getMaterialType(), c.push(e.extendParams(o, i, t));
 		} else {
 			let n = i.pbrMetallicRoughness || {};
@@ -47485,8 +47588,8 @@ var YU = new L(), XU = class {
 			})));
 		}
 		i.doubleSided === !0 && (o.side = 2);
-		let l = i.alphaMode || zU.OPAQUE;
-		if (l === zU.BLEND ? (o.transparent = !0, o.depthWrite = !1) : (o.transparent = !1, l === zU.MASK && (o.alphaTest = i.alphaCutoff === void 0 ? .5 : i.alphaCutoff)), i.normalTexture !== void 0 && a !== Tc && (c.push(t.assignTexture(o, "normalMap", i.normalTexture)), o.normalScale = new F(1, 1), i.normalTexture.scale !== void 0)) {
+		let l = i.alphaMode || GU.OPAQUE;
+		if (l === GU.BLEND ? (o.transparent = !0, o.depthWrite = !1) : (o.transparent = !1, l === GU.MASK && (o.alphaTest = i.alphaCutoff === void 0 ? .5 : i.alphaCutoff)), i.normalTexture !== void 0 && a !== Tc && (c.push(t.assignTexture(o, "normalMap", i.normalTexture)), o.normalScale = new F(1, 1), i.normalTexture.scale !== void 0)) {
 			let e = i.normalTexture.scale;
 			o.normalScale.set(e, e);
 		}
@@ -47496,7 +47599,7 @@ var YU = new L(), XU = class {
 		}
 		return i.emissiveTexture !== void 0 && a !== Tc && c.push(t.assignTexture(o, "emissiveMap", i.emissiveTexture, hn)), Promise.all(c).then(function() {
 			let n = new a(o);
-			return i.name && (n.name = i.name), HU(n, i), t.associations.set(n, { materials: e }), i.extensions && VU(r, n, i), n;
+			return i.name && (n.name = i.name), JU(n, i), t.associations.set(n, { materials: e }), i.extensions && qU(r, n, i), n;
 		});
 	}
 	createUniqueName(e) {
@@ -47506,17 +47609,17 @@ var YU = new L(), XU = class {
 	loadGeometries(e) {
 		let t = this, n = this.extensions, r = this.primitiveCache;
 		function i(e) {
-			return n[OH.KHR_DRACO_MESH_COMPRESSION].decodePrimitive(e, t).then(function(n) {
-				return QU(n, e, t);
+			return n[PH.KHR_DRACO_MESH_COMPRESSION].decodePrimitive(e, t).then(function(n) {
+				return jW(n, e, t);
 			});
 		}
 		let a = [];
 		for (let n = 0, o = e.length; n < o; n++) {
-			let o = e[n], s = GU(o), c = r[s];
+			let o = e[n], s = ZU(o), c = r[s];
 			if (c) a.push(c.promise);
 			else {
 				let e;
-				e = o.extensions && o.extensions[OH.KHR_DRACO_MESH_COMPRESSION] ? i(o) : QU(new cc(), o, t), o.mode === jU.TRIANGLE_STRIP ? e = e.then((e) => YV(e, 1)) : o.mode === jU.TRIANGLE_FAN && (e = e.then((e) => YV(e, 2))), r[s] = {
+				e = o.extensions && o.extensions[PH.KHR_DRACO_MESH_COMPRESSION] ? i(o) : jW(new cc(), o, t), o.mode === LU.TRIANGLE_STRIP ? e = e.then((e) => OH(e, 1)) : o.mode === LU.TRIANGLE_FAN && (e = e.then((e) => OH(e, 2))), r[s] = {
 					primitive: o,
 					promise: e
 				}, a.push(e);
@@ -47527,30 +47630,30 @@ var YU = new L(), XU = class {
 	loadMesh(e) {
 		let t = this, n = this.json, r = this.extensions, i = n.meshes[e], a = i.primitives, o = [];
 		for (let e = 0, t = a.length; e < t; e++) {
-			let t = a[e].material === void 0 ? BU(this.cache) : this.getDependency("material", a[e].material);
+			let t = a[e].material === void 0 ? KU(this.cache) : this.getDependency("material", a[e].material);
 			o.push(t);
 		}
 		return o.push(t.loadGeometries(a)), Promise.all(o).then(async function(n) {
 			let o = n.slice(0, n.length - 1), s = n[n.length - 1], c = [];
 			for (let n = 0, l = s.length; n < l; n++) {
 				let l = s[n], u = a[n], d, f = o[n];
-				if (u.mode === jU.TRIANGLES || u.mode === jU.TRIANGLE_STRIP || u.mode === jU.TRIANGLE_FAN || u.mode === void 0) {
+				if (u.mode === LU.TRIANGLES || u.mode === LU.TRIANGLE_STRIP || u.mode === LU.TRIANGLE_FAN || u.mode === void 0) {
 					let e = i.isSkinnedMesh === !0, t = l.hasAttribute("skinIndex") && l.hasAttribute("skinWeight");
 					e && t === !1 && console.warn("THREE.GLTFLoader: Missing skinIndex or skinWeight attributes. Skinning disabled."), d = e && t ? new Sl(l, f) : new ul(l, f), d.isSkinnedMesh === !0 && d.normalizeSkinWeights();
-				} else if (u.mode === jU.LINES) d = new td(l, f);
-				else if (u.mode === jU.LINE_STRIP) d = new wu(l, f);
-				else if (u.mode === jU.LINE_LOOP) d = new nd(l, f);
-				else if (u.mode === jU.POINTS) d = new cd(l, f);
+				} else if (u.mode === LU.LINES) d = new td(l, f);
+				else if (u.mode === LU.LINE_STRIP) d = new wu(l, f);
+				else if (u.mode === LU.LINE_LOOP) d = new nd(l, f);
+				else if (u.mode === LU.POINTS) d = new cd(l, f);
 				else throw Error("THREE.GLTFLoader: Primitive mode unsupported: " + u.mode);
-				Object.keys(d.geometry.morphAttributes).length > 0 && WU(d, i), d.name = t.createUniqueName(i.name || "mesh_" + e), HU(d, i), u.extensions && VU(r, d, u), t.assignFinalMaterial(d), c.push(d);
+				Object.keys(d.geometry.morphAttributes).length > 0 && XU(d, i), d.name = t.createUniqueName(i.name || "mesh_" + e), JU(d, i), u.extensions && qU(r, d, u), t.assignFinalMaterial(d), c.push(d);
 			}
 			for (let n = 0, r = c.length; n < r; n++) t.associations.set(c[n], {
 				meshes: e,
 				primitives: n
 			});
-			if (c.length === 1) return i.extensions && VU(r, c[0], i), c[0];
+			if (c.length === 1) return i.extensions && qU(r, c[0], i), c[0];
 			let l = new Ea();
-			i.extensions && VU(r, l, i), t.associations.set(l, { meshes: e });
+			i.extensions && qU(r, l, i), t.associations.set(l, { meshes: e });
 			for (let e = 0, t = c.length; e < t; e++) l.add(c[e]);
 			return l;
 		});
@@ -47558,7 +47661,7 @@ var YU = new L(), XU = class {
 	loadCamera(e) {
 		let t, n = this.json.cameras[e], r = n[n.type];
 		if (!r) console.warn("THREE.GLTFLoader: Missing camera parameters.");
-		else return n.type === "perspective" ? t = new lg(ii.radToDeg(r.yfov), r.aspectRatio || 1, r.znear || 1, r.zfar || 2e6) : n.type === "orthographic" && (t = new mg(-r.xmag, r.xmag, r.ymag, -r.ymag, r.znear, r.zfar)), n.name && (t.name = this.createUniqueName(n.name)), HU(t, n), Promise.resolve(t);
+		else return n.type === "perspective" ? t = new lg(ii.radToDeg(r.yfov), r.aspectRatio || 1, r.znear || 1, r.zfar || 2e6) : n.type === "orthographic" && (t = new mg(-r.xmag, r.xmag, r.ymag, -r.ymag, r.znear, r.zfar)), n.name && (t.name = this.createUniqueName(n.name)), JU(t, n), Promise.resolve(t);
 	}
 	loadSkin(e) {
 		let t = this.json.skins[e], n = [];
@@ -47598,7 +47701,7 @@ var YU = new L(), XU = class {
 				if (p) for (let e = 0; e < p.length; e++) l.push(p[e]);
 			}
 			let u = new lh(i, void 0, l);
-			return HU(u, r), u;
+			return JU(u, r), u;
 		});
 	}
 	createNodeMesh(e) {
@@ -47621,7 +47724,7 @@ var YU = new L(), XU = class {
 		]).then(function(e) {
 			let t = e[0], n = e[1], r = e[2];
 			r !== null && t.traverse(function(e) {
-				e.isSkinnedMesh && e.bind(r, YU);
+				e.isSkinnedMesh && e.bind(r, OW);
 			});
 			for (let e = 0, r = n.length; e < r; e++) t.add(n[e]);
 			if (t.userData.pivot !== void 0 && n.length > 0) {
@@ -47646,7 +47749,7 @@ var YU = new L(), XU = class {
 		}), this.nodeCache[e] = Promise.all(o).then(function(t) {
 			let o;
 			if ((o = i.isBone === !0 ? new Cl() : t.length > 1 ? new Ea() : t.length === 1 ? t[0] : new Ta()) !== t[0]) for (let e = 0, n = t.length; e < n; e++) o.add(t[e]);
-			if (i.name && (o.userData.name = i.name, o.name = a), HU(o, i), i.extensions && VU(n, o, i), i.matrix !== void 0) {
+			if (i.name && (o.userData.name = i.name, o.name = a), JU(o, i), i.extensions && qU(n, o, i), i.matrix !== void 0) {
 				let e = new L();
 				e.fromArray(i.matrix), o.applyMatrix4(e);
 			} else i.translation !== void 0 && o.position.fromArray(i.translation), i.rotation !== void 0 && o.quaternion.fromArray(i.rotation), i.scale !== void 0 && o.scale.fromArray(i.scale);
@@ -47660,13 +47763,13 @@ var YU = new L(), XU = class {
 	}
 	loadScene(e) {
 		let t = this.extensions, n = this.json.scenes[e], r = this, i = new Ea();
-		n.name && (i.name = r.createUniqueName(n.name)), HU(i, n), n.extensions && VU(t, i, n);
+		n.name && (i.name = r.createUniqueName(n.name)), JU(i, n), n.extensions && qU(t, i, n);
 		let a = n.nodes || [], o = [];
 		for (let e = 0, t = a.length; e < t; e++) o.push(r.getDependency("node", a[e]));
 		return Promise.all(o).then(function(e) {
 			for (let t = 0, n = e.length; t < n; t++) {
 				let n = e[t];
-				n.parent === null ? i.add(n) : i.add(XV(n));
+				n.parent === null ? i.add(n) : i.add(kH(n));
 			}
 			return r.associations = ((e) => {
 				let t = /* @__PURE__ */ new Map();
@@ -47683,22 +47786,22 @@ var YU = new L(), XU = class {
 		function l(e) {
 			e.morphTargetInfluences && s.push(e.name ? e.name : e.uuid);
 		}
-		switch (LU[i.path] === LU.weights ? (l(e), e.isGroup && e.children.forEach(l)) : s.push(o), LU[i.path]) {
-			case LU.weights:
+		switch (UU[i.path] === UU.weights ? (l(e), e.isGroup && e.children.forEach(l)) : s.push(o), UU[i.path]) {
+			case UU.weights:
 				c = ih;
 				break;
-			case LU.rotation:
+			case UU.rotation:
 				c = oh;
 				break;
-			case LU.translation:
-			case LU.scale:
+			case UU.translation:
+			case UU.scale:
 				c = ch;
 				break;
 			default: c = n.itemSize === 1 ? ih : ch;
 		}
-		let u = r.interpolation === void 0 ? cn : RU[r.interpolation], d = this._getArrayFromAccessor(n);
+		let u = r.interpolation === void 0 ? cn : WU[r.interpolation], d = this._getArrayFromAccessor(n);
 		for (let e = 0, n = s.length; e < n; e++) {
-			let n = new c(s[e] + "." + LU[i.path], t.array, d, u);
+			let n = new c(s[e] + "." + UU[i.path], t.array, d, u);
 			r.interpolation === "CUBICSPLINE" && this._createCubicSplineTrackInterpolant(n), a.push(n);
 		}
 		return a;
@@ -47706,7 +47809,7 @@ var YU = new L(), XU = class {
 	_getArrayFromAccessor(e) {
 		let t = e.array;
 		if (e.normalized) {
-			let e = qU(t.constructor), n = new Float32Array(t.length);
+			let e = $U(t.constructor), n = new Float32Array(t.length);
 			for (let r = 0, i = t.length; r < i; r++) n[r] = t[r] * e;
 			t = n;
 		}
@@ -47714,17 +47817,17 @@ var YU = new L(), XU = class {
 	}
 	_createCubicSplineTrackInterpolant(e) {
 		e.createInterpolant = function(e) {
-			return new (this instanceof oh ? AU : OU)(this.times, this.values, this.getValueSize() / 3, e);
+			return new (this instanceof oh ? IU : PU)(this.times, this.values, this.getValueSize() / 3, e);
 		}, e.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline = !0;
 	}
 };
-function ZU(e, t, n) {
+function AW(e, t, n) {
 	let r = t.attributes, i = new wo();
 	if (r.POSITION !== void 0) {
 		let e = n.json.accessors[r.POSITION], t = e.min, a = e.max;
 		if (t !== void 0 && a !== void 0) {
 			if (i.set(new I(t[0], t[1], t[2]), new I(a[0], a[1], a[2])), e.normalized) {
-				let t = qU(MU[e.componentType]);
+				let t = $U(RU[e.componentType]);
 				i.min.multiplyScalar(t), i.max.multiplyScalar(t);
 			}
 		} else {
@@ -47741,7 +47844,7 @@ function ZU(e, t, n) {
 				let r = n.json.accessors[i.POSITION], a = r.min, o = r.max;
 				if (a !== void 0 && o !== void 0) {
 					if (t.setX(Math.max(Math.abs(a[0]), Math.abs(o[0]))), t.setY(Math.max(Math.abs(a[1]), Math.abs(o[1]))), t.setZ(Math.max(Math.abs(a[2]), Math.abs(o[2]))), r.normalized) {
-						let e = qU(MU[r.componentType]);
+						let e = $U(RU[r.componentType]);
 						t.multiplyScalar(e);
 					}
 					e.max(t);
@@ -47754,7 +47857,7 @@ function ZU(e, t, n) {
 	let o = new ec();
 	i.getCenter(o.center), o.radius = i.min.distanceTo(i.max) / 2, e.boundingSphere = o;
 }
-function QU(e, t, n) {
+function jW(e, t, n) {
 	let r = t.attributes, i = [];
 	function a(t, r) {
 		return n.getDependency("accessor", t).then(function(t) {
@@ -47762,7 +47865,7 @@ function QU(e, t, n) {
 		});
 	}
 	for (let t in r) {
-		let n = IU[t] || t.toLowerCase();
+		let n = HU[t] || t.toLowerCase();
 		n in e.attributes || i.push(a(r[t], n));
 	}
 	if (t.indices !== void 0 && !e.index) {
@@ -47771,11 +47874,11 @@ function QU(e, t, n) {
 		});
 		i.push(r);
 	}
-	return fi.workingColorSpace !== "srgb-linear" && "COLOR_0" in r && console.warn(`THREE.GLTFLoader: Converting vertex colors from "srgb-linear" to "${fi.workingColorSpace}" not supported.`), HU(e, t), ZU(e, t, n), Promise.all(i).then(function() {
-		return t.targets === void 0 ? e : UU(e, t.targets, n);
+	return fi.workingColorSpace !== "srgb-linear" && "COLOR_0" in r && console.warn(`THREE.GLTFLoader: Converting vertex colors from "srgb-linear" to "${fi.workingColorSpace}" not supported.`), JU(e, t), AW(e, t, n), Promise.all(i).then(function() {
+		return t.targets === void 0 ? e : YU(e, t.targets, n);
 	});
 }
-var $U = class extends xh {
+var MW = class extends xh {
 	constructor(e) {
 		super(e), this.type = se;
 	}
@@ -47876,40 +47979,40 @@ var $U = class extends xh {
 	setDataType(e) {
 		return this.type = e, this;
 	}
-}, DW = (e) => new I(...e), OW = ({ palm: e = [], arm: t = [] }) => [...e, ...t];
-function kW(e, t = !1) {
+}, NW = (e) => new I(...e), PW = ({ palm: e = [], arm: t = [] }) => [...e, ...t];
+function FW(e, t = !1) {
 	let n = [], r = e.visible;
 	return t && (e.visible = !0), e.traverseVisible((e) => {
 		e.isMesh && n.push(e);
 	}), e.visible = r, n;
 }
-var AW = ({ blurs: e, components: t }) => [...e].filter(([e, { mesh: n }]) => !n.visible && t.get("string." + e).object.visible).map(([, { mesh: e }]) => e), jW = Math.PI, MW = /^(fret|rosette|interior|brace|back\.(seam|panel|slot)|panel|joint|(volume|tone\.\d+)\.(dial|stamp|flute|gold|indicator))|\.cut\d*$/;
-function NW(e) {
+var IW = ({ blurs: e, components: t }) => [...e].filter(([e, { mesh: n }]) => !n.visible && t.get("string." + e).object.visible).map(([, { mesh: e }]) => e), LW = Math.PI, RW = /^(fret|rosette|interior|brace|back\.(seam|panel|slot)|panel|joint|(volume|tone\.\d+)\.(dial|stamp|flute|gold|indicator))|\.cut\d*$/;
+function zW(e) {
 	let { position: t, normal: n } = e.attributes, r = new I(), i = new I();
 	for (let e = 0; e < t.count; e++) r.fromBufferAttribute(t, e), r.addScaledVector(i.fromBufferAttribute(n, e), 18e-5), t.setXYZ(e, ...r.toArray());
 	t.needsUpdate = !0;
 }
-function PW(e, t = []) {
+function BW(e, t = []) {
 	if (!t.length) return !0;
 	let n = (e) => !t.includes(e);
 	return e.startsWith("string.") ? n("strings") : e.startsWith("fret.") ? n("frets") : e === "nut" ? n("frets") || n("guitar") : n("guitar") && (n("strings") || !/^(leader|afterlength|wind)\./.test(e));
 }
-function FW(e, t, n, r) {
-	let i = DW(t).project(e);
+function VW(e, t, n, r) {
+	let i = NW(t).project(e);
 	return [(i.x + 1) * n / 2, (1 - i.y) * r / 2];
 }
-function IW(e) {
+function HW(e) {
 	if (e.whole) return new I(0, 0, 328);
-	if (e.target) return DW(e.target);
+	if (e.target) return NW(e.target);
 	let [t, n] = e.range;
 	return new I(0, 0, (a(e.spec.scale, t - 1) + a(e.spec.scale, n)) / 2);
 }
-function LW(e, t, n) {
-	let [r, i] = e.range, o = a(e.spec.scale, r - 1), s = (a(e.spec.scale, i) - o) * 1.085, c = IW(e), l = Math.max(e.horizontal ? s * n / t : s, e.horizontal ? 81 : 80 * n / t) / (e.zoom || 1);
+function UW(e, t, n) {
+	let [r, i] = e.range, o = a(e.spec.scale, r - 1), s = (a(e.spec.scale, i) - o) * 1.085, c = HW(e), l = Math.max(e.horizontal ? s * n / t : s, e.horizontal ? 81 : 80 * n / t) / (e.zoom || 1);
 	e.ref && (!e.whole && !e.target && (c.z = e.ref === "angle" ? a(e.spec.scale, 5) : e.ref === "12" ? (a(e.spec.scale, 11) + a(e.spec.scale, 15)) / 2 : (a(e.spec.scale, 3) + a(e.spec.scale, 6)) / 2), l = e.ref === "angle" ? 92 : e.ref === "12" ? 104 : 112), e.whole && (l = Math.max(e.horizontal ? 1100 * n / t : 1100, e.horizontal ? 428 : 428 * n / t) / (e.zoom || 1)), e.gallery && (l = e.gallery.span);
 	let u = e.horizontal ? new I(1, 0, 0) : new I(0, 0, -1), d;
 	if (e.orbit) {
-		let [r, i] = e.orbit, a = e.gallery ? 23 : 36, o = l / 2 / Math.tan(jW * a / 360), s = e.gallery ? 21 : Math.max(.4, o / 100);
+		let [r, i] = e.orbit, a = e.gallery ? 23 : 36, o = l / 2 / Math.tan(LW * a / 360), s = e.gallery ? 21 : Math.max(.4, o / 100);
 		d = new lg(a, t / n, s, 9e3);
 		let f = new I(Math.sin(r) * Math.cos(i), Math.cos(r) * Math.cos(i), Math.sin(i));
 		d.position.copy(c).addScaledVector(f, o), u.applyAxisAngle(new I(1, 0, 0), i).applyAxisAngle(new I(0, 0, 1), -r);
@@ -47918,7 +48021,7 @@ function LW(e, t, n) {
 	let f = e.gallery?.roll ?? e.roll;
 	return f && d.up.applyAxisAngle(d.position.clone().sub(c).normalize(), f), d.lookAt(c), d.updateMatrixWorld(), d;
 }
-var RW = class {
+var WW = class {
 	assets;
 	args;
 	constructor(e = "", t = new URLSearchParams()) {
@@ -47926,18 +48029,18 @@ var RW = class {
 	}
 	light = new gg(0xfff8ed, 1.32);
 	root = new Ea();
-	softbox = Oz(this.light, this.root);
+	softbox = Pz(this.light, this.root);
 	contacts = [];
 	hands;
 	afterRender(e) {
 		this.hands?.visible && this.lend(e);
 	}
 	lend(e = this.renderer) {
-		this.compute && e && this.hands && (XA(this.hands.right, e), XA(this.hands.left, e));
+		this.compute && e && this.hands && (AA(this.hands.right, e), AA(this.hands.left, e));
 	}
 	closed = !1;
 	models = /* @__PURE__ */ new Map();
-	pace = new qV();
+	pace = new $V();
 	spent = 0;
 	shadows = !0;
 	moved = !0;
@@ -47962,9 +48065,9 @@ var RW = class {
 	fetchGallery(e) {
 		let t = this.assets + "/models/" + e + "-studio";
 		return Promise.all([
-			JV(() => new QV().loadAsync(t + ".glb")),
-			JV(() => fetch(t + ".json").then((e) => e.json())),
-			JV(() => new Sh().loadAsync(this.assets + "/models/" + e + "-contact.png"))
+			DH(() => new jH().loadAsync(t + ".glb")),
+			DH(() => fetch(t + ".json").then((e) => e.json())),
+			DH(() => new Sh().loadAsync(this.assets + "/models/" + e + "-contact.png"))
 		]);
 	}
 	async loadGallery(e) {
@@ -47991,19 +48094,19 @@ var RW = class {
 			}
 			let s = /* @__PURE__ */ new Map(), c = /* @__PURE__ */ new Set();
 			a.flipY = !1, this.contacts.push(a);
-			let { picking: l, calm: u, room: d } = t.illumination, f = kB(e, a, this.root, l, u, d);
+			let { picking: l, calm: u, room: d } = t.illumination, f = FB(e, a, this.root, l, u, d);
 			if (o.traverse((e) => {
 				if (!e.isMesh) return;
 				let n = e.userData.part;
 				if (c.has(n) || !i.parts[n]) throw Error("Unregistered part " + n);
 				c.add(n);
 				let r = e;
-				n.startsWith("edge.") && NW(r.geometry), r.material = f.material(n, r.material), Qz.test(n) && $z(r), s.set(n, {
+				n.startsWith("edge.") && zW(r.geometry), r.material = f.material(n, r.material), jB.test(n) && MB(r), s.set(n, {
 					object: r,
 					original: r.material,
 					pos: r.position.clone(),
 					q: r.quaternion.clone()
-				}), e.castShadow = !0, e.receiveShadow = !0, MW.test(n) && t.low.push(r);
+				}), e.castShadow = !0, e.receiveShadow = !0, RW.test(n) && t.low.push(r);
 			}), c.size !== Object.keys(i.parts).length) throw Error("Incomplete studio export");
 			o.visible = !1, t.detail = {
 				out: new Set(i.replace),
@@ -48022,9 +48125,9 @@ var RW = class {
 	setLights(e) {
 		let t = this.light, n = !e.gallery && (e.lighting === "player" || !!e.hands && e.hands !== "off");
 		this.scene.environmentIntensity = n ? .36 : .81, t.intensity = n ? 4.2 : 1.32;
-		let r = e.gallery, i = r ? IW(e) : n && e.target ? DW(e.target) : new I(0, 0, 205), a = r ? Math.min(680, Math.max(135, r.span * 1.36)) : 0, o = r?.light ?? e.light ?? 0;
-		if (this.scene.environmentRotation.y = jW / 2 + .84 * o, r) {
-			let n = e.orbit?.[0] ?? 0, r = Math.atan2(Math.sin(n), Math.cos(n)), a = -Math.sign(r) * jW * ii.smoothstep(Math.abs(r), .89, 2.8);
+		let r = e.gallery, i = r ? HW(e) : n && e.target ? NW(e.target) : new I(0, 0, 205), a = r ? Math.min(680, Math.max(135, r.span * 1.36)) : 0, o = r?.light ?? e.light ?? 0;
+		if (this.scene.environmentRotation.y = LW / 2 + .84 * o, r) {
+			let n = e.orbit?.[0] ?? 0, r = Math.atan2(Math.sin(n), Math.cos(n)), a = -Math.sign(r) * LW * ii.smoothstep(Math.abs(r), .89, 2.8);
 			t.position.set(-.56 + .87 * o, 1, -.334 + 1.42 * o).applyAxisAngle(new I(0, 0, 1), a).setLength(1350).add(i);
 		} else n ? t.position.set(-447 + 357 * o, 410, 117 + 582 * o) : t.position.set(-280 + 357 * o, 410, -135 + 582 * o), (o || n) && t.position.setLength(515), t.position.add(i);
 		for (let e of this.active.low) e.castShadow = !n;
@@ -48081,21 +48184,21 @@ var RW = class {
 	}
 	async warmUp(e, t) {
 		let n = this.ahead, r = () => {
-			let t = LW(e, 4, 3);
+			let t = UW(e, 4, 3);
 			n?.make(n.lacking(this.crew(e), t), t, () => !this.closed && this.ahead === n).ready.catch(() => {});
 		}, i = this.each(e).map((t) => () => void this.play({
 			...e,
 			hands: t
 		}, this.performanceStrings(e))), a = async (e) => {
 			for (let t of e) {
-				if (await jL(), this.closed || this.busy || this.handsMade) return !1;
+				if (await LL(), this.closed || this.busy || this.handsMade) return !1;
 				t();
 			}
 			return !0;
 		};
 		try {
 			if (!await a(this.seating(e))) return;
-			await t, await a([r, ...KP]) && await a(this.holds(e)) && await a(i);
+			await t, await a([r, ...QP]) && await a(this.holds(e)) && await a(i);
 		} catch {}
 	}
 	async init(e, t = !1, n) {
@@ -48113,7 +48216,7 @@ var RW = class {
 			return;
 		}
 		this.renderer = r, r.onDeviceLost = () => {
-			this.hands && (JA(this.hands.right), JA(this.hands.left)), this.renderer = void 0, this.backend = "2D", this.cache.clear(), this.failure();
+			this.hands && (OA(this.hands.right), OA(this.hands.left)), this.renderer = void 0, this.backend = "2D", this.cache.clear(), this.failure();
 		}, this.backend = r.backend.isWebGPUBackend ? "WebGPU" : "WebGL 2", r.toneMapping = 7, r.setClearColor(0, 0);
 		let i = this.light;
 		i.position.set(-280, 410, 70), i.target.position.set(0, 0, 205), i.shadow.mapSize.set(2048, 2048), Object.assign(i.shadow.camera, {
@@ -48124,11 +48227,11 @@ var RW = class {
 			near: 50,
 			far: 890
 		}), i.shadow.normalBias = .3, i.shadow.bias = -18e-6, i.shadow.radius = 4, i.shadow.filterNode = this.softbox.filter, i.castShadow = !0, r.shadowMap.enabled = !0, this.scene.add(i, i.target, this.root);
-		let a = new $U().loadAsync(this.assets + "/studio.hdr").then((e) => {
+		let a = new MW().loadAsync(this.assets + "/studio.hdr").then((e) => {
 			if (this.closed) return e.dispose();
-			e.mapping = 303, this.scene.environment = e, this.scene.environmentIntensity = .81, this.scene.environmentRotation.y = jW / 2;
+			e.mapping = 303, this.scene.environment = e, this.scene.environmentIntensity = .81, this.scene.environmentRotation.y = LW / 2;
 		});
-		if (this.background && !this.temporal && (this.ahead = FL(r, this.scene)), n && this.background && (n.hands && n.hands !== "off" && (QA(r), this.warmUp(n, a)), n.detailed)) {
+		if (this.background && !this.temporal && (this.ahead = VL(r, this.scene)), n && this.background && (n.hands && n.hands !== "off" && (MA(r), this.warmUp(n, a)), n.detailed)) {
 			let { id: e } = n.spec, t = this.fetchGallery(e);
 			this.early.set(e, t), t.catch(() => {});
 		}
@@ -48185,12 +48288,12 @@ var RW = class {
 		return !this.ahead || this.seen.has(this.look(e));
 	}
 	*cast() {
-		yield* kW(this.root), yield* AW(this.active), this.hands?.visible && !this.hands.pick.visible && (yield this.hands.pick);
+		yield* FW(this.root), yield* IW(this.active), this.hands?.visible && !this.hands.pick.visible && (yield this.hands.pick);
 	}
 	*understudy(e, t) {
-		yield* kW(e.model), yield* AW(e);
+		yield* FW(e.model), yield* IW(e);
 		let n = this.hands?.visible && this.hands.player(t);
-		n && (yield* kW(n, !0));
+		n && (yield* FW(n, !0));
 	}
 	*crew(e) {
 		let { left: t, right: n, pick: r, capo: i } = this.hands, a = new Set(this.hands.away);
@@ -48202,15 +48305,15 @@ var RW = class {
 		yield* o;
 	}
 	*seating(e) {
-		yield* GP, yield () => {
-			this.hands || (this.hands = new qP(), this.hands.visible = !1, this.root.add(this.hands));
+		yield* ZP, yield () => {
+			this.hands || (this.hands = new $P(), this.hands.visible = !1, this.root.add(this.hands));
 		}, yield () => {
 			this.posed = void 0, this.hands.dress(e);
 		};
 	}
 	each = ({ hands: e }) => e === "both" ? ["fret", "pick"] : [e];
 	*holds(e) {
-		for (let t of e.hands === "pick" ? [] : OW(e)) for (let n = !1; !n;) yield () => {
+		for (let t of e.hands === "pick" ? [] : PW(e)) for (let n = !1; !n;) yield () => {
 			n = DS(e, t);
 		};
 		for (let t of this.each(e)) yield () => void this.performance({
@@ -48255,12 +48358,12 @@ var RW = class {
 						picture: new Set([...n].slice(0, 3)),
 						shadow: new Set(n.size ? [] : [...a].slice(0, 3))
 					};
-					if (!DL(o) || (await r.make(o, t, i).ready, this.moved = !0, await jL(), !i())) return;
+					if (!NL(o) || (await r.make(o, t, i).ready, this.moved = !0, await LL(), !i())) return;
 				}
 			};
 			this.tidying = !0;
 			try {
-				await a(() => this.cast()), await a(() => kW(this.makeBadges(), !0));
+				await a(() => this.cast()), await a(() => FW(this.makeBadges(), !0));
 				for (let t of this.rigs.values()) {
 					if (t === this.active || !i()) continue;
 					let n = {
@@ -48288,7 +48391,7 @@ var RW = class {
 			if (this.bare) {
 				await a.built;
 				let n = async () => {
-					await AL(), o && (o = !1, await NL());
+					await IL(), o && (o = !1, await zL());
 				}, c = async (e) => {
 					for (let t of e) {
 						if (!i()) return;
@@ -48297,7 +48400,7 @@ var RW = class {
 				};
 				if (await c(this.seating(e)), !i()) return;
 				let l = r.make(r.lacking(this.crew(e), t), t, i);
-				if (await l.built, this.lend(), await c(KP), await c(this.rehearsal(e)), !i() || (this.bare = !1, this.pose(e), await Promise.all([s, l.ready]), !i())) return;
+				if (await l.built, this.lend(), await c(QP), await c(this.rehearsal(e)), !i() || (this.bare = !1, this.pose(e), await Promise.all([s, l.ready]), !i())) return;
 				let u = r.lacking(this.cast(), t);
 				await r.make(r.inView(u, t, this.light), t, i).ready, this.handsMade = !0, this.known.add(this.player(e));
 			}
@@ -48314,7 +48417,7 @@ var RW = class {
 			let t = this.models.get(e.id);
 			if (t) return t;
 			let n = (async () => {
-				let t = (await JV(() => new QV().loadAsync(this.assets + "/models/" + e.id + ".glb"))).scene;
+				let t = (await DH(() => new jH().loadAsync(this.assets + "/models/" + e.id + ".glb"))).scene;
 				if (this.closed) throw t.traverse((e) => {
 					let t = e;
 					if (t.isMesh) {
@@ -48325,14 +48428,14 @@ var RW = class {
 						}
 					}
 				}), Error("Guitar destroyed");
-				let n = /* @__PURE__ */ new Map(), r = [], i = WB(e, this.root);
+				let n = /* @__PURE__ */ new Map(), r = [], i = XB(e, this.root);
 				if (t.scale.setScalar(1e3), t.updateMatrixWorld(!0), t.traverse((t) => {
 					if (!t.isMesh) return;
 					let a = t, o = String(t.userData.part);
 					if (!e.parts[o] || n.has(o)) throw Error("Unknown or duplicate component " + o);
-					if (t.getWorldPosition(new I()).distanceTo(DW(e.parts[o].pivot)) > .005) throw Error("Pivot " + o);
+					if (t.getWorldPosition(new I()).distanceTo(NW(e.parts[o].pivot)) > .005) throw Error("Pivot " + o);
 					let s = a.material;
-					a.material = i.finish(o, s), Qz.test(o) && $z(a), a.receiveShadow = /^(board|body|neck|fret\.|string\.|nut)/.test(o), a.castShadow = o.startsWith("string.") || o.startsWith("fret.") || o === "nut" || o === "board" || o.startsWith("pickup."), a.castShadow && MW.test(o) && r.push(a), o.startsWith("string.") && (a.geometry = OV(), a.position.set(0, 0, 0), a.quaternion.identity(), a.frustumCulled = !1, a.material.shadowSide = 2, a.material.side = 1, a.renderOrder = .5, a.material.normalScale.set(.18, .18)), n.set(o, {
+					a.material = i.finish(o, s), jB.test(o) && MB(a), a.receiveShadow = /^(board|body|neck|fret\.|string\.|nut)/.test(o), a.castShadow = o.startsWith("string.") || o.startsWith("fret.") || o === "nut" || o === "board" || o.startsWith("pickup."), a.castShadow && RW.test(o) && r.push(a), o.startsWith("string.") && (a.geometry = PV(), a.position.set(0, 0, 0), a.quaternion.identity(), a.frustumCulled = !1, a.material.shadowSide = 2, a.material.side = 1, a.renderOrder = .5, a.material.normalScale.set(.18, .18)), n.set(o, {
 						object: a,
 						original: s,
 						pos: a.position.clone(),
@@ -48341,7 +48444,7 @@ var RW = class {
 				}), n.size !== Object.keys(e.parts).length) throw Error("Incomplete " + e.id);
 				let a = /* @__PURE__ */ new Map();
 				for (let { string: t } of e.paths) {
-					let e = n.get("string." + t).object, r = ZB(e);
+					let e = n.get("string." + t).object, r = AV(e);
 					e.parent.add(r.mesh), a.set(t, r);
 				}
 				this.rigs.set(e.id, {
@@ -48358,8 +48461,8 @@ var RW = class {
 		for (let e of t) if (e.status === "rejected") throw e.reason;
 	}
 	performanceStrings(e) {
-		let { spec: t, edits: n = {} } = e, r = this.rigs.get(t.id)?.detail, i = DW(((e.detailed || e.gallery) && r?.parts.bridge || t.parts.bridge).pivot), a = (n.bridge?.value ?? 0) * jW / 180, o = t.paths.map((e) => {
-			let t = DW(e.saddle);
+		let { spec: t, edits: n = {} } = e, r = this.rigs.get(t.id)?.detail, i = NW(((e.detailed || e.gallery) && r?.parts.bridge || t.parts.bridge).pivot), a = (n.bridge?.value ?? 0) * LW / 180, o = t.paths.map((e) => {
+			let t = NW(e.saddle);
 			return t.z += n["saddle." + e.string]?.value ?? 0, t.sub(i).applyAxisAngle(new I(1, 0, 0), a).add(i).toArray();
 		}), s = e.motions ?? e.notes.map((t) => e.motion?.s === t.s ? e.motion : {
 			s: t.s,
@@ -48372,7 +48475,7 @@ var RW = class {
 		}, o);
 	}
 	performance(e) {
-		return qT(e, this.performanceStrings(e), e.hands).report;
+		return JT(e, this.performanceStrings(e), e.hands).report;
 	}
 	posed;
 	play(e, t, n) {
@@ -48383,37 +48486,37 @@ var RW = class {
 	}
 	setPose(e, t) {
 		let { spec: n, solo: r } = e, i = this.rigs.get(n.id);
-		i !== this.active && (this.active && this.root.remove(this.active.model), this.active = i, this.root.add(i.model)), this.setLights(e), !this.hands && !this.bare && (e.capo || e.hands && e.hands !== "off") && (this.hands = new qP(), this.root.add(this.hands)), this.hands && (this.hands.visible = !r && !e.gallery && !this.bare), this.arrange(i, e);
+		i !== this.active && (this.active && this.root.remove(this.active.model), this.active = i, this.root.add(i.model)), this.setLights(e), !this.hands && !this.bare && (e.capo || e.hands && e.hands !== "off") && (this.hands = new $P(), this.root.add(this.hands)), this.hands && (this.hands.visible = !r && !e.gallery && !this.bare), this.arrange(i, e);
 		let a = this.performanceStrings(e), o = this.hands?.visible ? this.play(e, a, t) : void 0;
 		i.illumination.hands(o, e.rig?.opacity), i.illumination.frets(!e.without?.includes("frets"));
 		for (let t of a) {
 			let r = t.string, a = n.paths[6 - r], o = i.components.get("string." + r).object;
-			if (i.illumination.pose(6 - r, DW(t.pad), DW(t.wire), DW(t.saddle), o.visible), !o.visible) {
+			if (i.illumination.pose(6 - r, NW(t.pad), NW(t.wire), NW(t.saddle), o.visible), !o.visible) {
 				let e = i.blurs.get(r);
 				e && (e.mesh.visible = !1);
-			} else i.blurs.get(r)?.update(t, a.radius, e.physics?.strings?.[r]?.polarization), kV(o.geometry, t, a.radius);
+			} else i.blurs.get(r)?.update(t, a.radius, e.physics?.strings?.[r]?.polarization), FV(o.geometry, t, a.radius);
 		}
 		return i.model.updateMatrixWorld(), o ?? { strings: a };
 	}
 	arrange(e, t) {
 		let { spec: n, edits: r = {}, relative: i, solo: a, without: o } = t, s = e.detail, c = !!(s && (t.gallery || t.detailed));
 		s && (s.group.visible = c);
-		let l = (r.bridge?.value || 0) * jW / 180, u = DW(c && s?.parts.bridge ? s.parts.bridge.pivot : n.parts.bridge.pivot), d = new I(1, 0, 0), f = (e) => e.sub(u).applyAxisAngle(d, l).add(u);
+		let l = (r.bridge?.value || 0) * LW / 180, u = NW(c && s?.parts.bridge ? s.parts.bridge.pivot : n.parts.bridge.pivot), d = new I(1, 0, 0), f = (e) => e.sub(u).applyAxisAngle(d, l).add(u);
 		for (let [t, { object: s, original: u, pos: p, q: m }] of e.components) {
 			let h = r[t], g = n.parts[t];
-			s.visible = !(c && e.detail?.out.has(t)) && (!a || t === a) && !h?.hidden && PW(t, o) && (!i || !t.startsWith("inlay"));
+			s.visible = !(c && e.detail?.out.has(t)) && (!a || t === a) && !h?.hidden && BW(t, o) && (!i || !t.startsWith("inlay"));
 			let _ = s.material;
 			_.color.copy(u.color), _.emissive.copy(u.emissive), h?.tint && _.color.set(h.tint), h?.lit && _.emissive.setHex(835248).multiplyScalar(.58), _.roughness = h?.gloss ?? u.roughness;
 			let v = !!h?.ghost, y = v || !!_.userData.fine;
 			if ((_.transparent !== y || _.depthWrite === v) && (_.transparent = y, _.depthWrite = !v, _.needsUpdate = !0), _.opacity = v ? .23 : 1, s.position.copy(p), s.quaternion.copy(m), g.axis) {
-				let e = DW(g.axis), t = h?.value ?? 0;
-				g.unit === "mm" ? s.position.addScaledVector(e, t / 1e3) : s.rotateOnWorldAxis(e, t * jW / 180);
+				let e = NW(g.axis), t = h?.value ?? 0;
+				g.unit === "mm" ? s.position.addScaledVector(e, t / 1e3) : s.rotateOnWorldAxis(e, t * LW / 180);
 			}
 			t.startsWith("saddle.") && l && (f(s.position.multiplyScalar(1e3)).divideScalar(1e3), s.rotateOnWorldAxis(d, l));
 		}
 		if (c && s) for (let [e, { object: t, pos: n, q: i, original: c }] of s.components) {
 			let u = e.match(/^(volume|tone\.\d|pickup\.\d)\./)?.[1] ?? (e === "lever" ? "selector" : e), p = r[e] ?? r[u];
-			if (t.visible = (!a || a === e || a === u) && !p?.hidden && PW(e, o), t.position.copy(n), t.quaternion.copy(i), p && t.material === c && (t.material = c.clone()), t.material !== c) {
+			if (t.visible = (!a || a === e || a === u) && !p?.hidden && BW(e, o), t.position.copy(n), t.quaternion.copy(i), p && t.material === c && (t.material = c.clone()), t.material !== c) {
 				let e = t.material;
 				e.color.copy(c.color), e.emissive.copy(c.emissive), p?.tint && e.color.set(p.tint), p?.lit && e.emissive.setHex(835248).multiplyScalar(.58), e.roughness = p?.gloss ?? c.roughness;
 				let n = !!p?.ghost || !!e.userData.fine;
@@ -48421,11 +48524,11 @@ var RW = class {
 			}
 			let m = s.parts[u], h = r[u]?.value ?? 0;
 			if (h && m?.axis) {
-				let e = DW(m.axis);
+				let e = NW(m.axis);
 				if (m.unit === "mm") t.position.addScaledVector(e, h / 1e3);
 				else {
-					let n = u === "selector" ? new I(.076, -.005, .568) : DW(m.pivot).divideScalar(1e3);
-					t.position.sub(n).applyAxisAngle(e, h * jW / 180).add(n), t.rotateOnWorldAxis(e, h * jW / 180);
+					let n = u === "selector" ? new I(.076, -.005, .568) : NW(m.pivot).divideScalar(1e3);
+					t.position.sub(n).applyAxisAngle(e, h * LW / 180).add(n), t.rotateOnWorldAxis(e, h * LW / 180);
 				}
 			}
 			l && /^(arm\.|bridge\.|saddle\.|spring\.)/.test(e) && (f(t.position.multiplyScalar(1e3)).divideScalar(1e3), t.rotateOnWorldAxis(d, l));
@@ -48435,7 +48538,7 @@ var RW = class {
 		let n = this.active;
 		if (!n) return null;
 		let r = (n.detail?.group.visible && n.detail.components.get(e) || n.components.get(e))?.object;
-		return r?.visible ? r.localToWorld(DW(t).multiplyScalar(.001)).toArray() : null;
+		return r?.visible ? r.localToWorld(NW(t).multiplyScalar(.001)).toArray() : null;
 	}
 	pick(e, t, n) {
 		if (!this.active) return;
@@ -48448,7 +48551,7 @@ var RW = class {
 			output: a4,
 			velocity: rL
 		}));
-		let r = HV(n.getTextureNode("output"), n.getTextureNode("depth"), n.getTextureNode("velocity"), t), i = new Ql(this.renderer, r), a, o = "";
+		let r = JV(n.getTextureNode("output"), n.getTextureNode("depth"), n.getTextureNode("velocity"), t), i = new Ql(this.renderer, r), a, o = "";
 		return {
 			type: t.type,
 			render(e, n, s) {
@@ -48473,7 +48576,7 @@ var RW = class {
 		r !== this.labelled && this.makeBadges().show(t, n, !!e.through), this.labelled = r;
 	}
 	makeBadges() {
-		return this.badges || (this.badges = new $L(), this.badges.visible = !1, this.root.add(this.badges)), this.badges;
+		return this.badges || (this.badges = new MR(), this.badges.visible = !1, this.root.add(this.badges)), this.badges;
 	}
 	lastPoseKey;
 	pose(e) {
@@ -48489,21 +48592,21 @@ var RW = class {
 		let n = (e.capo || e.hands && e.hands !== "off") && !e.solo;
 		if (this.practising) return !1;
 		if (this.bare = !!n && !e.gallery && !this.handsMade, n && !e.gallery && !this.bare && !this.busy && !e.shutter && !this.known.has(this.player(e)) && !this.known.has(this.player(e, !0))) return this.practise(e, this.rehearsal(e)), !1;
-		if (n && e.hands !== "pick" && !e.shutter && OW(e).some((t) => !DS(e, t))) return this.practise(e, this.holds(e)), !1;
+		if (n && e.hands !== "pick" && !e.shutter && PW(e).some((t) => !DS(e, t))) return this.practise(e, this.holds(e)), !1;
 		this.pose(e);
 		let r = this.ahead;
 		clearTimeout(this.rest), this.rest = void 0;
-		let i = r.lacking(this.cast(), t), a = DL(i) ? r.inView(i, t, this.light) : i;
-		if (!this.busy && (DL(a) || this.bare)) {
+		let i = r.lacking(this.cast(), t), a = NL(i) ? r.inView(i, t, this.light) : i;
+		if (!this.busy && (NL(a) || this.bare)) {
 			let n = this.look(e), r = !this.bare && !!e.detailed && !e.gallery && !this.seen.has(n) && this.seen.has(this.look(this.plain(e)));
 			r && (this.finer = n), this.open(e, t, r ? i : a);
 		}
-		return !DL(a) && (this.busy || this.later(e, t), !0);
+		return !NL(a) && (this.busy || this.later(e, t), !0);
 	}
 	draw(e, t, n = !1) {
 		let r = e.clientWidth, i = e.clientHeight;
 		if (!r || !i) return;
-		let o = LW(t, r, i), s = this.renderer, c = s && !n && this.adaptive, l = performance.now();
+		let o = UW(t, r, i), s = this.renderer, c = s && !n && this.adaptive, l = performance.now();
 		c && (this.pace.picture(l, this.spent), this.shadows = this.pace.level < 2);
 		let u = n ? Math.max(2, Math.min(3, devicePixelRatio)) : Math.min(2, Math.max(t.gallery ? 1.65 : 1.25, devicePixelRatio)) * (c ? this.pace.scale : 1), d = Math.round(r * u), f = Math.round(i * u), p = n || !s ? void 0 : this.ahead;
 		if (p) {
@@ -48558,7 +48661,7 @@ var RW = class {
 		} else {
 			m.save(), m.scale(u, u);
 			let e = (e, t, n, a) => {
-				let s = FW(o, e, r, i), c = FW(o, t, r, i);
+				let s = VW(o, e, r, i), c = VW(o, t, r, i);
 				m.strokeStyle = n, m.lineWidth = a, m.beginPath(), m.moveTo(s[0], s[1]), m.lineTo(c[0], c[1]), m.stroke();
 			}, n = (e) => !t.without?.includes(e);
 			for (let r = t.range[0] - 1; n("frets") && r <= t.range[1]; r++) {
@@ -48588,7 +48691,7 @@ var RW = class {
 		}
 		return o;
 	}
-}, zW = class {
+}, GW = class {
 	index;
 	failure;
 	assets;
@@ -48812,19 +48915,19 @@ var RW = class {
 		}));
 	}
 };
-function BW(e, t) {
+function KW(e, t) {
 	return {
-		project: (t, n, r) => FW(e, t, n, r),
+		project: (t, n, r) => VW(e, t, n, r),
 		pick: (n, r) => t?.pick(n, r, e)
 	};
 }
-function VW(e, t, n) {
-	return BW(LW(e, t, n));
+function qW(e, t, n) {
+	return KW(UW(e, t, n));
 }
-function HW(e, t, n, r) {
+function JW(e, t, n, r) {
 	return e.project(t, n, r);
 }
-async function UW(e = {}) {
+async function YW(e = {}) {
 	let t = new URL(e.assets ?? ".", e.assets ? document.baseURI : import.meta.url).href.replace(/\/$/, ""), n = async (e) => {
 		let n = await fetch(t + "/" + e + ".json");
 		if (!n.ok) throw Error("Could not load " + e);
@@ -48838,7 +48941,7 @@ async function UW(e = {}) {
 		electric: i
 	}, s = new URLSearchParams();
 	e.renderer === "2d" && s.set("flat", ""), e.renderer === "webgl2" && s.set("gl", ""), e.temporal && s.set("traa", "");
-	let c = new RW(t, s), l = new zW(a, e.onAudioError ?? (() => {}), t), u = !1;
+	let c = new WW(t, s), l = new GW(a, e.onAudioError ?? (() => {}), t), u = !1;
 	function d(t) {
 		u || (c.dispose(), c.backend = "2D", e.onGraphicsError?.(t));
 	}
@@ -48902,7 +49005,7 @@ async function UW(e = {}) {
 				...t,
 				spec: o[t.spec.id]
 			}, n);
-			return r ? BW(r, c) : void 0;
+			return r ? KW(r, c) : void 0;
 		},
 		visibleParts: () => Array.from(c.active?.components ?? []).filter(([, e]) => e.object.visible).map(([e]) => e),
 		fallback: d,
@@ -48911,7 +49014,7 @@ async function UW(e = {}) {
 		}
 	};
 }
-function WW(e, t = {}) {
+function XW(e, t = {}) {
 	let n = { ...t.channelStrings }, r = t.position ?? 3, i = (e, t) => Number.isInteger(e) && e >= 0 && e <= t;
 	if (!i(r, 22) || Object.entries(n).some(([e, t]) => !i(e - 1, 15) || !i(t - 1, 5))) throw RangeError("Invalid MIDI channel, string or position");
 	let a = /* @__PURE__ */ new Map(), o = (n) => {
@@ -48967,19 +49070,19 @@ function WW(e, t = {}) {
 		reset: s
 	};
 }
-var GW = "3.13.0", KW = "http://www.w3.org/2000/svg";
-function qW(e, t) {
-	let n = document.createElementNS(KW, e);
+var ZW = "3.14.1", QW = "http://www.w3.org/2000/svg";
+function $W(e, t) {
+	let n = document.createElementNS(QW, e);
 	for (let [e, r] of Object.entries(t)) n.setAttribute(e, String(r));
 	return n;
 }
-var JW = {
+var DG = {
 	1: "#006f68",
 	3: "#7146a3",
 	5: "#3159b0",
 	7: "#b04316"
 };
-async function YW(e, t = {}) {
+async function OG(e, t = {}) {
 	if (!e || typeof e.append != "function") throw TypeError("Expected a mount element");
 	if (!["auto", "eager"].includes(t.loading ?? "eager")) throw TypeError("Invalid loading mode");
 	if (![
@@ -48999,7 +49102,7 @@ async function YW(e, t = {}) {
 	]), c = {
 		acoustic: i,
 		electric: a
-	}, l = h(o, Math.min(i.frets, a.frets)), u = U4(M4(), t.initial ?? {}, c), d = new RW(n, new URLSearchParams(t.renderer === "webgl2" ? "gl" : t.renderer === "2d" ? "flat" : "")), f = t.loading === "auto";
+	}, l = h(o, Math.min(i.frets, a.frets)), u = U4(M4(), t.initial ?? {}, c), d = new WW(n, new URLSearchParams(t.renderer === "webgl2" ? "gl" : t.renderer === "2d" ? "flat" : "")), f = t.loading === "auto";
 	d.adaptive = t.adaptive ?? f, d.reusePose = t.reusePose !== !1, d.compute = t.gpuHands ?? f, d.background = !0;
 	let p = () => c[u.instrument], m = 1e3 / 60, g = /* @__PURE__ */ new Map(), _ = [], v = {}, y = /* @__PURE__ */ new Map(), b = /* @__PURE__ */ new Map();
 	try {
@@ -49011,7 +49114,7 @@ async function YW(e, t = {}) {
 	x.style.cssText = "width:100%;height:100%;position:relative;overflow:hidden;isolation:isolate;";
 	let S = document.createElement("canvas");
 	S.style.cssText = "display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;touch-action:manipulation", S.setAttribute("aria-label", "Guitar fretboard");
-	let C = qW("svg", {
+	let C = $W("svg", {
 		role: "group",
 		"aria-label": "Guitar notes",
 		width: "100%",
@@ -49025,7 +49128,7 @@ async function YW(e, t = {}) {
 		} catch (e) {
 			console.error(e);
 		}
-	}, E = s ? new zW(s, () => T({
+	}, E = s ? new GW(s, () => T({
 		type: "error",
 		message: "Sample playback failed"
 	}), n) : void 0, D = !1, O = 0, k = 0, A, j = {}, M, ee = t.input ?? "play";
@@ -49143,17 +49246,17 @@ async function YW(e, t = {}) {
 	}
 	function ge() {
 		if (pe(), !S.clientWidth || !S.clientHeight) throw Error("Guitar host needs a nonzero width and height");
-		return LW(he(), S.clientWidth, S.clientHeight);
+		return UW(he(), S.clientWidth, S.clientHeight);
 	}
 	function _e(e, t, n, r = 0) {
 		let i = p().frames[t + ":" + Math.floor(n)].label, a = p().frames[t + ":" + Math.ceil(n)].label, o = i.map((e, t) => e + (a[t] - e) * (n % 1));
-		return o[0] += V1(p(), t, n, r, u.physics, u.capo), FW(e, o, S.clientWidth, S.clientHeight);
+		return o[0] += V1(p(), t, n, r, u.physics, u.capo), VW(e, o, S.clientWidth, S.clientHeight);
 	}
 	let ve = (e) => u.hiddenLayers.includes(e);
 	function ye(e, t) {
 		let n = (e, n, r = 0) => {
 			let i = (e, n) => (r) => _e(t, e, Math.max(0, Math.min(p().frets, r)), n), a = i(e === 6 ? 5 : e + 1, 0);
-			return OR(i(e, r), a, e, n, u.capo);
+			return PR(i(e, r), a, e, n, u.capo);
 		}, r = e.notes.filter((e) => !u.solo && !ve("notes") && u.labels !== "none" && !u.parts["string." + e.s]?.hidden), i = u.markers.filter((e) => !u.solo && !ve(e.layer ?? "markers") && !(e.hideOnNote && r.some((t) => t.s === e.string && t.actual === (e.fret || u.capo)))), a = (t) => t.follow ? e.notes.find((e) => e.s === t.string) : void 0, o = /* @__PURE__ */ new Map();
 		for (let e of r) o.set(e, n(e.s, e.actual, u.bends[e.s]));
 		for (let e of i) {
@@ -49161,7 +49264,7 @@ async function YW(e, t = {}) {
 			e.text.length < 4 && o.set(e, t ? n(t.s, t.actual, u.bends[t.s]) : n(e.string, e.fret));
 		}
 		let s = [...o.values()];
-		return kR(s), {
+		return FR(s), {
 			named: r,
 			marked: i,
 			followed: a,
@@ -49170,15 +49273,15 @@ async function YW(e, t = {}) {
 			sit: n
 		};
 	}
-	let be = (e) => e.kind === "barre" && e.from.fret === e.to.fret && !u.solo && !ve(e.layer ?? "guides"), xe = (e) => JW[e.role.slice(-1)] ?? "#006f68", Se = ({ note: e }) => u.octaves ? e : e.replace(/-?\d+$/, ""), Ce = (e) => u.labels === "finger" ? String(u.fingers[e.s] ?? (e.f === u.capo ? "O" : "·")) : u.labels === "note" ? Se(e) : e.role, we = (e) => {
+	let be = (e) => e.kind === "barre" && e.from.fret === e.to.fret && !u.solo && !ve(e.layer ?? "guides"), xe = (e) => DG[e.role.slice(-1)] ?? "#006f68", Se = ({ note: e }) => u.octaves ? e : e.replace(/-?\d+$/, ""), Ce = (e) => u.labels === "finger" ? String(u.fingers[e.s] ?? (e.f === u.capo ? "O" : "·")) : u.labels === "note" ? Se(e) : e.role, we = (e) => {
 		let t = u.fingers[e.s];
 		return u.labels === "all" ? [Se(e), ...t ? [String(t)] : []] : [];
 	};
 	function Te({ named: e, marked: t, followed: n, seats: r }) {
 		let i = (e, t, n, i) => {
 			let a = r.get(e);
-			return a ? [JL(p(), a, u.capo, (e) => n ? V1(p(), t, e, u.bends[t], u.physics, u.capo) : 0, i)] : [];
-		}, a = u.labels === "all" && XL(p(), e.map((e) => r.get(e)), u.capo);
+			return a ? [DR(p(), a, u.capo, (e) => n ? V1(p(), t, e, u.bends[t], u.physics, u.capo) : 0, i)] : [];
+		}, a = u.labels === "all" && kR(p(), e.map((e) => r.get(e)), u.capo);
 		return [...t.flatMap((e) => i(e, e.string, !!n(e), {
 			text: e.text,
 			more: "",
@@ -49219,13 +49322,13 @@ async function YW(e, t = {}) {
 		O = 0, rt++, it = !1;
 		let t = he();
 		for (let [t, n] of g) e - n > 1080 && g.delete(t);
-		let n = S.clientWidth, r = S.clientHeight, i = n && r ? ye(t, LW(t, n, r)) : null, a = !!d.renderer && u.labelStyle !== "flat", o;
+		let n = S.clientWidth, r = S.clientHeight, i = n && r ? ye(t, UW(t, n, r)) : null, a = !!d.renderer && u.labelStyle !== "flat", o;
 		try {
 			i && a && Object.assign(t, {
 				...(u.labels !== "none" && !ve("notes") || i.marked.length) && { badges: Te(i) },
 				bars: u.guides.filter((e) => be(e)).map((e) => {
 					let { string: t, fret: n } = e.from, r = i.sit(t, n), a = [t, e.to.string];
-					return ZL(p(), n, a, r, e.color ?? "#00746a", e.ghost);
+					return AR(p(), n, a, r, e.color ?? "#00746a", e.ghost);
 				}),
 				through: u.labelStyle === "through"
 			}), o = le() ? void 0 : d.draw(S, t);
@@ -49235,13 +49338,13 @@ async function YW(e, t = {}) {
 		if (!d.renderer || !S.clientWidth || !S.clientHeight ? tt() : o && et.size && d.shows(t) && tt(!re.has(u.instrument)), !i) return;
 		let { named: s, marked: c, followed: l, seats: f, taken: m } = i;
 		o && g.size && Ee();
-		let h = o ?? LW(t, S.clientWidth, S.clientHeight), _ = JSON.stringify([
+		let h = o ?? UW(t, S.clientWidth, S.clientHeight), _ = JSON.stringify([
 			u,
 			S.width,
 			S.height
 		]);
 		if (_ === ct || (ct = _, C.replaceChildren(), u.camera.orbit && Math.cos(u.camera.orbit[0]) <= 0)) return;
-		let { place: v, take: y } = jR(S.clientWidth, S.clientHeight), b = (e) => u.hiddenLayers.includes(e), x = (e) => _e(h, e.string, e.fret), w = [], T = _e(h, 1, t.range[0]), E = _e(h, 6, t.range[0]), D = Math.max(10, Math.min(20, Math.hypot(T[0] - E[0], T[1] - E[1]) * .085));
+		let { place: v, take: y } = LR(S.clientWidth, S.clientHeight), b = (e) => u.hiddenLayers.includes(e), x = (e) => _e(h, e.string, e.fret), w = [], T = _e(h, 1, t.range[0]), E = _e(h, 6, t.range[0]), D = Math.max(10, Math.min(20, Math.hypot(T[0] - E[0], T[1] - E[1]) * .085));
 		for (let e of u.guides) {
 			if (u.solo || b(e.layer ?? "guides") || a && be(e)) continue;
 			let [[t, n], [r, i]] = [e.from, e.to].map((t) => {
@@ -49261,7 +49364,7 @@ async function YW(e, t = {}) {
 						fret: e.from.fret
 					}
 				];
-				C.append(qW("polygon", {
+				C.append($W("polygon", {
 					points: t.map((e) => x(e).join(",")).join(" "),
 					stroke: o,
 					"stroke-width": D,
@@ -49272,7 +49375,7 @@ async function YW(e, t = {}) {
 				continue;
 			}
 			let c = Math.hypot(r - t, i - n), l = e.kind !== "arrow" || c < 1 ? 0 : Math.min((D + 3) / c, .4), d = r - (r - t) * l, f = i - (i - n) * l;
-			C.append(qW("line", {
+			C.append($W("line", {
 				x1: t,
 				y1: n,
 				x2: d,
@@ -49282,7 +49385,7 @@ async function YW(e, t = {}) {
 				"stroke-linecap": "round",
 				opacity: e.ghost ? .4 : s ? .8 : 1,
 				"stroke-dasharray": e.ghost ? "4 4" : "none"
-			})), e.kind === "arrow" && C.append(qW("path", {
+			})), e.kind === "arrow" && C.append($W("path", {
 				d: "M-12 -7L0 0L-12 7Z",
 				fill: o,
 				transform: `translate(${d} ${f}) rotate(${Math.atan2(f - n, d - t) * 180 / Math.PI})`
@@ -49294,20 +49397,20 @@ async function YW(e, t = {}) {
 			let p = l ? y(l.x, l.y, l.r) : v(e[0], e[1], c);
 			if (!p) return;
 			let { x: h, y: g, r: _ } = p;
-			l || e[0] === h && e[1] === g || (C.prepend(qW("line", {
+			l || e[0] === h && e[1] === g || (C.prepend($W("line", {
 				x1: e[0],
 				y1: e[1],
 				x2: h,
 				y2: g,
 				stroke: r,
 				"stroke-width": 1.4
-			})), C.prepend(qW("path", {
+			})), C.prepend($W("path", {
 				d: "M" + e[0] + " " + e[1] + " h.1",
 				stroke: r,
 				"stroke-width": 4,
 				"stroke-linecap": "round"
 			})));
-			let b = o === void 0 ? void 0 : u.markers[o], x = !b || b.follow ? t.notes.find((e) => e.s === i) : void 0, T = x ? Math.round(x.actual) : b.fret, E = qW("g", {
+			let b = o === void 0 ? void 0 : u.markers[o], x = !b || b.follow ? t.notes.find((e) => e.s === i) : void 0, T = x ? Math.round(x.actual) : b.fret, E = $W("g", {
 				"data-string": i,
 				"data-fret": T,
 				"data-midi": x ? Math.round(x.midi + x.cents / 100) : u.tuning[6 - i] + (T || u.capo),
@@ -49327,7 +49430,7 @@ async function YW(e, t = {}) {
 			o !== void 0 && E.setAttribute("data-marker", String(o));
 			let O = l && Math.min(2 * _, Math.max(12, l.apart - 1)), k = O && Math.min(10.5, O * .82);
 			if (l && a) {
-				E.append(qW("circle", {
+				E.append($W("circle", {
 					cx: h,
 					cy: g,
 					r: _,
@@ -49335,11 +49438,11 @@ async function YW(e, t = {}) {
 				})), C.append(E);
 				return;
 			}
-			let A = l && YL(l) ? [...d] : [], j;
-			for (; l && A.length && !j;) (j = AR(l, _ + 10 + A.join(" · ").length * k * .56, O, m, w)) || A.pop();
+			let A = l && OR(l) ? [...d] : [], j;
+			for (; l && A.length && !j;) (j = IR(l, _ + 10 + A.join(" · ").length * k * .56, O, m, w)) || A.pop();
 			if (j) {
 				w.push(j);
-				let { side: e, ...t } = j, n = qW("text", {
+				let { side: e, ...t } = j, n = $W("text", {
 					x: h + e * (_ + t.width - 1) / 2,
 					y: g,
 					fill: r,
@@ -49349,19 +49452,19 @@ async function YW(e, t = {}) {
 					"font-family": "system-ui,sans-serif",
 					"font-weight": 650
 				});
-				n.textContent = A.join(" · "), E.append(qW("rect", {
+				n.textContent = A.join(" · "), E.append($W("rect", {
 					...t,
 					rx: O / 2,
 					fill: "white"
 				}), n);
 			}
-			E.append(qW("ellipse", {
+			E.append($W("ellipse", {
 				cx: h,
 				cy: g + .5,
 				rx: _ + 1.6,
 				ry: _ + 1.6,
 				fill: "#0003"
-			}), qW("circle", {
+			}), $W("circle", {
 				cx: h,
 				cy: g,
 				r: _,
@@ -49369,7 +49472,7 @@ async function YW(e, t = {}) {
 				stroke: "white",
 				"stroke-width": Math.min(1.7, _ * .16)
 			}));
-			let M = qW("text", {
+			let M = $W("text", {
 				x: h,
 				y: g,
 				fill: "white",
@@ -49380,7 +49483,7 @@ async function YW(e, t = {}) {
 				"font-weight": 650
 			}), ee = n.split("\n");
 			ee.length === 1 ? M.textContent = n : (M.setAttribute("font-size", String(_ * .59)), ee.forEach((e, t) => {
-				let n = qW("tspan", {
+				let n = $W("tspan", {
 					x: h,
 					y: g + (t - (ee.length - 1) / 2) * _ * .64,
 					"font-size": Math.min(.59, 2.55 / e.length) * _
@@ -49400,7 +49503,7 @@ async function YW(e, t = {}) {
 		if (!u.solo && A.length >= 5 && u.labels === "none" && Math.hypot(T[0] - E[0], T[1] - E[1]) < 86 && !A.some((e) => e.follow)) {
 			let e = Math.min(...A.map((e) => e.fret)), t = Math.max(...A.map((e) => e.fret)), i = t - e + 1, a = u.camera.horizontal, o = Math.min(32, Math.floor(((a ? r : n) / 2 - 40) / 6), Math.floor(((a ? n : r) - 40) / i));
 			if (o >= 21 && i <= 10) {
-				let s = a ? n / 2 : n - 18 - 3 * o, c = a ? r - 18 - 3 * o : r / 2, l = (a ? i : 6) * o, u = (a ? 6 : i) * o, d = qW("rect", {
+				let s = a ? n / 2 : n - 18 - 3 * o, c = a ? r - 18 - 3 * o : r / 2, l = (a ? i : 6) * o, u = (a ? 6 : i) * o, d = $W("rect", {
 					x: s - l / 2 - 4,
 					y: c - u / 2 - 4,
 					width: l + 8,
@@ -49411,7 +49514,7 @@ async function YW(e, t = {}) {
 				});
 				C.append(d), j = (n, r) => a ? [s + (r - (e + t) / 2) * o, c + (n - 3.5) * o] : [s + (3.5 - n) * o, c + (r - (e + t) / 2) * o];
 				function f(e, t, n) {
-					C.append(qW("line", {
+					C.append($W("line", {
 						x1: e[0],
 						y1: e[1],
 						x2: t[0],
@@ -49426,7 +49529,7 @@ async function YW(e, t = {}) {
 		}
 		for (let e of c) {
 			let t = l(e), n = t ? _e(h, t.s, t.actual, u.bends[t.s]) : x(e);
-			j && (C.append(qW("path", {
+			j && (C.append($W("path", {
 				d: "M" + n[0] + " " + n[1] + " h.1",
 				stroke: e.color ?? "#143a32",
 				"stroke-width": 4,
@@ -49439,15 +49542,15 @@ async function YW(e, t = {}) {
 			if (!t) continue;
 			let n = Math.min(S.clientWidth - 4, Math.max(54, 14 + e.text.length * 7.5)), r = v(t[0], t[1], Math.max(n / 2, 16));
 			if (!r) continue;
-			let i = r.x, a = r.y, o = e.color ?? "#153d35", s = qW("g", { opacity: e.ghost ? .5 : 1 });
-			s.append(qW("line", {
+			let i = r.x, a = r.y, o = e.color ?? "#153d35", s = $W("g", { opacity: e.ghost ? .5 : 1 });
+			s.append($W("line", {
 				x1: t[0],
 				y1: t[1],
 				x2: i,
 				y2: a,
 				stroke: o,
 				"stroke-width": 1.5
-			}), qW("rect", {
+			}), $W("rect", {
 				x: i - n / 2,
 				y: a - 12,
 				width: n,
@@ -49455,7 +49558,7 @@ async function YW(e, t = {}) {
 				rx: 6,
 				fill: o
 			}));
-			let c = qW("text", {
+			let c = $W("text", {
 				x: i,
 				y: a + 4,
 				"font-size": 12,
@@ -49649,7 +49752,7 @@ async function YW(e, t = {}) {
 					}
 				});
 			});
-			let i = he(), d = e.filter(({ n: t, ms: n, stroke: r }) => VP({
+			let i = he(), d = e.filter(({ n: t, ms: n, stroke: r }) => qP({
 				...i,
 				strokes: e.map((e) => ({
 					...e.stroke,
@@ -49688,10 +49791,10 @@ async function YW(e, t = {}) {
 			let r = Number(e.split(".")[1]), i = u.slides[r] ?? (u.frets[6 - r] || u.capo);
 			if (!p().parts[e] || u.parts[e]?.hidden) return null;
 			let a = p().frames[r + ":" + Math.floor(i)].contact, o = p().frames[r + ":" + Math.ceil(i)].contact, s = a.map((e, n) => e + (o[n] - e) * (i % 1) + t[n]);
-			return s[0] += V1(p(), r, i, u.bends[r] ?? 0, u.physics, u.capo), FW(n, s, S.clientWidth, S.clientHeight);
+			return s[0] += V1(p(), r, i, u.bends[r] ?? 0, u.physics, u.capo), VW(n, s, S.clientWidth, S.clientHeight);
 		}
 		let r = d.attachment(e, t);
-		return r ? FW(n, r, S.clientWidth, S.clientHeight) : null;
+		return r ? VW(n, r, S.clientWidth, S.clientHeight) : null;
 	}
 	function xt(e, t) {
 		let n = ge();
@@ -49755,7 +49858,7 @@ async function YW(e, t = {}) {
 	let wt;
 	function Tt(e, t, n) {
 		if ((f || n) && E) for (let t of e.voices) t.at < 1e3 && E.warm(t.kind, t.s, t.recording ?? t.f);
-		let r = qI(e, {
+		let r = $I(e, {
 			progressive: f || !!n,
 			get sound() {
 				return E;
@@ -49831,7 +49934,7 @@ async function YW(e, t = {}) {
 	}
 	function an(...e) {
 		return new Promise((t) => {
-			let r = () => t(BI(...e));
+			let r = () => t(KI(...e));
 			if (tn || typeof Worker > "u") return r();
 			let i = ++en;
 			nn.set(i, {
@@ -49858,12 +49961,12 @@ async function YW(e, t = {}) {
 			n,
 			e,
 			c,
-			VP
+			qP
 		];
 	}
 	let sn = {
 		prepare(e) {
-			return pe(), ZI({
+			return pe(), AL({
 				guitar: sn,
 				resolve: an,
 				specs: c,
@@ -49882,7 +49985,7 @@ async function YW(e, t = {}) {
 					applied: !1
 				}]
 			};
-			let t = BI("chord" in e ? {
+			let t = KI("chord" in e ? {
 				kind: "chord",
 				...e
 			} : {
@@ -49989,7 +50092,7 @@ async function YW(e, t = {}) {
 				for (document.hidden && await new Promise((e) => document.addEventListener("visibilitychange", e, { once: !0 })), await st({
 					anew: !0,
 					finished: !0
-				}); d.entering && !D;) await NL();
+				}); d.entering && !D;) await zL();
 			while (document.hidden && !D);
 		},
 		prepareInstrument: de,
@@ -50007,17 +50110,17 @@ async function YW(e, t = {}) {
 		async enableAudio() {
 			if (pe(), !E) {
 				let e = await r("/audio/index.json");
-				pe(), E ??= new zW(e, () => T({
+				pe(), E ??= new GW(e, () => T({
 					type: "error",
 					message: "Sample playback failed"
 				}), n);
 			}
 		},
 		program(e, t, n) {
-			return Tt(WI(...on(e, n)), t);
+			return Tt(XI(...on(e, n)), t);
 		},
 		async prepareProgram(e, t, n) {
-			return Tt(await j4(GI(...on(e, n)), pe), t);
+			return Tt(await j4(ZI(...on(e, n)), pe), t);
 		},
 		stop: dt,
 		destroy() {
@@ -50026,4 +50129,4 @@ async function YW(e, t = {}) {
 	};
 	return await st({ anew: !0 }), sn;
 }
-export { v as adaptCell, VW as boardFrame, c as checkLesson, h as compileSheet, UW as createBoards, YW as createGuitar, RL as createLesson, WW as createMidiInput, u as crossed, l as cueState, a as distance, $h as excitation, N4 as fromCell, r as name, t as names, AI as parseTextTab, n as pitch, d as pitchClass, VF as planFingerings, Gh as planPicking, HW as project, BI as resolveMusic, f as resolvePosition, o as rootAt, K4 as sounding, i as spell, Yh as sweepAt, g as tonicName, e as tuning, G4 as tuningOffset, GW as version, Og as voiceTone };
+export { v as adaptCell, qW as boardFrame, c as checkLesson, h as compileSheet, YW as createBoards, OG as createGuitar, WL as createLesson, XW as createMidiInput, u as crossed, l as cueState, a as distance, $h as excitation, N4 as fromCell, r as name, t as names, II as parseTextTab, n as pitch, d as pitchClass, qF as planFingerings, Gh as planPicking, JW as project, KI as resolveMusic, f as resolvePosition, o as rootAt, K4 as sounding, i as spell, Yh as sweepAt, g as tonicName, e as tuning, G4 as tuningOffset, ZW as version, Og as voiceTone };

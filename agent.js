@@ -1,11 +1,11 @@
 // The text for somebody's agent, and the button that copies it. It reads nothing from the
 // page and nothing from the clipboard.
-import { invitation } from './ask.js?v=4f46da473821'
+import { invitation } from './ask.js?v=16a2cb9eae6f'
 
 const $ = (id) => document.getElementById(id)
 const modal = $('agentDialog')
 // The folder that this very website has, with its digest.
-const ready = fetch('space.json')
+const ready = fetch('space.json', { cache: 'no-cache' })
   .then((answer) => answer.json())
   .then(({ version, zip, sha256 }) => {
     const text = invitation({

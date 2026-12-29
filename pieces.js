@@ -7,11 +7,11 @@ import {
   planPicking,
   resolveMusic,
   spell,
-} from './sdk/guitar.js?v=4f46da473821'
-import { songs } from './songs.js?v=4f46da473821'
-import { roots, voicing } from './scores.js?v=4f46da473821'
-import { arpeggios, chords, line, progressions, scales } from './practice.js?v=4f46da473821'
-import { fretsOf, known, lengths, plain as inAscii } from './harmony.js?v=4f46da473821'
+} from './sdk/guitar.js?v=16a2cb9eae6f'
+import { songs } from './songs.js?v=16a2cb9eae6f'
+import { roots, voicing } from './scores.js?v=16a2cb9eae6f'
+import { arpeggios, chords, line, progressions, scales } from './practice.js?v=16a2cb9eae6f'
+import { fretsOf, known, lengths, plain as inAscii } from './harmony.js?v=16a2cb9eae6f'
 import {
   bentBack,
   plainTab,
@@ -19,8 +19,8 @@ import {
   ringing,
   strokesOf,
   timed,
-} from './rhythm.js?v=4f46da473821'
-import { demos } from './demos-list.js?v=4f46da473821'
+} from './rhythm.js?v=16a2cb9eae6f'
+import { demos } from './demos-list.js?v=16a2cb9eae6f'
 
 export { songs, progressions }
 const sdk = { planFingerings, planPicking }
