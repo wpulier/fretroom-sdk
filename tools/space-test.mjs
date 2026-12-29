@@ -476,6 +476,27 @@ const checks = {
     }
     return p
   },
+  async 'a short scale uses the sheet and wraps evenly on a phone'() {
+    const p = await open('#v1=scale/60/C/major/Major-scale')
+    const lines = p.locator('#tab .string')
+    await lines.first().waitFor()
+    const sheet = await p.box('#tab')
+    assert.ok((await lines.first().boundingBox()).width > sheet.width * 0.95)
+    await p.setViewportSize({ width: 320, height: 800 })
+    await p.click('#larger')
+    await p.waitForFunction(() => document.querySelectorAll('#tab .string').length === 2)
+    const notes = p.locator('#tab g > text')
+    assert.equal(await notes.count(), 8)
+    for (let i = 0; i < 8; i++) {
+      const line = await lines.nth(Math.floor(i / 4)).boundingBox()
+      const note = await notes.nth(i).boundingBox()
+      const y = note.y + note.height / 2
+      assert.ok(y >= line.y - 3 && y <= line.y + line.height + 3)
+    }
+    await notes.nth(5).click()
+    assert.equal(await p.evaluate(() => player.time()), 5000)
+    return p
+  },
   async 'more of the sheet, and larger'() {
     const p = await open('play=whiskey')
     const line = () =>

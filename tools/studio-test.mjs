@@ -227,7 +227,29 @@ try {
     null,
     { polling: 50 },
   )
-  await click('play')
+  if (process.env.FLAT) {
+    // Dragging the playhead retains the user's playback intent. A paused
+    // seek also paints the progress track without waiting for Play.
+    const timeline = page.getByRole('slider', { name: 'Position' })
+    const { x, y, width, height } = await timeline.boundingBox()
+    const drag = async (from, to) => {
+      await page.mouse.move(x + width * from, y + height / 2)
+      await page.mouse.down()
+      await page.mouse.move(x + width * to, y + height / 2, { steps: 4 })
+      await page.mouse.up()
+    }
+    await drag(0.2, 0.5)
+    await page.waitForFunction(() => player.time() > 8100)
+    assert.equal(await page.innerText('#play'), 'Pause')
+    await click('play')
+    await drag(0.5, 0.25)
+    assert.equal(await page.innerText('#play'), 'Play')
+    const progress = await timeline.evaluate((el) =>
+      parseFloat(el.style.getPropertyValue('--played')),
+    )
+    assert.ok(Math.abs(progress - 25) < 5, 'Progress follows the thumb')
+  } else await click('play')
+  await page.evaluate(() => player.seek(0))
   await click('newPiece')
   await click('importSet')
   await pasteReply(first)
@@ -380,6 +402,10 @@ try {
   await click('continue')
   await settled(page)
   await shot('restored')
+  for (const id of ['play', 'time', 'sound', 'bpm', 'percent', 'half', 'normal']) {
+    const box = await page.locator('#' + id).boundingBox()
+    assert.ok(box.x >= 0 && box.x + box.width <= 390, id + ' fits on the phone')
+  }
   assert.equal(await page.evaluate(() => player.instrument()), 'acoustic')
   assert.equal(await page.inputValue('#bpm'), '36')
   assert.equal(await page.inputValue('#percent'), '60')

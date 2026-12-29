@@ -1156,7 +1156,11 @@ function marked() {
   const on = cast && shown(cast[0].set)
   showView(program?.snapshot().time ?? 0)
   if (on) {
-    press($('layers'), (b) => on[b.dataset.layer])
+    press($('layers'), (b) => {
+      const name = b.dataset.layer
+      b.title = (on[name] ? 'Hide ' : 'Show ') + layers[name].toLowerCase()
+      return on[name]
+    })
     $('words').hidden = !on.labels
     $('shine').hidden = !on.labels || !on.hands || flat
     const { labels } = current?.directed ? guitar.snapshot() : cast[0].set
@@ -1391,6 +1395,8 @@ guitar.subscribe((e) => {
   if (!pending && current.duration) rehearsal?.update(e.clock)
   label(playing)
   $('time').value = time
+  if (current.duration)
+    $('time').style.setProperty('--played', (100 * time) / current.duration + '%')
   // As long as it takes at the tempo that it goes in.
   const [now, all] = [time, current.duration].map((ms) => minutes(ms / speed)),
     text = now + ' / ' + all
@@ -1522,9 +1528,19 @@ $('play').onclick = () => {
 }
 $('strum').onclick = () => guitar.strum('down', 46)
 $('up').onclick = () => guitar.strum('up', 46)
+// Scrub silently, then resume only the piece that was already playing.
+let resumeScrub
 $('time').oninput = () => {
   cancelCount()
+  if (program.snapshot().playing) resumeScrub = program
   program.seek(+$('time').value)
+}
+$('time').onchange = () => {
+  if (resumeScrub === program) start(+$('time').value)
+  resumeScrub = undefined
+}
+$('time').onpointercancel = () => {
+  resumeScrub = undefined
 }
 $('speed').onchange = paced
 // A clock that stands still has to say it anew.
@@ -1657,7 +1673,8 @@ $('sound').onclick = async () => {
     else await guitar.enableAudio()
     audible = !audible
     $('sound').setAttribute('aria-pressed', String(audible))
-    $('sound').textContent = audible ? 'Sound on' : 'Sound off'
+    $('sound').querySelector('span').textContent = audible ? 'Sound on' : 'Sound off'
+    $('sound').title = audible ? 'Mute sound' : 'Turn sound on'
     // The guitar has let go of the piece, and with it of the layers over it.
     if (at.playing) start(at.time)
     else if (!still()) program.seek(at.time)

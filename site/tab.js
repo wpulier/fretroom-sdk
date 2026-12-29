@@ -4,8 +4,7 @@ import { planFingerings } from './sdk/guitar.js'
 import { gestures, grips, refinger, written } from './fingering.js'
 
 const $ = (id) => document.getElementById(id)
-const step = 10, // From string to string, in pixels at 100%.
-  over = 17, // Room for the names of the chords.
+const over = 17, // Room for the names of the chords.
   inset = 13, // From a bar line to the first note.
   stems = 20, // Room for the rhythm under the strings.
   finger = 13
@@ -34,7 +33,8 @@ const put = (tag, attributes, text) => {
  */
 export function createTab(app) {
   const page = $('tab')
-  let notes = [],
+  let step = 10, // From string to string, in pixels at 100%.
+    notes = [],
     moves = [],
     marks = [],
     shapes = [],
@@ -60,10 +60,17 @@ export function createTab(app) {
     const least = times
       .slice(1)
       .reduce((min, at, i) => Math.min(min, at - times[i]), 1000)
-    let pace = 17 / Math.max(90, least)
+    const spacing = 17 / Math.max(90, least)
+    let pace = spacing
     if (!bar) {
       pace = Math.max(0.06, Math.min(0.17, pace))
-      return { pace, usual: inset + duration * pace, count: 1 }
+      // Give short exercises room without stretching isolated notes across
+      // the page. Note positions and the playhead share this time scale.
+      const usual = inset + duration * pace
+      const most = app.current.directed
+        ? Math.max(usual, Math.min(usual * 2.75, 160 * times.length))
+        : usual
+      return { pace, usual, most, spacing, count: 1 }
     }
     pace = Math.max(pace, 96 / bar)
     const count = Math.ceil((duration - 1) / bar)
@@ -77,8 +84,15 @@ export function createTab(app) {
    */
   function arrange(width) {
     const { bar, duration } = app.current,
-      { pace, usual, count } = measure()
+      { pace, usual, most, spacing, count } = measure()
     if (!bar) {
+      if (app.current.directed) {
+        // Balance the lines on phones so a short tail doesn't get a row of
+        // its own. Keep at least the space needed by the fastest notes.
+        const minPace = Math.min(pace, Math.max(0.05, spacing))
+        const lines = Math.max(1, Math.ceil((duration * minPace) / (width - inset)))
+        return { bar: duration / lines, wide: Math.min(width, most), across: 1 }
+      }
       const all = Math.min(duration, (width - inset) / pace)
       return { bar: all, wide: inset + all * pace, across: 1 }
     }
@@ -158,14 +172,14 @@ export function createTab(app) {
     page.append(plan.cursor)
     const chip = (at, y, text, props = {}) => {
       const { x, top } = place(at),
-        half = 1.5 + 3.4 * text.length,
+        half = 1.5 + step * 0.34 * text.length,
         g = put('g', props)
       g.append(
         put('rect', {
           x: x - half,
-          y: top + y - 5.5,
+          y: top + y - (step + 1) / 2,
           width: 2 * half,
-          height: 11,
+          height: step + 1,
           rx: 3,
         }),
         put('text', { x, y: top + y + 3.8 }, text),
@@ -311,6 +325,8 @@ export function createTab(app) {
    */
   function write(made, kind, fingers) {
     const { cues, duration, once, rhythm: said, muted = [] } = made
+    step = made.directed ? 12 : 10
+    page.toggleAttribute('data-directed', !!made.directed)
     rhythm = said ?? []
     // A diagram that nobody plays has no TAB.
     const played = duration > 0 && cues.some((c) => c.actions?.length)
@@ -556,9 +572,9 @@ export function createTab(app) {
     },
     /** How wide all of it is in one line: at least, and with room to spare. */
     get wide() {
-      const { usual, count } = measure(),
+      const { usual, most, count } = measure(),
         least = (usual * count + 2) * zoom
-      return { least, most: app.current.bar ? least * loose : least }
+      return { least, most: app.current.bar ? least * loose : (most + 2) * zoom }
     },
     /** How high one line is on the page. */
     get line() {
