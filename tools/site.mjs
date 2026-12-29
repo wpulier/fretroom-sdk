@@ -24,6 +24,7 @@ try {
     'icons/github.svg',
     'icons/LICENSE.txt',
     'playground.html',
+    'control.js',
     'playground.js',
     'playground.css',
     'pieces.js',
@@ -74,10 +75,9 @@ try {
   ])
     writeFileSync(
       temp + '/' + to,
-      readFileSync('examples/' + from, 'utf8').replace(
-        '../performance-lab/scores.js',
-        './scores.js',
-      ),
+      readFileSync('examples/' + from, 'utf8')
+        .replace('../../site/camera.js', './camera.js')
+        .replace('../performance-lab/scores.js', './scores.js'),
     )
   // Pages that are part of the Playground now. Links to them still arrive there.
   const moved = readFileSync('site/moved.html', 'utf8')
@@ -97,7 +97,7 @@ try {
     writeFileSync(
       file,
       code.replace(
-        /^((?:import [^\n]*|\}) from '\.\/[\w./-]+\.js)'/gm,
+        /^((?:(?:import|export) [^\n]*|\}) from '\.\/[\w./-]+\.js)'/gm,
         '$1?v=' + revision + "'",
       ),
     )

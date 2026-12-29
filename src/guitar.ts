@@ -3,6 +3,8 @@ import { resolveMusic, type MusicInput, type MusicResult } from './authoring.ts'
 import type { Score, MutableProgram } from './score.ts'
 import { nextPicture } from './ahead.ts'
 import { inTurns } from './turns.ts'
+export * from './session.ts'
+export { checkPerformance } from './live.ts'
 export { resolveMusic, parseTextTab } from './authoring.ts'
 export type {
   Arrangement,
@@ -138,7 +140,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.14.1'
+export const version = '3.14.2'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -163,7 +165,19 @@ export type Configuration = {
 }
 export type Direction = Pick<
   Patch,
-  'hands' | 'rig' | 'physics' | 'camera' | 'fingers'
+  | 'hands'
+  | 'rig'
+  | 'physics'
+  | 'camera'
+  | 'fingers'
+  | 'labels'
+  | 'markers'
+  | 'guides'
+  | 'hiddenLayers'
+  | 'lighting'
+  | 'callouts'
+  | 'labelStyle'
+  | 'octaves'
 >
 export type Director = (
   clock: ClockState,
@@ -174,7 +188,14 @@ export type PluckOptions = Pick<
   'player' | 'hybrid' | 'velocity' | 'direction'
 >
 export interface Guitar {
-  prepare(input: MusicInput): Promise<PrepareResult>
+  prepare(
+    input: MusicInput,
+    options?: { initial?: Patch; direct?: Director; bufferLoops?: boolean },
+  ): Promise<PrepareResult>
+  viewport(): { width: number; height: number }
+  capture(): Promise<string>
+  checkView(patch: Direction, instrument: Kind): void
+  audioState(): string
   audition(input: Audition): MusicResult
   readonly backend: string
   readonly chart: ReturnType<typeof compileSheet>
@@ -681,7 +702,7 @@ export async function createGuitar(
   // finished one has the finer parts of the guitar on it, which can take long.
   function whole({ anew = false, finished = false } = {}) {
     if (
-      !engine.renderer ||
+      (!engine.renderer && !anew) ||
       document.hidden ||
       (unseen && !finished) ||
       !canvas.clientWidth ||
@@ -1678,6 +1699,7 @@ export async function createGuitar(
           clock.playing && !clock.buffering ? clock.speed * picture : 0
         travel = { transition, palm, arm, legato, places, shutter }
         // A live visual override must not change pre-scheduled musical events.
+        if (decorate) next = decorate(next)
         if (direct) {
           try {
             const command = direct(
@@ -1688,9 +1710,21 @@ export async function createGuitar(
               if (
                 Object.keys(command).some(
                   (k) =>
-                    !['hands', 'rig', 'physics', 'camera', 'fingers'].includes(
-                      k,
-                    ),
+                    ![
+                      'hands',
+                      'rig',
+                      'physics',
+                      'camera',
+                      'fingers',
+                      'labels',
+                      'markers',
+                      'guides',
+                      'hiddenLayers',
+                      'lighting',
+                      'callouts',
+                      'labelStyle',
+                      'octaves',
+                    ].includes(k),
                 )
               )
                 throw new RangeError(
@@ -1706,7 +1740,7 @@ export async function createGuitar(
             })
           }
         }
-        underlying = decorate ? decorate(next) : next
+        underlying = next
         drawLayers()
         for (const v of hits) {
           const onset = seq.sample(v.at)
@@ -1756,6 +1790,12 @@ export async function createGuitar(
   function resolve(
     ...args: Parameters<typeof resolveMusic>
   ): Promise<MusicResult> {
+    return dispatch(args)
+  }
+  function dispatch(
+    args: Parameters<typeof resolveMusic>,
+    base?: GuitarState,
+  ): Promise<MusicResult> {
     return new Promise((done) => {
       const fallback = () => done(resolveMusic(...args))
       if (inline || typeof Worker === 'undefined') return fallback()
@@ -1764,6 +1804,7 @@ export async function createGuitar(
       try {
         if (!planner) {
           planner = new Worker(url + '/planner.js', { type: 'module' })
+          planner.postMessage({ specs })
           planner.onmessage = ({ data }) => {
             jobs.get(data.id)?.done(data.result)
             jobs.delete(data.id)
@@ -1771,7 +1812,7 @@ export async function createGuitar(
           planner.onerror = stopPlanner
           planner.onmessageerror = stopPlanner
         }
-        planner.postMessage({ id, args })
+        planner.postMessage({ id, args, base })
       } catch {
         stopPlanner()
       }
@@ -1796,7 +1837,35 @@ export async function createGuitar(
     return [base, cues, specs, cachedPluckContacts]
   }
   const guitar: Guitar = {
-    prepare(input) {
+    viewport: () => ({
+      width: canvas.clientWidth,
+      height: canvas.clientHeight,
+    }),
+    async capture() {
+      await guitar.shown()
+      if (!overlay.childElementCount) return canvas.toDataURL('image/jpeg', 0.9)
+      // Flat labels and callouts live in a separate SVG surface.
+      const copy = overlay.cloneNode(true) as SVGSVGElement
+      copy.setAttribute('width', String(canvas.clientWidth))
+      copy.setAttribute('height', String(canvas.clientHeight))
+      const picture = new Image()
+      picture.src =
+        'data:image/svg+xml;charset=utf-8,' +
+        encodeURIComponent(new XMLSerializer().serializeToString(copy))
+      const still = document.createElement('canvas')
+      still.width = canvas.width
+      still.height = canvas.height
+      const context = still.getContext('2d')!
+      context.drawImage(canvas, 0, 0)
+      await picture.decode()
+      context.drawImage(picture, 0, 0, still.width, still.height)
+      return still.toDataURL('image/jpeg', 0.9)
+    },
+    checkView(patch, instrument) {
+      patchState({ ...initial(), instrument }, patch, specs)
+    },
+    audioState: () => (sound ? (sound.ctx?.state ?? 'locked') : 'disabled'),
+    prepare(input, options = {}) {
       guard()
       return prepareMusic(
         {
@@ -1806,7 +1875,12 @@ export async function createGuitar(
           guard,
           sound: () => sound,
           owns: (p) => p === owner,
-          transport: (seq, decorate) => bind(seq, undefined, decorate),
+          plan: options.direct ? dispatch : undefined,
+          bufferLoops: options.bufferLoops,
+          base:
+            options.initial && patchState(initial(), options.initial, specs),
+          assets: url,
+          transport: (seq, decorate) => bind(seq, options.direct, decorate),
         },
         input,
       )

@@ -1,0 +1,26 @@
+{
+  "name": "One interval, two ways",
+  "items": [
+    {
+      "play":"music", "title":"Finding a third", "id":"thirds",
+      "music":{"kind":"song","bpm":96,"style":"pick","sections":[
+        {"id":"shape","name":"Find the interval","repeat":2,"music":{"kind":"events","events":[
+          {"id":"root","notes":[{"string":2,"fret":1,"finger":1}],"duration":1},
+          {"id":"third","notes":[{"string":1,"fret":0}],"duration":1}
+        ]}},
+        {"id":"together","name":"Play both","music":{"kind":"events","events":[
+          {"id":"pair","notes":[{"string":2,"fret":1},{"string":1,"fret":0}],"stroke":"down","duration":2}
+        ]}}
+      ]},
+      "directions":[
+        {"at":0,"view":"front","caption":"Listen to the distance from C to E."},
+        {"at":{"beat":3},"view":"fret","labels":"finger","glide":400,"caption":"Place your first finger just behind the first fret."},
+        {"at":{"event":"together/0/pair"},"view":"pick","caption":"Brush just the top two strings."}
+      ],
+      "phrases":[
+        {"id":"first","title":"Separate notes","from":{"beat":1},"to":{"beat":5},"instruction":"Play C, then let the open E ring."},
+        {"id":"second","title":"Double stop","from":{"beat":5},"to":{"beat":7},"instruction":"Stop the pick after the first string."}
+      ]
+    }
+  ]
+}

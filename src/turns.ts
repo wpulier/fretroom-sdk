@@ -21,7 +21,7 @@ export async function inTurns<T>(job: Generator<void, T>, guard: () => void) {
   for (;;) {
     const step = job.next()
     if (step.done) return step.value
-    if (performance.now() - since < 30) continue
+    if (performance.now() - since < 8) continue
     await turn()
     guard()
     since = performance.now()

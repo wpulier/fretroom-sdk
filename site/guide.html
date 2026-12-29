@@ -153,10 +153,10 @@
         <p>
           Fretroom renders acoustic and electric guitars in the browser. Use the
           <a href="playground.html">Playground</a> to play the examples and
-          make lessons, or start with the files below.
+          save music, or start with the files below.
         </p>
-        <h3>Turn music into a lesson</h3>
-        <p>The small app in <a href="#space">the lesson space</a> has a menu for scales,
+        <h3>Play a piece of music</h3>
+        <p>The small app in <a href="#space">the local player</a> has a menu for scales,
           live chord changes and a TAB editor.
           Pass a musical definition to <code>prepare</code>. Check the result before
           enabling Play and show the first issue if preparation fails.</p>
@@ -175,12 +175,12 @@ if (lesson.ok) {
         <p>Set <code>loading: 'auto'</code> when you create the guitar to start with
           the selected model. For more examples see the <a href="sdk/README.md">package guide</a>,
           <a href="sdk/authoring.d.ts">musical definitions</a> and <a href="sdk/live.d.ts">player controls</a>.</p>
-        <h3 id="space">Get the lesson space</h3>
+        <h3 id="space">Get the local player</h3>
         <p>
-          The Playground also runs on your own computer, where every lesson is a
+          The Playground also runs on your own computer, where every set is a
           file that you or your agent can write. Download the
-          <a href="downloads/fretroom-lessons-3.14.1.zip" download
-            >lesson space</a
+          <a href="downloads/fretroom-lessons-3.14.2.zip" download
+            >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
           Extract the ZIP and run this command inside the Fretroom-lessons folder.
@@ -188,7 +188,7 @@ if (lesson.ok) {
         <pre>python3 start.py</pre>
         <p>
           It prints the address of the page. It needs Python 3.9 or newer and
-          nothing else. <code>lessons/README.md</code> says how a lesson is
+          nothing else. <code>lessons/README.md</code> says how a set is
           written. For an app of your own, start from the small one in
           <code>example/</code>, which the same address shows at
           <code>/example/</code>.
@@ -196,7 +196,7 @@ if (lesson.ok) {
         <h3>Add the SDK to an existing site</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.14.1.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.14.2.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -231,14 +231,24 @@ if (lesson.ok) {
         <p>
           <strong>Examples</strong> holds songs, chords, scales, arpeggios and
           techniques. Each plays with a pick, with pick and fingers, or with
-          bare fingers. Every other tab is a lesson of your own. Press
-          <strong>New lesson</strong> and click its name to change it. A lesson
-          is a list of steps. <strong>Add a step</strong> offers the examples,
-          your own TAB, chords with lyrics, a chord that you tap on the neck,
-          or a text to copy for your agent. On this website your browser keeps
-          your lessons. In
-          <a href="#space">the lesson space</a> they are files, and what your
-          agent writes appears within two seconds.
+          bare fingers. Choose <strong>New set</strong> to collect your own music.
+          Click the set name to rename it. Choose <strong>Add a piece</strong>
+          for examples, a music loop, your own TAB or chords with lyrics.
+          Drag pieces to change their order.
+        </p>
+        <p>
+          Choose <strong>Import</strong> for an SDK score, piece or set in JSON.
+          The player opens it as a new set and keeps the original.
+          Select <strong>Whole piece</strong> or a section to loop.
+          Change the view and switch between notes, intervals and finger numbers
+          as it plays. The piece title menu offers <strong>Save a copy</strong>
+          for variations and <strong>Download set</strong> for sharing.
+          This website saves sets in your browser.
+          The <a href="#space">local player</a> saves them in the
+          <code>lessons/</code> folder. Your assistant can put an SDK score
+          there as a new JSON file. With the page open, a single
+          <code>save_music</code> call checks the score, opens it and returns
+          the file location and a link to the piece.
         </p>
         <p>
           Under the guitar you read the TAB, with finger numbers if you like, or
@@ -253,10 +263,9 @@ if (lesson.ok) {
         <p>
           Open <strong>Code</strong> to change the JSON and play it.
           JavaScript shows the code for your app. Hands moves a single finger,
-          and Inspect reports the current string and hand positions. Export
-          lesson downloads a version 2 lesson document for
-          <a href="#lessons">createLesson</a>, which is not the file of a lesson
-          in the lesson space.
+          and Inspect reports the current string and hand positions. <strong>Export cues</strong>
+          downloads a version 2 document for <a href="#lessons">createLesson</a>.
+          Use <strong>Download set</strong> to keep the editable scores.
         </p>
         <h2 id="motions">Direct a performance</h2>
         <p>
@@ -277,7 +286,7 @@ if (lesson.ok) {
           >. Open Code and select Hands.
           Choose a finger and adjust lift, spread and twist. Move the playhead
           with the arrow keys in 10 ms steps. Save cues downloads the applied
-          JSON. Save pose captures the current frame. Export lesson includes the
+          JSON. Save pose captures the current frame. Export cues includes the
           hand adjustments. The
           <a href="sdk/lessons/movement.json">cue library</a> is plain JSON. The
           <a href="playground.js">player source</a> uses the same API available
@@ -886,6 +895,13 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.14.2</dt>
+          <dd>
+            Save music in one call, import SDK scores and play chord sheets from
+            text. Organize music into sets, save variations and loop any section.
+            Change camera angles and overlays while the music plays. A connected
+            assistant can edit the music in the downloadable player.
+          </dd>
           <dt>3.14.1</dt>
           <dd>
             The wrist turns more gently past the outside strings. The picking
@@ -914,7 +930,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
             rhythm, or the chords with their diagrams and lyrics, or the notes of the
             lesson. You write TAB on the strings themselves.
             <a href="#space">The lesson space</a> runs the same page on your
-            computer, where every lesson is a file that your agent can write and
+            computer, where every set is a file that your agent can write and
             check. It takes the place of the starter, which is in its
             <code>example</code> folder now. Copy for your agent is a short text that
             sets all of this up. Old links still open what they did. The demos for

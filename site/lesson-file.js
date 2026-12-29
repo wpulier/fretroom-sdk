@@ -6,6 +6,10 @@ import { chordsIn } from './harmony.js'
 
 // What a piece is called in a file, and what its fields are called there.
 const plain = {
+  music: [
+    'music',
+    { music: 'music', phrases: 'phrases', directions: 'directions' },
+  ],
   tab: [
     'tab',
     {
@@ -184,6 +188,10 @@ export function fromFile(item) {
     notes: text('notes'),
     shapes: take('shapes', isObject),
     paper: paperOf([show].flat()),
+  }
+  if (key === 'music') {
+    piece.style = fields.music?.style ?? piece.style
+    piece.kind = fields.music?.instrument ?? piece.kind
   }
   // Fingers beside cues are not the page's own.
   if (!piece.value) piece.fingers = take('fingers', Array.isArray)

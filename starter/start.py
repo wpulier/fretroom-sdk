@@ -9,6 +9,7 @@ lessons/, where an agent can write one too. It needs Python 3.9 and nothing else
 """
 import argparse
 import http.client
+import secrets
 import json
 import math
 import os
@@ -53,7 +54,7 @@ KINDS = {
 # ------------------------------------------------------------------ lessons as files
 
 
-def parse(raw):
+def parse(raw, stem=None):
     """A lesson out of the bytes of a file. A ValueError says what is wrong with it."""
 
     def number(name):
@@ -73,6 +74,13 @@ def parse(raw):
         raise ValueError("There are too many brackets in each other") from None
     if not isinstance(lesson, dict) or not isinstance(lesson.get("items", []), list):
         raise ValueError("A lesson is an object with a list of “items”")
+    # A standalone SDK score is already enough to play. Present the same
+    # set shape to every consumer and leave the source file untouched on read.
+    if stem and "kind" in lesson and "items" not in lesson:
+        title = stem.replace("-", " ").strip() or "Music"
+        return {"name": title, "items": [
+            {"id": "score", "play": "music", "title": title, "music": lesson}
+        ]}
     return lesson
 
 
@@ -142,7 +150,7 @@ class Lessons:
         born = getattr(made, "st_birthtime", made.st_mtime)
         ours = {"id": key, "rev": self.rev(path), "file": str(path)}
         try:
-            lesson = {"created": int(born * 1000), **parse(path.read_bytes()), **ours}
+            lesson = {"created": int(born * 1000), **parse(path.read_bytes(), path.stem), **ours}
             lesson.pop("broken", None)
             return lesson
         except ValueError as fault:
@@ -212,6 +220,8 @@ class Lessons:
         parse(raw)
         with self.lock:
             path, known = self.paths().get(key), []
+            if not path and rev is not None:
+                return None
             if path:
                 known = self.versions(key, path)
                 if self.rev(path) != rev or "broken" in self.read(key, path):
@@ -314,6 +324,10 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         key, earlier = self.asked()
         try:
+            if path == "/control/events":
+                if self.headers.get("Sec-Fetch-Site") != "same-origin":
+                    return self.refuse(403, "Only a local tab may listen")
+                return self.server.bridge.stream(self)
             if path == "/space.json":
                 place = {"files": True, "version": version(self.page)}
                 return self.answer({**place, "folder": str(self.lessons.folder)})
@@ -335,13 +349,39 @@ class Handler(SimpleHTTPRequestHandler):
         if self.ours():
             super().do_HEAD()
 
-    def body(self):
+    def do_POST(self):
+        tab = self.path == "/control/reply"
+        if self.path not in ("/control", "/control/reply"):
+            return self.refuse(404, "Unknown endpoint")
+        bridge = self.server.bridge
+        if tab:
+            if not self.ours():
+                return
+        elif ("Origin" in self.headers or
+              self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}" or
+              not secrets.compare_digest(self.headers.get("Authorization", "").encode(),
+                                         ("Bearer " + bridge.secret).encode())):
+            return self.refuse(403, "Invalid controller session")
+        try:
+            raw = self.body(16_000_000 if tab else LARGEST)
+            if raw is None:
+                return self.refuse(413, "Command too large")
+            message = json.loads(raw)
+            if tab:
+                if not bridge.complete(message):
+                    return self.refuse(409, "Expired command")
+                return self.answer({})
+            return self.answer(bridge.send(message))
+        except (TypeError, ValueError, KeyError, AttributeError, RecursionError):
+            return self.refuse(400, "Invalid command")
+
+    def body(self, limit=LARGEST):
         """What is sent along, or nothing when that is too much."""
         try:
             size = max(0, int(self.headers.get("Content-Length", 0)))
         except ValueError:
             size = 0
-        if size <= LARGEST:
+        if size <= limit:
             return self.rfile.read(size)
         # Whoever sends hears about it only when all of it is taken.
         while size > 0 and self.rfile.read(min(size, 65536)):
@@ -438,6 +478,9 @@ def start(options):
     if port is None:
         Handler.page, Handler.lessons = page, Lessons(lessons)
         server = listen(options.port, partial(Handler, directory=str(page)))
+        sys.dont_write_bytecode = True
+        from control import Bridge
+        server.bridge = Bridge(lessons)
         port = server.server_address[1]
         (lessons / ".running").write_text(str(port))
     address = f"http://127.0.0.1:{port}/{at}"
@@ -475,7 +518,7 @@ def check(options):
             print(f"There is no lesson called “{name}”. There are: {there}.")
             return 1
     known = json.loads((options.page.resolve() / "format.json").read_text("utf-8"))
-    faults, pieces = [], 0
+    faults, pieces, directed = [], 0, False
     for key, path in sorted(paths.items()):
         if not NAME.fullmatch(path.stem):
             faults.append(
@@ -483,7 +526,7 @@ def check(options):
                 f"like {key}.json."
             )
         try:
-            lesson = parse(path.read_bytes())
+            lesson = parse(path.read_bytes(), path.stem)
         except json.JSONDecodeError as fault:
             faults.append(
                 f"{path.name} is not valid JSON. Line {fault.lineno}, column {fault.colno}: "
@@ -497,6 +540,7 @@ def check(options):
             piece = fault.startswith("piece ")
             faults.append(f"{path.name}{', ' if piece else ': '}{fault}")
         pieces += len(lesson.get("items", []))
+        directed |= any(isinstance(i,dict) and i.get("play")=="music" for i in lesson.get("items", []))
     if faults:
         print("\n".join(faults))
         return 1
@@ -504,7 +548,10 @@ def check(options):
         f"{n} {thing}{'' if n == 1 else 's'}"
         for n, thing in ((len(paths), "lesson"), (pieces, "piece"))
     )
-    print(f"{lessons}, {pieces}. All fine.")
+    if directed:
+        print(f"{lessons}, {pieces}. Structure checked. Use control.py validate in the open Playground for playability.")
+    else:
+        print(f"{lessons}, {pieces}. All fine.")
     return 0
 
 

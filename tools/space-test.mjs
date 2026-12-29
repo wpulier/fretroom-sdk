@@ -30,8 +30,8 @@ const server = await preview({
 })
 const url = 'http://127.0.0.1:' + server.httpServer.address().port + '/'
 const browser = await chromium.launch({
-  channel: 'chrome',
-  args: ['--mute-audio', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+  channel: process.env.CHROME ? undefined : 'chrome', executablePath: process.env.CHROME,
+  args: process.env.FLAT ? ['--mute-audio','--disable-webgl','--disable-features=WebGPU'] : process.env.SOFTWARE_GL ? ['--mute-audio','--enable-unsafe-swiftshader','--disable-features=WebGPU'] : ['--mute-audio', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
 })
 // The local server with lessons in a folder of its own.
 async function serve(lessons) {
@@ -1312,7 +1312,7 @@ const checks = {
       assert.equal(readFileSync(join(local.folder, 'l.json'), 'utf8'), half)
       // Its agent hears where the file is and what is wrong with it.
       const copied = await p.copied()
-      assert.match(copied, /^Repair the file of my lesson “Licks”\.\n/)
+      assert.match(copied, /^Repair the file of my set “Licks”\.\n/)
       assert.ok(copied.includes(join(local.folder, 'l.json')), copied)
       assert.match(copied, /\nThe page says about the file: .*line 1/)
       local.part('l', text)
@@ -1373,7 +1373,7 @@ const checks = {
       readFileSync('dist/space.json', 'utf8'),
     )
     const offer = { version, sha256, zip: url + zip }
-    const words = 'Add a blues lick in A to my lesson “Blues”.'
+    const words = 'Add a blues lick in A to my set “Blues”.'
     await p.click('#adder [data-add=agent]')
     assert.equal(await p.inputValue('#adder textarea'), words)
     await p.click('#adder .back')
@@ -1384,7 +1384,7 @@ const checks = {
     await p.add('scales', 'Minor pentatonic')
     await p.until(async () => (await p.kept())[0]?.items.length, 'Not kept')
     const [lesson] = await p.kept()
-    const more = 'Add a solo that fits my lesson “Blues”.'
+    const more = 'Add a solo that fits my set “Blues”.'
     assert.equal(
       await p.copied(),
       invitation({ ...offer, words: more, lesson }),
@@ -1408,7 +1408,7 @@ const checks = {
       const file = join(local.folder, 'l.json')
       assert.equal(
         await p.copied(),
-        request({ words: 'Add a solo that fits my lesson “Licks”.', file }),
+        request({ words: 'Add a solo that fits my set “Licks”.', file }),
       )
       const why = 'The rhythm has 2 marks for 3 columns of TAB.'
       const row = p.locator('#list [data-item=b]')
@@ -1421,7 +1421,7 @@ const checks = {
       assert.equal(
         await p.copied(),
         request({
-          words: 'Repair “Too long” in my lesson “Licks”.',
+          words: 'Repair “Too long” in my set “Licks”.',
           ...{ file, trouble: [{ title: 'Too long', message: why }] },
         }),
       )
@@ -1625,7 +1625,7 @@ const checks = {
       const p = await open('lesson=l&item=a', { at: local.url })
       const list = async () =>
         (await p.locator('#list').innerText()).split('\n').filter(Boolean)
-      const mine = ['Lick A', 'Lick B', 'Add a step']
+      const mine = ['Lick A', 'Lick B', 'Add a piece']
       assert.deepEqual(await list(), mine)
       // A name of a usual length has the whole width, and stays on one line.
       const high = await p.evaluate(() => {
@@ -1644,7 +1644,7 @@ const checks = {
       assert.ok(await p.isHidden('#adder'))
       await p.click('#list .more')
       assert.deepEqual(await list(), mine)
-      assert.equal((await asks())[0], 'Add a step to “Licks”')
+      assert.equal((await asks())[0], 'Add a piece to “Licks”')
       assert.deepEqual(
         await p.locator('#adder [data-add] > span').allTextContents(),
         [
@@ -1652,6 +1652,7 @@ const checks = {
           'Write TAB',
           'Write chords and lyrics',
           'Make a chord',
+          'Music loop',
           'Ask your agent',
         ],
       )
@@ -1676,13 +1677,13 @@ const checks = {
       await p.click('#list .more')
       await p.click('#tabs [data-tab=m]')
       assert.ok(await p.isHidden('#adder'))
-      assert.deepEqual(await list(), ['Lick D', 'Add a step'])
+      assert.deepEqual(await list(), ['Lick D', 'Add a piece'])
       await p.click('#tabs [data-tab=l]')
       assert.deepEqual(await list(), mine)
       // Also after somebody has thought about another name.
       await p.click('#tabs [data-tab=l]')
       await p.click('#tabs [data-tab=m]')
-      assert.deepEqual(await list(), ['Lick D', 'Add a step'])
+      assert.deepEqual(await list(), ['Lick D', 'Add a piece'])
       // What somebody adds is on, in the lesson.
       await p.add('scales', 'Minor pentatonic')
       assert.deepEqual(await p.rows(), ['Lick D', 'A minor pentatonic scale'])

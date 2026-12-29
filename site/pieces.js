@@ -220,6 +220,38 @@ export const own = [
     title: 'Make a chord',
     note: 'Tap notes on the neck',
   },
+  {
+    id: 'music',
+    key: 'music',
+    title: 'Music loop',
+    note: 'Try a C major scale in two sections',
+    fields: {
+      music: {
+        kind: 'scale',
+        root: 'C',
+        family: 'major',
+        octaves: 1,
+        direction: 'up',
+        bpm: 80,
+        subdivision: 'quarter',
+        style: 'pick',
+      },
+      phrases: [
+        {
+          id: 'lower',
+          title: 'First four notes',
+          from: 0,
+          to: { beat: 5 },
+        },
+        {
+          id: 'upper',
+          title: 'Last four notes',
+          from: { beat: 5 },
+          to: { beat: 9 },
+        },
+      ],
+    },
+  },
 ]
 
 /** The fields over the guitar that belong to a piece. */
@@ -241,6 +273,7 @@ export const fieldsOf = (key) => [
   ...({
     scale: ['type'],
     arpeggio: ['type'],
+    music: ['music', 'directions', 'phrases'],
     tab: ['rhythm', 'meter', 'ring'],
     chords: ['strum', 'meter'],
   }[key] ?? []),
@@ -348,7 +381,9 @@ export function titleOf({ key, fields = {}, sheet }) {
     case 'board.free':
       return 'My chord'
     case 'board.empty':
-      return 'Empty lesson'
+      return 'Empty set'
+    case 'music':
+      return 'Music loop'
     case 'unknown':
       return 'Something unknown'
   }
@@ -604,7 +639,8 @@ const meters = { 'rising-sun': 2, romance: 3, greensleeves: 2 }
 function barOf(key, { bpm, meter }) {
   const song = songOf(key)
   if (song) return ((meters[song.id] ?? 4) * 60000) / song.bpm
-  if (key.startsWith('technique.') || key === 'cues' || !bpm) return
+  if (key.startsWith('technique.') || key === 'cues' || key === 'music' || !bpm)
+    return
   const own = key === 'tab' || key === 'chords'
   return (quarters(own ? meter : undefined) * 60000) / bpm
 }
@@ -620,6 +656,21 @@ export const build = async (key, set) => ({
 async function make(key, set) {
   const { style, kind: instrument, bpm } = set
   const title = titleOf({ key, fields: set })
+  if (key === 'music') {
+    let a = set.arrangement
+    if (!a) {
+      const result = resolveMusic(set.music)
+      if (!result.ok) throw Error(result.issues[0].message)
+      a = result.arrangement
+    }
+    return {
+      title,
+      value: a.cues,
+      duration: a.duration,
+      captions: true,
+      directed: true,
+    }
+  }
   const song = songOf(key)
   if (song) {
     if (style === song.style) return { ...song, value: song.cues }

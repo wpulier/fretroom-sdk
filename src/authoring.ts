@@ -1,6 +1,7 @@
 import { checkSetup, pitchClass, tonicName, type Shape } from './chart.ts'
 import { tuning as standard, names, type Kind } from './music.ts'
 import { fingering, planFingerings } from './fingering.ts'
+import { chordsIn, lengths } from '../site/harmony.js'
 import { finish } from './turns.ts'
 import { planPicking } from './touch.ts'
 import type { Action, Cue, Finger, GuitarState, Patch } from './program.ts'
@@ -77,12 +78,21 @@ export type Passage = Options &
         pins?: Record<number, LessonNote>
       }
     | { kind: 'textTab'; text: string }
+    /** A chord sheet. Each symbol lasts a bar unless a length is written. */
+    | { kind: 'sheet'; text: string }
   )
 export type MusicInput =
   | Passage
   | (Options & {
       kind: 'song'
-      sections: { name: string; music: Passage; repeat?: number }[]
+      sections: {
+        id?: string
+        name: string
+        music: Passage
+        repeat?: number
+        /** One-based repetition, then source event ID. */
+        variations?: Record<number, Record<string, LessonEvent>>
+      }[]
     })
 export type MusicIssue = {
   code: string
@@ -343,7 +353,7 @@ export function parseTextTab(
       width = body.length
       bars = dividers
       let last: LessonNote | undefined
-      for (let i = 0; i < body.length;) {
+      for (let i = 0; i < body.length; ) {
         const c = body[i]
         if (/[- |]/.test(c)) {
           last = undefined
@@ -624,6 +634,27 @@ function expand(
       return scale(p, limit)
     case 'textTab':
       return { events: parseTextTab(p.text, p.tuning) }
+    case 'sheet': {
+      requireMusic(
+        typeof p.text === 'string',
+        'Supply the chord sheet as text.',
+      )
+      const chords = chordsIn(p.text)
+      requireMusic(chords.length, 'No chords in the sheet. Try [C] or [Am].')
+      const [count, unit] = p.meter ?? [4, 4]
+      const beat =
+        ((p.beatUnit ?? unit) / 4) *
+        (p.timebase === 'ms' ? 60000 / (p.bpm ?? 100) : 1)
+      // Use the editor's bar rules. Sheet lengths are written in quarter notes.
+      const bars = lengths(chords.join(' '), (count * 4) / unit)
+      return {
+        events: bars.map(({ name, beats }) => ({
+          chord: name,
+          duration: beats * beat,
+          stroke: 'down',
+        })),
+      }
+    }
     case 'progression': {
       const count = p.beatsPerChord ?? p.meter?.[0] ?? 4
       requireMusic(
@@ -649,6 +680,35 @@ function expand(
     default:
       throw new Problem('INPUT', 'Unknown passage type.')
   }
+}
+
+// Convert a generated passage to the same editable events used by compile.
+// Keep the passage's timing and setup, including inheritance from a song.
+export function explicitPassage(p: Passage, parent: Options = {}): Passage {
+  if (p.kind === 'events' || p.kind === 'tab') return p
+  const setup = { ...parent, ...p }
+  const limit = (setup.instrument === 'electric' ? 22 : 20) - (setup.capo ?? 0)
+  const { events } = expand(setup, limit)
+  const fields = Object.fromEntries(
+    Object.entries(p).filter(([key]) =>
+      [
+        'bpm',
+        'beatUnit',
+        'subdivision',
+        'timebase',
+        'onsets',
+        'instrument',
+        'tuning',
+        'capo',
+        'position',
+        'style',
+        'correct',
+        'root',
+        'meter',
+      ].includes(key),
+    ),
+  )
+  return { ...fields, kind: 'events', events }
 }
 
 function assign(
@@ -922,15 +982,22 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
     for (let rep = 0; rep < repeats; rep++) {
       const offset = duration
       let end = 0
-      for (const [i, e] of part.events.entries()) {
+      for (const [i, original] of part.events.entries()) {
+        const sourceId = original.id ?? 'event-' + (i + 1)
+        const changes = section.variations?.[rep + 1]
+        const e =
+          changes && Object.hasOwn(changes, sourceId)
+            ? changes[sourceId]
+            : original
         const unit = p.timebase === 'ms' ? 1 : beatMs
         const given = p.onsets?.[i] ?? e.at
         const at = offset + (given === undefined ? end : given * unit)
         const length =
           e.duration === undefined ? step * beatMs : e.duration * unit
-        const sourceId = e.id ?? 'event-' + (i + 1)
         const id =
-          source.kind === 'song' ? [si, rep, sourceId].join('/') : sourceId
+          source.kind === 'song'
+            ? [section.id ?? si, rep, sourceId].join('/')
+            : sourceId
         requireMusic(
           typeof id === 'string' && id && !ids.has(id),
           'Each event needs a unique ID.',
@@ -1216,6 +1283,7 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
     }
     const cue: Cue = { at, set, actions }
     if (e.section) cue.caption = e.section
+    else if (input.chord) cue.caption = input.chord
     cues.push(cue)
     if (Object.keys(slides).length || Object.keys(bends).length) {
       cues.push({

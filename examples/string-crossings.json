@@ -1,0 +1,455 @@
+{
+  "name": "String crossings",
+  "items": [
+    {
+      "music": {
+        "kind": "song",
+        "bpm": 75,
+        "meter": [
+          4,
+          4
+        ],
+        "instrument": "acoustic",
+        "style": "pick",
+        "sections": [
+          {
+            "id": "a",
+            "name": "A · Return to C",
+            "music": {
+              "kind": "events",
+              "timebase": "beats",
+              "events": [
+                {
+                  "id": "n1",
+                  "at": 0,
+                  "duration": 1,
+                  "velocity": 0.69,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 0
+                    }
+                  ]
+                },
+                {
+                  "id": "n2",
+                  "at": 1,
+                  "duration": 1,
+                  "velocity": 0.57,
+                  "notes": [
+                    {
+                      "string": 2,
+                      "fret": 1,
+                      "finger": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "n3",
+                  "at": 2,
+                  "duration": 1,
+                  "velocity": 0.78,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 3,
+                      "finger": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "n4",
+                  "at": 3,
+                  "duration": 1,
+                  "velocity": 0.57,
+                  "notes": [
+                    {
+                      "string": 2,
+                      "fret": 1,
+                      "finger": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "b",
+            "name": "B · Eighth notes",
+            "music": {
+              "kind": "events",
+              "timebase": "beats",
+              "events": [
+                {
+                  "id": "n1",
+                  "at": 0,
+                  "duration": 0.5,
+                  "velocity": 0.67,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 0
+                    }
+                  ]
+                },
+                {
+                  "id": "n2",
+                  "at": 0.5,
+                  "duration": 0.5,
+                  "velocity": 0.47,
+                  "notes": [
+                    {
+                      "string": 2,
+                      "fret": 1,
+                      "finger": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "n3",
+                  "at": 1,
+                  "duration": 0.5,
+                  "velocity": 0.72,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 1,
+                      "finger": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "n4",
+                  "at": 1.5,
+                  "duration": 0.5,
+                  "velocity": 0.49,
+                  "notes": [
+                    {
+                      "string": 2,
+                      "fret": 3,
+                      "finger": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "n5",
+                  "at": 2,
+                  "duration": 0.5,
+                  "velocity": 0.85,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 3,
+                      "finger": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "n6",
+                  "at": 2.5,
+                  "duration": 0.5,
+                  "velocity": 0.51,
+                  "notes": [
+                    {
+                      "string": 2,
+                      "fret": 1,
+                      "finger": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "n7",
+                  "at": 3,
+                  "duration": 0.5,
+                  "velocity": 0.72,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 1,
+                      "finger": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "n8",
+                  "at": 3.5,
+                  "duration": 0.5,
+                  "velocity": 0.47,
+                  "notes": [
+                    {
+                      "string": 2,
+                      "fret": 3,
+                      "finger": 3
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "c",
+            "name": "C · Descent",
+            "music": {
+              "kind": "events",
+              "timebase": "beats",
+              "events": [
+                {
+                  "id": "n1",
+                  "at": 0,
+                  "duration": 1,
+                  "velocity": 0.74,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 0
+                    }
+                  ]
+                },
+                {
+                  "id": "n2",
+                  "at": 1,
+                  "duration": 1,
+                  "velocity": 0.65,
+                  "notes": [
+                    {
+                      "string": 2,
+                      "fret": 3,
+                      "finger": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "n3",
+                  "at": 2,
+                  "duration": 1,
+                  "velocity": 0.6,
+                  "notes": [
+                    {
+                      "string": 2,
+                      "fret": 1,
+                      "finger": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "n4",
+                  "at": 3,
+                  "duration": 1,
+                  "velocity": 0.54,
+                  "notes": [
+                    {
+                      "string": 3,
+                      "fret": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "id": "two-voices",
+      "title": "Two Voices",
+      "play": "music"
+    },
+    {
+      "music": {
+        "kind": "song",
+        "bpm": 75,
+        "meter": [
+          4,
+          4
+        ],
+        "instrument": "acoustic",
+        "style": "pick",
+        "sections": [
+          {
+            "id": "a",
+            "name": "A · Return to C",
+            "music": {
+              "kind": "events",
+              "timebase": "beats",
+              "events": [
+                {
+                  "id": "n1",
+                  "at": 0,
+                  "duration": 1,
+                  "velocity": 0.69,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 0
+                    }
+                  ]
+                },
+                {
+                  "id": "n2",
+                  "at": 1,
+                  "duration": 1,
+                  "velocity": 0.57,
+                  "notes": [
+                    {
+                      "string": 2,
+                      "fret": 1,
+                      "finger": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "n3",
+                  "at": 2,
+                  "duration": 1,
+                  "velocity": 0.78,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 3,
+                      "finger": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "n4",
+                  "at": 3,
+                  "duration": 1,
+                  "velocity": 0.57,
+                  "notes": [
+                    {
+                      "string": 2,
+                      "fret": 1,
+                      "finger": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "b",
+            "name": "B · Quarter notes",
+            "music": {
+              "kind": "events",
+              "timebase": "beats",
+              "events": [
+                {
+                  "id": "n1",
+                  "at": 0,
+                  "duration": 1,
+                  "velocity": 0.67,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 0
+                    }
+                  ]
+                },
+                {
+                  "id": "n3",
+                  "at": 1,
+                  "duration": 1,
+                  "velocity": 0.72,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 1,
+                      "finger": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "n5",
+                  "at": 2,
+                  "duration": 1,
+                  "velocity": 0.85,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 3,
+                      "finger": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "n7",
+                  "at": 3,
+                  "duration": 1,
+                  "velocity": 0.72,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 1,
+                      "finger": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "c",
+            "name": "C · Descent",
+            "music": {
+              "kind": "events",
+              "timebase": "beats",
+              "events": [
+                {
+                  "id": "n1",
+                  "at": 0,
+                  "duration": 1,
+                  "velocity": 0.74,
+                  "notes": [
+                    {
+                      "string": 1,
+                      "fret": 0
+                    }
+                  ]
+                },
+                {
+                  "id": "n2",
+                  "at": 1,
+                  "duration": 1,
+                  "velocity": 0.65,
+                  "notes": [
+                    {
+                      "string": 2,
+                      "fret": 3,
+                      "finger": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "n3",
+                  "at": 2,
+                  "duration": 1,
+                  "velocity": 0.6,
+                  "notes": [
+                    {
+                      "string": 2,
+                      "fret": 1,
+                      "finger": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "n4",
+                  "at": 3,
+                  "duration": 1,
+                  "velocity": 0.54,
+                  "notes": [
+                    {
+                      "string": 3,
+                      "fret": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "id": "two-voices-easy",
+      "title": "Two Voices · Easy",
+      "play": "music"
+    }
+  ]
+}

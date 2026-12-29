@@ -538,6 +538,34 @@ class Check:
 
     strum = pattern = picking
 
+    def music(self, item):
+        music = item["music"]
+        kinds = {"note", "notes", "events", "tab", "chord", "progression", "scale", "textTab", "sheet"}
+        if not isinstance(music, dict):
+            yield "music needs an object."
+            return
+        parts = music.get("sections") if music.get("kind") == "song" else [{"music": music}]
+        if not isinstance(parts, list) or not parts:
+            yield "Supply one or more song sections."
+            return
+        for n, section in enumerate(parts, 1):
+            p = section.get("music") if isinstance(section, dict) else None
+            if not isinstance(p, dict) or not isinstance(p.get("kind"), str) or p["kind"] not in kinds:
+                yield f"Section {n} needs a supported music kind."
+                continue
+            if p["kind"] in ("textTab", "sheet") and not (
+                isinstance(p.get("text"), str) and p["text"].strip()
+            ):
+                yield f"Section {n} needs nonempty text."
+            if p["kind"] in ("events", "tab"):
+                events = p.get("events")
+                if not isinstance(events, list) or not events or not all(isinstance(e, dict) for e in events):
+                    yield f"Section {n} needs a list of events."
+        for field in ("directions", "phrases"):
+            rows = item.get(field, [])
+            if not isinstance(rows, list) or any(not isinstance(r, dict) for r in rows):
+                yield f"{field} needs a list of objects."
+
     def cues(self, item):
         cues = item["cues"]
         if isinstance(cues, dict):

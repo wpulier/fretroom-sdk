@@ -95,7 +95,7 @@ def folder_files(out, source):
     """What somebody unpacks: the page, what starts it, and the guitar."""
     items = {"sdk/"+key: path.read_bytes() for key, path in source.items()}
     items.update(page_files(out))
-    for key in ("start.py", "check.py", "README.md", "lessons/README.md",
+    for key in ("start.py", "control.py", "check.py", "README.md", "lessons/README.md",
                 "example/index.html", "example/app.js"):
         path = Path("starter") / key
         require(path.is_file() and not path.is_symlink(), key)

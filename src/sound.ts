@@ -141,11 +141,14 @@ export class Sound {
     this.output.gain.setTargetAtTime(level, this.now, 0.012)
     this.filter.frequency.setTargetAtTime(cutoff, this.now, 0.012)
   }
-  constructor(
-    public index: Record<string, Sample>,
-    public failure: () => void,
-    private assets = '',
-  ) {}
+  index: Record<string, Sample>
+  failure: () => void
+  private assets: string
+  constructor(index: Record<string, Sample>, failure: () => void, assets = '') {
+    this.index = index
+    this.failure = failure
+    this.assets = assets
+  }
   get now() {
     return this.ctx?.currentTime ?? 0
   }

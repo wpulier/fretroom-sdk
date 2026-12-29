@@ -37,7 +37,7 @@ const expected = [
   'lessons/phrase.json',
   'lessons/movement.json',
   ...[
-    'authoring',
+    'session', 'authoring',
     'live',
     'board-types',
     'boards',
@@ -124,7 +124,7 @@ const pages = [
   'editor.html',
   'motion.html',
   'playground.html',
-  'playground.js',
+  'control.js', 'playground.js',
   'playground.css',
   'pieces.js',
   'tab.js',

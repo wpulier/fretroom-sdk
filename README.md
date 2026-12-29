@@ -1,18 +1,28 @@
 # Fretroom Guitar SDK
 
-[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.14.1](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.14.1.tgz)
+[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for your agent**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.14.2](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.14.2.tgz)
 
 Turn chords, note events and timed gestures into a playable guitar in a browser. Drive an acoustic or electric instrument, position fingers, bend and pick strings, overlay intervals and respond to taps or MIDI messages. The SDK provides rendering and playback. Your app decides what to teach, what to score and when to advance.
 
 ## Play it in a minute
 
-[Download the lesson space](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.14.1.zip). It is the [Playground](https://wpulier.github.io/fretroom-sdk/playground.html) on your own computer, where every lesson is a file that you or your coding agent can write. Both 3D guitars, hands, lighting and sounds are included. It needs Python 3.9 or newer, and no package, account or API key.
+[Download the music player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.14.2.zip). It is the [Playground](https://wpulier.github.io/fretroom-sdk/playground.html) on your own computer, where every set is a file that you or your coding agent can write. Both 3D guitars, hands, lighting and sounds are included. It needs Python 3.9 or newer, and no package, account or API key.
 
 1. Verify your download against [SHA256SUMS](SHA256SUMS) before unpacking.
 2. Extract the ZIP and run `python3 start.py` inside the Fretroom-lessons folder.
-3. Open the address that it prints. Play an example, or press **New lesson**.
+3. Open the address that it prints. Play an example, or press **New set**.
 
 For an app of your own, start from the small one in `example/`. The same address shows it at `/example/`.
+
+## Save and loop music
+
+A **set** holds pieces in the order you choose. A **piece** can be a song, an arpeggio, a riff, a progression or an exercise. Choose **New set** and **Music loop**, or choose **Import** for SDK JSON. Play **Whole piece** or select a section. Move the camera or switch between notes, intervals and finger numbers as the loop repeats. Open the piece title menu to **Save a copy** or **Download set**. Local saves still use the existing `lessons/` folder.
+
+A new piece only needs the notation. Give the connected assistant the `save_music` tool or run `python3 control.py save_music - < score.json` with the local player visible. The reply includes the saved file, piece link and revision. With the app closed, a new `lessons/warmup.json` can contain the same raw SDK score.
+
+Connect an assistant to the local app with [the command and MCP guide](starter/lessons/README.md#connected-assistants). Developers can use [the same controls from JavaScript](SDK.md#direct-a-performance). Try [two versions of String crossings](examples/string-crossings.json), or [an example with timed directions](examples/session-study.json).
+
+To export a local lesson after building, install FFmpeg and Chrome or set `CHROME` to a Chromium executable. Run `npm run export:video -- examples/session-study.json study.mp4 --item thirds --height 1080 --fps 30`. Choose 2160 for 4K. The renderer uses local samples and writes timed captions into the film. Use `--no-captions` for a clean take, `--seconds 2` for a short proof or `--flat` for the 2D board. Rendering can take longer than playback. Keep asset attribution with the finished film as described in [ASSETS.md](ASSETS.md).
 
 ## Work on the hands
 
@@ -52,11 +62,11 @@ Try [songs, chords, structured events, pasted TAB and live edits](SDK.md#from-a-
 
 ## Start with JavaScript
 
-Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.14.1.tgz), then extract it into your web root.
+Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.14.2.tgz), then extract it into your web root.
 
 ```sh
 mkdir -p public/sdk
-tar -xzf fretroom-guitar-3.14.1.tgz --strip-components=1 -C public/sdk
+tar -xzf fretroom-guitar-3.14.2.tgz --strip-components=1 -C public/sdk
 ```
 
 Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`. Open [the local demo](http://127.0.0.1:8000/).
@@ -79,7 +89,7 @@ Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127
 </script>
 ```
 
-TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.14.1.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
+TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.14.2.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
 
 ## Explore
 
@@ -95,7 +105,7 @@ TypeScript projects can install the archive locally with `npm install ./fretroom
 
 ## Develop
 
-Use Node 24 and Python 3.9 or newer. Run `npm ci --ignore-scripts`, `npm run build`, then `npm test`. Run `npm run test:install` to check the packed SDK inside a new app. [The hand checks](authoring/HANDS.md#make-a-first-edit) need no browser. Run `npm run test:regression` with Chrome installed to test the generated tarball without starting a server or enabling audio. Run `npm run preview` to serve [the built website](http://127.0.0.1:5193/). With Chrome installed, run `npm run test:browser` in another terminal. The website is built in `dist/` with a checked list of files. Only that directory belongs on the Pages branch.
+Use Node 24 and Python 3.9 or newer. Run `npm ci --ignore-scripts`, `npm run build`, then `npm test`. Run `npm run benchmark:session` to measure warm edits. Run `npm run test:control` with Chrome for the packaged assistant workflow, or use `CHROME=/path/to/chromium FLAT=1 npm run test:control` for the 2D fallback. Run `npm run test:install` to check the packed SDK inside a new app. [The hand checks](authoring/HANDS.md#make-a-first-edit) need no browser. Run `npm run test:regression` with Chrome installed to test the generated tarball without starting a server or enabling audio. Run `npm run preview` to serve [the built website](http://127.0.0.1:5193/). With Chrome installed, run `npm run test:browser` in another terminal. The website is built in `dist/` with a checked list of files. Only that directory belongs on the Pages branch.
 
 ## License
 

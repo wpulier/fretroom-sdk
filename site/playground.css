@@ -119,6 +119,7 @@ body {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+#importSet,
 #newLesson {
   align-self: center;
   border: 0;
@@ -127,6 +128,7 @@ body {
   gap: 6px;
   flex: none;
 }
+#importSet svg,
 #newLesson svg,
 .head svg {
   flex: none;
@@ -664,6 +666,14 @@ main:has(#editor:not([hidden])) {
   border-radius: 0 0 6px 6px;
   margin-top: 4px;
 }
+#rehearsal:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#phrase { max-width: min(210px, 42vw); }
+#mode { color: var(--ink); font-weight: 600; }
 #choices {
   display: contents;
 }
@@ -1885,6 +1895,8 @@ dd {
   .docs {
     padding-left: 8px;
   }
+  #importSet, #newLesson { padding-inline: 6px; margin-left: 3px; }
+  #importSet span,
   #newLesson span {
     display: none;
   }
@@ -1922,6 +1934,10 @@ dd {
   #onPaper :is(#onChords, #onSheet) {
     flex: 1 1 100%;
     max-width: none;
+  }
+  .scene[data-flat='true'] {
+    height: min(37vh, 84vw);
+    min-height: 230px;
   }
   .room[data-empty] .scene {
     height: 60vh;

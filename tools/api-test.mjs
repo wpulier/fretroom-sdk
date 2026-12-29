@@ -1,7 +1,14 @@
 import { strict as assert } from 'node:assert'
 import * as api from '../sdk/guitar.js'
 import { readFileSync } from 'node:fs'
+assert.equal(
+  api.version,
+  JSON.parse(readFileSync('sdk/package.json', 'utf8')).version,
+)
 for (const method of [
+  'createMusicPiece',
+  'createMusicSet',
+  'createPerformanceSession',
   'createGuitar',
   'createBoards',
   'boardFrame',

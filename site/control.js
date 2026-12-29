@@ -1,0 +1,426 @@
+// Only the local lesson server opens this channel. All content is data.
+import {
+  createMusicPiece,
+  editPerformance,
+  performanceCapabilities,
+} from './sdk/guitar.js'
+
+function wave(buffer) {
+  const n = buffer.length
+  const view = new DataView(new ArrayBuffer(44 + n * 4))
+  const put = (at, s) =>
+    [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)))
+  put(0, 'RIFF')
+  put(8, 'WAVEfmt ')
+  put(36, 'data')
+  for (const [at, x] of [
+    [4, 36 + n * 4],
+    [16, 16],
+    [24, buffer.sampleRate],
+    [28, buffer.sampleRate * 4],
+    [40, n * 4],
+  ])
+    view.setUint32(at, x, true)
+  for (const [at, x] of [
+    [20, 1],
+    [22, 2],
+    [32, 4],
+    [34, 16],
+  ])
+    view.setUint16(at, x, true)
+  for (let c = 0; c < 2; c++) {
+    const data = buffer.getChannelData(c)
+    for (let i = 0; i < n; i++)
+      view.setInt16(
+        44 + i * 4 + 2 * c,
+        32767 * Math.max(-1, Math.min(1, data[i])),
+        true,
+      )
+  }
+  const bytes = new Uint8Array(view.buffer)
+  let raw = ''
+  for (let i = 0; i < bytes.length; i += 8192)
+    raw += String.fromCharCode(...bytes.subarray(i, i + 8192))
+  return { type: 'audio', mimeType: 'audio/wav', data: btoa(raw) }
+}
+
+export function connectControl({
+  space,
+  session,
+  app,
+  guitar,
+  getProgram,
+  resume,
+  cancelCount,
+}) {
+  if (!space.local) return
+  const $ = (id) => document.getElementById(id)
+  let undo,
+    stream,
+    chain = Promise.resolve()
+  const directed = () => app.current?.directed
+  const status = () => {
+    const {
+      camera,
+      labels,
+      labelStyle,
+      octaves,
+      markers,
+      hiddenLayers,
+      guides,
+      callouts,
+    } = guitar.snapshot()
+    return {
+      ...space.address(),
+      set: space.lesson?.id,
+      pieceId: space.item?.id,
+      clock: getProgram().snapshot(),
+      duration: app.current.duration,
+      audio: guitar.audioState(),
+      backend: guitar.backend,
+      camera,
+      labels,
+      labelStyle,
+      octaves,
+      markers,
+      hiddenLayers,
+      guides,
+      callouts,
+      ...(directed() && {
+        controls: session.controls,
+        sections: session.track.phrases,
+        phrases: session.track.phrases,
+        mode: $('mode').value,
+      }),
+    }
+  }
+  async function run({ tool, args = {} }) {
+    if (tool === 'save_music') {
+      const { music, title, set, pieceId, rev } = args
+      if (!music || typeof music.kind !== 'string')
+        throw Error('Supply a MusicInput in music.')
+      if (
+        Object.keys(args).some(
+          (k) => !['music', 'title', 'set', 'pieceId', 'rev'].includes(k),
+        )
+      )
+        throw Error(
+          'Use music with an optional title and set. Use direct for live controls.',
+        )
+      if (
+        set !== undefined &&
+        (typeof set !== 'string' || !/^[a-z0-9][a-z0-9-]{0,60}$/.test(set))
+      )
+        throw Error('Invalid set ID')
+      const id = set ?? space.lesson?.id ?? 'music'
+      const doc = space.read(id)
+      const old =
+        pieceId === undefined
+          ? undefined
+          : doc?.items.find((p) => p.id === pieceId)
+      if (pieceId !== undefined && (!set || !rev || old?.play !== 'music'))
+        throw Error(
+          'To replace music, supply the saved set, pieceId and latest rev.',
+        )
+      const item = {
+        ...old,
+        ...createMusicPiece(music, { id: pieceId, title: title ?? old?.title }),
+      }
+      if (item.music.kind === 'sheet') delete item.sheet
+      if (!pieceId && doc?.items.some((p) => p.id === item.id))
+        throw Error('Piece ID already in use. Try saving again.')
+      if (!pieceId && title === undefined) {
+        const names = new Set(doc?.items.map((p) => p.title))
+        const base = item.title
+        for (let n = 2; names.has(item.title); n++) item.title = base + ' ' + n
+      }
+      // New scores only append against the observed revision. The same
+      // checked publish path guards both this write and explicit edits.
+      const saved = await run({
+        tool: 'apply',
+        args: {
+          set: id,
+          name: id === 'music' ? 'My music' : id.replaceAll('-', ' '),
+          rev: rev === undefined ? doc?.rev : rev,
+          piece: item,
+        },
+      })
+      if (!saved.ok) return saved
+      const url = new URL(location.pathname, location.origin)
+      url.search = new URLSearchParams({ lesson: id, item: item.id })
+      return {
+        ok: true,
+        set: id,
+        setName: space.lesson.name,
+        pieceId: item.id,
+        title: item.title,
+        file: space.lesson.file,
+        rev: saved.rev,
+        url: url.href,
+        duration: saved.duration,
+        sections: saved.sections,
+        issues: saved.issues,
+      }
+    }
+    if (
+      args.set !== undefined ||
+      args.piece !== undefined ||
+      args.pieceId !== undefined
+    ) {
+      if (
+        (args.set !== undefined && args.lesson !== undefined) ||
+        (args.piece !== undefined && args.item !== undefined) ||
+        (args.pieceId !== undefined && args.itemId !== undefined)
+      )
+        throw Error('Supply one set and one piece')
+      args = {
+        ...args,
+        lesson: args.set ?? args.lesson,
+        item: args.piece ?? args.item,
+        itemId: args.pieceId ?? args.itemId,
+      }
+    }
+    if (tool === 'open') {
+      await space.openPiece(args.lesson, args.itemId)
+      return status()
+    }
+    if (tool === 'capabilities')
+      return {
+        ...status(),
+        ...performanceCapabilities(),
+        controls: [
+          'save_music',
+          ...performanceCapabilities().controls,
+          'list',
+          'open',
+        ],
+        save_music: { music: { kind: 'scale', root: 'C', family: 'major' } },
+        liveControls: directed() ? session.controls : {},
+      }
+    if (tool === 'list') return { sets: space.library() }
+    if (tool === 'inspect')
+      return {
+        ...status(),
+        document: space.read(args.lesson),
+        ...(args.events &&
+          directed() && { events: session.player.arrangement.events }),
+      }
+    if (tool === 'undo') {
+      if (!undo) throw Error('Nothing to undo')
+      const { before, rev, selected } = undo
+      const saved = await space.publish({ ...before, rev }, selected)
+      undo = undefined
+      $('undoTake').hidden = true
+      return { ...status(), rev: saved }
+    }
+    if (tool === 'apply' || tool === 'validate') {
+      const id = args.lesson ?? space.lesson?.id ?? 'music'
+      if (!/^[a-z0-9][a-z0-9-]{0,60}$/.test(id)) throw Error('Invalid set ID')
+      const before = space.read(id) ?? {
+        id,
+        name: args.name ?? 'My music',
+        created: Date.now(),
+        items: [],
+      }
+      if (tool === 'apply' && before.rev !== args.rev)
+        throw Error('Inspect the latest set and include its rev')
+      if (
+        args.item &&
+        args.itemId &&
+        args.item.id &&
+        args.item.id !== args.itemId
+      )
+        throw Error('Conflicting item IDs')
+      const itemId =
+        args.item?.id ??
+        args.itemId ??
+        (!args.item && id === space.lesson?.id ? space.item?.id : undefined)
+      const old = before.items.find((x) => x.id === itemId)
+      if (
+        (args.item && args.edits) ||
+        (tool === 'apply' && !args.item && !args.edits?.length && !args.saveAs)
+      )
+        throw Error('Supply an item with an ID or a list of edits')
+      const piece = args.item ?? old
+      if (!piece || piece.play !== 'music')
+        throw Error('Supply a play="music" item')
+      if (typeof itemId !== 'string' || !/^[\w-]{1,100}$/.test(itemId))
+        throw Error('Invalid piece ID')
+      if (piece.title !== undefined && typeof piece.title !== 'string')
+        throw Error('Invalid piece title')
+      const source = editPerformance(
+        {
+          music: piece.music,
+          directions: piece.directions,
+          phrases: piece.phrases,
+        },
+        args.edits,
+      )
+      const item = { ...piece, ...source, id: itemId }
+      if (args.saveAs !== undefined) {
+        if (
+          !old ||
+          args.item ||
+          typeof args.saveAs?.id !== 'string' ||
+          !/^[\w-]{1,100}$/.test(args.saveAs.id) ||
+          before.items.some((x) => x.id === args.saveAs.id) ||
+          typeof args.saveAs.title !== 'string' ||
+          !args.saveAs.title.trim()
+        )
+          throw Error(
+            'To copy an existing item, supply an unused saveAs.id and a title',
+          )
+        item.id = args.saveAs.id
+        item.title = args.saveAs.title
+      }
+      if (
+        args.item &&
+        (piece.cues !== undefined ||
+          piece.fingers !== undefined ||
+          piece.view !== undefined)
+      )
+        throw Error('Put fingering in music and camera shots in directions')
+      if (
+        args.item &&
+        piece.notes !== undefined &&
+        typeof piece.notes !== 'string' &&
+        !(
+          Array.isArray(piece.notes) &&
+          piece.notes.every((line) => typeof line === 'string')
+        )
+      )
+        throw Error('Lesson notes must be text')
+      if (typeof before.name !== 'string' || !before.name.trim())
+        throw Error('Invalid set name')
+      const tested = await session.validate(source, {
+        events: args.events,
+        warmLoop:
+          !args.saveAs && id === space.lesson?.id && item.id === space.item?.id,
+      })
+      if (!tested.ok || tool === 'validate') return tested
+      const items =
+        old && !args.saveAs
+          ? before.items.map((x) => (x === old ? item : x))
+          : [...before.items, item]
+      const rev = await space.publish({ ...before, items }, item.id)
+      undo = { before, rev, selected: old?.id ?? before.items[0]?.id }
+      $('undoTake').hidden = false
+      return { ...tested, ...status(), rev }
+    }
+    if (tool === 'transport') {
+      if (args.section !== undefined) {
+        if (args.phrase !== undefined) throw Error('Choose a single section')
+        const { section, ...rest } = args
+        args = { ...rest, phrase: section }
+      }
+      cancelCount()
+      if (
+        args.action === 'play' &&
+        guitar.audioState() !== 'disabled' &&
+        guitar.audioState() !== 'running' &&
+        !navigator.userActivation?.hasBeenActive
+      )
+        throw Error('Press Play in the local tab once to enable sound.')
+      if (directed()) {
+        if (args.mode) {
+          if (!['practice', 'learn', 'perform'].includes(args.mode))
+            throw Error('Unknown mode')
+        }
+        const snapshot = await session.transport({
+          ...(args.mode && !args.phrase && { loop: args.mode === 'practice' }),
+          ...args,
+        })
+        if (args.mode) {
+          $('mode').value = args.mode
+          $('leadIn').hidden = args.mode !== 'practice'
+          if (!snapshot.playing) session.player.seek(snapshot.time)
+        }
+        if (args.phrase || args.mode || args.loop !== undefined)
+          $('phrase').value = args.phrase ?? ''
+        $('loop').checked = !!snapshot.loop
+        app.current.once = !snapshot.loop
+        if (args.speed) {
+          $('speed').value = '1'
+          app.state.pace = 100 * snapshot.speed
+          $('bpm').value = app.state.pace
+        }
+      } else {
+        const p = getProgram()
+        if (args.phrase || args.mode) throw Error('Select a music piece first')
+        if (args.speed !== undefined) p.speed(args.speed)
+        if (args.loop !== undefined) p.loop(args.loop)
+        if (args.action === 'play') await p.play(args.at)
+        else if (args.action === 'stop') p.seek(0)
+        else if (args.at !== undefined) p.seek(args.at)
+        else if (args.action === 'pause') p.pause()
+      }
+      return status()
+    }
+    if (tool === 'preview' && args.type === 'frame' && args.at === undefined) {
+      const data = (await guitar.capture()).split(',')[1]
+      return {
+        ...status(),
+        media: { type: 'image', mimeType: 'image/jpeg', data },
+      }
+    }
+    if (!directed()) throw Error('Select a music piece first')
+    if (tool === 'direct') {
+      session.direct(args.shot, args.replace === true)
+      if (!args.shot || args.shot.view || args.shot.camera || args.replace)
+        resume()
+      $('resumeCamera').hidden = !(session.hasCamera || app.state.led)
+      return status()
+    }
+    if (tool === 'preview') {
+      const result = await session.preview(args.type, args.at, args.duration)
+      return {
+        ...status(),
+        media:
+          typeof result === 'string'
+            ? {
+                type: 'image',
+                mimeType: 'image/jpeg',
+                data: result.split(',')[1],
+              }
+            : wave(result),
+      }
+    }
+    throw Error('Unknown tool')
+  }
+  $('undoTake').onclick = () =>
+    run({ tool: 'undo' }).catch((e) => space.toast(e.message))
+  function listen() {
+    stream?.close()
+    if (document.hidden) return
+    stream = new EventSource('control/events')
+    const channel = stream
+    channel.addEventListener('replaced', () => channel.close())
+    stream.onmessage = ({ data }) => {
+      const { tab, id, command, expires } = JSON.parse(data)
+      chain = chain
+        .then(async () => {
+          if (document.hidden || Date.now() > expires * 1000)
+            throw Error('Tab hidden or command expired')
+          return { ok: true, ...(await run(command)) }
+        })
+        .catch((e) => ({ ok: false, error: e.message }))
+        .then((result) =>
+          fetch('control/reply', {
+            method: 'POST',
+            body: JSON.stringify({ tab, id, result }),
+          }),
+        )
+        .catch(() =>
+          space.toast(
+            'Could not confirm the command. Inspect the set before retrying.',
+          ),
+        )
+    }
+  }
+  document.addEventListener('visibilitychange', listen)
+  addEventListener('focus', () => {
+    if (stream?.readyState === EventSource.CLOSED) listen()
+  })
+  addEventListener('pagehide', () => stream?.close())
+  listen()
+}

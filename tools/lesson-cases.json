@@ -41,7 +41,7 @@
       ]
     },
     "says": [
-      "g-to-c.json, piece 2 “First lick”: “solo” is not a “play”. Use one of: tab, chords, chord, scale, arpeggio, strum, pattern, technique, song, notes, cues."
+      "g-to-c.json, piece 2 “First lick”: “solo” is not a “play”. Use one of: music, tab, chords, chord, scale, arpeggio, strum, pattern, technique, song, notes, cues."
     ]
   },
   {
@@ -198,7 +198,7 @@
     "says": [
       "g-to-c.json, piece 1: “rythm” is not known. Did you mean “rhythm”?",
       "g-to-c.json, piece 1: “bpm” is “fast”. Write a number from 20 to 300.",
-      "g-to-c.json, piece 2: “play” is missing. Use one of: tab, chords, chord, scale, arpeggio, strum, pattern, technique, song, notes, cues.",
+      "g-to-c.json, piece 2: “play” is missing. Use one of: music, tab, chords, chord, scale, arpeggio, strum, pattern, technique, song, notes, cues.",
       "g-to-c.json, piece 3: This is not a piece. Write it like { \"play\": \"tab\", … }.",
       "g-to-c.json, piece 4 “Same”: “id” is “a”, like piece 1. Each needs its own."
     ]

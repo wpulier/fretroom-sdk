@@ -17,6 +17,10 @@
     "labels"
   ],
   "plays": {
+    "music": {
+      "needs": ["music"],
+      "takes": ["phrases", "directions"]
+    },
     "tab": {
       "needs": ["tab"],
       "takes": ["each", "rhythm", "meter", "ring", "bpm"]

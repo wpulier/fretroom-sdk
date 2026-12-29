@@ -1,0 +1,465 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { execFile, execFileSync, spawn } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { once } from 'node:events'
+import { promisify } from 'node:util'
+const tmp = mkdtempSync(join(tmpdir(), 'fretroom-control-'))
+const version = JSON.parse(readFileSync('sdk-manifest.json')).version
+const sample = JSON.parse(readFileSync('examples/session-study.json'))
+let browser, server
+const home = join(tmp, 'Fretroom-lessons')
+const cli = async (tool, args = {}) => {
+  try {
+    const { stdout } = await promisify(execFile)(
+      'python3',
+      ['control.py', tool, JSON.stringify(args)],
+      { cwd: home, maxBuffer: 16000000 },
+    )
+    return JSON.parse(stdout)
+  } catch (e) {
+    if (e.stdout) return JSON.parse(e.stdout)
+    throw e
+  }
+}
+try {
+  execFileSync('python3', [
+    '-m',
+    'zipfile',
+    '-e',
+    'dist/downloads/fretroom-lessons-' + version + '.zip',
+    tmp,
+  ])
+  server = spawn('python3', ['start.py', '--port', '5532'], {
+    cwd: home,
+    stdio: ['ignore', 'pipe', 'inherit'],
+  })
+  const url = (await once(server.stdout.setEncoding('utf8'), 'data'))[0].match(
+    /http:\/\/\S+/,
+  )[0]
+  assert.equal(
+    (await fetch(url + 'control', { method: 'POST', body: '{}' })).status,
+    403,
+  )
+  assert.equal((await fetch(url + 'lessons/.controller')).status, 404)
+  browser = await chromium.launch({
+    executablePath: process.env.CHROME,
+    channel: process.env.CHROME ? undefined : 'chrome',
+    args: [
+      '--mute-audio',
+      '--enable-unsafe-swiftshader',
+      ...(process.env.FLAT
+        ? ['--disable-webgl', '--disable-features=WebGPU']
+        : []),
+    ],
+  })
+  const page = await browser.newPage()
+  if (process.env.SOFTWARE_GL) page.setDefaultTimeout(180000)
+  const errors = []
+  page.on('pageerror', (e) => {
+    console.log('page error', e)
+    errors.push(e)
+  })
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') console.log(msg.text().slice(0, 200))
+  })
+  const open = async () => {
+    await page.goto(page.url().startsWith(url) ? page.url() : url)
+    await page.waitForFunction(() => !!window.player, null, {
+      timeout: process.env.SOFTWARE_GL ? 180000 : 90000,
+    })
+    for (let i = 0; i < 10; i++) if ((await cli('capabilities')).ok) return
+    throw Error('No controller')
+  }
+  await open()
+  const item = sample.items[0]
+  const doc = { lesson: 'interval', name: sample.name, item }
+  const checked = await cli('validate', { ...doc, events: true })
+  assert.equal(checked.events?.length, 5, JSON.stringify(checked))
+  assert.equal(checked.ok, true, JSON.stringify(checked))
+  const first = await cli('apply', doc)
+  console.log('Applied with', first.backend)
+  assert.equal(first.ok, true)
+  assert.equal(first.duration, 3750)
+  assert.equal(await page.locator('#title').textContent(), item.title)
+  const inspect = () => cli('inspect', { events: true })
+  let current = await inspect()
+  assert.equal(current.events.length, 5)
+  assert.equal(current.document.rev, first.rev)
+  const rev = first.rev
+  assert.equal(
+    (await cli('apply', { rev, item: { ...item, id: undefined } })).ok,
+    false,
+  )
+  assert.equal((await inspect()).document.rev, rev)
+  const edit = {
+    event: 'third',
+    section: 'shape',
+    occurrence: 2,
+    patch: { notes: [{ string: 1, fret: 1 }] },
+  }
+  const bad = await cli('apply', {
+    rev,
+    edits: [{ ...edit, patch: { notes: [{ string: 1, fret: 30 }] } }],
+  })
+  assert.equal(bad.ok, false)
+  assert.equal((await inspect()).document.rev, rev)
+  const change = await cli('apply', { rev, edits: [edit] })
+  assert.equal(change.ok, true, JSON.stringify(change))
+  current = await inspect()
+  assert.equal(current.events[1].notes[0].fret, 0)
+  assert.equal(current.events[3].notes[0].fret, 1)
+  assert.equal((await cli('apply', { rev, edits: [edit] })).ok, false)
+  const undo = await cli('undo')
+  assert.equal(undo.ok, true, JSON.stringify(undo))
+  assert.equal((await inspect()).events[3].notes[0].fret, 0)
+  const loop = await cli('transport', {
+    phrase: 'second',
+    mode: 'practice',
+    speed: 0.5,
+  })
+  assert.deepEqual(loop.clock.loop, [2500, 3750])
+  assert.equal(loop.clock.time, 2500)
+  assert.equal(loop.clock.speed, 0.5)
+  assert.equal(
+    (await cli('direct', { shot: { view: 'thumb', labels: 'finger' } })).ok,
+    true,
+  )
+  const frame = await cli('preview', { type: 'frame', at: 500 })
+  assert.equal(frame.media?.mimeType, 'image/jpeg', frame.error)
+  assert.ok(frame.media.data.length > 2000)
+  const contrast = await page.evaluate(async (data) => {
+    const img = new Image()
+    img.src = 'data:image/jpeg;base64,' + data
+    await img.decode()
+    const ctx = document.createElement('canvas').getContext('2d')
+    ctx.drawImage(img, 0, 0, 120, 80)
+    const rgb = ctx
+      .getImageData(0, 0, 120, 80)
+      .data.filter((_, i) => i % 4 !== 3)
+    return Math.max(...rgb) - Math.min(...rgb)
+  }, frame.media.data)
+  assert.ok(contrast > 40, 'Preview must contain the rendered guitar')
+  const audio = await cli('preview', { type: 'audio', at: 0, duration: 500 })
+  assert.equal(audio.media?.mimeType, 'audio/wav', audio.error)
+  const wav = Buffer.from(audio.media.data, 'base64')
+  assert.equal(wav.length, 96044)
+  assert.ok(wav.subarray(44).some((x) => x))
+  await page.locator('#play').click()
+  await page.waitForFunction(() =>
+    document.getElementById('play').innerText.includes('Pause'),
+  )
+  const paused = await cli('transport', { action: 'pause' })
+  assert.equal(paused.clock.playing, false)
+  await open()
+  assert.equal((await inspect()).events[3].notes[0].fret, 0)
+  await page.locator('#list .more').click()
+  await page.locator('#adder [data-add=music]').click()
+  await page.waitForFunction(
+    () =>
+      window.player.state.key === 'music' &&
+      document.querySelector('#phrase option[value=upper]'),
+  )
+  assert.equal(await page.locator('#mode').isHidden(), true)
+  await page.locator('#phrase').selectOption('upper')
+  current = await inspect()
+  assert.equal(current.duration, 6000)
+  assert.equal(
+    await page.locator('#views [aria-pressed=true]').getAttribute('data-view'),
+    'front',
+  )
+  assert.deepEqual(current.clock.loop, [3000, 6000])
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
+  if (process.env.FLAT) {
+    await page.setViewportSize({ width: 390, height: 800 })
+    const size = await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.querySelector('#play').getBoundingClientRect().bottom,
+    ])
+    assert.ok(size[0] <= 390 && size[1] <= 800, JSON.stringify(size))
+    // Allow the page to finish saving the locally added step.
+    await page.waitForFunction(async () =>
+      (await (await fetch('lessons')).json()).some((l) => l.items.length === 2),
+    )
+    const state = await inspect()
+    const copy = await cli('apply', {
+      rev: state.document.rev,
+      itemId: state.item,
+      edits: [{ expand: true }, { event: 'event-1', patch: { velocity: 0.4 } }],
+      saveAs: { id: 'softer', title: 'Softer first note' },
+    })
+    assert.equal(copy.ok, true, JSON.stringify(copy))
+    const result = await inspect()
+    assert.equal(result.document.items[1].music.kind, 'scale')
+    assert.equal(result.document.items[2].music.events[0].velocity, 0.4)
+    assert.equal((await cli('undo')).ok, true)
+    assert.equal((await inspect()).document.items.length, 2)
+  }
+  const control = execFileSync('python3', ['control.py', 'mcp'], {
+    cwd: home,
+    input:
+      [
+        {
+          id: 1,
+          method: 'initialize',
+          params: { protocolVersion: '2025-06-18', capabilities: {} },
+        },
+        { method: 'notifications/initialized' },
+        { id: 2, method: 'tools/list' },
+        {
+          id: 3,
+          method: 'tools/call',
+          params: { name: 'inspect', arguments: { events: true } },
+        },
+      ]
+        .map((msg) => JSON.stringify({ jsonrpc: '2.0', ...msg }))
+        .join('\n') + '\n',
+  })
+  const [hello, list, reply] = control
+    .toString()
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line).result)
+  assert.equal(hello.serverInfo.name, 'fretroom')
+  assert.equal(list.tools.length, 11)
+  assert.deepEqual(
+    list.tools.find((t) => t.name === 'save_music').inputSchema.required,
+    ['music'],
+  )
+  assert.equal(reply.isError, false)
+  assert.equal(JSON.parse(reply.content[0].text).events.length, 8)
+  if (process.env.FLAT) {
+    // Round-trip both unscripted pieces through the player and local files.
+    await page.setViewportSize({ width: 1160, height: 790 })
+    const file = readFileSync('examples/string-crossings.json')
+    const set = JSON.parse(file)
+    const upload = async (buffer) =>
+      page.locator('#setFile').setInputFiles({
+        name: 'Set.json',
+        mimeType: 'application/json',
+        buffer,
+      })
+    await upload(file)
+    await page.waitForFunction(() =>
+      document.querySelector('#phrase option[value=b]'),
+    )
+    await page.waitForFunction(async () =>
+      (await (await fetch('lessons')).json()).some(
+        (l) => l.name === 'String crossings',
+      ),
+    )
+    const lib = (await cli('list')).sets
+    const saved = lib.find((s) => s.name === set.name)
+    assert.deepEqual(
+      saved.pieces.map((p) => p.id),
+      set.items.map((p) => p.id),
+    )
+    let now = await inspect()
+    assert.equal(now.set, saved.id)
+    assert.equal(now.pieceId, 'two-voices')
+    assert.equal(now.events.length, 16)
+    assert.deepEqual(now.clock.loop, [0, 9600])
+    assert.deepEqual(
+      now.sections.map((p) => [p.id, p.from, p.to]),
+      [
+        ['a', 0, 3200],
+        ['b', 3200, 6400],
+        ['c', 6400, 9600],
+      ],
+    )
+    assert.equal(await page.locator('#mode').isHidden(), true)
+    const patch = { view: 'fret', labels: 'interval', labelStyle: 'through' }
+    now = await cli('transport', { action: 'play', section: 'b' })
+    assert.equal(now.clock?.playing, true, JSON.stringify(now))
+    assert.deepEqual(now.clock.loop, [3200, 6400])
+    now = await cli('direct', { shot: patch })
+    assert.deepEqual(now.controls, patch)
+    assert.equal(await page.locator('#labels').inputValue(), 'interval')
+    const requests = []
+    page.on('request', (r) => {
+      if (new URL(r.url()).pathname.includes('/audio/')) requests.push(r.url())
+    })
+    const warm = await cli('validate', {
+      set: saved.id,
+      piece: { ...set.items[1], id: 'two-voices' },
+    })
+    assert.equal(warm.ok, true)
+    const edit = await cli('apply', {
+      set: saved.id,
+      rev: (await inspect()).document.rev,
+      piece: { ...set.items[1], id: 'two-voices' },
+    })
+    assert.equal(edit.ok, true, JSON.stringify(edit))
+    assert.deepEqual(edit.controls, patch)
+    assert.deepEqual(requests, [])
+    assert.equal(edit.clock.playing, true)
+    assert.deepEqual(edit.clock.loop, [3200, 6400])
+    assert.equal((await inspect()).events.length, 12)
+    const lens = await cli('direct', {
+      shot: { view: 'pick', camera: { orbit: [0.3, -0.24], zoom: 0.55 } },
+    })
+    assert.equal(lens.labels, 'interval')
+    assert.equal(lens.clock.playing, true)
+    assert.equal(
+      (await cli('direct', { shot: { labels: 'note' } })).controls.view,
+      'pick',
+    )
+    assert.equal(await page.locator('#labels').inputValue(), 'note')
+    await cli('transport', { action: 'pause' })
+    assert.equal((await cli('undo')).ok, true)
+    const choose = async (text) => {
+      await page.locator('#choose').click()
+      await page.locator('#titles').getByText(text, { exact: true }).click()
+    }
+    await choose('Save a copy')
+    await page.waitForFunction(async () =>
+      (await (await fetch('lessons')).json()).some(
+        (l) => l.name === 'String crossings' && l.items.length === 3,
+      ),
+    )
+    now = await inspect()
+    assert.equal(now.document.items.length, 3)
+    assert.notEqual(now.pieceId, 'two-voices')
+    const download = page.waitForEvent('download')
+    await choose('Download set')
+    const downloaded = readFileSync(await (await download).path())
+    const exported = JSON.parse(downloaded)
+    assert.equal(exported.items.length, 3)
+    for (const [i, piece] of exported.items.entries()) {
+      assert.deepEqual(piece.music, set.items[i === 1 ? 1 : 0].music)
+      assert.equal(piece.directions, undefined)
+      assert.equal(piece.phrases, undefined)
+    }
+    await open()
+    const opened = await cli('open', {
+      set: saved.id,
+      pieceId: 'two-voices-easy',
+    })
+    assert.equal(opened.ok, true, JSON.stringify(opened))
+    assert.equal(opened.pieceId, 'two-voices-easy')
+    assert.equal((await inspect()).events.length, 12)
+    assert.deepEqual(opened.controls, {})
+    await upload(downloaded)
+    await page.waitForFunction(
+      async () =>
+        (await (await fetch('lessons')).json()).filter((l) =>
+          l.name.startsWith('String crossings'),
+        ).length === 2,
+    )
+    const restored = await inspect()
+    assert.notEqual(restored.set, saved.id)
+    assert.deepEqual(restored.document.items, exported.items)
+    console.log(
+      'PASS import, play section, live edits and views, save a copy, download, reload and reopen',
+    )
+  }
+  // A connected assistant supplies only the score. No inspect, validation,
+  // transport, player, or camera instructions are necessary.
+  await page.goto(url)
+  await page.waitForFunction(() => !!window.player)
+  const song = {
+    kind: 'song',
+    bpm: 120,
+    sections: [
+      {
+        name: 'Pulse',
+        music: {
+          kind: 'notes',
+          notes: [{ string: 2, fret: 1, finger: 1 }, 'E4'],
+        },
+      },
+      { name: 'Change', music: { kind: 'chord', chord: 'Am' } },
+    ],
+  }
+  // Let Playwright service the planner worker while the MCP call is pending.
+  const request = promisify(execFile)('python3', ['control.py', 'mcp'], {
+    cwd: home,
+  })
+  request.child.stdin.end(
+    JSON.stringify({
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: { name: 'save_music', arguments: { music: song } },
+    }) + '\n',
+  )
+  const message = (await request).stdout
+  const savedScore = JSON.parse(JSON.parse(message).result.content[0].text)
+  assert.equal(savedScore.ok, true, JSON.stringify(savedScore))
+  assert.equal(savedScore.set, 'music')
+  assert.equal(savedScore.setName, 'My music')
+  assert.equal(savedScore.file, join(home, 'lessons', 'music.json'))
+  assert.deepEqual(
+    savedScore.sections.map((p) => p.id),
+    ['section-1', 'section-2'],
+  )
+  assert.equal(savedScore.duration, 1000)
+  assert.equal(savedScore.camera, undefined)
+  const stored = () => JSON.parse(readFileSync(savedScore.file))
+  const firstPiece = stored().items[0]
+  assert.equal(firstPiece.id, savedScore.pieceId)
+  assert.equal(firstPiece.music.sections[0].music.notes[0].finger, 1)
+  assert.deepEqual(Object.keys(firstPiece).sort(), [
+    'id',
+    'music',
+    'play',
+    'title',
+  ])
+  assert.deepEqual((await inspect()).clock.loop, [0, 1000])
+  assert.equal(await page.locator('#mode').isHidden(), true)
+  const sheet = {
+    kind: 'sheet',
+    text: '[C:2]Start [G:2]here\n[Am]Finish',
+    bpm: 120,
+  }
+  const other = await cli('save_music', sheet)
+  assert.equal(other.ok, true, JSON.stringify(other))
+  assert.equal(other.duration, 4000)
+  assert.equal(other.file, savedScore.file)
+  assert.notEqual(other.pieceId, savedScore.pieceId)
+  assert.equal(stored().items.length, 2)
+  assert.equal(stored().items[1].music.text, sheet.text)
+  assert.equal(stored().items[1].sheet, undefined)
+  assert.match(await page.locator('#onSheet').innerText(), /Finish/)
+  const updated = {
+    music: { kind: 'scale', root: 'D' },
+    set: other.set,
+    pieceId: other.pieceId,
+    rev: other.rev,
+  }
+  const invalid = await cli('save_music', {
+    music: { kind: 'events', events: [{ notes: [{ string: 7, fret: 99 }] }] },
+  })
+  assert.equal(invalid.ok, false)
+  assert.equal(
+    (await cli('save_music', { ...updated, rev: savedScore.rev })).ok,
+    false,
+  )
+  assert.equal(
+    (await cli('save_music', { ...updated, rev: undefined })).ok,
+    false,
+  )
+  assert.equal((await inspect()).document.rev, other.rev)
+  const revised = await cli('save_music', updated)
+  assert.equal(revised.ok, true, JSON.stringify(revised))
+  assert.equal(stored().items.length, 2)
+  assert.equal(stored().items[1].music.root, 'D')
+  assert.deepEqual(stored().items[0].music, firstPiece.music)
+  assert.equal(new URL(savedScore.url).pathname, new URL(url).pathname)
+  assert.equal((await page.goto(savedScore.url)).status(), 200)
+  await page.waitForFunction(() => !!window.player)
+  assert.equal((await inspect()).pieceId, savedScore.pieceId)
+  console.log(
+    'PASS music-only MCP save, automatic sections, sheets, revision checks and reopen',
+  )
+  assert.deepEqual(errors, [])
+  console.log(
+    'PASS packaged local controls, revisions, practice, previews, reload, MCP',
+  )
+} finally {
+  await browser?.close()
+  server?.kill()
+  rmSync(tmp, { recursive: true, force: true })
+}

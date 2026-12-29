@@ -1292,9 +1292,17 @@ export function planPalm(
   // scales half of their way falls in the middle half of that time.
   // Where the whole row goes on to other frets they cannot, since some still hold a note
   // until the next one is down. Then they all go together, right after it.
+  // The distance between two settled positions is constant across all frames
+  // and contact probes. Build it only once for each adjacent pair.
+  const shifts = new Map<Stage, number>()
+  for (let i = 1; i < stages.length; i++) {
+    const a = stages[i - 1],
+      b = stages[i]
+    if (a.line !== undefined && a.line === b.line) shifts.set(b, shifted(a, b))
+  }
   const drifting = (a: Stage, b: Stage, time: number) => {
     if (a.line === undefined || a.line !== b.line) return b.arrive(time)
-    const goes = shifted(a, b)
+    const goes = shifts.get(b)!
     const lead = (1 - goes) * Math.min(200, (b.from - a.from) / 2),
       lag = (1 - 0.25 * goes) * Math.min(200, (b.until - b.from) / 2)
     const u = evenly((time - b.from + lead) / (lead + lag), 1 / 8)
@@ -1311,6 +1319,37 @@ export function planPalm(
     over: overAt(stage, time),
     ...(stage.sliding ? {} : { among: stage.among, turn: stage.turn }),
   })
+  // Each transition is clamped at both ends. Include its anticipation, the
+  // free fingers (up to 200 ms either way) and any overlap with neighbours.
+  // Prefix / suffix bounds also work for cuts and dense, overlapping grips.
+  const starts = stages.map((s) => Math.min(s.start, s.from) - 400)
+  const settledBy = stages.map((s) => Math.max(s.end, s.from) + 400)
+  for (let i = 1; i < stages.length; i++) {
+    if (stages[i].arrive(starts[i]) !== 0) starts[i] = -Infinity
+    if (stages[i].arrive(settledBy[i]) !== 1) settledBy[i] = Infinity
+    if (i > 1) settledBy[i] = Math.max(settledBy[i], settledBy[i - 1])
+  }
+  for (let i = starts.length - 2; i > 0; i--)
+    starts[i] = Math.min(starts[i], starts[i + 1])
+  // Index 0 is the starting pose. Never discard the grip before a transition.
+  const upper = (bounds: number[], time: number) => {
+    let lo = 1,
+      hi = bounds.length
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (bounds[mid] <= time) lo = mid + 1
+      else hi = mid
+    }
+    return lo
+  }
+  function nearby(
+    first: number,
+    last: number,
+    visit: (stage: Stage, i: number) => void,
+  ) {
+    const stop = Math.min(upper(starts, last), stages.length)
+    for (let i = upper(settledBy, first) - 1; i < stop; i++) visit(stages[i], i)
+  }
   // The grips that the arm is between. It never goes from one guitar to another.
   const cuts = seq.keys.flatMap((key, i) =>
     i && seq.keys[i - 1].state.instrument !== key.state.instrument
@@ -1325,7 +1364,7 @@ export function planPalm(
     const [first, last] = [looks[0].by, looks.at(-1)!.by].map(within)
     const arm: Rested[] = []
     let sum = 0
-    stages.forEach((stage, i) => {
+    nearby(first, last, (stage, i) => {
       const next = stages[i + 1]
       if ((i && stage.arrive(last) <= 0) || (next && next.arrive(first) >= 1))
         return
@@ -1359,7 +1398,7 @@ export function planPalm(
       speed = 0
     const rests = resting(time)
     const gives = giving(time)
-    stages.forEach((stage, i) => {
+    nearby(time - 40, time + 900, (stage, i) => {
       const next = stages[i + 1]
       const share = (time: number) =>
         Math.max(

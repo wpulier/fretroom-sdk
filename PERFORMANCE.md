@@ -1,6 +1,14 @@
-# Fretroom Guitar 3.14.1 performance report
+# Fretroom Guitar 3.14.2 performance report
 
-## Strumming in lessons
+## Preparing an edit in 3.14.2
+
+The planner indexes nearby attacks and hand positions. A velocity-only change rechecks the affected contacts and their neighbours. A new grip, note timing, instrument or technique invalidates that shortcut. A change confined to camera cues or teaching text reuses the prepared player.
+
+Run `npm run benchmark:session` after building with Node 24. It changes the dynamics of four bars within a 512-note fingerstyle exercise, warms up three times and measures twenty passes. One Linux run gave a median of 143 ms and a 95th percentile of 261 ms for resolving the music and scoring the take. Timing varies with load. These figures exclude browser drawing, worker messaging, audio startup, disk writes and the wait for a playback boundary.
+
+In a comparison against 3.13.0, the optimized planner matched the original at 4,378 sampled times across nine pieces and scale exercises. `npm test` also compares cached and uncached attacks after a dynamics edit and a grip change.
+
+## Strumming in lessons in 3.14.1
 
 The default **Strumming** example uses a different spread on upstrokes, accelerates across the strings and caps the spread at high tempo. The earlier evenly spaced test missed an abrupt lift just outside the first and last strings. The pick now has room to turn beyond those strings. A full sweep enters and leaves at a speed derived from the actual release spacing. The shoulder anticipates and settles over a stroke, evaluated from the score at the requested time. A single note or an unplayed string beside a partial sweep still calls for the tighter lift.
 

@@ -11,6 +11,8 @@ import {
   type ResolvedEvent,
 } from './authoring.ts'
 import {
+  scheduleAudio,
+  score,
   scoring,
   type Program,
   type MutableProgram,
@@ -19,7 +21,7 @@ import {
 import { inTurns } from './turns.ts'
 import type { Guitar } from './guitar.ts'
 import type { Patch, GuitarState } from './program.ts'
-import type { Sound } from './sound.ts'
+import { Sound } from './sound.ts'
 import type { Kind, Spec } from './music.ts'
 import { cachedPluckContacts } from './hands.ts'
 
@@ -55,6 +57,10 @@ export type LessonPlayer = Program & {
   readonly arrangement: Arrangement
   /** Return an editable snapshot of the current performance in milliseconds. */
   exportMusic(): MusicInput
+  redraw?(): void
+  resumeLoop?(from: number, to: number, at: number, rate: number): Promise<void>
+  warmLoop?(from: number, to: number, speed: number): Promise<void>
+  renderAudio(from?: number, to?: number, speed?: number): Promise<AudioBuffer>
   show(options?: MusicView): void
   view(options: MusicView): void
   changeChord(chord: string, options?: ChangeOptions): RevisionRequest
@@ -73,11 +79,22 @@ export type Audition = (
   | ({ note: string | number } & LessonNote)
 ) & { durationMs?: number }
 
+// Edited loops and audio previews usually reuse the same recordings. Share
+// decoded 48 kHz samples within one guitar, never context-specific audio nodes.
+const previewSamples = new WeakMap<Sound, Map<string, AudioBuffer>>()
+
 type Host = {
+  base?: GuitarState
+  assets?: string
+  bufferLoops?: boolean
   guitar: Guitar
   resolve: (
     ...args: Parameters<typeof resolveMusic>
   ) => Promise<ReturnType<typeof resolveMusic>>
+  plan?: (
+    args: Parameters<typeof resolveMusic>,
+    base: GuitarState,
+  ) => Promise<ReturnType<typeof resolveMusic> & { checked?: boolean }>
   specs: Record<Kind, Spec>
   sound: () => Sound | undefined
   transport: (
@@ -97,21 +114,23 @@ function invalid(message: string, code = 'EDIT'): MusicIssue[] {
 function verify(a: Arrangement, plan: Score) {
   // A dead stroke still produces an attack. Mutes and rests do not.
   const heard = new Set(plan.voices.map((v) => v.s + '@' + v.at))
+  let first = 0
   for (let i = 0; i < a.events.length; i++) {
     const e = a.events[i],
       next = a.events[i + 1]?.at ?? a.duration
+    while (first < plan.voices.length && plan.voices[first].at < e.at) first++
+    const strummed = new Set<number>()
+    for (
+      let j = first;
+      j < plan.voices.length && plan.voices[j].at < next;
+      j++
+    ) {
+      const v = plan.voices[j]
+      if (v.type === 'strum') strummed.add(v.s)
+    }
     for (const n of e.notes) {
       if (heard.has(n.string + '@' + e.at)) continue
-      if (
-        plan.voices.some(
-          (v) =>
-            v.at >= e.at &&
-            v.at < next &&
-            v.s === n.string &&
-            v.type === 'strum',
-        )
-      )
-        continue
+      if (strummed.has(n.string)) continue
       return {
         issues: [
           {
@@ -132,18 +151,32 @@ function verify(a: Arrangement, plan: Score) {
   return { plan }
 }
 
+/** Check every attack with the same pose and pad solver used for playback.
+ * Intended for workers and offline validation with the packaged model specs. */
+export function checkPerformance(
+  a: Arrangement,
+  base: GuitarState,
+  specs: Record<Kind, Spec>,
+) {
+  return (
+    verify(a, score(base, a.cues, specs, cachedPluckContacts, true)).issues ??
+    []
+  )
+}
 export async function prepareMusic(
   host: Host,
   input: MusicInput,
 ): Promise<PrepareResult> {
   const g = host.guitar
-  const base = g.snapshot()
+  const base = host.base ?? g.snapshot()
   const defaults = {
     instrument: base.instrument,
     tuning: base.tuning,
     capo: base.capo,
   }
-  const result = await host.resolve(input, defaults)
+  const result = host.plan
+    ? await host.plan([input, defaults], base)
+    : await host.resolve(input, defaults)
   if (!result.ok) return result
   try {
     let current = result.arrangement
@@ -156,7 +189,15 @@ export async function prepareMusic(
     const first = verify(
       current,
       await inTurns(
-        scoring(base, current.cues, host.specs, cachedPluckContacts),
+        scoring(
+          base,
+          current.cues,
+          host.specs,
+          'checked' in result && result.checked
+            ? undefined
+            : cachedPluckContacts,
+          true,
+        ),
         host.guard,
       ),
     )
@@ -476,7 +517,13 @@ export async function prepareMusic(
           const checked = verify(
             candidate,
             await inTurns(
-              scoring(base, candidate.cues, host.specs, cachedPluckContacts),
+              scoring(
+                base,
+                candidate.cues,
+                host.specs,
+                cachedPluckContacts,
+                true,
+              ),
               guard,
             ),
           )
@@ -558,6 +605,7 @@ export async function prepareMusic(
       })
     }
     const player: LessonPlayer = {
+      redraw: raw.redraw,
       onRevision(fn) {
         guard()
         listeners.add(fn)
@@ -567,6 +615,54 @@ export async function prepareMusic(
       },
       get arrangement() {
         return structuredClone(current)
+      },
+      async renderAudio(from = 0, to = raw.duration, speed = 1) {
+        guard()
+        if (
+          !(
+            from >= 0 &&
+            from < to &&
+            to <= raw.duration &&
+            speed >= 0.05 &&
+            speed <= 4
+          )
+        )
+          throw RangeError('Invalid audio window')
+        const seq = { ...plan }
+        const url = host.assets ?? ''
+        const output = host.sound()
+        const index =
+          output?.index ??
+          (await fetch(url + '/audio/index.json').then((r) => r.json()))
+        const ctx = new OfflineAudioContext(
+          2,
+          Math.ceil(((to - from) * 48) / speed),
+          48000,
+        )
+        const bank = new Sound(index, () => {}, url)
+        bank.attach(ctx, ctx.destination)
+        const samples = output && previewSamples.get(output)
+        if (samples) bank.bank = new Map(samples)
+        try {
+          await Promise.all(
+            seq.voices
+              .filter((v) => v.at < to && v.end > from)
+              .map((v) => bank.load(v.kind, v.s, v.recording ?? v.f)),
+          )
+          guard()
+          if (output) {
+            const cache =
+              previewSamples.get(output) ?? new Map<string, AudioBuffer>()
+            for (const [name, sample] of bank.bank)
+              if (!cache.has(name)) cache.set(name, sample)
+            while (cache.size > 24) cache.delete(cache.keys().next().value!)
+            previewSamples.set(output, cache)
+          }
+          scheduleAudio(bank, seq, from, to, 0, speed)
+          return await ctx.startRendering()
+        } finally {
+          bank.output?.disconnect()
+        }
       },
       exportMusic() {
         return structuredClone(exportMusic(current))
@@ -626,6 +722,40 @@ export async function prepareMusic(
         listeners.clear()
         if (host.owns(raw)) g.stop()
       },
+    }
+    if (host.bufferLoops && typeof OfflineAudioContext !== 'undefined') {
+      // At most one rendered range per cached take. Reuse it across seeks.
+      let cached:
+        | { voices: Score['voices']; key: string; audio: Promise<AudioBuffer> }
+        | undefined
+      raw.loopBuffer = (from, to, rate) => {
+        const key = [from, to, rate].join('/')
+        if (cached?.key === key && cached.voices === plan.voices)
+          return cached.audio
+        const audio = player.renderAudio(from, to, rate).then((buffer) => {
+          // Taper only the very end to avoid a discontinuity at the seam.
+          for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+            const data = buffer.getChannelData(ch)
+            const count = Math.min(
+              data.length,
+              Math.ceil(buffer.sampleRate * 0.004),
+            )
+            for (let i = 0; i < count; i++)
+              data[data.length - i - 1] *= i / count
+          }
+          return buffer
+        })
+        cached = { voices: plan.voices, key, audio }
+        audio.catch(() => {
+          if (cached?.audio === audio) cached = undefined
+        })
+        return audio
+      }
+      player.resumeLoop = raw.resumeLoop
+      player.warmLoop = async (from, to, speed) => {
+        if (host.sound()?.ctx && (to - from) / speed <= 30000)
+          await raw.loopBuffer!(from, to, speed)
+      }
     }
     return { ok: true, player, issues: current.issues }
   } catch (error) {

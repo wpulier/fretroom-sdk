@@ -1,17 +1,46 @@
-# Lessons
+# Save music
 
-Every lesson is one file here, `<name>.json`. The page shows it as a tab within two seconds,
-also while it is open. Nothing has to be built or started.
+For a new piece, write one SDK `MusicInput`. The player supplies the hands, strings, audio, loop controls, note labels and camera. Include fingering, timing or other musical details when they matter. No camera track, instructions, IDs or generated cues are required.
 
-- **Add to a lesson:** put another entry at the end of its `items`. Leave the others alone.
-- **Make a lesson:** write a new file, named with small letters, numbers and dashes.
-- **Change a piece:** Keep the `"id"` of a piece that is already there.
+With the local player visible, call **save_music** once with `music` set to the score. The command line also accepts the score itself over stdin.
+
+```sh
+python3 control.py save_music '{"kind":"scale","root":"C","family":"major","bpm":80}'
+python3 control.py save_music - < score.json
+```
+
+Run these from the application folder. The app checks playability, saves the editable score, opens it and returns the file, set, piece ID, revision and local link. Report where it was saved. The player handles playback when the user presses Play. A new piece goes into the open set or **My music** from Examples. To choose a set, use its ID in `set`. A new ID creates a set. Supply `title` to name the piece. Omitting `pieceId` appends a new piece. To replace a score, include its `set`, `pieceId` and latest `rev` together. A conflict leaves the existing file intact.
+
+With the app closed, a new file here such as `warmup.json` can contain just the score. The filename gives it a name. It opens as a set with one piece named by the file and ID `score`. Opening the file leaves the source intact. Saving a change from the player writes the normal set format. Use `python3 start.py check` for file structure. The player checks playability on load.
+
+Choose the shortest representation that keeps the intended music.
+
+- `{"kind":"chord","chord":"Am"}` for a chord. Use `progression` with `chords` for changes.
+- `{"kind":"sheet","text":"[C:2] [G:2]\n[Am]"}` for a chord sheet. Each symbol lasts one bar unless you give its duration in quarter notes. Bracketed chords may sit over words.
+- `textTab` with six lines in `text` for ASCII TAB. Use `tab` with `events` for exact rhythm and fingering.
+- `notes` with a list of pitches for an arpeggio, or `events` for timed attacks and rests. An individual note can specify `string`, `fret`, `finger`, picking `player`, velocity and technique.
+- `song` with `sections` for a whole piece. Each section has a name, music and an optional repeat count. Fretroom builds the loop menu from these.
+
+See [the SDK music reference](../sdk/README.md#save-music-in-sets) for the full model. The controls below are optional for editing, playback and live views.
+
+## Music sets
+
+A set is an ordered list of pieces. Each piece can be a song, riff, arpeggio, or exercise.
+The player loops the music and lets you change the camera and labels as you listen.
+For new SDK work use `play: "music"` with the editable score. A song supplies its own
+loop sections. Camera cues and instructions are optional.
+
+Each set lives in one `<name>.json` file here. Older lesson files still open.
+The app shows new sets as tabs within two seconds.
+
+- Add a piece by appending an entry to `items`.
+- To start another set, use a new filename with lowercase letters, numbers and dashes.
+- Keep the `id` when editing a piece. Give a variation a new ID to keep both versions.
 
 Read the file again right before you change it. Somebody may have changed it in the page.
 
-When you have written a lesson, run `python3 ../start.py check` in this folder, or
-`py ..\start.py check` on Windows. It says what is wrong with it, and where. When it says that
-all is fine, you are done.
+When you have written a set, run `python3 ../start.py check` in this folder, or
+`py ..\start.py check` on Windows. It says what is wrong with it, and where. This checks file structure. Use the connected tools below to verify playability.
 
 ```json
 {
@@ -70,6 +99,7 @@ all is fine, you are done.
 
 | `play`                | With                                                                                                                        |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `"play": "music"` | An editable performance. Use the SDK's MusicInput with optional directions and phrases as below. |
 | `"play": "tab"`       | `tab`: six lines, high e first, with `"each": "eighth"`, `quarter` or `sixteenth`, or with a `rhythm`. See below            |
 | `"play": "chords"`    | `"chords": "G D Em C"`, one bar each, or a `sheet` with the chords in it. See below                                         |
 | `"play": "chord"`     | `"root": "B"` and `"quality": "m7"`, which can be `""`, `m`, `7`, `maj7`, `m7`, `m7b5` or `dim7`                            |
@@ -188,3 +218,73 @@ easier. This is an open G with ring, middle and little finger, which moves to C 
 A choice lasts until the hand changes its grip. When the chord comes back, it needs its entries
 again. What the player chooses in the page stands there too, so leave the entries that you find.
 A choice whose note has moved or gone falls away.
+
+## Saved music
+
+A set is an ordered list of pieces. Each piece can be a song, a scale, an arpeggio or anything else you want to loop. Keep a fixed score, give its sections names and IDs, and leave the camera to the player by default. Captions, timed shots and teaching instructions are optional. Choose **Import** to load SDK JSON. The title menu offers **Save a copy** and **Download set**. Your existing lesson files are sets and stay in this folder.
+
+With a connected assistant, use `python3 control.py list` to find the IDs, then `python3 control.py open '{"set":"my-set","pieceId":"my-piece"}'` to reopen a piece. The names `lesson`, `item` and `itemId` continue to work with inspect and editing commands. For a song without custom phrases, the player derives the loop list from the sections. Use `transport` with `{"action":"play","section":"b"}` to loop one section, or `{"action":"play","loop":true,"at":0}` for the whole piece.
+
+Use `direct` to adjust the camera or labels without changing the saved music. For example, send `{"shot":{"view":"fret","labels":"interval"}}` and then `{"shot":{"camera":{"orbit":[-0.56,-0.26],"zoom":0.6}}}`. The second command keeps the interval labels. Send `{"shot":null}` to clear all overrides. Use **Reset camera** in the app to restore just the camera.
+
+## Connected assistants
+
+Open the local page from `python3 start.py`. For additional controls run `python3 control.py capabilities`. A local assistant can use these commands directly or launch `python3 /absolute/path/to/control.py mcp` as a stdio MCP server. No subscription, network connection or model key is needed by Fretroom. The assistant handles reading supplied scores, recordings and TAB. Write the interpreted notes and flag uncertain passages to the user. Keep source material intact and save a simplified arrangement with a different item ID and title.
+
+The visible local tab receives the commands. Press Play once to enable browser sound. The following optional example includes timed directions for a user who requested them. The same format works inside a file's `items` list.
+
+```json
+{
+  "id": "study",
+  "title": "A change of view",
+  "play": "music",
+  "music": {
+    "kind": "scale", "root": "C", "family": "major",
+    "direction": "up", "octaves": 1, "subdivision": "quarter", "bpm": 80
+  },
+  "directions": [
+    { "at": 0, "view": "front", "caption": "Listen to the whole scale." },
+    { "at": { "beat": 5 }, "view": "fret", "labels": "finger", "glide": 350 }
+  ],
+  "phrases": [
+    { "id": "low", "title": "First four", "from": 0, "to": { "beat": 5 },
+      "instruction": "Keep an even pulse through the fourth note." }
+  ]
+}
+```
+
+From the local app folder try these commands. Replace the revision string with the exact `document.rev` from inspect before changing an existing set.
+
+```sh
+python3 control.py inspect '{"set":"practice","events":true}'
+python3 control.py validate '{"set":"practice","piece":{"play":"music","id":"one","music":{"kind":"events","events":[{"id":"a","notes":["C4"]}]}}}'
+python3 control.py apply '{"set":"practice","piece":{"play":"music","id":"one","music":{"kind":"events","events":[{"id":"a","notes":["C4"]}]}}}'
+python3 control.py apply '{"set":"practice","rev":"REV","pieceId":"one","edits":[{"event":"a","patch":{"notes":["E4"]}}]}'
+python3 control.py direct '{"shot":{"view":"pick","labels":"interval"}}'
+python3 control.py preview '{"type":"frame","at":0}' --output view.jpg
+python3 control.py preview '{"type":"audio","at":0,"duration":1000}' --output sound.wav
+python3 control.py transport '{"action":"play","loop":true,"speed":0.5}'
+python3 control.py transport '{"action":"pause"}'
+python3 control.py direct '{"shot":null}'
+python3 control.py undo
+```
+
+To make a separate take of the scale above, inspect the set and use the current revision with the following arguments for `validate` and then `apply`. The original stays playable. With `events` enabled, validation returns the resolved pitches, string choices and timing before saving.
+
+```json
+{
+  "set":"practice", "rev":"REV", "pieceId":"study", "events":true,
+  "saveAs":{"id":"gentler","title":"Start softly"},
+  "edits":[{"expand":true},{"event":"event-1","patch":{"velocity":0.4}}]
+}
+```
+
+For supplied six-line TAB use `music.kind` of `textTab` and place the text in `music.text`, high string first. Set `bpm` and `subdivision` or explicit `onsets` if the author supplies rhythm. To edit one note in a generated passage, use `{"expand":true}` before the event edit. Include the section ID for a song. The copy keeps the notes and timing as editable events and drops generated scale diagrams.
+
+For a supplied score, put simultaneous notes in the same event. Use one-based string numbers from the high E and frets relative to the capo. For supplied audio or video use `timebase: "ms"` with zero-based event `at` and `duration` in milliseconds. Use the assistant's own reading and listening capabilities. Fretroom does not fetch or transcribe links. If the user supplies only a video link, ask for the recording or notation they can provide. Keep uncertain timing or fingering explicit in the step notes. Check the candidate with `validate`, compare the resolved notes to the source, then check a frame and a short audio preview after applying it.
+
+Use `-` as the argument to read a JSON object from stdin. Existing sets require their latest revision. Reusing a piece ID replaces it. An unused ID appends a piece. Inspect again on conflict. Invalid proposals never replace a playable item. Audio previews are limited to ten seconds. Pause before requesting a frame at a particular time. The controller never sends media to a third party itself.
+
+Use `music.kind: "song"` and `sections` for a longer arrangement. Supply stable IDs on sections and explicit events. Use a section ID and event ID in edits. Include `occurrence: 2` for only the second repetition. For a whole new phrase, replace the section using `{ "section": "intro", "music": ... }`. To update just the teaching track send an edit with a replacement `directions` or `phrases` list. Use `transport` with `{"mode":"practice","phrase":"low","action":"play"}` to rehearse the example phrase.
+
+The [SDK guide](../sdk/README.md#direct-a-performance) covers camera presets, beat and event anchors, exact timing, fingering and techniques. Use the SDK's `style`, `instrument`, `tuning`, `capo` and `bpm` inside `music`. Choose explicit note events for detailed editing. Keep `play: "cues"` for direct rig or physics work.

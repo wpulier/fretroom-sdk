@@ -180,8 +180,8 @@ window.app = { guitar, player, heard }
     preview: { host: '127.0.0.1', port: 0 },
   })
   const browser = await chromium.launch({
-    channel: 'chrome',
-    args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
+    channel: process.env.CHROME ? undefined : 'chrome', executablePath: process.env.CHROME,
+    args: process.env.SOFTWARE_GL ? ['--mute-audio','--enable-unsafe-swiftshader','--disable-features=WebGPU'] : ['--mute-audio', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
   })
   try {
     const page = await browser.newPage({

@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { invitation } from '../site/ask.js'
@@ -39,8 +39,11 @@ try {
       .digest('hex'),
   })
   browser = await chromium.launch({
-    channel: 'chrome',
-    args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
+    channel: process.env.CHROME ? undefined : 'chrome',
+    executablePath: process.env.CHROME,
+    args: process.env.SOFTWARE_GL
+      ? ['--mute-audio', '--enable-unsafe-swiftshader', '--disable-features=WebGPU']
+      : ['--mute-audio', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
   })
   // Start with the exact bytes offered to an agent by the built homepage.
   const site = await preview({
@@ -76,7 +79,7 @@ try {
   }
   unpack()
   // Everything that the page needs, and nothing that only the website has.
-  for (const name of ['start.py', 'check.py', 'README.md', 'lessons/README.md'])
+  for (const name of ['start.py', 'control.py', 'check.py', 'README.md', 'lessons/README.md'])
     assert.ok(existsSync(join(home, name)), name)
   for (const name of [
     ...['space.json', 'agent.js', 'overview.js', 'playground.html'],
@@ -92,7 +95,10 @@ try {
   // Exercise a genuine upgrade too if a verified earlier build is available.
   const old = process.env.PREVIOUS_DIST
   if (old) {
-    execFileSync('python3', ['tools/release.py', old])
+    // Each release's validator compares the ZIP to its own starter sources.
+    execFileSync('python3', ['tools/release.py', resolve(old)], {
+      cwd: process.env.PREVIOUS_SOURCE || process.cwd(),
+    })
     const offer = JSON.parse(readFileSync(join(old, 'space.json')))
     assert.notEqual(offer.version, version)
     const prior = join(root, 'prior')

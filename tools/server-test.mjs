@@ -23,7 +23,7 @@ function folder(name) {
   const lessons = join(home, 'lessons')
   fs.mkdirSync(join(home, 'sdk'), { recursive: true })
   fs.mkdirSync(lessons)
-  for (const name of ['start.py', 'check.py'])
+  for (const name of ['start.py', 'control.py', 'check.py'])
     fs.copyFileSync('starter/' + name, join(home, name))
   fs.copyFileSync('site/format.json', join(home, 'format.json'))
   fs.writeFileSync(join(home, 'index.html'), '<title>The page</title>')
@@ -137,6 +137,21 @@ const checks = {
     await assert.rejects(at.ask('GET', '/', { host: outside.address }), {
       code: /ECONNREFUSED|EHOSTUNREACH|ETIMEDOUT/,
     })
+  },
+  async 'a bare SDK score opens without rewriting its source'(at) {
+    const score = {kind:'sheet',text:'[C] [Am]'}
+    at.write('my-music.json',score)
+    assert.equal((await check(at))[0],0)
+    await at.run()
+    const [set] = await at.list()
+    assert.equal(set.id,'my-music')
+    assert.equal(set.items[0].id,'score')
+    assert.equal(set.items[0].play,'music')
+    assert.deepEqual(set.items[0].music,score)
+    assert.equal(at.read('my-music.json'),JSON.stringify(score))
+    at.write('my-music.json',{kind:'textTab'})
+    assert.equal((await check(at))[0],1)
+    assert.equal((await at.put('my-music',set,set.rev)).status,409)
   },
   async 'a lesson is kept, and given back'(at) {
     await at.run()

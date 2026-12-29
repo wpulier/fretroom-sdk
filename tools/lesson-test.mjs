@@ -46,7 +46,18 @@ const spelled = (item) => {
 const blocks = [...readme.matchAll(/```json\n([^]*?)```/g)].map(([, text]) =>
   JSON.parse(text),
 )
-const shown = blocks.flatMap((b) => b.items ?? [b])
+const shown = blocks.filter((b) => !b.edits).flatMap((b) => b.items ?? [b])
+for (const command of blocks.filter((b) => b.edits)) {
+  check('the assistant can adapt the documented item', async () => {
+    const { editPerformance } = await import('../dist/sdk/guitar.js')
+    const item = shown.find((x) => x.id === (command.pieceId ?? command.itemId))
+    const copy = { ...editPerformance(item, command.edits), ...command.saveAs }
+    assert.notEqual(copy.id, item.id)
+    assert.equal(copy.music.events[0].velocity, 0.4)
+    assert.equal(item.music.kind, 'scale')
+    assert.ok((await plays(fromFile(copy))).length)
+  })
+}
 // Each row of the table says in JSON what a piece of that kind has.
 const rows = [...readme.matchAll(/^\| `"play": "([a-z]+)"` +\|(.*)$/gm)].map(
   ([, play, rest]) => ({
@@ -70,7 +81,8 @@ for (const item of [...shown, ...rows])
   check(`README: ${item.play} ${item.title ?? ''}`, async () => {
     assert.ok((await plays(fromFile(item))).length)
     const { id, bpm, ...back } = toFile(fromFile(item))
-    const { bpm: asked, ...said } = spelled(item)
+    const { id: expectedId, bpm: asked, ...said } = spelled(item)
+    assert.equal(id, expectedId)
     assert.deepEqual(back, said)
     if (asked) assert.equal(bpm, asked)
     const known = [
@@ -298,7 +310,11 @@ check('the page does not play what the check finds wrong', async () => {
 check('the check finds nothing wrong with what the page writes', () => {
   const all = [...shown, ...rows, ...right]
   assert.deepEqual(
-    checked([...all, ...all.map((x) => toFile(fromFile(x)))]),
+    // A fixture can appear in the table and again in a file example. Give
+    // these independent copies distinct IDs inside this synthetic lesson.
+    checked([...all, ...all.map((x) => toFile(fromFile(x)))].map((x,i) =>
+      x.id ? {...x,id:x.id+'-'+i} : x
+    )),
     [],
   )
 })

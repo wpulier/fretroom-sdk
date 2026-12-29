@@ -41,6 +41,8 @@ import { createPaper } from './paper.js'
 import { createWriter } from './writer.js'
 import { chordsIn } from './harmony.js'
 import { createEditor } from './editor.js'
+import { connectControl } from './control.js'
+import { createPerformanceSession } from './sdk/guitar.js'
 import { pane } from './panes.js'
 
 const $ = (id) => document.getElementById(id)
@@ -92,6 +94,9 @@ const start_ = ({ key, fields, sheet, style, kind, view, value }) => ({
     ...state.fields,
     // The TAB of one piece is not the start of the next.
     tab: defaults.tab,
+    music: undefined,
+    directions: undefined,
+    phrases: undefined,
     ...(tempoOf(key) && { bpm: tempoOf(key) }),
     ...(sheet && { chords: chordsIn(sheet).join(' ') }),
     ...fields,
@@ -121,7 +126,12 @@ function take(piece, slot) {
   state.kind = piece.kind
   state.value = piece.value
   state.choices = piece.fingers
-  state.sheet = piece.sheet
+  // The score is the source of a playable chord sheet. Keep lyrics attached
+  // to other kinds of music independent, as in older files.
+  state.sheet =
+    piece.key === 'music' && piece.fields?.music?.kind === 'sheet'
+      ? piece.fields.music.text
+      : piece.sheet
   state.notes = piece.notes
   state.shapes = piece.shapes
   worn = slot
@@ -131,6 +141,7 @@ function take(piece, slot) {
         paper: { ...piece.paper },
       }
     : shared
+  state.authoredView = piece.view
   meant = piece.view
   state.led = !!meant
 }
@@ -145,7 +156,10 @@ function capture() {
     key,
     style,
     kind,
-    sheet,
+    sheet:
+      key === 'music' && state.fields.music?.kind === 'sheet'
+        ? undefined
+        : sheet,
     notes,
     shapes,
     fields: Object.fromEntries(
@@ -167,7 +181,8 @@ function capture() {
         : refingered() && !written()
           ? choicesOf(current.cues, chosen, current.duration)
           : undefined,
-    view: state.led ? state.view : undefined,
+    view:
+      key === 'music' ? state.authoredView : state.led ? state.view : undefined,
     layers: { ...worn.switched },
     words: worn.words,
     // An example that goes into a lesson takes what is on its sheet along.
@@ -301,6 +316,11 @@ const [firstPiece, firstSlot] = await (async () => {
   space = await createSpace({
     start: start_,
     toLesson,
+    async validatePiece(piece) {
+      if (piece.play !== 'music') return
+      const tested = await session.validate(piece)
+      if (!tested.ok) throw Error(tested.issues[0].message)
+    },
     keep() {
       paper?.flush()
       keep()
@@ -310,12 +330,16 @@ const [firstPiece, firstSlot] = await (async () => {
     play(piece, slot) {
       paper?.leave()
       untried()
+      const editing =
+        current?.directed && piece.key === 'music' && slot === current.slot
+      const { pace, led } = state
       take(piece, slot)
+      if (editing) Object.assign(state, { pace, led })
       if (!guitar) return
       named()
       marked()
       // How slowly somebody has looked at one piece says nothing about the next.
-      $('speed').value = '1'
+      if (!editing) $('speed').value = '1'
       return work(load({ fresh: true }))
     },
   })
@@ -547,7 +571,10 @@ const sheetRoom = pane('paper', $('paperEdge'), {
 
 /* ------------------------------------------------------------ the guitar */
 
-const first = await build(state.key, settings()).catch(() => undefined)
+const first =
+  state.key === 'music'
+    ? undefined
+    : await build(state.key, settings()).catch(() => undefined)
 const opening = {
   ...first,
   board: isBoard(state.key),
@@ -622,9 +649,37 @@ const hand =
     farthest: 0.5,
   })
 const still = () => !current?.duration
+const session = createPerformanceSession(guitar, {
+  quality: 'studio',
+  override(clock, seen) {
+    if (!current?.directed) return
+    const [{ set }] = wear([{ set: seen }], {
+      ...worn,
+      words: session.liveLabels ?? worn.words,
+    })
+    return {
+      ...((state.led || hand?.turned || flat) && {
+        camera: lens(clock.time, seen.camera),
+      }),
+      labels: set.labels,
+      hiddenLayers: set.hiddenLayers,
+      hands: set.hands,
+      rig: set.rig,
+      ...editor.pose(set),
+    }
+  },
+})
+const directedSource = () => {
+  const { music, directions, phrases } = state.fields
+  return { music, directions, phrases }
+}
 /** Draws the picture anew, after somebody has moved something. */
 function look() {
   $('reset').hidden = !hand?.turned
+  $('resumeCamera').hidden = !(
+    current?.directed &&
+    (hand?.turned || state.led || session.hasCamera)
+  )
   if (!program) return
   if (still()) {
     const { camera, ...set } = cast[0].set
@@ -725,8 +780,14 @@ async function load({
     stood = state.view
   loading = true
   playOn ||= !!program?.snapshot().playing
-  program?.pause()
-  quiet()
+  const editing =
+    key === 'music' &&
+    value === undefined &&
+    current?.directed &&
+    current.slot === slot
+  cancelCount()
+  if (!editing) program?.pause()
+  if (!editing) quiet()
   ++starts
   // Until then Play would start the song before.
   $('play').disabled = true
@@ -742,7 +803,17 @@ async function load({
     else {
       // Somebody's own cues are as long as they were written.
       const bpm = (fresh && state.value && state.tempo) || state.fields.bpm
-      made = await build(key, { ...settings(), bpm })
+      let arrangement
+      if (key === 'music') {
+        const source = directedSource()
+        const tested = await session.validate(source)
+        if (request !== latest) return false
+        if (!tested.ok) throw Error(tested.issues[0].message)
+        const result = await session.apply(source, editing ? 'edit' : 'open')
+        if (!result.ok) throw Error(result.issues[0].message)
+        arrangement = session.player.arrangement
+      }
+      made = await build(key, { ...settings(), bpm, arrangement })
       if (request !== latest) return false
       const { cues } = cuesOf(made.value, step)
       const duration = made.duration ?? cues.at(-1).at
@@ -781,7 +852,7 @@ async function load({
       }
     if (request !== latest) return false
     if (typed) obey(set, made, kind)
-    if (fresh) {
+    if (fresh && !editing) {
       if (meant && !made.view && !made.board) asked = meant
       sit(meant ?? natural(made), made.board)
       state.led = !!meant
@@ -796,16 +867,19 @@ async function load({
     since = {}
     covered = false
     wrong()
-    const next = await guitar.prepareProgram(list, (clock, seen) => {
-      const [{ set: pose }] = Object.keys(since).length
-        ? wear([{ set: seen }], { switched: since })
-        : [{ set: seen }]
-      return {
-        camera: lens(clock.time, seen.camera, made, way),
-        ...(pose !== seen && { hands: pose.hands, rig: pose.rig }),
-        ...editor.pose(pose),
-      }
-    })
+    const next =
+      made.directed && !made.own
+        ? session.player
+        : await guitar.prepareProgram(list, (clock, seen) => {
+            const [{ set: pose }] = Object.keys(since).length
+              ? wear([{ set: seen }], { switched: since })
+              : [{ set: seen }]
+            return {
+              camera: lens(clock.time, seen.camera, made, way),
+              ...(pose !== seen && { hands: pose.hands, rig: pose.rig }),
+              ...editor.pose(pose),
+            }
+          })
     if (request !== latest) return false
     if (value === undefined) unfingered = undefined
     else if (!refingered()) unfingered = current.own && current.value
@@ -814,6 +888,15 @@ async function load({
     const was = program?.snapshot().time ?? 0,
       place = same ? was : inTime ? (was * current.tempo) / made.tempo : 0,
       from = last
+    if (made.own) made.directed = false
+    if (made.directed) {
+      made.once = editing ? !session.player.snapshot().loop : false
+      if (!editing) {
+        $('mode').value = 'perform'
+        $('phrase').value = ''
+        $('resumeCamera').hidden = true
+      }
+    }
     current = made
     cast = list
     path = way
@@ -830,9 +913,11 @@ async function load({
       if (writing) writer.focus()
       else if (slot && state.sheet === sample) paper.edit('sheet')
     }
-    program.speed(rate())
-    round()
-    program.seek(Math.max(0, Math.min(place, made.duration - 1)))
+    if (!editing) {
+      program.speed(rate())
+      round()
+      program.seek(Math.max(0, Math.min(place, made.duration - 1)))
+    } else if (!program.snapshot().playing) look()
     if (near) go(from)
     else if (still()) look()
     // What somebody is still writing is not taken from them.
@@ -842,13 +927,16 @@ async function load({
     keep()
     const on = playOn && !still()
     playOn = false
-    if (on) start(program.snapshot().time)
+    if (on && !editing) start(program.snapshot().time)
     // Finer parts of the guitar may still be on their way, on a slow machine for as
     // long as it plays.
     $('play').disabled = false
     if (!on) {
-      await guitar.shown()
-      if (request === latest) $('waiting').hidden = true
+      const ready = guitar.shown().then(() => {
+        if (request === latest) $('waiting').hidden = true
+      })
+      if (made.directed) work(ready)
+      else await ready
     }
     return request === latest
   } catch (e) {
@@ -911,6 +999,20 @@ function named() {
 function face() {
   const { credit, about, own, steps, step, once, input, key, guide } = current
   const empty = key === 'board.empty'
+  $('rehearsal').hidden = !current.directed
+  $('ways').hidden = $('kinds').hidden = !!current.directed
+  if (current.directed) {
+    const prior = $('phrase').value
+    const phrases = session.track.phrases
+    $('phrase').replaceChildren(
+      new Option('Whole piece', ''),
+      ...phrases.map((p) => new Option(p.title, p.id)),
+    )
+    if (phrases.some((p) => p.id === prior)) $('phrase').value = prior
+    $('phrase').hidden = !phrases.length
+    $('mode').hidden = !phrases.some((p) => p.instruction)
+    $('leadIn').hidden = $('mode').value !== 'practice'
+  }
   room.toggleAttribute('data-empty', empty)
   delete room.dataset.fault
   named()
@@ -951,21 +1053,31 @@ function face() {
     editor.about('pick', current.view === 'thumb' ? 'thumb' : 'index')
   marked()
 }
+// Highlight the camera currently on screen, including shots selected by a lesson.
+function showView(time) {
+  const directed = current?.directed && !state.led
+  const view = directed
+    ? (session.directedView ??
+      session.track.points.findLast((p) => p.at <= time)?.shot.view ??
+      'front')
+    : current && cued(current) && !current.board
+      ? undefined
+      : state.view
+  const group = $('views')
+  if (group.dataset.active === (view ?? '')) return
+  group.dataset.active = view ?? ''
+  press(group, (b) => b.dataset.view === view)
+}
 function marked() {
   listed()
   fields(state.key)
   const on = cast && shown(cast[0].set)
-  press(
-    $('views'),
-    (b) =>
-      b.dataset.view === state.view &&
-      !(current && cued(current) && !current.board),
-  )
+  showView(program?.snapshot().time ?? 0)
   if (on) {
     press($('layers'), (b) => on[b.dataset.layer])
     $('words').hidden = !on.labels
     $('shine').hidden = !on.labels || !on.hands || flat
-    const { labels } = cast[0].set
+    const { labels } = current?.directed ? guitar.snapshot() : cast[0].set
     $('labels').value = labels === 'none' ? 'note' : labels
     $('named').hidden = !on.labels || !['note', 'all'].includes(labels)
     $('stage').parentElement.dataset.flat = flat
@@ -1042,6 +1154,21 @@ const app = {
    * Gives back what is wrong with them.
    */
   async rewrite(text) {
+    if (state.key === 'music' && state.fields.music.kind === 'sheet') {
+      const previous = state.fields.music
+      const score = { ...previous, text }
+      state.fields.music = score
+      try {
+        await load()
+      } catch (e) {
+        if (state.fields.music === score) {
+          state.fields.music = previous
+          state.sheet = previous.text
+        }
+        return e.message
+      }
+      return
+    }
     const chords = chordsIn(text).join(' ')
     keep()
     if (state.key !== 'chords' || chords === state.fields.chords) return
@@ -1140,8 +1267,7 @@ function start(at) {
   label(true)
 }
 function round() {
-  if (current.duration >= 50)
-    program.loop($('loop').checked && [0, current.duration])
+  if (current.duration >= 50) program.loop($('loop').checked && practiceRange())
 }
 $('loop').onchange = () => {
   current.once = !$('loop').checked
@@ -1188,7 +1314,20 @@ guitar.subscribe((e) => {
   }
   $('millis').textContent = Math.round(time) + ' ms'
   if ($('spoken').textContent !== spoken) $('spoken').textContent = spoken
-  if (current.captions || (current.board && !still())) caption(spoken)
+  if (current.directed) {
+    showView(time)
+    const { labels, octaves, labelStyle } = guitar.snapshot()
+    if (labels !== 'none' && $('labels').value !== labels)
+      $('labels').value = labels
+    $('named').hidden = !['note', 'all'].includes(labels)
+    $('octaves').checked = !!octaves
+    $('through').checked = labelStyle === 'through'
+    const phrase = session.track.phrases.find(
+      (p) => time >= p.from && time < p.to,
+    )
+    const hint = $('mode').value !== 'perform' && phrase?.instruction
+    caption(hint || (session.track.caption(time) ?? spoken))
+  } else if (current.captions || (current.board && !still())) caption(spoken)
   paper.at(time)
 })
 // Taps on a diagram, and what the strings answer.
@@ -1208,14 +1347,97 @@ function tapped(e) {
     )
   if (e.type === 'position' && current.input === 'fret') taps()
 }
+function practiceRange() {
+  const p =
+    current.directed &&
+    session.track.phrases.find((p) => p.id === $('phrase').value)
+  return p ? [p.from, p.to] : [0, current.duration]
+}
+function releaseCamera() {
+  state.led = false
+  if (hand) hand.straighten()
+  leaving = undefined
+  showView(program.snapshot().time)
+  look()
+}
+$('resumeCamera').onclick = () => {
+  session.releaseCamera()
+  releaseCamera()
+}
+$('mode').onchange = $('phrase').onchange = () => {
+  cancelCount()
+  const practice = $('mode').hidden || $('mode').value === 'practice'
+  $('leadIn').hidden = $('mode').hidden || !practice
+  $('loop').checked = practice
+  current.once = !practice
+  const playing = program.snapshot().playing
+  program.pause()
+  round()
+  app.seek(practiceRange()[0])
+  if (playing) start(practiceRange()[0])
+}
+let clickTrack,
+  counting = 0,
+  leading = false
+function cancelCount() {
+  counting++
+  if (!leading) return false
+  leading = false
+  label(false)
+  if (current?.directed)
+    caption(session.track.caption(program.snapshot().time) ?? '')
+  return true
+}
+async function countIn(at) {
+  const ticket = ++counting,
+    target = program
+  const beat =
+    target.arrangement.events.findLast((e) => e.at <= at)?.beatMs ?? 500
+  const step = beat / 1000 / target.snapshot().speed
+  const ctx = (clickTrack ??= new AudioContext())
+  await ctx.resume()
+  if (ticket !== counting) return
+  leading = true
+  label(true)
+  for (let i = 1; i <= 4; i++) {
+    if (ticket !== counting || target !== program || target.snapshot().playing)
+      return
+    caption(String(i))
+    if (audible) {
+      const tone = ctx.createOscillator(),
+        gain = ctx.createGain()
+      tone.frequency.value = i === 1 ? 1100 : 800
+      gain.gain.setValueAtTime(0.08, ctx.currentTime)
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.035)
+      tone.connect(gain).connect(ctx.destination)
+      tone.start()
+      tone.stop(ctx.currentTime + 0.04)
+    }
+    await new Promise((r) => setTimeout(r, step * 1000))
+  }
+  if (ticket === counting) {
+    cancelCount()
+    if (program === target && !target.snapshot().playing) start(at)
+  }
+}
 $('play').onclick = () => {
   const { playing, time } = program.snapshot()
+  if (cancelCount()) return
   if (playing) program.pause()
+  else if (
+    current.directed &&
+    $('mode').value === 'practice' &&
+    $('countIn').checked
+  )
+    work(countIn(practiceRange()[0]))
   else start(current.once && time >= current.duration - 1 ? 0 : time)
 }
 $('strum').onclick = () => guitar.strum('down', 46)
 $('up').onclick = () => guitar.strum('up', 46)
-$('time').oninput = () => program.seek(+$('time').value)
+$('time').oninput = () => {
+  cancelCount()
+  program.seek(+$('time').value)
+}
 $('speed').onchange = paced
 // A clock that stands still has to say it anew.
 function paced() {
@@ -1460,6 +1682,7 @@ function sit(view, still) {
 for (const b of $('views').children)
   b.onclick = () => {
     state.led = true
+    if (current?.directed) $('resumeCamera').hidden = false
     state.view = b.dataset.view
     if (hand) hand.straighten()
     if (pending) meant = state.view
@@ -1473,6 +1696,7 @@ for (const b of $('views').children)
 
 // Over a piece that is on, what its first cue would say.
 function cover() {
+  if (current.directed) return look()
   covered = true
   const { labels, octaves, labelStyle, hiddenLayers, markers } = cast[0].set
   guitar.set({
@@ -1510,13 +1734,21 @@ function relabel() {
   editor.soon(true)
 }
 $('labels').onchange = () => {
+  if (current.directed) return session.direct({ labels: $('labels').value })
   mine(current).words = $('labels').value
   relabel()
   // The diagram of a scale says the same.
   if (current.mapped) paper.write()
   keep()
 }
-$('octaves').onchange = $('through').onchange = relabel
+$('octaves').onchange = $('through').onchange = () => {
+  if (current.directed)
+    session.direct({
+      octaves: $('octaves').checked,
+      labelStyle: $('through').checked ? 'through' : 'board',
+    })
+  else relabel()
+}
 $('reset').onclick = () => hand.reset()
 $('revert').onclick = app.restore
 new ResizeObserver(look).observe($('stage'))
@@ -1551,6 +1783,15 @@ function fetchOther() {
   )
 }
 if (roomToSpare()) setTimeout(fetchOther, 1000)
+connectControl({
+  space,
+  session,
+  app,
+  guitar,
+  cancelCount,
+  getProgram: () => program,
+  resume: releaseCamera,
+})
 // For the checks that photograph the page.
 globalThis.player = {
   seek: (ms) => program.seek(ms),

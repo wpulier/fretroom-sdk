@@ -10,6 +10,10 @@ Please use [Report a vulnerability](https://github.com/wpulier/fretroom-sdk/secu
 - Keep asset URLs under your control. Validate imported lessons as data. Never evaluate user-supplied JavaScript. Ask for permission before connecting a MIDI device.
 - The published runtime package has no npm dependency install step, install scripts, executable commands or backend. Its bundled code runs in the browser.
 
+## Local lesson controls
+
+The lesson server listens on loopback. Each launch generates a token in `lessons/.controller` for the local CLI and stdio MCP adapter. Keep that file private. Share the JSON lesson documents individually. A connected assistant can read and edit lessons, control playback and request rendered frames and audio. Only give trusted applications access to the folder. Closing the local tab disconnects live controls. Stopping the server ends the session.
+
 ## Maintaining a release
 
 Use a clean checkout with Node 24 and Python 3.9 or newer. Run `npm ci --ignore-scripts`, `npm run build`, `npm test` and `npm run test:starter`. For the site, serve the build using `npm run preview` and run `npm run test:browser` in another terminal. The two browser checks use Chrome and mute output.
