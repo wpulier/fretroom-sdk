@@ -1,7 +1,7 @@
 // Where lessons live. The website keeps them in the browser. `start.py` keeps each one in
 // a file of its own, where an agent can write one too. `space.json` says which it is.
 
-import { cloudKeep } from './cloud.js?v=3db4cd0e7fe7'
+import { cloudKeep } from './cloud.js?v=70d65c0dfa8d'
 
 const key = 'fretroom.lessons'
 

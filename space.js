@@ -1,11 +1,11 @@
 // Somebody's own space: the examples in the first tab, and a tab for every lesson they
 // make. A lesson is a list of pieces in a file of its own, so that an agent can add to it
 // while the page is open.
-import { catalog, own, rowOf, titleOf } from './pieces.js?v=3db4cd0e7fe7'
-import { content, fromFile, named, toFile } from './lesson-file.js?v=3db4cd0e7fe7'
-import { catchUp, openKeep } from './keep.js?v=3db4cd0e7fe7'
-import { invitation } from './ask.js?v=3db4cd0e7fe7'
-import { installLibrary, copyText } from './library.js?v=3db4cd0e7fe7'
+import { catalog, own, rowOf, titleOf } from './pieces.js?v=70d65c0dfa8d'
+import { content, fromFile, named, toFile } from './lesson-file.js?v=70d65c0dfa8d'
+import { catchUp, openKeep } from './keep.js?v=70d65c0dfa8d'
+import { invitation } from './ask.js?v=70d65c0dfa8d'
+import { installLibrary, copyText } from './library.js?v=70d65c0dfa8d'
 
 const $ = (id) => document.getElementById(id)
 const make = (tag, props = {}, ...inside) => {
@@ -70,6 +70,13 @@ export async function createSpace(app) {
     troubles = new Map()
   const written = (x) => JSON.stringify(toFile(x))
   const lesson = (id = open) => lessons.find((l) => l.id === id)
+  // Early Google sign-ins copied an individual piece into a UUID-named
+  // document. Keep its bookmark, history and settings at their original IDs.
+  const standalone = (l) =>
+    l?.id === 'music' ||
+    (keep.place.cloud?.settings &&
+      /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(l?.id) &&
+      l.items.length === 1 && l.name === l.items[0].title)
   const item = () => lesson()?.items.find((x) => x.id === on[open])
   // Where a piece is. Pieces of two lessons may have the same id: an agent writes none, and
   // whoever copies a lesson copies them.
@@ -307,6 +314,7 @@ export async function createSpace(app) {
     if (!gone.length && now.every(seen)) return
     lessons = lessons.filter((l) => !gone.includes(l))
     apply(now, versions)
+    api.refreshLibrary?.()
     if (gone.length) deleted(gone[0], lessons.length)
   }
   let publishing = false
@@ -452,10 +460,10 @@ export async function createSpace(app) {
     $('tabs').replaceChildren(
       tab('examples', 'Examples'),
       ...lessons
-        .filter((l) => l.id !== 'music')
+        .filter((l) => !standalone(l))
         .map((l) => tab(l.id, l.name, l)),
     )
-    $('library').setAttribute('aria-pressed', String(open === 'music'))
+    $('library').setAttribute('aria-pressed', String(!!standalone(lesson())))
     const seen = $('tabs').querySelector('[aria-selected="true"]')
     seen?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
@@ -725,7 +733,7 @@ export async function createSpace(app) {
           'Bring in an AI reply or file',
           () => {
             $('importSet').click()
-            if (l.id !== 'music') $('destination').value = 'add'
+            if (!standalone(l)) $('destination').value = 'add'
           },
         ),
         ...own.map((entry) =>
@@ -1080,6 +1088,7 @@ export async function createSpace(app) {
     temporary: keep.place.temporary,
     cloud: keep.cloud,
     earlier: keep.earlier,
+    isStandalone: (id) => standalone(lesson(id)),
     download: downloadSet,
     async start() {
       await installLibrary(api, app, keep)
@@ -1188,6 +1197,7 @@ export async function createSpace(app) {
         if (!display) {
           tabs()
           side()
+          api.refreshLibrary?.()
           return saved.rev
         }
         open = doc.id

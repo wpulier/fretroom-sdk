@@ -1,7 +1,7 @@
-import { createMusicPiece } from './sdk/guitar.js?v=3db4cd0e7fe7'
-import { invitation, setup } from './ask.js?v=3db4cd0e7fe7'
-import { isInstructions, readReply } from './handoff.js?v=3db4cd0e7fe7'
-import { content, fromFile, toFile } from './lesson-file.js?v=3db4cd0e7fe7'
+import { createMusicPiece } from './sdk/guitar.js?v=70d65c0dfa8d'
+import { invitation, setup } from './ask.js?v=70d65c0dfa8d'
+import { isInstructions, readReply } from './handoff.js?v=70d65c0dfa8d'
+import { content, fromFile, toFile } from './lesson-file.js?v=70d65c0dfa8d'
 
 const $ = (id) => document.getElementById(id)
 const uid = () => 'p-' + crypto.getRandomValues(new Uint32Array(3)).join('-')
@@ -144,7 +144,7 @@ export async function installLibrary(space, app, keep) {
   const show = (filter = $('filterMusic').value || 'all') => {
     const data = get()
     const selectFilter = $('filterMusic')
-    const sets = space.library().filter((s) => s.id !== 'music')
+    const sets = space.library().filter((s) => !space.isStandalone(s.id))
     selectFilter.replaceChildren(
       new Option('All music', 'all'),
       new Option('Recently played', 'recent'),
@@ -194,7 +194,23 @@ export async function installLibrary(space, app, keep) {
     pieces = pieces.filter((p) =>
       p.title.toLowerCase().includes($('findMusic').value.toLowerCase()),
     )
-    if (!pieces.length) list.append(element('p', 'No pieces here yet.'))
+    if (!pieces.length) {
+      if (keep.cloud && filter === 'all' && !$('findMusic').value && !entries().length) {
+        if (!$('libraryPrompts').childElementCount)
+          list.append(
+            element('p', 'Open a music link from your chat or try an example to get started.'),
+            button('Open music', () => {
+              shelf.close()
+              $('importSet').click()
+            }),
+            button('Browse examples', () => {
+              shelf.close()
+              document.querySelector('[data-tab="examples"]').click()
+              if ($('fold').ariaExpanded !== 'true') $('fold').click()
+            }),
+          )
+      } else list.append(element('p', 'No pieces here yet.'))
+    }
     for (const p of pieces) {
       const row = element('div', null, 'studioRow')
       const fav = data.favorites.includes(p.key)
@@ -266,10 +282,17 @@ export async function installLibrary(space, app, keep) {
     }
     if (!shelf.open) shelf.showModal()
   }
-  $('library').onclick = () => {
+  space.showLibrary = $('library').onclick = () => {
     $('findMusic').value = ''
     show('all')
   }
+  space.refreshLibrary = () => {
+    if (shelf.open) show()
+    resume()
+  }
+  space.hasCopy = (piece) => entries().some((p) =>
+    p.id === piece.id && content(pieceFor(p)) === content(piece),
+  )
   $('filterMusic').onchange = $('findMusic').oninput = () => show()
   $('addCollection').onclick = guarded(() => {
     const id = createGroup(prompt('Collection name'))
@@ -420,7 +443,7 @@ export async function installLibrary(space, app, keep) {
     target = p && { ...p, rev: documentFor(p).rev }
     $('destination').querySelector('[value=replace]').disabled = !target
     $('destination').querySelector('[value=add]').disabled =
-      !space.lesson || space.lesson.id === 'music'
+      !space.lesson || space.isStandalone(space.lesson.id)
     $('destination').value = 'new'
     if (!dialog.open) dialog.showModal()
     $('reply').focus()
@@ -702,9 +725,13 @@ export async function installLibrary(space, app, keep) {
       if (name === 'drop') file(e.dataTransfer.files[0]).catch(error)
     })
   resume()
+  const accountRoute = keep.place.onStudio?.(space)
   const receive = async () => {
     const hash = location.hash
+    if (accountRoute?.(hash)) return
     if (!hash.startsWith('#v') && hash !== '#paste') return
+    shelf.close()
+    $('connection').close()
     history.replaceState(null, '', location.pathname + location.search)
     if (hash === '#paste') return open()
     $('reply').value = hash

@@ -12,11 +12,11 @@
     <title>Practice Studio · Fretroom</title>
     <link rel="stylesheet" href="base.css?v=836b7a755d6d" />
     <link rel="stylesheet" href="playground.css?v=8fb6002d4bf5" />
-    <link rel="stylesheet" href="studio.css?v=21f03363254c" />
+    <link rel="stylesheet" href="studio.css?v=01d08cdcd29a" />
   </head>
   <body>
     <div id="startup" role="status" hidden>Preparing the guitar… <button id="light">Use the 2D fretboard</button></div>
-    <script type="module" src="./startup.js?v=3db4cd0e7fe7"></script>
+    <script type="module" src="./startup.js?v=70d65c0dfa8d"></script>
     <header class="space">
       <button id="fold" aria-controls="list">
         <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -588,7 +588,8 @@
     </dialog>
     <dialog id="shelf" class="studioDialog" aria-labelledby="myTitle">
       <form method="dialog"><h2 id="myTitle">My Music</h2><button aria-label="Close">✕</button></form>
-      <p id="shelfPlace"></p>
+      <p id="shelfPlace" role="status"></p>
+      <div id="libraryPrompts"></div>
       <div class="actions">
         <input type="search" id="findMusic" aria-label="Search music" placeholder="Search music" />
         <select id="filterMusic" aria-label="Show music"></select>
@@ -619,6 +620,6 @@
     <div id="adder" role="dialog" aria-label="Add a piece" hidden></div>
     <div id="toast" role="status" hidden><span></span><button></button></div>
     <span id="version" hidden></span>
-    <script type="module" src="./playground.js?v=3db4cd0e7fe7"></script>
+    <script type="module" src="./playground.js?v=70d65c0dfa8d"></script>
   </body>
 </html>

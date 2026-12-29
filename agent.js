@@ -1,4 +1,4 @@
-import { invitation, instructions } from './handoff.js?v=3db4cd0e7fe7'
+import { invitation, instructions, studio } from './handoff.js?v=70d65c0dfa8d'
 
 const $ = (id) => document.getElementById(id)
 const modal = $('agentDialog')
@@ -25,7 +25,8 @@ function ready() {
 ready()
 document.addEventListener('click', (event) => {
   if (event.target.closest('[data-clip], [data-kind], [data-style]')) {
-    demo = $('openDemo').href
+    const example = new URL($('openDemo').href)
+    demo = studio + example.search + example.hash
     ready()
   }
 })

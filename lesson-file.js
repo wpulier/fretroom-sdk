@@ -1,8 +1,8 @@
 // A piece of a lesson, the way a person or an agent writes it down, and the way the page
 // holds it. Nothing that this page does not know gets lost between the two.
 // `format.json` says the same for the check in `start.py`.
-import { needs, songOf, techniques, tempoOf, viewOf, ways } from './pieces.js?v=3db4cd0e7fe7'
-import { chordsIn } from './harmony.js?v=3db4cd0e7fe7'
+import { needs, songOf, techniques, tempoOf, viewOf, ways } from './pieces.js?v=70d65c0dfa8d'
+import { chordsIn } from './harmony.js?v=70d65c0dfa8d'
 
 // What a piece is called in a file, and what its fields are called there.
 const plain = {
