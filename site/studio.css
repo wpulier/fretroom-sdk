@@ -174,8 +174,16 @@
   color: #333;
   font-weight: 550;
 }
-.practiceOptions {
-  gap: 10px;
+/* A long section name can shrink without pushing the visibility controls away. */
+#practiceRow {
+  flex-wrap: nowrap;
+  align-content: start;
+}
+.practiceOptions, .loop {
+  min-width: 0;
+}
+.loop .iconToggle, #whole, #showLayers, .beatOptions, .displaySettings, #tools {
+  flex: none;
 }
 .beatOptions {
   gap: 6px;
@@ -278,14 +286,21 @@
   background: #e9e9e9;
   color: #111;
 }
-#showLayers {
+#practiceRow #showLayers {
   anchor-name: --show-layers;
+  font-weight: 650;
+  border-color: #c5c6c8;
+  box-shadow: 0 1px 2px #0000000a;
 }
-#showLayers:has(+ :popover-open) svg {
+#showLayers svg:first-child {
+  width: 20px;
+  height: 20px;
+}
+#showLayers:has(+ :popover-open) svg:last-child {
   transform: rotate(180deg);
 }
 #layers {
-  width: 176px;
+  width: 192px;
   max-height: calc(100dvh - 24px);
   padding: 5px;
   border: 1px solid #ddd;
@@ -318,14 +333,20 @@
 #practiceRow #layers button[aria-pressed='true'] {
   color: #111;
 }
-#layers button[aria-pressed='true']::after {
-  content: '';
-  margin: -3px 4px 0 auto;
-  width: 5px;
-  height: 10px;
-  border: solid currentColor;
-  border-width: 0 1.8px 1.8px 0;
-  transform: rotate(45deg);
+.layerSwitch {
+  margin-left: auto;
+}
+@media (forced-colors: active) {
+  .layerSwitch {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+  #layers [aria-pressed='true'] .layerSwitch {
+    background: Highlight;
+  }
+  .layerSwitch::before {
+    background: Canvas;
+  }
 }
 #practiceRow #layers button:is(:hover, :focus-visible) {
   background: #efefef;
@@ -333,7 +354,7 @@
 }
 #practiceRow #range {
   min-width: 80px;
-  max-width: min(174px, 30cqw);
+  max-width: 174px;
   overflow: hidden;
   text-overflow: ellipsis;
   display: block;
@@ -395,22 +416,19 @@
   #practiceRow, #rangePanel {
     padding-inline: 14px;
   }
-  #practiceRow, .displaySettings {
+  #practiceRow, .practiceOptions, .displaySettings {
     column-gap: 14px;
   }
   #practiceRow .tick {
     gap: 6px;
   }
 }
-@container room (max-width: 840px) {
+@container room (max-width: 860px) {
   #practiceRow, #rangePanel {
     padding: 6px 12px;
   }
-  #practiceRow {
+  #practiceRow, .practiceOptions {
     gap: 6px 8px;
-  }
-  #practiceRow #range {
-    max-width: min(160px, 100cqw - 638px);
   }
   .displaySettings {
     gap: 8px 14px;
@@ -423,16 +441,13 @@
     padding-inline: 8px;
   }
 }
-@container room (max-width: 720px) {
+@container room (max-width: 810px) {
+  #practiceRow {
+    flex-wrap: wrap;
+  }
   .practiceOptions:has(.loop:not([hidden])) {
     width: 100%;
     justify-content: space-between;
-  }
-  .loop {
-    min-width: 0;
-  }
-  .loop .iconToggle, #whole, #showLayers {
-    flex: none;
   }
   #practiceRow #range {
     max-width: 160px;
@@ -447,14 +462,15 @@
     padding-inline: 8px;
   }
 }
-/* Keep Code next to Show while the space for Octaves comes and goes. */
-@container room (350px <= width <= 414px) {
-  #practiceRow:has(.loop:not([hidden])) #tools {
-    order: -1;
+/* Chord diagrams have no loop or beat controls. Keep the two buttons together. */
+@container room (max-width: 480px) {
+  #practiceRow:has(.loop[hidden]) .displaySettings {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
   }
-  .practiceOptions:has(.loop:not([hidden])) {
-    order: -2;
-    width: calc(100% - 44px);
+  #practiceRow:has(.loop[hidden]) #tools {
+    margin-left: auto;
   }
 }
 @container room (max-width: 414px) {
@@ -464,9 +480,12 @@
     font-size: 12px;
   }
 }
-@container room (max-width: 375px) {
-  .practiceOptions, .loop {
-    gap: 4px;
+@container room (max-width: 400px) {
+  #practiceRow, .practiceOptions, .loop, #practiceRow .tick {
+    column-gap: 4px;
+  }
+  .displaySettings {
+    column-gap: 6px;
   }
   #practiceRow, #practiceRow .segments button, #practiceRow #showLayers {
     font-size: 12px;
@@ -478,11 +497,22 @@
     min-width: 64px;
   }
 }
-@container room (width < 350px) {
+@container room (width < 375px) {
   .displaySettings:has(#shine:not([hidden])):has(#named:not([hidden])) {
     order: 1;
     width: 100%;
     justify-content: space-between;
+  }
+  .displaySettings:has(#shine:not([hidden])):has(#named:not([hidden])) + #tools {
+    margin-left: auto;
+  }
+}
+@container room (width < 350px) {
+  #showLayers .layerPrefix {
+    display: none;
+  }
+  #showLayers {
+    text-transform: capitalize;
   }
 }
 @media (max-width: 880px) {

@@ -650,6 +650,7 @@ guitar = await createGuitar($('stage'), {
 function flatten() {
   flat = guitar.backend === '2D'
   $('fallback').hidden = !flat
+  if (flat) $('showLayers').title = 'Show or hide strings, frets and labels'
   for (const b of $('layers').children)
     if (flat && ['guitar', 'hands', 'player'].includes(b.dataset.layer))
       b.hidden = true
@@ -1914,6 +1915,12 @@ function cover() {
 const layerList = $('layers')
 const showLayers = $('showLayers')
 const layerButtons = () => [...layerList.querySelectorAll('button:not([hidden])')]
+// Hiding hands or labels removes their settings. Near the bottom of the page
+// a shorter toolbar would scroll the next switch out from under a finger.
+layerList.onbeforetoggle = ({ newState }) => {
+  const row = $('practiceRow')
+  row.style.minHeight = newState === 'open' ? row.offsetHeight + 'px' : ''
+}
 showLayers.onkeydown = (event) => {
   if (event.key === 'Escape' && layerList.matches(':popover-open'))
     event.stopPropagation()

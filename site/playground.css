@@ -799,7 +799,7 @@ main:has(#editor:not([hidden])) {
   min-height: 34px;
   cursor: pointer;
 }
-.room .tick input[type='checkbox'] {
+.room .tick input[type='checkbox'], .layerSwitch {
   flex: none;
   appearance: none;
   width: 30px;
@@ -809,10 +809,11 @@ main:has(#editor:not([hidden])) {
   background: #aaa;
   cursor: pointer;
 }
-.room .tick input[type='checkbox']:checked {
+.room .tick input[type='checkbox']:checked,
+[aria-pressed='true'] .layerSwitch {
   background-color: var(--ink);
 }
-.room .tick input[type='checkbox']::before {
+.room .tick input[type='checkbox']::before, .layerSwitch::before {
   content: '';
   display: block;
   width: 14px;
@@ -822,12 +823,13 @@ main:has(#editor:not([hidden])) {
   background: white;
   box-shadow: 0 1px 3px #0003;
 }
-.room input[type='checkbox']:checked::before {
+.room input[type='checkbox']:checked::before,
+[aria-pressed='true'] .layerSwitch::before {
   transform: translateX(12px);
 }
 @media (prefers-reduced-motion: no-preference) {
   .room :is(.bar, #practiceRow, #rangePanel, .strip) :is(button, input[type='checkbox'], .value),
-  .room input[type='checkbox']::before {
+  .room input[type='checkbox']::before, .layerSwitch, .layerSwitch::before {
     transition: background-color .16s, color .16s, border-color .16s, transform .16s;
   }
   .room :is(.bar, #practiceRow, #rangePanel, .strip) button:enabled:active {

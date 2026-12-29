@@ -764,7 +764,7 @@ const checks = {
     })
     assert.equal(covered, 0, 'notes under the menu')
     // Nothing moves away under a finger that switches one layer after another.
-    for (const name of ['hands', 'player', 'guitar', 'player', 'hands']) {
+    for (const name of ['hands', 'player', 'guitar', 'player', 'hands', 'labels', 'labels']) {
       await p.layer(name)
       assert.deepEqual(await place(), before, name)
     }

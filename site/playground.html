@@ -274,50 +274,55 @@
                   title="Choose a passage to loop">Set range</button>
               </div>
             </div>
-            <button id="showLayers" popovertarget="layers" aria-controls="layers" disabled>
-              Show
+            <button id="showLayers" popovertarget="layers" aria-controls="layers" aria-label="Guitar layers"
+              title="Show or hide strings, frets, labels, the guitar, hands and player" disabled>
+              <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <span><span class="layerPrefix">Guitar </span>layers</span>
               <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
                 <path d="m6 9 6 6 6-6"/>
               </svg>
             </button>
-            <div id="layers" popover role="group" aria-label="Layers">
+            <div id="layers" popover role="group" aria-labelledby="showLayers">
               <button data-layer="strings" disabled>
                 <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M3 6h18M3 12h18M3 18h18"/>
                 </svg>
-                Strings
+                Strings <span class="layerSwitch"></span>
               </button>
               <button data-layer="frets" disabled>
                 <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M3 5h18v14H3zM10 5v14m6-14v14M3 12h18"/>
                 </svg>
-                Frets
+                Frets <span class="layerSwitch"></span>
               </button>
               <button data-layer="labels" disabled>
                 <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M3 4h9l9 9-8 8-10-10z"/>
                   <circle cx="8" cy="8.5" r="1.25"/>
                 </svg>
-                Labels
+                Labels <span class="layerSwitch"></span>
               </button>
               <button data-layer="guitar" disabled>
                 <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="m13 9 6-6h2v2l-6 6c.7 2.1-.4 3.6-2.4 4.3-.8.3-1.1.7-1.3 1.7-.9 4.2-4.5 5.4-7.5 2.6s-1.6-6.8 2.4-7.6c1-.2 1.6-.6 1.8-1.5.6-1.7 2.4-2.8 5-1.5ZM6.6 16.5l1.2 1.2M11 13.2l-.8.8"/>
                 </svg>
-                Guitar
+                Guitar <span class="layerSwitch"></span>
               </button>
               <button data-layer="hands" disabled>
                 <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M8 12V5a1.5 1.5 0 0 1 3 0v6m0-6V3.5a1.5 1.5 0 0 1 3 0V11m0-6a1.5 1.5 0 0 1 3 0v7m0-5a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7c-3 0-4.8-1.6-6-3.5L3.6 12a1.6 1.6 0 0 1 2.5-2Z"/>
                 </svg>
-                Hands
+                Hands <span class="layerSwitch"></span>
               </button>
               <button data-layer="player" disabled>
                 <svg class="controlIcon" aria-hidden="true" viewBox="0 0 24 24">
                   <circle cx="12" cy="7.5" r="4"/>
                   <path d="M4 21v-1.5C4 16 7 14 12 14s8 2 8 5.5V21z"/>
                 </svg>
-                Player
+                Player <span class="layerSwitch"></span>
               </button>
             </div>
           </div>

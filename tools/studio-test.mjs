@@ -289,8 +289,14 @@ try {
   )
   assert.equal(await page.locator('#practiceRow #tools').innerText(), '')
   assert.equal(await page.innerText('#savedWhere'), '')
-  const show = page.locator('#showLayers')
+  const show = page.getByRole('button', { name: 'Guitar layers', exact: true })
+  assert.equal((await show.innerText()).trim(), 'Guitar layers')
+  assert.ok(await show.locator('svg:first-child').isVisible())
   await show.press('ArrowDown')
+  const layerGroup = page.getByRole('group', { name: 'Guitar layers', exact: true })
+  assert.ok(await layerGroup.isVisible())
+  const switches = layerGroup.locator('button:visible .layerSwitch')
+  assert.equal(await switches.count(), process.env.FLAT ? 3 : 6)
   assert.equal(await page.evaluate(() => document.activeElement.dataset.layer), 'strings')
   await page.keyboard.press('ArrowDown')
   assert.equal(await page.evaluate(() => document.activeElement.dataset.layer), 'frets')
@@ -310,7 +316,9 @@ try {
   assert.equal(await page.evaluate(() => player.layers().labels), false)
   assert.equal(await labelLayer.getAttribute('aria-pressed'), 'false')
   await show.click()
-  await labelLayer.click()
+  await labelLayer.locator('.layerSwitch').click()
+  assert.equal(await labelLayer.getAttribute('aria-pressed'), 'true')
+  assert.ok(await layerGroup.isVisible())
   assert.ok(await labels.getByRole('radio', { name: 'Intervals' }).isChecked())
   await labelLayer.click()
   assert.ok(await none.isChecked())
@@ -471,6 +479,21 @@ try {
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= 390),
   )
+  // A named loop and the layer picker must remain separate tap targets.
+  if (process.env.FLAT) {
+    for (const width of [320, 350, 393]) {
+      await page.setViewportSize({ width, height: 830 })
+      const picker = page.getByRole('button', { name: 'Guitar layers', exact: true })
+      const range = await page.locator('#range').boundingBox()
+      const button = await picker.boundingBox()
+      assert.ok(range.x + range.width < button.x && button.x + button.width <= width)
+      await picker.click()
+      const panel = await page.locator('#layers').boundingBox()
+      assert.ok(panel.x >= 0 && panel.x + panel.width <= width)
+      await page.keyboard.press('Escape')
+    }
+    await page.setViewportSize({ width: 390, height: 830 })
+  }
   await click('choose')
   await page.getByRole('menuitem', { name: 'History', exact: true }).click()
   await page.getByText('Restore', { exact: true }).first().waitFor()

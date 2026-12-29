@@ -241,7 +241,7 @@ if (lesson.ok) {
         <p>
           The Playground also runs on your own computer, where every set is a
           file that you or your agent can write. Download the
-          <a href="downloads/fretroom-lessons-3.15.7.zip" download
+          <a href="downloads/fretroom-lessons-3.15.8.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -258,7 +258,7 @@ if (lesson.ok) {
         <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.15.7.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.15.8.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -328,7 +328,7 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           <strong>Intervals</strong>, <strong>Fingers</strong> or <strong>All</strong>
           beside the tempo, or <strong>None</strong> to hide fretboard labels.
           Turn on <strong>Keep labels visible</strong> if the player’s fingers cover them.
-          Use <strong>Show</strong> to turn guitar layers on or off.
+          Open <strong>Guitar layers</strong> to show or hide the strings, frets, labels, guitar, hands or player.
           The repeat arrows toggle looping. Use <strong>Set range</strong> to choose a section, enter bars or
           mark a passage with <strong>Set start</strong> and <strong>Set end</strong>.
           Select <strong>Done</strong> to keep the range or <strong>Whole piece</strong> to clear it.
@@ -1009,6 +1009,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.15.8</dt><dd>Look for the eye icon next to Guitar layers. Each switch shows which parts of the guitar and player are visible.</dd>
           <dt>3.15.7</dt><dd>Set the tempo in BPM and choose fret labels beside Play. Use Show to switch guitar layers and Set range to loop bars or sections. Drag the playhead to jump ahead while playing. Short exercises use more of the sheet.</dd>
           <dt>3.15.6</dt><dd>Create folders with blank lessons, browse Examples at the bottom left and rename music with a connected assistant.</dd>
           <dt>3.15.5</dt><dd>Browse My Pieces and Examples in the sidebar. Rename pieces and keep playable variations alongside the original.</dd>
