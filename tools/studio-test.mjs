@@ -73,7 +73,7 @@ const { first, answer, harder, sections, lesson, simpler } = JSON.parse(
   readFileSync(new URL('./chat-replies.json', import.meta.url), 'utf8'),
 )
 async function pasteReply(hash) {
-  await page.focus('#reply')
+  await page.focus('#choose')
   await page.evaluate(async (link) => {
     await navigator.clipboard.write([
       new ClipboardItem({
@@ -92,6 +92,7 @@ async function pasteReply(hash) {
     ])
   }, studio + hash)
   await page.keyboard.press('Control+v')
+  await page.locator('#musicDialog[open]').waitFor()
   assert.equal(await page.inputValue('#reply'), studio + hash)
   await click('readMusic')
 }
@@ -250,14 +251,10 @@ try {
     assert.ok(Math.abs(progress - 25) < 5, 'Progress follows the thumb')
   } else await click('play')
   await page.evaluate(() => player.seek(0))
-  await click('newPiece')
-  await click('importSet')
   await pasteReply(first)
   await page.locator('#musicDialog').waitFor({ state: 'hidden' })
   await settled(page)
   assert.equal((await music())[0].items.length, 1)
-  await click('newPiece')
-  await click('importSet')
   await pasteReply(answer)
   await page.locator('#editChoice').waitFor()
   await page.keyboard.press('Escape')
@@ -387,20 +384,26 @@ try {
   await atSpeed(36, 60)
   assert.equal(await page.textContent('#points'), '13.33s – 26.67s')
   await shot('play')
-  await click('library')
-  await click('organize')
-  await page.getByLabel('Favorite Gentle Morning', { exact: true }).click()
+  const originalRow = page.locator('#pieceRows [aria-current=true]')
+  const actions = page.getByLabel('Actions for Gentle Morning', { exact: true })
+  await originalRow.hover()
+  await actions.selectOption('favorite')
   page.once('dialog', (d) => d.accept('Warmups'))
-  await click('addCollection')
-  await page.selectOption('#filterMusic', 'all')
-  await page
-    .getByLabel('Manage Gentle Morning')
-    .selectOption({ label: 'Add to Warmups' })
-  await page.selectOption('#filterMusic', { label: 'Warmups' })
-  assert.equal(await page.locator('#contents .studioRow').count(), 1)
-  await page.keyboard.press('Escape')
-  await click('newPiece')
-  await click('importSet')
+  await originalRow.hover()
+  await actions.selectOption('create')
+  assert.ok(await page.isHidden('#shelf'))
+  assert.deepEqual(await page.locator('#list .folder .label').allTextContents(), [
+    'Warmups',
+    'Favorites',
+  ])
+  for (const name of ['Favorites', 'Warmups']) {
+    const folder = page.getByRole('button', { name, exact: true })
+    await folder.click()
+    assert.equal(await folder.getAttribute('aria-expanded'), 'true')
+    assert.equal(await page.locator('.folderBody .piece').innerText(), 'Gentle Morning')
+    assert.ok(await page.isHidden('#shelf'))
+  }
+  await page.evaluate(() => { location.hash = 'paste' })
   await page.fill(
     '#reply',
     '```json\n{"kind":"note","note":{"string":7,"fret":99}}\n```',
@@ -522,11 +525,13 @@ try {
   await page.goto(studio + '?lesson=missing&item=none')
   await settled(page)
   assert.match(await page.textContent('#toast'), /isn’t saved here/)
+  await page.getByRole('button', { name: 'Open backup' }).click()
+  assert.ok(await page.isVisible('#browseMusic'))
+  await page.keyboard.press('Escape')
   if (process.env.FLAT) {
     // The same conversation supplied a song and a lesson when links were blocked.
     const openScore = async (score) => {
-      await click('newPiece')
-      await click('importSet')
+      await page.evaluate(() => { location.hash = 'paste' })
       await page.fill(
         '#reply',
         '[Open music](' +

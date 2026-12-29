@@ -190,7 +190,7 @@ try {
   assert.equal(await local(), 'Local')
   assert.deepEqual(requests, [])
   console.log('PASS signed-out link stays local')
-  assert.equal(await page.innerText('#connect'), 'Sign in')
+  assert.equal(await page.innerText('#connect'), 'Local')
   await onlyRequest()
   assert.deepEqual(await call('connect_fretroom', {}), {
     status: 'approval_required',
@@ -236,13 +236,16 @@ try {
   assert.equal(await page.isVisible('#access'), true)
   assert.equal(await page.isVisible('#connection'), false)
   await onlyRequest()
+  assert.equal(await page.innerText('header #connect'), 'Account')
+  assert.ok(await page.isVisible('header #connect + .docs'))
+  assert.equal(await page.innerText('#libraryFoot'), 'Examples')
   await capture('library')
   if (process.env.TEST_STORAGE === 'fixture') assert.deepEqual(mockDatabase, {})
   await button('Save to My Pieces').click()
   await page.locator('#libraryPrompts:empty').waitFor({ state: 'attached' })
   await page.locator('#pieceRows .musicName').waitFor()
   assert.equal(await page.innerText('#shelfPlace'), 'Synced')
-  assert.equal(await page.locator('#tabs [data-tab]').count(), 1)
+  assert.ok(await page.isVisible('#list[data-mode=library] #newPiece'))
   assert.equal(page.url(), studio)
   assert.equal(await local(), 'Local')
   await page.locator('.musicName').click()
@@ -263,7 +266,7 @@ try {
   fresh.setDefaultTimeout(18000)
   await fresh.goto(studio + '#connect')
   await settled(fresh)
-  assert.equal(await fresh.innerText('#connect'), 'Sign in')
+  assert.equal(await fresh.innerText('#connect'), 'Local')
   assert.equal(
     await fresh.locator('dialog[open] h2').innerText(),
     'Live editing unavailable',
@@ -339,6 +342,17 @@ try {
   await settled(page)
   assert.equal(await page.innerText('#title'), 'In the studio')
   assert.equal(await page.isVisible('#shelf'), false)
+  const active = (await call('list', {})).standalone.find((p) => p.current)
+  assert.equal(active.pieceId, saved.pieceId)
+  assert.equal(active.kind, 'scale')
+  const renamed = await call('rename', {
+    set: active.set, pieceId: active.pieceId, rev: active.rev, name: 'Scale exercise',
+  })
+  assert.equal(renamed.ok, true)
+  assert.equal(await page.innerText('#title'), 'Scale exercise')
+  assert.equal(page.url(), saved.url)
+  saved.rev = (await call('undo', {})).rev
+  assert.equal(await page.innerText('#title'), 'In the studio')
   const edit = await call('save_music', {
     set: saved.set,
     rev: saved.rev,
@@ -361,12 +375,11 @@ try {
   assert.ok(variation.ok, JSON.stringify(variation))
   await settled(page)
   assert.deepEqual(
-    await page.locator('#pieceRows .partName').allTextContents(),
+    await page.locator('#pieceRows [data-active=true] :is(.label, .partName)').allTextContents(),
     ['In the studio', 'Another key'],
   )
-  await page.click('#pieceRows .back')
   assert.deepEqual(
-    await page.locator('#pieceRows .musicName').allTextContents(),
+    await page.locator('#pieceRows .label').allTextContents(),
     ['Local', 'In the studio'],
   )
   console.log('PASS authorized assistant adds a variation to the correct row')
@@ -379,7 +392,7 @@ try {
   await settled(fresh)
   assert.equal(fresh.url(), saved.url)
   assert.deepEqual(
-    await fresh.locator('#pieceRows .partName').allTextContents(),
+    await fresh.locator('#pieceRows [data-active=true] :is(.label, .partName)').allTextContents(),
     ['In the studio', 'Another key'],
   )
   await fresh
@@ -399,10 +412,10 @@ try {
   const legacy = crypto.randomUUID()
   const copied = await call('apply', {
     set: legacy,
-    name: 'Sync Check',
+    name: 'C major scale',
     piece: {
       id: 'check',
-      title: 'Sync Check',
+      title: 'C major scale',
       play: 'music',
       music: { kind: 'scale', root: 'C', family: 'major' },
     },
@@ -410,11 +423,8 @@ try {
   assert.ok(copied.ok)
   await settled(page)
   assert.equal(page.url(), studio + '?lesson=' + legacy + '&item=check')
-  assert.equal(await page.locator('#tabs [data-tab]').count(), 1)
-  assert.equal(
-    await page.locator('#library').getAttribute('aria-pressed'),
-    'true',
-  )
+  assert.ok(await page.isVisible('#list[data-mode=library] #newPiece'))
+  assert.equal(await page.innerText('#pieceRows [aria-current=true]'), 'C major scale')
   console.log(
     'PASS single-piece sets from earlier sign-ins retain their bookmarks under My Pieces',
   )
@@ -428,7 +438,7 @@ try {
   )
   await page.reload()
   await settled(page)
-  assert.equal(await page.innerText('#title'), 'Sync Check')
+  assert.equal(await page.innerText('#title'), 'C major scale')
   await onlyRequest()
   await button('Account').click()
   console.log(
@@ -461,8 +471,8 @@ try {
   await onlyRequest()
   assert.equal(await page.isVisible('#access'), false)
   assert.deepEqual(
-    (await page.locator('.musicName').allTextContents()).sort(),
-    ['In the studio', 'Local', 'Sync Check'],
+    (await page.locator('#pieceRows .label').allTextContents()).sort(),
+    ['C major scale', 'In the studio', 'Local'],
   )
   assert.equal(await page.locator('dialog[open]').count(), 0)
   if (process.env.TEST_STORAGE === 'fixture') {
@@ -470,7 +480,9 @@ try {
     await page.evaluate(() => {
       window.failMusicSave = true
     })
-    await button('Rename Local').click()
+    const pieces = page.locator('#pieceRows')
+    await pieces.getByRole('button', { name: 'Local', exact: true }).hover()
+    await pieces.getByLabel('Actions for Local').selectOption('rename')
     await page.fill('#pieceRows .rename', 'Recovered edit')
     await page.keyboard.press('Enter')
     await page.waitForFunction(() =>
@@ -491,11 +503,12 @@ try {
     await settled(page)
     await page.goto(studio + '#my-music')
     await reuse(await popup())
-    await button('Rename Recovered edit').waitFor()
+    await pieces.getByLabel('Actions for Recovered edit').waitFor()
     console.log('PASS sign-out waits for the failed rename to retry and reopen')
 
     // Start sign-out in the very same task as blur, before the save timer runs.
-    await button('Rename Recovered edit').click()
+    await pieces.getByRole('button', { name: 'Recovered edit', exact: true }).hover()
+    await pieces.getByLabel('Actions for Recovered edit').selectOption('rename')
     await page.fill('#pieceRows .rename', 'Last edit')
     await page.evaluate(() => {
       document.querySelector('#pieceRows .rename').blur()
@@ -518,9 +531,9 @@ try {
   await button('Sign out').click()
   await page.locator('#connect[data-local]').waitFor()
   await settled(page)
-  await page.click('#library')
+  await page.locator('#list[data-mode=library] #startSearch').waitFor()
   assert.ok(
-    (await page.locator('.musicName').allTextContents()).includes('Private'),
+    (await page.locator('#pieceRows .label').allTextContents()).includes('Private'),
   )
   console.log(
     'PASS assistant-initiated sign-in preserves intent, explicit refusals leave the new piece local and tools unavailable',

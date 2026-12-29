@@ -52,132 +52,246 @@ const saveName = async (text) => {
   )
 }
 const names = async () => page.locator('#pieceRows .label').allTextContents()
-const back = () => page.click('#pieceRows .back')
-const parts = () => page.locator('#pieceRows .partName').allTextContents()
+const parts = () =>
+  page
+    .locator('#pieceRows [data-active=true] :is(.label, .partName)')
+    .allTextContents()
+const actionsFor = (title) => page.getByLabel('Actions for ' + title, { exact: true })
+const selected = page.locator('#pieceRows [aria-current=true]')
+const search = page.locator('#searchPieces')
 try {
   await go()
   await shot('empty')
   assert.ok(await page.isVisible('#emptyCatalog'))
-  assert.equal(await page.isVisible('#importSet'), false)
+  assert.equal(await page.innerText('#libraryFoot'), 'Examples')
+  assert.equal(await page.innerText('header #connect'), 'Local')
+  assert.ok(await page.isVisible('header #connect + .docs'))
   assert.equal(await page.locator('dialog[open]').count(), 0)
-  assert.deepEqual(await page.locator('#tabs button').allTextContents(), [
-    'My Pieces',
-    'Examples',
-  ])
-  for (const width of [320, 375, 430]) {
+  await page.getByRole('button', { name: 'paste the reply' }).click()
+  assert.ok(await page.isVisible('#musicDialog'))
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('header #library, header #newPiece, #tabs').count(), 0)
+  assert.equal(await page.locator('header #examples').count(), 0)
+  assert.ok(await page.isVisible('#libraryFoot #examples'))
+  assert.equal(await page.innerText('#newPiece'), 'Create')
+  assert.ok(await page.isVisible('#list #newPiece'))
+  assert.ok(await search.isHidden())
+  for (const width of [320, 375, 430, 720, 1280]) {
     await page.setViewportSize({ width, height: 740 })
     assert.ok(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth <= innerWidth &&
-          document.getElementById('tabs').scrollWidth <=
-            document.getElementById('tabs').clientWidth,
-      ),
+      await page.evaluate(() => {
+        const examples = document.querySelector('#examples')
+        const list = document.querySelector('#list').getBoundingClientRect()
+        const footer = examples.getBoundingClientRect()
+        const account = document.querySelector('#connect').getBoundingClientRect()
+        const docs = document.querySelector('.space .docs').getBoundingClientRect()
+        return document.documentElement.scrollWidth <= innerWidth &&
+          Math.abs(docs.left - account.right) < 2 && innerWidth - docs.right <= 24 &&
+          footer.left - list.left < 20 && list.bottom - footer.bottom < 16
+      }),
     )
-    await page.click('#newPiece')
-    assert.ok((await page.locator('#newMenu').boundingBox()).x >= 0)
-    await page.keyboard.press('Escape')
+    assert.equal(await page.locator('#newMenu').count(), 0)
     if (width === 375) await shot('phone')
   }
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await page.click('#examples')
-  assert.equal(await page.locator('#pieceRows .category').count(), 5)
-  await page.click('#library')
   await go('#v1=scale/60/C/major/First')
   await title('First')
   const original = page.url()
-  await back()
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.click('#tools')
+  assert.ok(await page.isHidden('#list'))
+  await page.click('#closeTools')
+  await page.click('#examples')
+  assert.ok(await page.isVisible('#list'))
+  assert.equal(await page.locator('#pieceRows .category').count(), 5)
+  await page.click('#library')
+  assert.equal(page.url(), original)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  assert.ok(await page.isVisible('#startSearch'))
   assert.deepEqual(await names(), ['First'])
-  await page.click('#pieceRows .editName')
+  const firstActions = actionsFor('First')
+  await page.locator('#startSearch').hover()
+  assert.equal(await firstActions.evaluate((el) => getComputedStyle(el).opacity), '0')
+  await selected.focus()
+  await page.keyboard.press('Tab')
+  assert.ok(await firstActions.evaluate((el) =>
+    document.activeElement === el && getComputedStyle(el).opacity === '1',
+  ))
+  await firstActions.selectOption('rename')
   await saveName('Morning warmup')
   await title('Morning warmup')
   await go('#v1=scale/60/D/major/Second')
   await title('Second')
-  await back()
   assert.deepEqual(await names(), ['Morning warmup', 'Second'])
   await page.locator('#pieceRows .musicName').first().click()
   await title('Morning warmup')
   assert.equal(page.url(), original)
-  await page.click('#addVariation')
+  await selected.hover()
+  await actionsFor('Morning warmup').selectOption('version')
   await saveName('Slower ending')
   await title('Slower ending')
   const alternative = page.url()
   assert.notEqual(alternative, original)
   await page.reload()
   await title('Slower ending')
-  assert.deepEqual(await parts(), ['Morning warmup', 'Slower ending'])
-  await page.locator('#pieceRows .partName').first().click()
-  await title('Morning warmup')
-  await page.goto(studio + '#v1=scale/60/G/major/Morning-warmup')
-  await page.click('#variationMusic')
-  await title('Morning warmup · Variation 1')
   assert.deepEqual(await parts(), [
     'Morning warmup',
     'Slower ending',
-    'Morning warmup · Variation 1',
   ])
+  assert.equal(await selected.innerText(), 'Slower ending')
+  await page.getByRole('button', { name: 'Morning warmup', exact: true }).click()
+  await title('Morning warmup')
+  await page.goto(studio + '#v1=scale/60/G/major/Morning-warmup')
+  await page.click('#variationMusic')
+  await title('Morning warmup · Version 1')
+  assert.deepEqual(await parts(), [
+    'Morning warmup',
+    'Slower ending',
+    'Version 1',
+  ])
+  assert.equal(
+    await selected.getAttribute('title'),
+    'Morning warmup · Version 1',
+  )
+  assert.deepEqual(await names(), ['Morning warmup', 'Second'])
   await shot('variations')
   await page.click('#play')
   await page.waitForFunction(() => player.time() > 50)
-  await back()
+  const playing = page.url()
+  assert.equal(await page.locator('#list #organize, #list .disclose, #list #addVariation').count(), 0)
+  assert.doesNotMatch(await page.innerText('#list'), /\b(organize|various|variations?)\b/i)
+  assert.equal(await selected.innerText(), 'Version 1')
+  await page.click('#startSearch')
+  assert.ok(await search.evaluate((el) => el === document.activeElement))
+  await search.fill('  SLOWER ')
+  assert.deepEqual(await names(), ['Morning warmup'])
+  assert.deepEqual(await parts(), [
+    'Morning warmup',
+    'Slower ending',
+  ])
+  await search.fill('nonexistent')
+  assert.ok(await page.getByText('No matches').isVisible())
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  assert.equal(await selected.innerText(), 'Version 1')
+  assert.equal(page.url(), playing)
+  await page.click('#endSearch')
+  await page.click('#fold')
+  await page.click('#fold')
   await page.click('#examples')
+  assert.ok(await page.isVisible('#list[data-mode=examples] #library'))
   await page.click('#library')
   const clock = await page.evaluate(() => player.time())
   await page.waitForFunction((time) => player.time() > time, clock)
   await page.click('#play')
   await page.click('#newPiece')
-  await page.click('#newLesson')
   await saveName('Fingerstyle studies')
-  await back()
-  assert.deepEqual(await names(), [
-    'Morning warmup',
-    'Second',
-    'Fingerstyle studies',
-  ])
+  await title('Lesson 1')
+  const folder = page.getByRole('button', { name: 'Fingerstyle studies', exact: true })
+  assert.equal(await folder.getAttribute('aria-expanded'), 'true')
+  assert.equal(await page.locator('.folderBody .piece').count(), 1)
+  assert.doesNotMatch(await page.innerText('#pieceRows'), /undefined|null|false|\b(sets|collections)\b/i)
+  const bookmark = page.url()
+  await folder.click()
+  assert.equal(await folder.getAttribute('aria-expanded'), 'false')
+  assert.ok(await page.isHidden('.folderBody'))
+  assert.equal(page.url(), bookmark)
+  await folder.click()
+  await page.click('#fillLesson')
+  await page.click('#adder [data-add=tab]')
+  await settled(page)
+  assert.equal(page.url(), bookmark)
+  assert.equal(await page.locator('.folderBody .piece').count(), 1)
+  await page.click('#list .more')
+  await page.click('#adder [data-add=blank]')
+  await saveName('Evening scale')
+  await title('Evening scale')
+  const scaleBookmark = page.url()
+  await page.click('#fillLesson')
+  await page.click('#adder [data-add=paste]')
+  assert.ok(await page.isVisible('#browseMusic'))
+  assert.equal(await page.inputValue('#destination'), 'replace')
+  await page.fill('#reply', '{"kind":"scale","root":"C","family":"major"}')
+  await page.click('#readMusic')
+  await page.waitForSelector('#musicDialog', {state:'hidden'})
+  await settled(page)
+  assert.equal(page.url(), scaleBookmark)
+  await page.locator('.folderActions').selectOption('rename')
+  await saveName('Daily studies')
+  await page.reload()
+  await title('Evening scale')
+  assert.equal(await page.locator('.folderBody .piece').count(), 2)
+  assert.equal(await page.locator('.folderHeading .label').innerText(), 'Daily studies')
   await go()
   assert.ok(await page.isVisible('#continue'))
-  assert.deepEqual(await names(), [
-    'Morning warmup',
-    'Second',
-    'Fingerstyle studies',
-  ])
+  assert.deepEqual(await names(), ['Daily studies', 'Morning warmup', 'Second'])
+  await page.click('#startSearch')
+  await search.fill('evening')
+  assert.equal(await page.locator('.folderBody .piece').innerText(), 'Evening scale')
+  await search.press('Escape')
   await shot('catalog')
-  await page.locator('#pieceRows .musicName').first().click()
-  await title('Morning warmup')
-  await page.locator('#pieceRows .partName').nth(1).click()
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.click('#startSearch')
+  await search.fill('Second')
+  assert.deepEqual(await names(), ['Second'])
+  await search.press('Escape')
+  assert.equal(await search.inputValue(), '')
+  assert.ok(await page.isVisible('#newPiece'))
+  assert.ok(await page.getByRole('button', { name: 'Slower ending' }).isVisible())
+  assert.equal(page.url(), studio)
+  await page.locator('.partName', { hasText: 'Slower ending' }).click()
   await title('Slower ending')
   assert.equal(page.url(), alternative)
-  await page.click('#newPiece')
-  await page.getByRole('menuitem', { name: 'Write TAB' }).click()
-  await page.waitForFunction((url) => location.href !== url, alternative)
-  await back()
-  assert.equal((await names()).length, 4)
-  await page.click('#organize')
-  await page
-    .getByLabel('Manage Second', { exact: true })
-    .selectOption('archive')
-  await page.keyboard.press('Escape')
+  assert.ok(
+    await page.evaluate(() => {
+      const list = document.querySelector('#list')
+      return (
+        list.scrollWidth <= list.clientWidth &&
+        document.documentElement.scrollWidth <= innerWidth
+      )
+    }),
+  )
+  await shot('mobile-library')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.getByRole('button', { name: 'Second', exact: true }).hover()
+  await actionsFor('Second').selectOption('archive')
   assert.ok(!(await names()).includes('Second'))
-  await page.click('#organize')
-  await page.selectOption('#filterMusic', 'archived')
+  await page.getByRole('button', { name: 'Archived', exact: true }).click()
+  assert.equal(await page.inputValue('#filterMusic'), 'archived')
   await page
     .getByLabel('Manage Second', { exact: true })
     .selectOption({ label: 'Restore' })
   await page.keyboard.press('Escape')
   assert.ok((await names()).includes('Second'))
-  await page.click('#newPiece')
-  await page.click('#fromExample')
+  await page.click('#examples')
   await page.click('[data-category=scales] .category')
   await page.click('#pieceRows [data-row="scale.minor"]')
   await settled(page)
   await page.click('#keep')
   await page.locator('#lessons').getByText('My Pieces', { exact: true }).click()
-  await page.locator('#pieceRows .partName').waitFor()
-  await back()
-  assert.equal((await names()).length, 5)
+  await selected.waitFor()
+  assert.equal((await names()).length, 4)
+  // Adding the row menus can cause extra lines above a bookmarked version.
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.evaluate(() => {
+    const items = Array.from({ length: 12 }, (_, i) => ({
+      id: 'scale-' + i,
+      title: 'Major scale warmup for picking practice ' + i,
+      play: 'music',
+      music: { kind: 'scale', root: 'G', family: 'major' },
+    }))
+    items.at(-1).variationOf = items.at(-2).id
+    localStorage.setItem('fretroom.lessons', JSON.stringify([
+      { id: 'music', name: 'My Pieces', items },
+    ]))
+  })
+  await go('?lesson=music&item=scale-11')
+  assert.ok(await selected.evaluate((el) => {
+    const row = el.getBoundingClientRect()
+    const list = el.closest('#pieceRows').getBoundingClientRect()
+    return row.top >= list.top - 1 && row.bottom <= list.bottom + 1
+  }))
   assert.deepEqual(errors, [])
   console.log(
-    'PASS fresh catalog, mobile navigation, linked scores, renaming, nested variations, playback, set and TAB creation, reload and bookmarks',
+    'PASS fresh catalog, mobile navigation, linked scores, renaming, nested variations, playback, folder and lesson creation, import, TAB, reload and bookmarks',
   )
 } catch (e) {
   console.log(

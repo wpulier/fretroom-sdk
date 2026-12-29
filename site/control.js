@@ -1,5 +1,5 @@
 // The local bridge and authorized account clients share one set of controls.
-import { variation } from './lesson-file.js'
+import { emptyLesson, variation } from './lesson-file.js'
 import {
   createMusicPiece,
   editPerformance,
@@ -75,7 +75,10 @@ export function connectControl({
     return {
       ...space.address(),
       set: space.lesson?.id,
+      folderName: space.lesson && !space.isStandalone(space.lesson.id) ? space.lesson.name : undefined,
       pieceId: space.item?.id,
+      title: space.item && $('title').textContent,
+      rev: space.lesson?.rev,
       clock: getProgram().snapshot(),
       practice: app.current.duration ? rehearsal.selection() : undefined,
       duration: app.current.duration,
@@ -99,6 +102,11 @@ export function connectControl({
       }),
     }
   }
+  const checkedName = (value) => {
+    if (typeof value !== 'string' || !value.trim() || value.trim().length > 60)
+      throw Error('Choose a name between 1 and 60 characters.')
+    return value.trim()
+  }
   async function run({ tool, args = {} }) {
     if (tool === 'open_studio')
       return {
@@ -106,8 +114,38 @@ export function connectControl({
         ...status(),
       }
     if (tool === 'collections') return space.collections(args)
+    if (tool === 'rename') {
+      const { set, pieceId, rev } = args
+      const name = checkedName(args.name)
+      if (typeof set !== 'string' || !set || !rev ||
+          Object.keys(args).some((k) => !['name', 'set', 'rev', 'pieceId'].includes(k)))
+        throw Error('Use name, set and latest rev from list. Include pieceId to rename a lesson.')
+      const before = space.read(set)
+      if (!before) {
+        const folder = space.folders().find((f) => f.id === set && set !== 'favorites')
+        if (!folder || pieceId !== undefined || rev !== 'links:' + folder.name)
+          throw Error('Folder changed. Use list to check the target.')
+        space.renameGroup(set, name)
+        undo = { group: set, previous: folder.name, name }
+        return { ok: true, set, name, rev: 'links:' + name }
+      }
+      if (rev !== before.rev) throw Error('Music changed. Inspect the latest revision before renaming.')
+      const doc = { ...before }
+      if (pieceId === undefined) {
+        if (space.isStandalone(set)) throw Error('Choose a lesson to rename with pieceId.')
+        doc.name = name
+      } else {
+        if (!before.items.some((x) => x.id === pieceId)) throw Error('Choose a lesson from list.')
+        doc.items = before.items.map((x) => x.id === pieceId ? { ...x, title: name } : x)
+      }
+      const saved = await space.publish(doc, pieceId, false)
+      undo = { before, rev: saved, rename: true }
+      $('undoTake').hidden = false
+      return { ok: true, set, pieceId, name, rev: saved }
+    }
     if (tool === 'save_music') {
-      const { music, title, set, pieceId, variationOf, rev, requestId } = args
+      const { music, title, variationOf, requestId, folderName } = args
+      let { set, pieceId, rev } = args
       let signature
       if (requestId !== undefined) {
         if (
@@ -116,7 +154,7 @@ export function connectControl({
         )
           throw Error('Invalid request ID')
         const input = new TextEncoder().encode(
-          JSON.stringify({ music, title, set, pieceId, variationOf, rev }),
+          JSON.stringify({ music, title, set, pieceId, variationOf, rev, folderName }),
         )
         signature = [
           ...new Uint8Array(await crypto.subtle.digest('SHA-256', input)),
@@ -138,6 +176,7 @@ export function connectControl({
             ![
               'music',
               'title',
+              'folderName',
               'set',
               'pieceId',
               'variationOf',
@@ -154,8 +193,33 @@ export function connectControl({
         (typeof set !== 'string' || !/^[a-z0-9][a-z0-9-]{0,60}$/.test(set))
       )
         throw Error('Invalid set ID')
+      if (folderName !== undefined) {
+        const name = checkedName(folderName)
+        if (set !== undefined || pieceId !== undefined || variationOf !== undefined || rev !== undefined)
+          throw Error('Use folderName only for a new folder. For an existing folder supply set.')
+        if (space.folders().some((f) => f.name === name))
+          throw Error('That folder exists. Use list to choose its set ID.')
+        set = 'lesson-' + crypto.randomUUID()
+      }
+      // A new score may fill the selected blank lesson, never an existing score.
+      if (set === undefined && pieceId === undefined && rev === undefined &&
+          variationOf === undefined && space.item) {
+        const address = space.address()
+        await space.finishSave(address.lesson)
+        if (space.lesson?.id !== address.lesson || space.item?.id !== address.item)
+          throw Error('Selection changed. Inspect the current lesson before saving.')
+        const active = space.read()
+        const selected = active?.items.find((p) => p.id === space.item.id)
+        if (emptyLesson(selected)) {
+          set = active.id
+          pieceId = selected.id
+          rev = active.rev
+        }
+      }
       const id = set ?? 'music'
       const doc = space.read(id)
+      const linked = !doc && space.folders().find((f) => f.id === id && id !== 'favorites')
+      if (linked && rev === 'links:' + linked.name) rev = undefined
       const parent = doc?.items.find((p) => p.id === variationOf)
       if (
         variationOf !== undefined &&
@@ -168,13 +232,17 @@ export function connectControl({
         pieceId === undefined
           ? undefined
           : doc?.items.find((p) => p.id === pieceId)
-      if (pieceId !== undefined && (!set || !rev || old?.play !== 'music'))
+      const draft = emptyLesson(old)
+      if (pieceId !== undefined && (!set || !rev || (!draft && old?.play !== 'music')))
         throw Error(
           'To replace music, supply the saved set, pieceId and latest rev.',
         )
       let item = {
-        ...old,
-        ...createMusicPiece(music, { id: pieceId, title: title ?? old?.title }),
+        ...(!draft && old),
+        ...createMusicPiece(music, {
+          id: pieceId,
+          title: title ?? (draft && /^Lesson \d+$/.test(old.title) ? undefined : old?.title),
+        }),
       }
       if (parent) item = variation(doc.items, parent, item, title)
       if (item.music.kind === 'sheet') delete item.sheet
@@ -191,7 +259,7 @@ export function connectControl({
         tool: 'apply',
         args: {
           set: id,
-          name: id === 'music' ? 'My Pieces' : id.replaceAll('-', ' '),
+          name: folderName?.trim() ?? linked?.name ?? (id === 'music' ? 'My Pieces' : id.replaceAll('-', ' ')),
           rev: rev === undefined ? doc?.rev : rev,
           piece: item,
         },
@@ -250,6 +318,7 @@ export function connectControl({
         controls: [
           'save_music',
           'open_studio',
+          'rename',
           'collections',
           ...performanceCapabilities().controls,
           'list',
@@ -258,8 +327,7 @@ export function connectControl({
         save_music: { music: { kind: 'scale', root: 'C', family: 'major' } },
         liveControls: directed() ? session.controls : {},
       }
-    if (tool === 'list')
-      return { sets: space.library(), ...space.collections() }
+    if (tool === 'list') return space.directory()
     if (tool === 'inspect')
       return {
         ...status(),
@@ -269,7 +337,20 @@ export function connectControl({
       }
     if (tool === 'undo') {
       if (!undo) return { ...status(), rev: await space.restorePrior() }
+      if (undo.group) {
+        const folder = space.folders().find((f) => f.id === undo.group)
+        if (!folder || folder.l || folder.name !== undo.name) throw Error('Folder changed since rename.')
+        space.renameGroup(undo.group, undo.previous)
+        undo = undefined
+        return status()
+      }
       const { before, rev, selected, changed } = undo
+      if (undo.rename) {
+        const saved = await space.publish({ ...before, rev }, undefined, false)
+        undo = undefined
+        $('undoTake').hidden = true
+        return { ...status(), rev: saved }
+      }
       if (space.lesson?.id !== before.id || space.item?.id !== changed)
         throw Error(
           'Select the last edited piece to undo that change, or open History.',

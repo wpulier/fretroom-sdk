@@ -3,19 +3,26 @@
   font-size: 14px;
   padding-inline: 11px;
 }
-#library {
-  margin-right: 6px;
-  font-weight: 650;
+.space .docs {
+  display: flex;
+  align-items: center;
+  padding: 0 0 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+.space .docs:hover {
+  color: var(--ink);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 #connect {
+  margin-left: auto;
+  font-weight: 600;
   color: var(--ink);
-}
-@media (min-width: 881px) {
-  #connect[data-local='true']::before {
-    content: 'Local ·';
-    color: var(--muted);
-    font-weight: 400;
-  }
 }
 #connect[data-connected='true']::before {
   content: '';
@@ -421,8 +428,14 @@
     width: 100%;
     justify-content: space-between;
   }
+  .loop {
+    min-width: 0;
+  }
+  .loop .iconToggle, #whole, #showLayers {
+    flex: none;
+  }
   #practiceRow #range {
-    max-width: min(160px, 100cqw - 237px);
+    max-width: 160px;
   }
   .beatOptions .iconToggle span {
     left: 0;
@@ -441,10 +454,7 @@
   }
   .practiceOptions:has(.loop:not([hidden])) {
     order: -2;
-    flex: 1;
-  }
-  #practiceRow #range {
-    max-width: calc(100cqw - 281px);
+    width: calc(100% - 44px);
   }
 }
 @container room (max-width: 414px) {
@@ -466,7 +476,6 @@
   }
   #practiceRow #range {
     min-width: 64px;
-    max-width: calc(100cqw - 248px);
   }
 }
 @container room (width < 350px) {
@@ -477,10 +486,6 @@
   }
 }
 @media (max-width: 880px) {
-  .space .docs {
-    font-size: 12px;
-    padding: 0 4px;
-  }
   .space {
     padding-inline: 4px;
   }
@@ -506,15 +511,6 @@
   }
   .studioDialog .actions > button {
     min-height: 40px;
-  }
-}
-#tabs [aria-pressed='true'] {
-  box-shadow: inset 0 -3px var(--ink);
-  border-radius: 0;
-}
-@media (max-width: 700px) {
-  .space .docs {
-    padding-left: 0;
   }
   .room[data-empty] .scene {
     height: 39svh;
@@ -612,62 +608,172 @@
 }
 
 /* The sidebar is the catalog. The player stays mounted when browsing. */
-#tabs .studioNav {
-  margin: 0;
-  padding-inline: 15px;
-  font-size: 15px;
-  font-weight: 600;
-  flex: none;
-}
-#createMenu {
+#libraryTools,
+#librarySearch {
   display: flex;
-  position: relative;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--rule);
 }
-#newMenu {
-  right: 0;
+#newPiece {
+  flex: 1;
+  max-width: 144px;
+  margin-right: auto;
+  font-weight: 600;
 }
-#newMenu button {
-  min-height: 38px;
+#libraryFoot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: auto 12px 0;
+  padding-block: 8px;
+  border-top: 1px solid var(--rule);
+}
+#examplesTitle {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  padding-inline: 8px;
+}
+#libraryFoot button {
+  border: 0;
+  padding-inline: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+#lessonStart {
+  display: flex;
+  gap: 6px;
+}
+#lessonStart button {
+  font-size: 13px;
 }
 #emptyCatalog {
-  padding: 21px 10px;
+  padding: 20px 8px;
   font-size: 14px;
   line-height: 1.55;
-  color: var(--muted);
   text-wrap: pretty;
 }
-#emptyCatalog svg {
-  display: block;
-  width: 26px;
-  height: 26px;
-  color: #21594d;
-  stroke-width: 1.65;
-  margin-bottom: 15px;
-}
 #emptyCatalog strong {
-  font-size: 17px;
-  color: var(--ink);
-  letter-spacing: -0.025em;
+  font-size: 16px;
+  letter-spacing: -0.02em;
 }
 #emptyCatalog p {
-  margin: 8px 0 0;
+  margin-top: 8px;
+}
+#emptyCatalog button {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: #21594d;
+}
+#searchPieces {
+  font:
+    450 14px/1.4 DM,
+    system-ui,
+    sans-serif;
+  min-width: 0;
+  width: 100%;
+  height: 34px;
+  padding-inline: 10px;
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+#searchPieces::placeholder {
+  color: var(--muted);
+}
+#searchPieces:focus {
+  background: white;
+  border-color: var(--ink);
+  outline: none;
+}
+#library,
+#startSearch,
+#endSearch,
+.shelfLink,
+.catalogRow .editName {
+  border: 0;
+  padding: 0 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+}
+#library:hover,
+#startSearch:hover,
+#endSearch:hover,
+.shelfLink:hover,
+.catalogRow .editName:is(:hover, :focus-visible) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.noResults {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px 5px;
+  text-align: center;
+  font-size: 14px;
+}
+#pieceRows {
+  padding-top: 8px;
+}
+.folderHeading .label {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 8px 0;
+}
+.folderHeading .category svg {
+  flex: none;
+}
+.folderBody {
+  display: grid;
+  gap: 1px;
+  padding-bottom: 12px;
+}
+.folderTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.folderTools .more,
+.folderActions {
+  width: auto;
+  border: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+  min-height: 34px;
+  padding: 0 10px;
+}
+.folderActions {
+  width: 54px;
+  appearance: none;
+  cursor: pointer;
+}
+.folderTools :is(button, select):hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .catalogRow,
 .folderHeading {
   display: flex;
   align-items: center;
-  min-height: 43px;
-  gap: 3px;
-}
-.catalogRow:has(.rename),
-.folderHeading {
-  padding-inline: 10px 0;
-}
-#folderTitle {
-  flex: 1;
-  min-width: 0;
-  font-weight: 650;
-  overflow-wrap: anywhere;
+  min-height: 40px;
+  border-radius: 6px;
 }
 #pieceRows .rename {
   max-width: 100%;
@@ -675,80 +781,171 @@
   color: var(--ink);
   padding: 5px;
   margin: 0;
-  outline: 2px solid #21594d;
+  outline: 2px solid var(--ink);
   background: white;
 }
-.catalogRow button,
-#list .editName,
-#organize {
-  border: 0;
-  min-width: 0;
+.folderHeading .rename,
+.catalogRow .rename {
+  flex: 1;
+  margin-inline: 5px;
+  font-size: 14px;
 }
 .catalogRow .musicName,
-.catalogRow .partName,
-#organize {
+.catalogRow .piece,
+.catalogRow .partName {
+  display: grid;
   flex: 1;
-  gap: 9px;
   justify-content: start;
   text-align: left;
+  min-width: 0;
   min-height: 40px;
-  padding: 9px 8px;
-  font-weight: 550;
+  border: none;
+  background: transparent;
+  padding: 8px;
   font-size: 15px;
+  font-weight: 590;
   line-height: 1.35;
   white-space: normal;
   overflow-wrap: anywhere;
+  letter-spacing: -0.012em;
 }
-.catalogRow .musicName[aria-current='true'] {
-  background: var(--soft);
+.folderBody .catalogRow,
+.folderBody .piece {
+  min-height: 36px;
 }
-.catalogRow .musicName .label {
-  flex: 1;
-}
-.catalogRow svg,
-#list .editName svg,
-#organize svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--muted);
-  stroke-width: 1.7;
-}
-.catalogRow .partName {
-  display: grid;
-}
-.catalogRow .partName small {
-  color: #962d20;
-}
-#list .editName {
-  flex: none;
-  padding: 0;
-  width: 30px;
-  min-height: 32px;
-  opacity: 0.7;
-}
-#list .editName:hover,
-#list .editName:focus-visible {
-  opacity: 1;
-}
-#pieceRows .row .editName {
-  position: absolute;
-  right: 52px;
-  top: 5px;
-  width: 24px;
-  min-height: 26px;
-  background: var(--soft);
-  opacity: 0;
-}
-#pieceRows .row:is(:hover, :focus-within) .editName {
-  opacity: 1;
-}
-#organize {
-  width: 100%;
-  margin-top: 12px;
+.folderBody .piece {
+  padding: 7px 10px;
   font-size: 14px;
   font-weight: 500;
-  color: var(--muted);
+}
+.catalogRow.over {
+  box-shadow: inset 0 2px var(--muted);
+}
+.catalogRow.under {
+  box-shadow: inset 0 -2px var(--muted);
+}
+.catalogRow.moving {
+  opacity: 0.5;
+}
+.catalogRow small {
+  color: #962d20;
+}
+.catalogRow:has(button:first-child):hover {
+  background: var(--soft);
+}
+#pieceRows .catalogRow button {
+  background: transparent;
+}
+#pieceRows .catalogRow:has([aria-current='true']) {
+  background: var(--ink);
+}
+#pieceRows .catalogRow [aria-current='true'] {
+  color: white;
+  font-weight: 550;
+}
+#pieceRows .catalogRow:has([aria-current='true']) :is(.editName, small) {
+  color: #e2e3e5;
+}
+.catalogRow select.editName {
+  appearance: none;
+  width: 48px;
+  cursor: pointer;
+}
+/* A hidden menu shouldn't force a lesson title onto an extra line. */
+@media (hover: hover) {
+  .folderBody .catalogRow:not(:hover, :focus-within) .editName {
+    position: absolute;
+    right: 0;
+  }
+}
+.catalogRow .editName {
+  opacity: 0;
+  pointer-events: none;
+}
+.catalogRow:is(:hover, :focus-within) .editName {
+  opacity: 1;
+  pointer-events: auto;
+}
+.branches {
+  margin: 0 0 10px 8px;
+  padding-left: 7px;
+  border-left: 1px solid var(--rule);
+}
+.branches .catalogRow,
+.branches .partName {
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 450;
+}
+.shelfLink {
+  display: flex;
+  margin-top: 12px;
+}
+@media (hover: none) {
+  .catalogRow:has([aria-current='true']) .editName {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@container (max-width: 242px) {
+  #libraryTools,
+  #librarySearch {
+    margin-inline: 8px;
+    gap: 5px;
+  }
+  #newPiece,
+  #library {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .catalogRow .editName {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .branches {
+    margin-left: 4px;
+    padding-left: 3px;
+  }
+}
+@container (max-width: 184px) {
+  #libraryTools {
+    display: grid;
+  }
+  #newPiece {
+    width: 100%;
+  }
+  #libraryFoot {
+    margin-inline: 4px;
+  }
+  #libraryFoot button, .folderTools :is(.more, .folderActions) {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .folderTools {
+    flex-wrap: wrap;
+  }
+  .catalogRow {
+    flex-wrap: wrap;
+  }
+  .catalogRow .partName,
+  .catalogRow .piece,
+  .catalogRow .musicName {
+    flex-basis: 100%;
+  }
+  .catalogRow .editName {
+    margin-left: auto;
+    min-height: 0;
+    height: 0;
+    overflow: hidden;
+  }
+  .catalogRow:is(:hover, :focus-within) .editName {
+    height: 30px;
+  }
+  @media (hover: none) {
+    .catalogRow:has([aria-current='true']) .editName {
+      height: 30px;
+    }
+  }
 }
 #access {
   width: min(94vw, 495px);
@@ -757,67 +954,44 @@
   margin-bottom: 0;
 }
 @media (max-width: 700px) {
-  #pieceRows {
-    width: 100%;
+  #list[data-mode] {
+    max-height: max(202px, 32svh);
   }
-  #list {
-    max-height: max(150px, 32svh);
+  #list .folder {
+    display: block;
+  }
+  #list .folder .category {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #libraryFoot {
+    margin-inline: 10px;
+    padding-block: 2px;
+  }
+  #libraryTools,
+  #librarySearch {
+    margin-inline: 10px;
+    padding-block: 5px;
+  }
+  #searchPieces {
+    font-size: 16px;
+    height: 40px;
+  }
+  #libraryTools button,
+  #list .catalogRow button,
+  #list .catalogRow select {
+    min-height: 40px;
   }
   #list[data-mode='examples'] #pieceRows {
     display: flex;
     flex-wrap: wrap;
   }
   #emptyCatalog {
-    padding: 6px 8px;
+    padding: 12px 8px;
     line-height: 1.4;
   }
-  #emptyCatalog p {
-    margin: 4px 0 0;
-  }
-  #emptyCatalog svg {
-    display: inline;
-    vertical-align: -3px;
-    width: 18px;
-    height: 18px;
-    margin: 0 8px 0 0;
-  }
-  #pieceRows .row .editName {
-    opacity: 1;
-    right: 31px;
-  }
-  #pieceRows .row .piece {
-    padding-right: 60px;
-  }
-  #pieceRows .row .grip {
-    display: none;
-  }
-  .space .docs,
-  #newPiece span {
-    display: none;
-  }
   .space {
-    padding: 0 6px;
-  }
-  #newPiece {
-    margin: 0;
-    padding: 0 8px;
-  }
-  #tabs .studioNav,
-  #connect {
-    padding-inline: 7px;
-    font-size: 14px;
-  }
-  #connect {
-    margin-left: auto;
-  }
-  #createMenu {
-    position: static;
-  }
-  #newMenu {
-    right: 6px;
-  }
-  #fold {
-    display: none;
+    padding: 0 12px 0 4px;
   }
 }
 @media (max-width: 420px) {
@@ -825,17 +999,9 @@
     font-size: 15px;
     margin: 0 4px;
   }
-  #tabs .studioNav,
-  #connect {
+  #connect,
+  .space .docs {
     padding-inline: 5px;
-    font-size: 13px;
-  }
-  #newPiece {
-    padding-inline: 6px;
-  }
-}
-@media (max-width: 365px) {
-  .space .home {
-    display: none;
+    font-size: 12px;
   }
 }

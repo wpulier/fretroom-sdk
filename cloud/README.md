@@ -37,7 +37,7 @@ Enable Google only after configuring the [Google provider in Supabase Auth](http
 
 ## Use and verify
 
-Signed-out music stays in the browser. Choose **Sign in**, then **Copy and continue** to take the current piece to your account or **Keep local** to leave it here. **Account → Import local music** copies all local sets. Original files and local practice settings stay on the device. Account music and practice settings sync separately. Wait for sync before closing a page or signing out.
+Signed-out music stays in the browser. Choose **Local** to sign in, then **Copy and continue** to take the current piece to your account or **Keep local** to leave it here. **Account → Import local music** copies all local sets. Original files and local practice settings stay on the device. Account music and practice settings sync separately. Wait for sync before closing a page or signing out.
 
 Add the displayed `/mcp` URL to an assistant that supports Streamable HTTP and OAuth. Check the client and redirect destination before allowing it to read and edit music and control playback. Keep the intended signed-in studio open. With multiple devices open, the first studio to claim a command runs it. Unclaimed requests expire after 30 seconds. After a timeout inspect the latest revision before retrying. Use **Disconnect** to revoke an assistant. Signing out of one studio does not revoke access on another device.
 

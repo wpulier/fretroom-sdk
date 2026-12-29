@@ -313,7 +313,7 @@ export async function connect(place) {
     const sets = localMusic()
     if (!sets.length)
       return issue(
-        'No music in this browser. Use New piece → Paste reply or import file to import a backup.',
+        'No music in this browser. Drop a backup file onto the studio to open it.',
       )
     if (
       !confirm(

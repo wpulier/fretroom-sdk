@@ -4,7 +4,7 @@ import { instructions, parseLink, readReply, starterFile, startAt, studio } from
 import { resolveMusic } from '../sdk/guitar.js'
 import { boundaries } from '../site/practice-state.js'
 const offer = {
-  version: '3.15.6',
+  version: '3.15.7',
   zip: 'https://example.test/player.zip',
   sha256: 'digest',
 }
@@ -22,6 +22,10 @@ for (const intent of ['my-music','connect','reconnect'])
   assert.ok(guide.includes(studio + '#' + intent + ')'))
 assert.match(guide, /Never request credentials/)
 assert.match(guide, /Verify capabilities/)
+assert.match(guide, /call rename with name, set and latest rev/)
+const add = invitation({ target: { folderName: 'Warmups', set: 'practice' } })
+assert.match(add, /new lesson in this folder/)
+assert.ok(add.includes('"set":"practice"'))
 assert.doesNotMatch(instructions({url:'http://localhost:5193/'}), /connect_fretroom|Google sign-in/)
 assert.match(guide, /^---\nname: fretroom\n/)
 assert.throws(() => readReply(short), /instructions for your AI/)

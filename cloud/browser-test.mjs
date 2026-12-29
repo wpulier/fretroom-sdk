@@ -155,7 +155,9 @@ try {
     .getByText('Sync across devices', { exact: true })
     .waitFor({ state: 'attached' })
   await settled(page)
-  await page.click('#library')
+  await page.click('#startSearch')
+  await page.getByRole('button', { name: 'Recently played' }).click()
+  await page.selectOption('#filterMusic', 'all')
   await page.locator('#contents .musicName').waitFor()
   assert.deepEqual(
     await page.locator('#contents .musicName').allTextContents(),
@@ -164,7 +166,7 @@ try {
   if (cloud.google) {
     await page.locator('#contents .musicName').first().click()
     await settled(page)
-    assert.equal(await page.innerText('#connect'), 'Sign in')
+    assert.equal(await page.innerText('#connect'), 'Local')
     await page.click('#connect')
     await page.getByText('Continue with Google').click()
     await page.getByText('Cancel sign-in').click()

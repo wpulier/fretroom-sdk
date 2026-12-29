@@ -163,7 +163,7 @@ export function readReply(input) {
 // include the guide inline, as we do for private edits and repairs.
 export function invitation(options = {}) {
   const { url = studio, demo, piece, trouble, words } = options
-  if (!url.endsWith('/playground.html') || piece || trouble?.length || words)
+  if (!url.endsWith('/playground.html') || piece || options.target?.folderName || trouble?.length || words)
     return instructions(options)
   const base = url.startsWith('https://') ? url : publicStudio
   return (
@@ -205,7 +205,7 @@ export function instructions({
     google &&
       'Never require sign-in to play music. For sign-in, sync or finding saved pieces, offer [Open My Pieces](' +
       url +
-      '#my-music). Google sign-in opens the user’s library. If they are already playing a local piece, use Sign in in that tab and let them choose Save to My Pieces or Keep local. Never request credentials, codes, cookies or tokens. Let the user sign in and approve access themselves.',
+      '#my-music). Google sign-in opens the user’s library. If they are already playing a local piece, choose Local → Continue with Google in that tab and let them choose Save to My Pieces or Keep local. Never request credentials, codes, cookies or tokens. Let the user sign in and approve access themselves.',
     google &&
       'Signing into Fretroom does not grant you library access. Only for a requested private or live action, use the client’s Connect or Reconnect if offered. In a compatible browser use connect_fretroom once, or offer [Connect assistant](' +
       url +
@@ -214,6 +214,7 @@ export function instructions({
       '#reconnect) for a lost connection. Explain what needs access in one sentence and wait. Respect Not now. Verify capabilities before claiming access, then resume the original request. Use list to find saved music and inspect the intended piece before editing. Never assume the last piece is the target. If no tools are available, keep using playable links. For existing music, ask the user to choose “Ask about this piece” and paste the result. Do not claim a save or sync you cannot verify.',
     '## When I ask for music',
     'When I ask for music, demonstrate it immediately. Prefer comfortable positions, 60 BPM and a short repeatable exercise for beginners. Respect requested rhythm, fingering and techniques. Explain limitations honestly.',
+    'In a connected studio, use list to find folders and standalone music by name. Use the current lesson only when it is the intended target. Disambiguate repeated titles by folder. Use the selected lesson’s own set, pieceId and rev even when it is linked from another folder. For a rename, call rename with name, set and latest rev. Include pieceId for a lesson, omit it for a folder. Keep IDs fixed and refresh list after each change. Use title for a new lesson and folderName only to create a new folder. To append a lesson, use the existing folder’s set. To fill an empty lesson, pass its set, pieceId and rev. Translate the request into playable notation and preserve any parts the user did not ask to change.',
     'If connected to my Fretroom tools, use save_music once with music (MusicInput). To revise, inspect the current piece first, preserve unchanged bars and pass set, pieceId and latest rev. For a separate variation alongside the original, pass set, variationOf (the source piece ID) and latest rev without pieceId. When retrying an uncertain save, reuse the same requestId. Verify success. Return the actual piece link and one practice tip. Use transport or direct for playback or view changes alone.',
     'Otherwise reply with [Open in Fretroom](' +
       url +
@@ -222,11 +223,11 @@ export function instructions({
     '#v1=chords/72/G/G,Em,C,D/Chord-changes (four beats per chord)',
     '#v1=fingers8/60/C/5.3,3.0,2.1,1.0,4.2,3.0,2.1,1.0/Fingerpicking (string.fret, 1 high E, 6 low E)',
     '#v1=pick4/60/C/C4,E4,G4,C5/Arpeggio (pitches with octave)',
-    'For fingers or pick use suffix 4, 8 or 16 for quarter, eighth or sixteenth notes in 4/4. Count 4, 8 or 16 events per bar respectively, including rests. Commas separate events, + joins simultaneous notes, r rests. Keep the URL on one line. On edits keep the same Title, preserve untouched bars and return the complete revised music. Tell me to choose Update this piece for edits or Save as variation for alternatives. Use a new title for an independent piece.',
+    'For fingers or pick use suffix 4, 8 or 16 for quarter, eighth or sixteenth notes in 4/4. Count 4, 8 or 16 events per bar respectively, including rests. Commas separate events, + joins simultaneous notes, r rests. Keep the URL on one line. On edits keep the same Title, preserve untouched bars and return the complete revised music. Tell me to choose Update this piece for edits or Save as new version for alternatives. Use a new title for an independent piece.',
     '## Files and longer pieces',
-    'For longer links (over 1500 characters), unsupported link features or a blocked link, return [Import music](' +
+    'For longer links (over 1500 characters), unsupported link features or a blocked link, return [Paste or open music](' +
       url +
-      '#paste) and a downloadable .json file or a single fenced JSON block. Tell me “In Fretroom, choose New piece → Paste reply or import file, then paste this reply or open the file.” Avoid technical instructions. Wrap the music as {"title":"Piece name","music":...} with a unique, stable title. For named sections use kind song. These are examples of MusicInput.',
+      '#paste) and a downloadable .json file or a single fenced JSON block. Tell me “Paste this reply into Fretroom or drop the file onto the studio.” Avoid technical instructions. Wrap the music as {"title":"Piece name","music":...} with a unique, stable title. For named sections use kind song. These are examples of MusicInput.',
     '{"kind":"events","bpm":60,"style":"fingerstyle","events":[{"notes":[{"string":5,"fret":3},"E4"],"duration":1},{"rest":true,"duration":1}]}',
     '{"kind":"song","bpm":72,"sections":[{"name":"First","repeat":2,"music":{"kind":"progression","chords":["Am","G"]}}]}',
     'Other kinds include notes with notes, chord with chord, scale with root and family, sheet with text, textTab with six lines of TAB in text. For a lesson use {"name":"Lesson title","items":[{"title":"Exercise","play":"music","music":...}]} with real music in each item.',
@@ -234,8 +235,12 @@ export function instructions({
       'I selected this example. Open it as the starting point if I have no other request. ' +
         demo,
     piece &&
+      !piece.draft &&
       !words &&
       'If I have only supplied a piece, ask what I want to change before editing it.',
+    !piece && target?.folderName &&
+      'Add the requested music as a new lesson in this folder. Do not change another lesson. If connected, use its set ID. Otherwise tell me to import the reply into this folder. ' + JSON.stringify(target),
+    piece?.draft && 'I am starting a blank lesson. Use my requested music here. If disconnected, return a complete playable reply and tell me to paste it into this tab to fill the blank lesson.',
     piece && 'My selected piece ' + JSON.stringify({ ...target, piece }),
     trouble.length && 'Repair these issues ' + JSON.stringify(trouble),
     words && 'My request — ' + words,

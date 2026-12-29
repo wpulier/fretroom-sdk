@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.15.6.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.15.6.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.15.7.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.15.7.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -495,7 +495,7 @@ One hand, made in Blender, serves both sides. The player mirrors it for picking.
 
 ## Save music in sets
 
-A set is an ordered list of editable pieces. Import a set, one piece or a standalone MusicInput with **Import** in the Playground. In the local app sets are saved in `lessons/`. The browser version uses local storage. The piece title menu offers **Save a copy** and **Download set**.
+A set is an ordered list of editable pieces. Paste a set, one piece or a standalone MusicInput into the Playground or drop in the file. In the local app sets are saved in `lessons/`. Signed-out browser sessions use local storage. The piece title menu offers **Save a copy** and **Download folder**.
 
 ```js
 import { createPerformanceSession, createMusicSet } from '@fretroom/guitar'

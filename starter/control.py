@@ -31,13 +31,16 @@ SCORE = {
 }
 
 TOOLS = {
-    "save_music": ("Save and open a playable score in one call. Only music is required. The app validates and chooses a title, IDs, fingering and loop sections. Return the saved file, set, pieceId and URL. New calls append. To replace, pass set, pieceId and the latest rev together. To save alongside the original, pass set, variationOf (source piece ID) and latest rev.", {
-        "music": SCORE, "requestId": "string", "title": "string", "set": "string", "pieceId": "string", "variationOf": "string", "rev": "string",
+    "save_music": ("Save and open a playable score in one call. Only music is required. The app validates and chooses a title, IDs, fingering and loop sections. Return the saved file, set, pieceId and URL. Music alone fills a selected empty lesson or saves a standalone piece. For a new folder, pass folderName. To append in a folder, pass its set ID. To fill or replace a lesson, pass its set, pieceId and latest rev from list. To save alongside the original, pass set, variationOf (source piece ID) and latest rev.", {
+        "music": SCORE, "folderName": "string", "requestId": "string", "title": "string", "set": "string", "pieceId": "string", "variationOf": "string", "rev": "string",
     }),
-    "list": ("List saved sets and their ordered pieces and IDs.", {}),
-    "open": ("Reopen a saved set and piece. Use transport to play it.", {"set": "string", "pieceId": "string"}),
+    "list": ("Find folders and standalone music. Each lesson has a title, source set (folder ID), pieceId and rev. Look for current and empty. When names repeat, confirm the folder before editing.", {}),
+    "rename": ("Rename without changing music or playback. Pass name and the folder set ID and rev from list. To rename one lesson instead, use that lesson's set, rev and pieceId.", {
+        "set": "string", "rev": "string", "pieceId": "string", "name": "string",
+    }),
+    "open": ("Open a lesson by its set and pieceId. Use transport to play it.", {"set": "string", "pieceId": "string"}),
     "capabilities": ("List the local guitar's supported music, techniques and controls.", {}),
-    "inspect": ("Read current set, revision, player and optional resolved notes.", {"set":"string","lesson": "string", "events": "boolean"}),
+    "inspect": ("Read the current folder name, lesson, revision and player state. Pass set to inspect a specific folder document.", {"set":"string","lesson": "string", "events": "boolean"}),
     "validate": ("Check a candidate piece or edits without saving or starting playback.", {}),
     "apply": ("Save a piece or edits. Use rev from inspect for an existing set. Use saveAs with a fresh ID to keep the original.", {}),
     "transport": ("Play, pause, seek, stop, loop a whole piece or select a section.", {
@@ -61,7 +64,7 @@ ITEM = {
 }
 ITEM.update({"piece": ITEM["item"], "set":"string", "pieceId":"string"})
 TOOLS["open_studio"] = ("Return the Fretroom studio link and connection status.", {})
-TOOLS["collections"] = ("List collections or create, add, remove or move a piece up.", {
+TOOLS["collections"] = ("Manage links in folders. Pass a folder ID in collection and the source lesson set and pieceId to add, remove or reorder its link.", {
     "action": {"enum": ["list", "create", "add", "remove", "up"], "type": "string"},
     "name": "string", "collection": "string", "set": "string", "pieceId": "string"})
 TOOLS["apply"][1].update(ITEM)
@@ -163,7 +166,7 @@ def schemas():
     return [{"name": name, "description": desc,
              "inputSchema": {"type": "object", "properties": {
                  k: {"type": v} if isinstance(v, str) else v for k, v in fields.items()
-             }, "additionalProperties": False, **({"required": ["music"]} if name == "save_music" else {})}}
+             }, "additionalProperties": False, **({"required": ["music"]} if name == "save_music" else {"required": ["set", "rev", "name"]} if name == "rename" else {})}}
             for name, (desc, fields) in TOOLS.items()]
 
 

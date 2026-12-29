@@ -241,7 +241,7 @@ if (lesson.ok) {
         <p>
           The Playground also runs on your own computer, where every set is a
           file that you or your agent can write. Download the
-          <a href="downloads/fretroom-lessons-3.15.6.zip" download
+          <a href="downloads/fretroom-lessons-3.15.7.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -258,7 +258,7 @@ if (lesson.ok) {
         <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.15.6.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.15.7.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -320,7 +320,7 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           and ask for music. Follow <strong>Open in Fretroom</strong> and press <strong>Play</strong>.
           If your chat can’t read the <a href="SKILL.md">Fretroom guide</a>, choose
           <strong>Copy full instructions</strong> and paste those into the chat.
-          You can also paste the reply or open a music file in <a href="playground.html#paste">New piece → Paste reply or import file</a>.
+          You can also <a href="playground.html#paste">paste the reply or open a music file</a>.
         </p>
         <p>
           Enter a tempo in <strong>BPM</strong> or use <strong>−</strong> and <strong>+</strong>.
@@ -335,29 +335,29 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           <strong>Zoom</strong> changes the sheet size.
         </p>
         <p>
-          Open a row in <strong>My Pieces</strong> to see its variations or the pieces in a set. Use the pencil to rename it and the back arrow to return to your catalog. Choose <strong>Search &amp; organize</strong> for recent pieces, favorites and optional collections.
+          Choose <strong>Create</strong> and name the new folder. Its first lesson starts blank.
+          Use <strong>Add music</strong> to pick an example or write TAB, or use <strong>Ask AI</strong> to describe what you want to learn.
+          Open a folder to see its lessons. Use <strong>Add lesson</strong> to add another.
+          Hover over a lesson, focus it or tap it to reveal <strong>More</strong> for renaming, saving a version or linking to another folder.
           In the piece title menu, choose <strong>Ask about this piece</strong> to copy just that music and your practice settings.
           Confirm an update to keep your place. <strong>History</strong> lets you restore earlier versions.
           Download your music before clearing browser storage or changing devices.
-          On the Google studio, <strong>Sign in</strong> opens your private library.
+          Choose <strong>Local → Continue with Google</strong> to sign in. Once signed in, <strong>Account</strong> appears beside <strong>Docs</strong>.
           A browser assistant needs separate approval in <strong>Account → Connect assistant</strong>.
           Choose <strong>Local → Connect a local assistant</strong> for continuous editing on your computer.
         </p>
         <h3>Use the Playground</h3>
         <p>
-          <strong>Examples</strong> holds songs, chords, scales, arpeggios and
-          techniques. Each plays with a pick, with pick and fingers, or with
-          bare fingers. Choose <strong>New piece → New set</strong> to collect your own music.
-          Use the pencil to rename the set. Choose <strong>Add a piece</strong>
-          for examples, a music loop, your own TAB or chords with lyrics.
+          <strong>Examples</strong> at the bottom left holds songs, chords, scales, arpeggios and
+          techniques. Choose <strong>My music</strong> to return. Open a folder and choose <strong>Edit → Rename folder</strong> to change its name.
           Drag pieces to change their order.
         </p>
         <p>
-          Choose <strong>New piece → Paste reply or import file</strong> for an SDK score, piece or set in JSON.
+          Paste an SDK score, piece or folder into the studio or drop a JSON file onto it.
           Select <strong>Whole piece</strong> or a section to loop.
           Change the view and switch between notes, intervals and finger numbers
-          as it plays. Use <strong>Add variation</strong> to try changes alongside the original. The set title menu offers <strong>Download set</strong> for sharing.
-          This website saves sets in your browser.
+          as it plays. Use <strong>More → New version</strong> to try changes alongside the original. The folder menu offers <strong>Download folder</strong> for sharing.
+          When signed out, the studio saves folders in your browser.
           The <a href="#space">local player</a> saves them in the
           <code>lessons/</code> folder. Your assistant can put an SDK score
           there as a new JSON file. With the page open, a single
@@ -379,7 +379,7 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           JavaScript shows the code for your app. Hands moves a single finger,
           and Inspect reports the current string and hand positions. <strong>Export cues</strong>
           downloads a version 2 document for <a href="#lessons">createLesson</a>.
-          Use <strong>Download set</strong> to keep the editable scores.
+          Use <strong>Download folder</strong> to keep the editable scores.
         </p>
         <h2 id="motions">Direct a performance</h2>
         <p>
@@ -1009,7 +1009,8 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
-          <dt>3.15.6</dt><dd>Set the tempo in BPM and choose fret labels beside Play. Use Show to switch guitar layers and Set range to loop bars or sections. Drag the playhead to jump ahead while playing. Short exercises use more of the sheet.</dd>
+          <dt>3.15.7</dt><dd>Set the tempo in BPM and choose fret labels beside Play. Use Show to switch guitar layers and Set range to loop bars or sections. Drag the playhead to jump ahead while playing. Short exercises use more of the sheet.</dd>
+          <dt>3.15.6</dt><dd>Create folders with blank lessons, browse Examples at the bottom left and rename music with a connected assistant.</dd>
           <dt>3.15.5</dt><dd>Browse My Pieces and Examples in the sidebar. Rename pieces and keep playable variations alongside the original.</dd>
           <dt>3.15.4</dt><dd>Google sign-in opens My Music. Choose which local piece to save and when to allow a browser assistant to edit music in this tab.</dd>
           <dt>3.15.3</dt><dd>Choose Acoustic or Electric and a camera angle as soon as the studio opens. Use Loop passage for a count-in or metronome.</dd>
