@@ -1,6 +1,7 @@
 import { build } from 'vite'
 import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { starterFile } from '../site/handoff.js'
 
 const {
   SUPABASE_URL: url,
@@ -20,6 +21,7 @@ if (
   )
 // Keep the shipped offline archive and the public build completely independent.
 cpSync('../dist', './web', { recursive: true })
+writeFileSync('web/SKILL.md', starterFile(origin + '/playground.html'))
 await build({
   configFile: false,
   build: {

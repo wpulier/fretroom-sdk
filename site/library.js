@@ -1,6 +1,6 @@
 import { createMusicPiece } from './sdk/guitar.js'
 import { invitation, setup } from './ask.js'
-import { readReply } from './handoff.js'
+import { instructions, isInstructions, readReply } from './handoff.js'
 import { content, fromFile, toFile } from './lesson-file.js'
 
 const $ = (id) => document.getElementById(id)
@@ -332,7 +332,12 @@ export async function installLibrary(space, app, keep) {
       p.id,
     )
   }
-  $('askAI').onclick = () => copyText(invitation(), toast)
+  $('askAI').onclick = () => {
+    const message = invitation()
+    $('askHelp').hidden = !message.includes('/SKILL.md')
+    return copyText(message, toast)
+  }
+  $('askFull').onclick = () => copyText(instructions(), toast)
   $('piecePrompt').onclick = () => {
     const p = current()
     const piece = p ? pieceFor(p) : toFile(app.toLesson())
@@ -442,6 +447,7 @@ export async function installLibrary(space, app, keep) {
     if (inBox && text === event.clipboardData.getData('text/plain')) return
     if (
       !inBox &&
+      !isInstructions(text) &&
       !/#v\d+=|open in fretroom|"(?:kind|music|items|play|cues)"\s*:/i.test(
         text,
       )
@@ -649,7 +655,7 @@ export async function installLibrary(space, app, keep) {
       if (
         !repair &&
         /#v\d+=|\{/.test($('reply').value) &&
-        !$('reply').value.includes('#v1=TYPE/')
+        !isInstructions($('reply').value)
       )
         repair = $('reply').value.slice(0, 16000)
       error(e)

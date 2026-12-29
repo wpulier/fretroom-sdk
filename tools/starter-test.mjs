@@ -16,6 +16,7 @@ import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { invitation } from '../site/ask.js'
+import { instructions, starterFile } from '../site/handoff.js'
 import { choose, settled } from './on-page.mjs'
 const version = JSON.parse(readFileSync('sdk-manifest.json', 'utf8')).version
 const root = mkdtempSync(join(tmpdir(), 'fretroom-lessons-'))
@@ -41,7 +42,9 @@ try {
   browser = await chromium.launch({
     channel: process.env.CHROME ? undefined : 'chrome',
     executablePath: process.env.CHROME,
-    args: process.env.SOFTWARE_GL
+    args: selected === 'flat'
+      ? ['--mute-audio', '--disable-webgl', '--disable-features=WebGPU']
+      : process.env.SOFTWARE_GL
       ? ['--mute-audio', '--enable-unsafe-swiftshader', '--disable-features=WebGPU']
       : ['--mute-audio', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
   })
@@ -65,8 +68,9 @@ try {
       await page
         .locator('#savePrompt')
         .evaluate(async (link) => (await fetch(link.href)).text()),
-      text,
+      instructions({ url: url + 'playground.html' }),
     )
+    assert.equal(await (await page.request.get(url + 'SKILL.md')).text(), starterFile())
     const response = await page.request.get(url + zip)
     assert.equal(response.status(), 200)
     const bytes = await response.body()

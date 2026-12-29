@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
-import { readReply } from '../site/handoff.js'
+import { instructions, invitation, readReply, starterFile } from '../site/handoff.js'
 import { settled } from './on-page.mjs'
 const profile = mkdtempSync(join(tmpdir(), 'fretroom-profile-'))
 const site = await preview({
@@ -109,8 +109,18 @@ try {
   )
   await click('copyAgent')
   const prompt = await page.evaluate(() => navigator.clipboard.readText())
-  assert.ok(prompt.includes('[Open Practice Studio](' + studio + ')'))
+  assert.equal(prompt, invitation({ url: studio }))
+  assert.ok(prompt.endsWith('/SKILL.md') && !prompt.includes('\n'))
   assert.ok(!(await page.isVisible('#agentDialog')))
+  const guide = await page.request.get(new URL('SKILL.md', studio).href)
+  assert.equal(guide.status(), 200)
+  assert.equal(await guide.text(), starterFile())
+  await click('copyFull')
+  const full = instructions({ url: studio })
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), full)
+  assert.ok(!(await page.isVisible('#agentDialog')))
+  await click('copyAgent')
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), prompt)
   await page.evaluate(() => {
     navigator.clipboard.writeText = async () => {
       throw Error('blocked')
@@ -126,6 +136,14 @@ try {
         document.getElementById('prompt').value.length,
     ),
   )
+  await click('copyFullInside')
+  assert.equal(await page.inputValue('#prompt'), full)
+  assert.ok(await page.locator('#prompt').evaluate((box) =>
+    box.selectionStart === 0 && box.selectionEnd === box.value.length))
+  await page.keyboard.press('Escape')
+  await click('showPrompt')
+  assert.equal(await page.inputValue('#prompt'), prompt)
+  await page.keyboard.press('Escape')
   assert.equal(stalled, true)
   resume()
   await page.goto(studio)
@@ -134,10 +152,10 @@ try {
   assert.ok(await page.isVisible('#welcome'))
   assert.equal(await music(), null)
   await click('askAI')
-  assert.match(
-    await page.evaluate(() => navigator.clipboard.readText()),
-    /Open Practice Studio/,
-  )
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), prompt)
+  await click('askFull')
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), full)
+  await click('askAI')
   await page.keyboard.press('Control+v')
   await page.locator('#musicDialog[open]').waitFor()
   await click('readMusic')

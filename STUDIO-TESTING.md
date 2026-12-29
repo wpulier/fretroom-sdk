@@ -4,6 +4,8 @@ Use the shipped homepage and the final deployment URL. Run the ordinary-chat tri
 
 ## Fresh conversations
 
+Start with the exact one-line clipboard message. Check that the assistant can read the public SKILL.md and returns the Practice Studio link without setup. Repeat with browsing disabled, using **Copy full instructions** or the downloaded guide. Record link access failures separately from failures to play the returned music.
+
 For **each** of ChatGPT, Claude and Codex, run 20 fresh conversations without a connector or repository context. Use each case twice. Start from a clean browser profile. Include desktop and mobile chat clients. Test both pasting just the prompt and appending a request. In the former case expect the studio link and one musical question, then ask for the example. The first musical answer should work without repairs. A file or paste is appropriate for an arrangement too long for a link.
 
 | Case | Musical check |

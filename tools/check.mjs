@@ -9,6 +9,7 @@ import {
 import { execFileSync } from 'node:child_process'
 import { join, dirname, normalize } from 'node:path'
 import { compileSheet } from '../sdk/guitar.js'
+import { starterFile } from '../site/handoff.js'
 const out = process.argv[2] || 'dist'
 const read = (path) => readFileSync(path, 'utf8')
 const manifest = JSON.parse(read('sdk-manifest.json'))
@@ -112,7 +113,9 @@ const packaged = execFileSync('tar', ['-tzf', out + '/downloads/' + bundle], {
   .map((path) => path.replace(/^package\//, ''))
   .sort()
 assert.deepEqual(packaged, expected)
+assert.equal(read(join(out, 'SKILL.md')), starterFile())
 const pages = [
+  'SKILL.md',
   'playing/index.html',
   'playing/editor.html',
   'index.html',

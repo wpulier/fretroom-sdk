@@ -101,7 +101,7 @@ async function home() {
   assert.ok(await p.locator('#agentDialog').isHidden())
   assert.equal(
     await p.locator('#copied').textContent(),
-    'Copied! Paste into ChatGPT, Claude or Codex and ask for anything you’d like to play.',
+    'Copied! Paste into ChatGPT, Claude or Codex.',
   )
   // Verify the chat prompt and the separate optional connection download.
   const prompt = await p.locator('#prompt').inputValue()

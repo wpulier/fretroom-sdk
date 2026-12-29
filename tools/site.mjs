@@ -12,10 +12,12 @@ import {
 } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { starterFile } from '../site/handoff.js'
 const manifest = JSON.parse(readFileSync('sdk-manifest.json', 'utf8'))
 const bundle = 'fretroom-guitar-' + manifest.version + '.tgz'
 const temp = mkdtempSync('.build-')
 try {
+  writeFileSync(temp + '/SKILL.md', starterFile())
   for (const name of [
     'index.html',
     'icons/claude.svg',
