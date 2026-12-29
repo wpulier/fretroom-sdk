@@ -761,4 +761,4 @@ export const songs = [
   greensleeves(),
 ]
 
-export { handPath } from './camera.js?v=d4f50858ac2c'
+export { handPath } from './camera.js?v=20d24730701d'

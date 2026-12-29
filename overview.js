@@ -1,8 +1,9 @@
-import { createGuitar, createMidiInput } from './sdk/guitar.js?v=d4f50858ac2c'
-import { demos, opening, print } from './demos.js?v=d4f50858ac2c'
-import { camera as cameraAt, reach } from './camera.js?v=d4f50858ac2c'
-import { turning } from './turning.js?v=d4f50858ac2c'
-import { playgroundURL, roomToSpare } from './workspace.js?v=d4f50858ac2c'
+import { createGuitar, createMidiInput } from './sdk/guitar.js?v=20d24730701d'
+import { demos, opening, openingStyle, print } from './demos.js?v=20d24730701d'
+import { replay, songOf } from './pieces.js?v=20d24730701d'
+import { camera as cameraAt, reach } from './camera.js?v=20d24730701d'
+import { turning } from './turning.js?v=20d24730701d'
+import { playgroundURL, roomToSpare } from './workspace.js?v=20d24730701d'
 
 const $ = (id) => document.getElementById(id)
 const stage = $('demoGuitar'),
@@ -11,14 +12,20 @@ const stage = $('demoGuitar'),
   sound = $('audio')
 const clips = [...document.querySelectorAll('[data-clip]')]
 const instruments = [...document.querySelectorAll('[data-kind]')]
+const styles = [...document.querySelectorAll('[data-style]')]
 const notes = [...document.querySelectorAll('[data-note]')]
 const fail = (e) => {
   $('waiting').hidden = false
   $('waiting').textContent = e.message
 }
 try {
-  // The electric is less than half the size to fetch.
-  const state = { demo: opening, kind: 'electric', turn: [0, 0], zoom: 1 }
+  const state = {
+    demo: opening,
+    kind: document.querySelector('[data-kind][aria-pressed=true]').dataset.kind,
+    style: openingStyle,
+    turn: [0, 0],
+    zoom: 1,
+  }
   // What the keys under the guitar send goes the way of a real MIDI input.
   const keys = { onmidimessage: null }
   const send = (...data) => keys.onmidimessage?.({ data })
@@ -48,7 +55,7 @@ try {
     // Without 3D there are no hands to watch. Show the frets themselves.
     if (flat)
       return {
-        range: demos[state.demo].view === 'front' ? [0, 4] : [4, 9],
+        range: demos[state.demo].frets ?? [4, 9],
         horizontal: true,
         whole: false,
         zoom: 1,
@@ -65,7 +72,8 @@ try {
     loading: 'auto',
     initial: {
       instrument: state.kind,
-      labels: 'none',
+      labels: 'note',
+      labelStyle: 'through',
       // The light model is made for a close look at the frets. Here all of the guitar
       // can be seen.
       quality: 'studio',
@@ -78,7 +86,6 @@ try {
   // For the checks that turn the guitar.
   globalThis.player = { camera: () => g.snapshot().camera }
   const { tonic, ...blank } = g.snapshot()
-  if (flat) blank.labels = 'note'
   const hand =
     !flat &&
     turning(stage, state, {
@@ -134,11 +141,14 @@ try {
     }
   }
   // Choosing quickly is fine. The newest choice wins.
-  let latest = 0
+  let latest = 0,
+    resume
   async function open({ keep = false } = {}) {
     const request = ++latest,
-      { demo, kind } = state,
-      was = player?.snapshot()
+      { demo, kind, style } = state
+    // A second change can arrive while the first is still preparing the part.
+    if (!keep) resume = undefined
+    else resume ??= player?.snapshot()
     player?.pause()
     release()
     keys.onmidimessage = null
@@ -158,29 +168,49 @@ try {
         instrument: kind,
         camera: { ...blank.camera, ...camera() },
       })
-      const next = await demos[demo].run({ guitar: g, createMidiInput, keys })
+      const next = await demos[demo].run({
+        guitar: g,
+        createMidiInput,
+        keys,
+        songOf,
+        replay,
+        style,
+      })
       if (request !== latest) return next?.destroy?.()
       player = next
       document.querySelector('.playline').hidden = !player
       $('keys').hidden = !!player
       if (player) {
         timeline.max = player.duration
-        player.seek(keep && was ? Math.min(was.time, player.duration - 1) : 0)
+        player.seek(resume ? Math.min(resume.time, player.duration - 1) : 0)
         play.disabled = timeline.disabled = false
-        if (was?.playing) start(player.snapshot().time)
+        if (resume?.playing && !document.hidden) start(player.snapshot().time)
       }
       look()
       g.shown().then(uncover, fail)
     } catch (e) {
       if (request === latest) fail(e)
     } finally {
-      if (request === latest) stage.removeAttribute('aria-busy')
+      if (request === latest) {
+        resume = undefined
+        stage.removeAttribute('aria-busy')
+      }
     }
   }
   function link() {
-    const { program } = demos[state.demo]
-    const url = playgroundURL(program, program === 'Bend')
+    const { program, song } = demos[state.demo]
+    const url = song
+      ? new URL('playground.html', location.href)
+      : playgroundURL(program, program === 'Bend')
+    if (song) url.searchParams.set('play', song)
+    if (state.demo !== 'MIDI')
+      url.searchParams.set(song ? 'style' : 'way', state.style)
     url.searchParams.set('guitar', state.kind)
+    url.searchParams.set(
+      'labels',
+      state.demo === 'Scale' ? 'interval' : blank.labels,
+    )
+    url.searchParams.set('through', '1')
     $('openDemo').href = url
   }
   for (const b of clips)
@@ -188,19 +218,21 @@ try {
       if (state.demo === b.dataset.clip) return
       state.demo = b.dataset.clip
       if (hand) hand.straighten()
-      print(state.demo)
+      print(state.demo, state.style)
       link()
       open()
     }
-  for (const b of instruments)
-    b.onclick = () => {
-      if (state.kind === b.dataset.kind) return
-      state.kind = b.dataset.kind
-      for (const x of instruments)
-        x.setAttribute('aria-pressed', String(x === b))
-      link()
-      open({ keep: true })
-    }
+  for (const [field, buttons] of [['kind', instruments], ['style', styles]])
+    for (const b of buttons)
+      b.onclick = () => {
+        if (state[field] === b.dataset[field]) return
+        state[field] = b.dataset[field]
+        for (const x of buttons)
+          x.setAttribute('aria-pressed', String(x === b))
+        if (field === 'style') print(state.demo, state.style)
+        link()
+        open({ keep: true })
+      }
   let ringing
   for (const b of notes)
     b.onclick = () => {
@@ -243,7 +275,7 @@ try {
   await open()
   const resize = new ResizeObserver(look)
   resize.observe(stage)
-  for (const b of [...clips, ...instruments, ...notes, sound])
+  for (const b of [...clips, ...instruments, ...styles, ...notes, sound])
     b.disabled = false
   const conceal = () => {
     if (!document.hidden) return

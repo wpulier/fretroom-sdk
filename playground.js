@@ -3,14 +3,14 @@ import {
   createMidiInput,
   planFingerings,
   version,
-} from './sdk/guitar.js?v=d4f50858ac2c'
-import { handPath, songs } from './songs.js?v=d4f50858ac2c'
-import { roots } from './scores.js?v=d4f50858ac2c'
-import { choicesOf, withChoices } from './fingering.js?v=d4f50858ac2c'
-import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=d4f50858ac2c'
-import { layers, shown, toggled, wear } from './layers.js?v=d4f50858ac2c'
-import { turning } from './turning.js?v=d4f50858ac2c'
-import { roomToSpare } from './workspace.js?v=d4f50858ac2c'
+} from './sdk/guitar.js?v=20d24730701d'
+import { handPath, songs } from './songs.js?v=20d24730701d'
+import { roots } from './scores.js?v=20d24730701d'
+import { choicesOf, withChoices } from './fingering.js?v=20d24730701d'
+import { camera as cameraAt, neck, onTheWay, reach } from './camera.js?v=20d24730701d'
+import { layers, shown, toggled, wear } from './layers.js?v=20d24730701d'
+import { turning } from './turning.js?v=20d24730701d'
+import { roomToSpare } from './workspace.js?v=20d24730701d'
 import {
   build,
   cuesOf,
@@ -32,18 +32,18 @@ import {
   tempoOf,
   titleOf,
   ways,
-} from './pieces.js?v=d4f50858ac2c'
-import { demos } from './demos-list.js?v=d4f50858ac2c'
-import { readLink, writeLink } from './links.js?v=d4f50858ac2c'
-import { createSpace, nameOf } from './space.js?v=d4f50858ac2c'
-import { createTab } from './tab.js?v=d4f50858ac2c'
-import { createPaper } from './paper.js?v=d4f50858ac2c'
-import { createWriter } from './writer.js?v=d4f50858ac2c'
-import { chordsIn } from './harmony.js?v=d4f50858ac2c'
-import { createEditor } from './editor.js?v=d4f50858ac2c'
-import { connectControl } from './control.js?v=d4f50858ac2c'
-import { createPerformanceSession } from './sdk/guitar.js?v=d4f50858ac2c'
-import { pane } from './panes.js?v=d4f50858ac2c'
+} from './pieces.js?v=20d24730701d'
+import { demos } from './demos-list.js?v=20d24730701d'
+import { readLink, writeLink } from './links.js?v=20d24730701d'
+import { createSpace, nameOf } from './space.js?v=20d24730701d'
+import { createTab } from './tab.js?v=20d24730701d'
+import { createPaper } from './paper.js?v=20d24730701d'
+import { createWriter } from './writer.js?v=20d24730701d'
+import { chordsIn } from './harmony.js?v=20d24730701d'
+import { createEditor } from './editor.js?v=20d24730701d'
+import { connectControl } from './control.js?v=20d24730701d'
+import { createPerformanceSession } from './sdk/guitar.js?v=20d24730701d'
+import { pane } from './panes.js?v=20d24730701d'
 
 const $ = (id) => document.getElementById(id)
 // The page also runs on somebody's computer, where the Docs are not beside it.

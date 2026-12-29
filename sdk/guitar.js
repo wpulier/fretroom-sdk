@@ -50300,7 +50300,7 @@ function KK(e, t = {}) {
 		reset: s
 	};
 }
-var qK = "3.14.2", JK = "http://www.w3.org/2000/svg";
+var qK = "3.14.3", JK = "http://www.w3.org/2000/svg";
 function YK(e, t) {
 	let n = document.createElementNS(JK, e);
 	for (let [e, r] of Object.entries(t)) n.setAttribute(e, String(r));

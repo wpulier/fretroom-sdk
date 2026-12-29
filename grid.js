@@ -1,7 +1,7 @@
 // TAB as somebody writes it on the strings: where a number stands is when it is played, and
 // it lasts until the next one. The marks of a rhythm follow from that, so that the bars add
 // up whatever somebody writes. Time is counted in ticks, 480 to a quarter note.
-import { marks, plainTab, quarters } from './rhythm.js?v=d4f50858ac2c'
+import { marks, plainTab, quarters } from './rhythm.js?v=20d24730701d'
 
 export const quarter = 480
 const ticks = (mark) => Math.round(marks(mark)[0].beats * quarter)
