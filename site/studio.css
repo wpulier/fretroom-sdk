@@ -694,16 +694,43 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 0 12px;
-  padding-block: 14px;
+  padding-block: 12px;
   border-bottom: 1px solid var(--rule);
 }
-#newPiece {
+#libraryTools button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 8px;
+}
+#libraryTools svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+#newPiece,
+#library {
   flex: 1;
-  max-width: 144px;
-  margin-right: auto;
+  justify-content: start;
+  padding-inline: 10px;
+  background: var(--soft);
   font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: normal;
+  text-align: left;
+}
+#newPiece:hover,
+#library:hover {
+  background: #ebedf0;
+}
+#startSearch {
+  width: 38px;
+  padding: 0;
+  color: var(--muted);
+}
+#startSearch:hover {
+  color: var(--ink);
 }
 #libraryFoot {
   display: flex;
@@ -714,10 +741,8 @@
   border-top: 1px solid var(--rule);
 }
 #examplesTitle {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
-  padding-inline: 8px;
+  font-size: 17px;
+  padding: 18px 22px 2px;
 }
 #libraryFoot button {
   border: 0;
@@ -758,7 +783,7 @@
     sans-serif;
   min-width: 0;
   width: 100%;
-  height: 34px;
+  height: 38px;
   padding-inline: 10px;
   color: var(--ink);
   background: var(--soft);
@@ -773,8 +798,6 @@
   border-color: var(--ink);
   outline: none;
 }
-#library,
-#startSearch,
 #endSearch,
 .shelfLink {
   border: 0;
@@ -784,8 +807,6 @@
   color: var(--muted);
   background: transparent;
 }
-#library:hover,
-#startSearch:hover,
 #endSearch:hover,
 .shelfLink:hover {
   color: var(--ink);
@@ -864,6 +885,77 @@
   flex: 1;
   margin-inline: 5px;
   font-size: 14px;
+}
+.catalogRow .fileActions {
+  flex: none;
+  border: 0;
+  width: 32px;
+  min-height: 30px;
+  padding: 0;
+  margin-right: 4px;
+  color: var(--muted);
+}
+#list .fileActions svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .catalogRow:not(:hover, :has(:focus-visible)) .fileActions[aria-expanded='false'] {
+    opacity: 0;
+  }
+}
+#pieceRows .catalogRow .fileActions:is(:hover, [aria-expanded='true']) {
+  color: var(--ink);
+  background: #0001;
+}
+#pieceRows .catalogRow:has([aria-current='true']) .fileActions {
+  color: white;
+}
+#pieceRows .catalogRow:has([aria-current='true']) .fileActions:is(:hover, [aria-expanded='true']) {
+  background: #fff2;
+}
+#fileMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 154px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: 0 5px 22px #17181a1f;
+}
+#fileMenu button {
+  display: flex;
+  width: 100%;
+  justify-content: start;
+  border: 0;
+  padding: 0 10px;
+  font-weight: 500;
+}
+#fileMenu button:last-child {
+  color: #b32b24;
+}
+#fileMenu button:last-child:hover {
+  background: #fff3f2;
+}
+#deleteChoice {
+  width: min(94vw, 390px);
+  overflow-wrap: anywhere;
+}
+#deleteChoice p {
+  margin: 10px 0 22px;
+}
+#deleteChoice .actions {
+  justify-content: flex-end;
+}
+#confirmDelete {
+  background: #b32b24;
+  color: white;
+  border: 0;
+}
+#confirmDelete:hover {
+  background: #94211b;
 }
 .catalogRow .musicName,
 .catalogRow .piece,
@@ -968,11 +1060,9 @@
   }
 }
 @container (max-width: 184px) {
-  #libraryTools {
-    display: grid;
-  }
   #newPiece {
-    width: 100%;
+    gap: 4px;
+    padding-inline: 4px;
   }
   #libraryFoot {
     margin-inline: 4px;
@@ -984,14 +1074,6 @@
   .folderTools {
     flex-wrap: wrap;
   }
-  .catalogRow {
-    flex-wrap: wrap;
-  }
-  .catalogRow .partName,
-  .catalogRow .piece,
-  .catalogRow .musicName {
-    flex-basis: 100%;
-  }
 }
 #access {
   width: min(94vw, 495px);
@@ -1002,6 +1084,10 @@
 @media (max-width: 700px) {
   #list[data-mode] {
     max-height: max(202px, 32svh);
+  }
+  /* Keep Add version together with an original and two short version names. */
+  #list[data-mode='library']:has(.pieceGroup[data-active='true']) {
+    max-height: max(202px, min(272px, 42svh), 32svh);
   }
   #list .folder {
     display: block;
@@ -1031,6 +1117,18 @@
   #list[data-mode='examples'] #pieceRows {
     display: flex;
     flex-wrap: wrap;
+  }
+  #examplesTitle {
+    font-size: 15px;
+    padding-top: 9px;
+  }
+  #list .fileActions,
+  #startSearch {
+    width: 40px;
+    margin-right: 0;
+  }
+  #fileMenu button {
+    min-height: 42px;
   }
   #emptyCatalog {
     padding: 12px 8px;

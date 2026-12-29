@@ -43,9 +43,19 @@
     <main>
       <nav id="list" aria-label="What to play">
         <div id="libraryTools">
-          <button id="newPiece" class="accent" title="Create an empty file">New file</button>
-          <button id="startSearch" aria-controls="librarySearch" hidden>Search</button>
-          <span id="examplesTitle" hidden>Examples</span>
+          <button id="newPiece" title="Create an empty file">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg>
+            New file
+          </button>
+          <button id="startSearch" aria-label="Search files and versions" title="Search files and versions" aria-controls="librarySearch" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
+            </svg>
+          </button>
+          <button id="library" aria-controls="pieceRows" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+            Back to workspace
+          </button>
           <input type="file" id="setFile" accept=".json,.txt,.md,application/json,text/plain" hidden />
         </div>
         <div id="librarySearch" hidden>
@@ -59,10 +69,10 @@
           />
           <button id="endSearch">Done</button>
         </div>
+        <h2 id="examplesTitle" hidden>Examples</h2>
         <div id="pieceRows"></div>
         <div id="libraryFoot">
           <button id="examples" aria-controls="pieceRows" aria-pressed="false">Examples</button>
-          <button id="library" aria-controls="pieceRows" hidden>My music</button>
         </div>
       </nav>
       <div
@@ -642,6 +652,14 @@
         </div>
       </aside>
     </main>
+    <dialog id="deleteChoice" class="studioDialog" aria-labelledby="deleteTitle" aria-describedby="deleteDetail">
+      <h2 id="deleteTitle"></h2>
+      <p id="deleteDetail"></p>
+      <div class="actions">
+        <button id="cancelDelete" autofocus>Cancel</button>
+        <button id="confirmDelete"></button>
+      </div>
+    </dialog>
     <dialog id="editChoice" class="studioDialog" aria-labelledby="changeTitle">
       <form method="dialog"><h2 id="changeTitle">Update this piece?</h2><button aria-label="Cancel">✕</button></form>
       <p id="changeName"></p>

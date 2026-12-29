@@ -36,8 +36,14 @@ try {
         if (failLibrary && path.endsWith('/music')) throw Error('Read unavailable')
         return mockDatabase
       })
-      await ctx.exposeFunction('mockWrite', (data) => {
-        mockDatabase = data
+      // A preference write from another profile must never overwrite music
+      // with a stale snapshot or bring a deleted document back.
+      await ctx.exposeFunction('mockWrite', (changes) => {
+        for (const [key, value] of changes) {
+          if (value === undefined) delete mockDatabase[key]
+          else mockDatabase[key] = value
+        }
+        return mockDatabase
       })
     }
     await ctx.route(/^https:\/\/(unpkg.com|fonts.googleapis.com)\//, (route) =>
@@ -525,6 +531,41 @@ try {
   assert.doesNotMatch(await page.innerText('#list'), /sync check|\bmore\b/i)
   assert.equal(await page.innerText('#list .addVersion'), 'Add version')
   await onlyRequest()
+  // The sidebar must change just this cloud document. Reopen from storage
+  // after each deletion so a stale in-memory row can't make the test pass.
+  const synced = () => page.waitForFunction(() =>
+    document.getElementById('shelfPlace').textContent === 'Synced',
+  )
+  await page.click('#newPiece')
+  await page.fill('#pieceRows .rename', 'Temporary practice')
+  await page.keyboard.press('Enter')
+  await settled(page)
+  await page.click('#list .addVersion')
+  await page.keyboard.press('Enter')
+  await settled(page)
+  await synced()
+  await page.reload()
+  await settled(page)
+  assert.equal(await page.innerText('#title'), 'Version 1')
+  await page.click('[aria-current=true] + .fileActions')
+  await page.click('#fileMenu >> text=Delete version')
+  await settled(page)
+  await synced()
+  await page.reload()
+  await settled(page)
+  assert.equal(await page.innerText('#title'), 'Temporary practice')
+  assert.equal(await page.locator('[data-active=true] .partName').count(), 0)
+  await page.click('[aria-current=true] + .fileActions')
+  await page.click('#fileMenu >> text=Delete file')
+  await page.click('#confirmDelete')
+  await settled(page)
+  await synced()
+  await page.reload()
+  await settled(page)
+  assert.deepEqual((await page.locator('#pieceRows .label').allTextContents()).sort(),
+    ['In the studio', 'Untitled', 'Warmup'])
+  assert.equal(await local(), 'Warmup')
+  console.log('PASS signed-in version and file deletion persist separately and preserve other files')
   await button('Account').click()
   console.log(
     'PASS ' +

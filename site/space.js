@@ -54,6 +54,7 @@ export async function createSpace(keep, app) {
   let lessons = [],
     open = 'examples',
     view = 'library',
+    workspace,
     expanded,
     addingTo,
     filling,
@@ -385,6 +386,7 @@ export async function createSpace(keep, app) {
 
   // The name itself becomes the field. Enter keeps it, Escape does not.
   function rename(el, value, keep) {
+    const label = el.querySelector('[data-piece]')
     const field = make('input', {
       className: 'rename',
       value,
@@ -399,7 +401,8 @@ export async function createSpace(keep, app) {
       if (done) return
       done = true
       const next = field.value.trim()
-      el.replaceChildren()
+      if (label) field.replaceWith(label)
+      else field.remove()
       keep(kept && next ? next : value)
     }
     field.oninput = wide
@@ -410,7 +413,8 @@ export async function createSpace(keep, app) {
       if (e.key === 'Enter') end(true)
       if (e.key === 'Escape') end(false)
     }
-    el.replaceChildren(field)
+    if (label) label.replaceWith(field)
+    else el.replaceChildren(field)
     field.focus()
     field.select()
   }
@@ -461,13 +465,30 @@ export async function createSpace(keep, app) {
     side()
     reveal()
   }
-  $('library').onclick = () => browse('library')
+  function backToWorkspace() {
+    // Browsing categories alone should never restart the playing file.
+    const previous = open === 'examples' && workspace && lesson(workspace.id)
+    if (previous && !previous.broken) show(previous.id, workspace.folder)
+    else {
+      if (open === 'examples' && example.key !== blank.key) {
+        app.keep()
+        example = app.start(blank)
+        app.play(example)
+      }
+      browse('library')
+    }
+    workspace = undefined
+    const target = currentRow() ?? $('newPiece')
+    target.focus({ preventScroll: true })
+  }
+  $('library').onclick = backToWorkspace
   $('examples').onclick = () => {
     // The editor takes the sidebar's place on smaller laptops.
     const visible = $('list').getClientRects().length > 0
     if (!visible && !$('editor').hidden && !$('fold').getClientRects().length)
       $('closeTools').click()
-    browse(visible && view === 'examples' ? 'library' : 'examples')
+    browse('examples')
+    $('library').focus({ preventScroll: true })
     $('list').scrollIntoView({ block: 'nearest' })
   }
 
@@ -571,6 +592,63 @@ export async function createSpace(keep, app) {
     }
     return [...map.values()]
   }
+  const fileMenu = make('div', { id: 'fileMenu', popover: 'auto', role: 'menu' })
+  $('list').append(fileMenu)
+  const dismissActions = () => {
+    if (fileMenu.matches(':popover-open')) fileMenu.hidePopover()
+  }
+  $('pieceRows').addEventListener('scroll', dismissActions)
+  addEventListener('scroll', dismissActions)
+  addEventListener('resize', dismissActions)
+  function fileActions(l, x, label, kind) {
+    const trigger = make('button', {
+      className: 'fileActions',
+      ariaLabel: 'Actions for ' + label,
+      ariaHasPopup: 'menu',
+      ariaExpanded: 'false',
+      popoverTargetElement: fileMenu,
+    }, icon('M5 12h.01M12 12h.01M19 12h.01'))
+    trigger.onclick = (e) => {
+      e.preventDefault()
+      if (trigger.ariaExpanded === 'true') return dismissActions()
+      // A click can also finish an inline rename. Use the freshly named
+      // row, even if its position in search results has changed.
+      if (late.delete(side)) {
+        side()
+        const next = [...$('pieceRows').querySelectorAll('[data-piece]')].find(
+          (b) => b.dataset.file === l.id && b.dataset.piece === x.id,
+        )
+        return next?.parentElement.querySelector('.fileActions')?.click()
+      }
+      dismissActions()
+      const rename = row('Rename', () => {
+        dismissActions()
+        namePiece(l, x, trigger.parentElement)
+      })
+      const trash = row('Delete ' + kind, () => {
+        dismissActions()
+        deleteFromSidebar(l, x, kind)
+      })
+      fileMenu.replaceChildren(rename, trash)
+      fileMenu.ariaLabel = trigger.ariaLabel
+      fileMenu.onbeforetoggle = ({ newState }) => {
+        trigger.ariaExpanded = String(newState === 'open')
+      }
+      fileMenu.onfocusout = ({ relatedTarget }) => {
+        if (relatedTarget && relatedTarget !== trigger && !fileMenu.contains(relatedTarget))
+          dismissActions()
+      }
+      menuKeys(trigger, fileMenu, dismissActions)
+      fileMenu.showPopover({ source: trigger })
+      const box = trigger.getBoundingClientRect()
+      const height = fileMenu.offsetHeight
+      const below = box.bottom + 4
+      fileMenu.style.top = (below + height < innerHeight - 8 ? below : box.top - height - 4) + 'px'
+      fileMenu.style.left = Math.max(8, box.right - fileMenu.offsetWidth) + 'px'
+      rename.focus({ preventScroll: true })
+    }
+    return trigger
+  }
   function catalogRow(l, x, label, selected, nested = false, folder) {
     const title = nameOf(x)
     const issue = trouble(l, x)
@@ -593,6 +671,8 @@ export async function createSpace(keep, app) {
     button.classList.toggle('fault', !!issue)
     const row = make('div', { className: 'catalogRow' }, button)
     if (!l.broken) {
+      const kind = x.rest?.variationOf ? 'version' : standalone(l) ? 'file' : 'lesson'
+      row.append(fileActions(l, x, label, kind))
       button.setAttribute('aria-keyshortcuts', 'F2')
       button.onkeydown = (event) => {
         if (event.key !== 'F2') return
@@ -786,28 +866,41 @@ export async function createSpace(keep, app) {
     if (row) namePiece(l, added, row.parentElement)
   }
   function drop(l, restoreLinks) {
+    app.keep()
     const at = lessons.indexOf(l)
     lessons = lessons.filter((x) => x !== l)
     clearTimeout(waiting.get(l.id))
     waiting.delete(l.id)
-    queue(l.id, () => keep.remove(l.id).catch((e) => toast(e.message)))
+    queue(l.id, () => keep.remove(l.id).catch((e) => {
+      if (!lesson(l.id)) {
+        lessons.splice(at, 0, l)
+        restoreLinks?.()
+        api.refreshLibrary()
+      }
+      toast(e.message)
+    }))
     if (open === l.id) {
       example = app.start(blank)
       show('examples')
     }
     browse('library')
+    api.refreshLibrary()
     deleted(l, at, restoreLinks)
   }
   function deleted(l, at, restoreLinks) {
     toast(`Deleted “${displayName(l.name)}”.`, 'Undo', () => {
       // An agent may have made one with that name since. Then both go together.
       lessons = lessons.filter((x) => x.id !== l.id)
-      lessons.splice(at, 0, l)
+      // A pending save on the old object must not put its revision on the
+      // restored document after the queued delete has finished.
+      const restored = { ...l }
+      delete restored.rev
+      delete restored.broken
+      lessons.splice(at, 0, restored)
       restoreLinks?.()
-      delete l.rev
-      delete l.broken
-      save(l, 0)
+      save(restored, 0)
       show(l.id)
+      api.refreshLibrary()
     })
   }
   function create(items = [], baseName = 'Untitled folder', id = 'lesson-' + short()) {
@@ -896,6 +989,10 @@ export async function createSpace(keep, app) {
   }
   function choose(entry) {
     app.keep()
+    if (lesson()) {
+      const linked = item() && listedInFolder(lesson(), item())
+      workspace = { id: open, folder: linked ? expanded : undefined }
+    }
     open = 'examples'
     view = 'examples'
     resetSearch()
@@ -1183,12 +1280,14 @@ export async function createSpace(keep, app) {
   function side() {
     if (held) return void late.add(side)
     if ($('pieceRows').querySelector('.rename')) return
+    dismissActions()
     const entering = $('list').dataset.mode !== view
     const top = entering ? 0 : $('pieceRows').scrollTop
     $('list').dataset.mode = view
     $('pieceRows').replaceChildren(...(view === 'examples' ? examples() : catalogRows()))
     $('examplesTitle').hidden = view !== 'examples'
-    $('examples').hidden = view === 'examples'
+    $('libraryFoot').hidden = view === 'examples'
+    $('newPiece').hidden = view === 'examples'
     $('lessonStart').hidden = !item() || !emptyLesson(toFile(item()))
     $('libraryTools').hidden = !$('librarySearch').hidden
     $('startSearch').hidden = view !== 'library' || !lessons.length
@@ -1257,17 +1356,56 @@ export async function createSpace(keep, app) {
     select(x.id)
     return x
   }
-  function remove(l, x) {
-    const at = l.items.indexOf(x)
-    l.items.splice(at, 1)
-    save(l)
-    if (l === lesson() && on[l.id] === x.id) select((l.items[at] ?? l.items[at - 1])?.id)
-    else side()
+  function deleteFromSidebar(l, x, kind) {
+    // A version can be undone in place. A file can hold other versions,
+    // including archived ones that aren't in the current search results.
+    if (kind === 'version') return remove(l, x)
+    const versions = l.items.filter((y) => y.rest?.variationOf === x.id)
+    const dialog = $('deleteChoice')
+    const count = versions.length
+    const name = nameOf(x)
+    $('deleteTitle').textContent = 'Delete “' + name + '”?'
+    $('deleteDetail').textContent = count
+      ? `This also deletes ${count === 1 ? 'the version saved under it' : 'all ' + count + ' versions'}.`
+      : `This will remove the ${kind} from your workspace.`
+    $('confirmDelete').textContent = 'Delete ' + kind
+    $('cancelDelete').onclick = () => dialog.close()
+    $('confirmDelete').onclick = () => {
+      dialog.close()
+      if (
+        lesson(l.id) !== l || l.broken || !l.items.includes(x) || nameOf(x) !== name ||
+        l.items.some((y) => y.rest?.variationOf === x.id && !versions.includes(y))
+      )
+        return toast('This ' + kind + ' changed. Review it before deleting.')
+      // Older libraries keep multiple unrelated files in a single document.
+      if (kind === 'file' && l.items.every((y) => y === x || versions.includes(y))) drop(l)
+      else remove(l, x, versions)
+    }
+    dialog.showModal()
+  }
+  function remove(l, x, versions = []) {
+    app.keep()
+    const before = l.items
+    const removed = new Set([x, ...versions])
+    const active = item()
+    l.items = before.filter((y) => !removed.has(y))
+    save(l, 0)
+    if (removed.has(active)) {
+      const visible = visibleItems(l)
+      const parent = visible.find((y) => y.id === x.rest?.variationOf)
+      const after = new Set(before.slice(before.indexOf(x) + 1))
+      const next = parent ?? visible.find((y) => after.has(y)) ?? visible.at(-1)
+      select(next?.id)
+    }
+    api.refreshLibrary()
     toast(`Removed “${nameOf(x)}”.`, 'Undo', () => {
-      l.items.splice(at, 0, x)
-      save(l)
-      if (open === l.id) select(x.id)
-      else side()
+      if (lesson(l.id) !== l || l.broken) return toast('The original file is unavailable.')
+      before.forEach((y, at) => {
+        if (removed.has(y) && !l.items.some((z) => z.id === y.id)) l.items.splice(at, 0, y)
+      })
+      save(l, 0)
+      if (open === l.id && removed.has(active)) select(active.id)
+      api.refreshLibrary()
     })
   }
 
@@ -1290,8 +1428,15 @@ export async function createSpace(keep, app) {
       list.scrollTop = on.offsetTop - list.clientHeight / 2
     }
     list.onclick = (e) => e.target.closest('button') && fold()
+    menuKeys(button, list, fold)
+    addEventListener('pointerdown', (e) => {
+      if (!list.contains(e.target) && !button.contains(e.target)) fold()
+    })
+    return fold
+  }
+  function menuKeys(button, list, fold) {
     list.onkeydown = (e) => {
-      const all = rows(),
+      const all = [...list.querySelectorAll('button')],
         at = all.indexOf(document.activeElement)
       const next = {
         ArrowDown: all[at + 1] ?? all[0],
@@ -1307,10 +1452,6 @@ export async function createSpace(keep, app) {
       fold()
       button.focus()
     }
-    addEventListener('pointerdown', (e) => {
-      if (!list.contains(e.target) && !button.contains(e.target)) fold()
-    })
-    return fold
   }
   const row = (title, act, on) => {
     const b = make(
@@ -1522,7 +1663,7 @@ export async function createSpace(keep, app) {
         )?.id
       return [example]
     },
-    showLibrary: () => browse('library'),
+    showLibrary: () => view === 'examples' && workspace ? backToWorkspace() : browse('library'),
     draw: side,
     leave,
     toast,

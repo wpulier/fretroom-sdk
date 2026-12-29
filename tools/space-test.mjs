@@ -209,6 +209,7 @@ async function open(
       await this.lessonAt('a')
     },
     async lesson(name) {
+      if (await page.isVisible('#library')) await page.click('#library')
       await page.click('#newPiece')
       await page.keyboard.type(name)
       await page.keyboard.press('Enter')
@@ -1663,7 +1664,7 @@ const checks = {
     await rows.nth(2).dragTo(rows.nth(0), { targetPosition: { x: 40, y: 3 } })
     assert.equal((await p.rows())[0], 'My TAB')
     // Away, and back again.
-    await rows.nth(1).locator('button').click()
+    await rows.nth(1).locator('.piece').click()
     await p.settled()
     await p.click('#choose')
     await p.locator('#titles').getByText('Delete lesson', {exact: true}).click()
@@ -1821,7 +1822,7 @@ const checks = {
     }
   },
   async 'one click is enough, also out of a name'() {
-    const p = await open()
+    const p = await open('')
     // The name is not finished with Enter here, but by going on.
     await p.click('#newPiece')
     await p.keyboard.type('Blues')
@@ -1848,6 +1849,8 @@ const checks = {
     await p.settled()
     assert.equal(await p.title(), 'Paper Moonrise')
     await p.click('#library')
+    await p.settled()
+    assert.equal(await p.title(), 'Slow blues')
     assert.equal(await p.locator('#pieceRows .musicName').innerText(), 'Slow blues')
     return p
   },
@@ -2029,7 +2032,7 @@ const checks = {
     return p
   },
   async 'an example goes into a lesson as it is set'() {
-    const p = await open()
+    const p = await open('')
     await p.lesson('Mine')
     await p.choose('scale.minor', { way: 'hybrid' })
     await p.selectOption('#key', 'E')
@@ -2050,7 +2053,6 @@ const checks = {
     )
     // Each piece of a lesson has layers of its own, and leaves those of the examples.
     await p.click('#library')
-    await p.click('#pieceRows .musicName')
     await p.settled()
     await p.click('#showLayers')
     await p.click('[data-layer=player]')
@@ -2059,7 +2061,6 @@ const checks = {
     await p.settled()
     assert.ok(await p.evaluate(() => player.layers().player))
     await p.click('#library')
-    await p.click('#pieceRows .musicName')
     await p.settled()
     assert.ok(!(await p.evaluate(() => player.layers().player)))
     return p
@@ -2253,6 +2254,7 @@ const checks = {
       assert.ok(tempo.y + tempo.height <= height, 'Tempo is out of sight')
       assert.ok(await p.isVisible('.docs'))
       assert.ok(await p.isVisible('#library'))
+      await p.click('#library')
       assert.ok(await p.isVisible('#newPiece'))
       await p.lesson('A lesson with a rather long name')
       await p.click('#fillLesson')

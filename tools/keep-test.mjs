@@ -202,6 +202,9 @@ check('files go through the server, with the rev that was read', async () => {
   await assert.rejects(keep.put(a), {
     message: 'This lesson could not be saved.',
   })
+  await assert.rejects(keep.remove('a'), /could not be deleted/)
+  status = 404
+  await keep.remove('a')
   status = 200
   await keep.remove('a')
   assert.deepEqual(asked.at(-1).slice(0, 2), ['DELETE', 'lessons/a'])

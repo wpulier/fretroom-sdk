@@ -114,7 +114,8 @@ function files(get) {
       return answer.json()
     },
     async remove(id) {
-      await fetch('lessons/' + id, { method: 'DELETE' })
+      const answer = await fetch('lessons/' + id, { method: 'DELETE' })
+      if (!answer.ok && answer.status !== 404) throw Error('This file could not be deleted.')
     },
     async earlier(id) {
       const answer = await fetch('lessons/' + id + '/earlier')

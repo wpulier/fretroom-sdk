@@ -301,6 +301,7 @@ async function lessons(page, mode, origin) {
   const folder = join(home, 'lessons')
   const files = () => readdirSync(folder).filter((x) => x.endsWith('.json'))
   const before = files().length
+  await page.getByRole('button', { name: 'Back to workspace' }).click()
   await page.click('#newPiece')
   await page.keyboard.type('Mine ' + mode)
   await page.keyboard.press('Enter')

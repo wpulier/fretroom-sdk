@@ -241,7 +241,7 @@ if (lesson.ok) {
         <p>
           The Playground also runs on your own computer, where every set is a
           file that you or your agent can write. Download the
-          <a href="downloads/fretroom-lessons-3.15.10.zip" download
+          <a href="downloads/fretroom-lessons-3.15.11.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -258,7 +258,7 @@ if (lesson.ok) {
         <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.15.10.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.15.11.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -339,6 +339,9 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           Use <strong>Add music</strong> to pick an example or write TAB, or use <strong>Ask AI</strong> to describe what you want to learn.
           Click the selected name or press F2 to rename it.
           Choose <strong>Add version</strong> to make an editable copy under the original.
+          Hover over a file or version and open its three-dot menu to rename or delete it. On touchscreens, tap the dots directly.
+          Deleting a file removes its versions too. Choose <strong>Undo</strong> to restore your music.
+          Use the magnifying glass beside <strong>New file</strong> to search by name.
           In the piece title menu, choose <strong>Ask about this piece</strong> to copy just that music and your practice settings.
           Confirm an update to keep your place. <strong>History</strong> lets you restore earlier versions.
           Download your music before clearing browser storage or changing devices.
@@ -349,7 +352,7 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
         <h3>Use the Playground</h3>
         <p>
           <strong>Examples</strong> at the bottom left holds songs, chords, scales, arpeggios and
-          techniques. Choose <strong>My music</strong> to return. Open a folder and choose <strong>Edit → Rename folder</strong> to change its name.
+          techniques. Choose <strong>Back to workspace</strong> above the examples to reopen your file or version. Open a folder and choose <strong>Edit → Rename folder</strong> to change its name.
           Drag pieces to change their order.
         </p>
         <p>
@@ -1009,6 +1012,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.15.11</dt><dd>Rename or delete a file or version from its row, search with the magnifying glass and return to your open file from Examples.</dd>
           <dt>3.15.10</dt><dd>Sign in or create an account from the web studio, or continue as a guest. Choose Fretroom to return to your music.</dd>
           <dt>3.15.9</dt><dd>Open the library alongside the guitar and choose how to recover if your account is unavailable.</dd>
           <dt>3.15.8</dt><dd>Set the tempo in BPM and choose fret labels beside Play. Open Guitar layers to show or hide parts of the guitar and player. Choose Set range to loop bars or sections. Drag the playhead to jump ahead while playing. Short exercises use more of the sheet.</dd>
