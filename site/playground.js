@@ -11,7 +11,7 @@ import { roots } from './scores.js'
 import { choicesOf, withChoices } from './fingering.js'
 import { camera as cameraAt, neck, onTheWay, reach } from './camera.js'
 import { layers, shown, toggled, wear } from './layers.js'
-import { turning } from './turning.js'
+import { turning, strumming } from './turning.js'
 import { roomToSpare } from './workspace.js'
 import {
   build,
@@ -70,7 +70,7 @@ const { sheet: sample } = own.find((x) => x.sheet)
 
 // What is on: a piece, the way it is played and the guitar it is played on. `slot` is its
 // place in a lesson. A way that somebody has chosen stays for whatever comes next.
-const state = { view: 'neck', turn: [0, 0], zoom: 1, fields: { ...defaults } }
+const state = { view: 'front', turn: [0, 0], zoom: 1, fields: { ...defaults } }
 let chosenWay
 // What somebody has switched on or off, and the text on the notes: once for all of the
 // examples, and for each piece of a lesson.
@@ -80,11 +80,8 @@ $('through').checked = !!link?.through
 $('octaves').checked = !!link?.octaves
 let worn = shared
 const mine = () => worn
-// The view of every piece, once somebody has chosen one. A technique opens where there is
-// something to see.
-let asked,
-  // The one for the piece that is on its way.
-  meant
+// The view requested by this piece or its link, independent of the previous file.
+let meant
 
 /**
  * A new piece as it goes on: from the list, with the fields that were set before. A link
@@ -412,8 +409,7 @@ const cued = (made) =>
     : !state.led && made.cues.some((c) => c.set?.camera)
 // Where a piece is seen from until somebody looks from somewhere else. Whatever they
 // switch on or off, the camera stays there.
-const natural = (made, usual = asked) =>
-  flat ? 'neck' : (made.view ?? (made.board ? 'fret' : (usual ?? 'front')))
+const natural = (made) => flat ? 'neck' : (made.view ?? 'front')
 const plain = (made, seen) => ({
   ...(cued(made) ? seen : neck(made.cues)),
   ...bench,
@@ -636,6 +632,7 @@ const initial = dress(opening, state.kind, path)[0].set
 Object.assign(initial.camera, aim(0, initial.camera, opening, path))
 guitar = await createGuitar($('stage'), {
   input: 'select',
+  openWhenEmpty: true,
   audio: true,
   loading: 'auto',
   ...(query.has('flat')
@@ -709,6 +706,28 @@ const hand =
     farthest: 0.5,
   })
 const still = () => !current?.duration
+// String positions come from the same camera that draws the instrument.
+// A drag on a score in playback always retains the camera controls.
+const canStrum = () => current?.board && still() && !pending &&
+  (current.input === 'fret' || current.key === 'board.chord')
+const pickString = (string, options) => {
+  if (canStrum()) guitar.pluck(string, options)
+}
+strumming($('stage'), () => canStrum() ? guitar.projectStrings() : [], pickString)
+const emptyTab = $('emptyTab')
+const openStrings = ['e', 'B', 'G', 'D', 'A', 'E'].map((name, index) => {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.ariaLabel = 'Play open ' + name + ', string ' + (index + 1)
+  button.textContent = name
+  button.onclick = () => pickString(index + 1)
+  emptyTab.append(button)
+  return button
+})
+strumming(emptyTab, () => openStrings.map((button, index) => {
+  const y = button.offsetTop + button.offsetHeight / 2
+  return { string: index + 1, nut: [0, y], saddle: [emptyTab.clientWidth, y] }
+}), pickString)
 const session = createPerformanceSession(guitar, {
   quality: 'studio',
   override(clock, seen) {
@@ -939,10 +958,8 @@ async function load({
     if (request !== latest) return false
     if (typed) obey(set, made, kind)
     if (fresh && !editing) {
-      if (meant && !made.view && !made.board) asked = meant
       sit(meant ?? natural(made), made.board)
       state.led = !!meant
-      if (made.view && !made.board) asked = undefined
       bench = {}
     }
     // From one diagram to the next the camera glides, if it does not turn round.
@@ -1100,8 +1117,13 @@ function face() {
   $('help').hidden = !guide
   if (guide) $('help').href = `${docs}#${guide}`
   // What there is to do with a diagram stands on the picture until somebody does it.
-  if (!empty && (current.board || document.activeElement === $('strings')))
-    caption(about)
+  if (!empty && (current.board || document.activeElement === $('strings'))) {
+    const blank = state.slot && current.input === 'fret' && current.cues[0].set?.frets?.every((f) => f === null)
+    const hint = blank
+      ? 'Drag across the guitar or TAB to strum. Tap a fret to add a note.'
+      : 'Drag across the strings to strum. ' + (current.input === 'fret' ? 'Tap a dot to remove it.' : 'Tap a string to hear it.')
+    caption(canStrum() ? hint : about)
+  }
   $('step').replaceChildren(
     ...steps.map((s) => new Option(s.title ?? s.id, s.id)),
   )
@@ -1185,7 +1207,7 @@ function marked() {
             view:
               current &&
               !pending &&
-              state.view !== natural(current, null) &&
+              state.view !== natural(current) &&
               state.view,
             layers: on && Object.keys(switched).length ? on : undefined,
             words,
@@ -1438,6 +1460,13 @@ function tapped(e) {
   if (e.type === 'marker')
     caption(`${e.text}, ${where(e.string, e.fret).toLowerCase()}`)
   if (e.type === 'pluck') {
+    if (!emptyTab.hidden) {
+      const line = openStrings[e.string - 1]
+      line.getAnimations().forEach((a) => a.cancel())
+      line.setAttribute('data-ringing', '')
+      const pulse = line.animate([{ color: '#087668' }, { color: '#087668', offset: 0.3 }, {}], 640)
+      pulse.onfinish = () => line.removeAttribute('data-ringing')
+    }
     const { tonic, roles } = guitar.snapshot()
     const name = noteName(
       Math.round(e.midi),
@@ -1891,7 +1920,6 @@ for (const b of $('views').children)
     state.view = b.dataset.view
     if (hand) hand.straighten()
     if (pending) meant = state.view
-    else if (!current.view && !current.board) asked = state.view
     marked()
     keep()
     go()
@@ -2076,6 +2104,7 @@ globalThis.player = {
   layers: () => shown(guitar.snapshot()),
   moving: () => !!leaving,
   strings: () => guitar.performance().strings,
+  stringLines: () => guitar.projectStrings(),
   state,
   songs,
   duration: () => current.duration,

@@ -61,6 +61,7 @@ export function turning(
     grasp()
   }
   stage.onpointermove = (e) => {
+    if (e.defaultPrevented) return
     if (!fingers.has(e.pointerId)) return
     // The button was let go outside of the window.
     if (!e.buttons) return letGo(e)
@@ -141,4 +142,79 @@ export function turning(
       return Math.hypot(...state.turn) > 0.01 || Math.abs(state.zoom - 1) > 0.01
     },
   }
+}
+
+// Both the instrument and the blank TAB can be played. Work in screen
+// coordinates so a diagonal guitar or a reversed camera still sounds in
+// the order the pick actually crosses the strings.
+export function strumming(surface, lines, pluck) {
+  let stroke
+  surface.addEventListener('pointerdown', (e) => {
+    stroke = undefined
+    if (e.button || !e.isPrimary) return
+    const box = surface.getBoundingClientRect()
+    const strings = lines().map(({ string, nut, saddle }) => {
+      const x = nut[0] + box.left, y = nut[1] + box.top
+      const dx = saddle[0] - nut[0], dy = saddle[1] - nut[1]
+      const length = Math.hypot(dx, dy)
+      const across = (p) => ((p.clientY - y) * dx - (p.clientX - x) * dy) / length
+      const along = (p) => ((p.clientX - x) * dx + (p.clientY - y) * dy) / length
+      return { string, across, along, length, start: { clientX: x, clientY: y } }
+    })
+    // Start near the strings. Drags elsewhere and pinches belong to the camera.
+    const near = strings.find((s) => s.length && Math.abs(s.across(e)) <= 64 &&
+      s.along(e) >= 0 && s.along(e) <= s.length)
+    if (!near) return
+    // A downstroke always travels from low E to high E. In TAB and in
+    // the player's view that can mean moving up the screen.
+    const other = strings.find((s) => s !== near)
+    const down = other && Math.sign(near.across(other.start) * (near.string - other.string))
+    stroke = { id: e.pointerId, last: e, strings, near, down: down || 1 }
+  })
+  const snap = (distance) => Math.abs(distance) < 1 ? 0 : distance
+  function move(e) {
+    if (stroke?.id !== e.pointerId) return
+    const { last, near, strings } = stroke
+    if (!stroke.active) {
+      if (Math.hypot(e.clientX - last.clientX, e.clientY - last.clientY) < 4) return
+      if (Math.abs(near.across(e) - near.across(last)) < Math.abs(near.along(e) - near.along(last))) {
+        stroke = undefined
+        return
+      }
+      stroke.active = true
+      surface.setPointerCapture(e.pointerId)
+    }
+    e.preventDefault()
+    // A fast swipe can cross all six between pointer events. Include the
+    // starting string on the first segment, then count each crossing once.
+    const hits = []
+    for (const s of strings) {
+      const a = snap(s.across(last)), b = snap(s.across(e))
+      const t = a / (a - b)
+      if (!(t >= 0 && t <= 1) || (t === 0 && stroke.moved)) continue
+      const at = s.along(last) * (1 - t) + s.along(e) * t
+      if (at >= 0 && at <= s.length) hits.push({ t, string: s.string, speed: b - a })
+    }
+    const elapsed = Math.max(1, e.timeStamp - last.timeStamp)
+    for (const hit of hits.sort((a, b) => a.t - b.t)) {
+      const velocity = Math.min(1, 0.48 + Math.abs(hit.speed) / elapsed * 0.25)
+      pluck(hit.string, { direction: hit.speed * stroke.down > 0 ? 'down' : 'up', velocity, brush: true })
+    }
+    stroke.moved = true
+    stroke.last = e
+  }
+  surface.addEventListener('pointermove', (e) => {
+    if (e.buttons) move(e)
+  }, true)
+  const end = (e) => {
+    if (e.pointerId === stroke?.id) stroke = undefined
+  }
+  surface.addEventListener('pointerup', (e) => {
+    if (stroke?.active) move(e)
+    end(e)
+  })
+  surface.addEventListener('pointercancel', end)
+  surface.addEventListener('lostpointercapture', (e) => {
+    if (e.target === surface) end(e)
+  })
 }

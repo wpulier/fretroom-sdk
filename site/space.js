@@ -1214,7 +1214,6 @@ export async function createSpace(keep, app) {
     ask(what)
   }
   $('fillLesson').onclick = () => startLesson('choose')
-  $('askLesson').onclick = () => startLesson('agent')
   function ask(what) {
     adding = what
     question()
@@ -1288,7 +1287,8 @@ export async function createSpace(keep, app) {
     $('examplesTitle').hidden = view !== 'examples'
     $('libraryFoot').hidden = view === 'examples'
     $('newPiece').hidden = view === 'examples'
-    $('lessonStart').hidden = !item() || !emptyLesson(toFile(item()))
+    $('lessonStart').hidden = !item() || !!lesson()?.broken
+    $('fillLesson').hidden = !item() || !emptyLesson(toFile(item()))
     $('libraryTools').hidden = !$('librarySearch').hidden
     $('startSearch').hidden = view !== 'library' || !lessons.length
     $('library').hidden = view === 'library'

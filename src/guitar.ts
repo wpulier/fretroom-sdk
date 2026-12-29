@@ -140,7 +140,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.15.11'
+export const version = '3.15.12'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -162,6 +162,8 @@ export type Configuration = {
   renderer?: 'auto' | 'webgl2' | '2d'
   initial?: Patch
   input?: 'play' | 'select' | 'fret'
+  /** In fret input, audition open strings until the first fret is selected. */
+  openWhenEmpty?: boolean
 }
 export type Direction = Pick<
   Patch,
@@ -186,7 +188,10 @@ export type Director = (
 export type PluckOptions = Pick<
   Action,
   'player' | 'hybrid' | 'velocity' | 'direction'
->
+> & {
+  /** Keep successive crossings in order, even if their samples load out of order. */
+  brush?: boolean
+}
 export interface Guitar {
   prepare(
     input: MusicInput,
@@ -213,6 +218,8 @@ export interface Guitar {
   parts(): Record<string, Part>
   anchor(string: number, fret: number): Frame
   project(string: number, fret: number): [number, number]
+  /** Visible strings in host pixels, measured from nut to saddle. */
+  projectStrings(): { string: number; nut: number[]; saddle: number[] }[]
   pick(x: number, y: number): string | null
   subscribe(handler: (event: GuitarEvent) => void): () => void
   pluck(string: number, options?: PluckOptions): void
@@ -1383,6 +1390,14 @@ export async function createGuitar(
     }
     commit(next)
   }
+  // Sound the empty instrument without writing open notes into the score or
+  // displaying six markers. Once there's a grip, null still means muted.
+  function playable() {
+    const open = config.openWhenEmpty && input === 'fret' &&
+      state.frets.every((f) => f === null)
+    return sounding(open ? { ...state, frets: [0, 0, 0, 0, 0, 0] } : state, spec().scale)
+  }
+  let brushing = Promise.resolve(), nextCrossing = 0
   function strike(
     strings: number[],
     spread: number,
@@ -1390,7 +1405,7 @@ export async function createGuitar(
     durationMs?: number,
   ) {
     guard()
-    const notes = sounding(state, spec().scale)
+    const notes = playable()
     const hits: typeof notes = []
     const ids = new Map(invalid)
     const token = revision
@@ -1415,6 +1430,9 @@ export async function createGuitar(
     posedStrokes = []
     function start() {
       if (destroyed || token !== revision) return
+      // A quick swipe can cross several strings in the same pointer event.
+      // Leave just enough space for each attack, without slowing a normal drag.
+      const lead = options.brush && sound ? Math.max(0, nextCrossing - sound.now) : 0
       const planned: {
         n: (typeof notes)[number]
         ms: number
@@ -1422,12 +1440,12 @@ export async function createGuitar(
       }[] = []
       hits.forEach((hit, i) => {
         if (ids.get(hit.s) !== invalid.get(hit.s)) return
-        const fresh = sounding(state, spec().scale).find((x) => x.s === hit.s)
+        const fresh = playable().find((x) => x.s === hit.s)
         if (!fresh) return
         const n = attackNote(fresh)
         const delay = (j: number) =>
           sweepAt(j, hits.length, spread, direction === 'up', state.physics)
-        const ms = delay(i)
+        const ms = delay(i) + lead * 1000
         const interval = hits.length < 2 ? 0 : i ? ms - delay(i - 1) : delay(1)
         const speed = interval ? Math.sqrt(22 / Math.max(6, interval)) : 1
         const player = options.player ?? state.rig.plectrum?.player
@@ -1480,6 +1498,7 @@ export async function createGuitar(
       // Prepare geometry before sampling the audio clock.
       const when = sound?.now ?? 0,
         now = performance.now()
+      if (options.brush) nextCrossing = when + lead + 0.008
       mix()
       attacks.forEach(({ n, ms, stroke }) => {
         const { release, velocity = 1, player, speed } = stroke
@@ -1525,8 +1544,10 @@ export async function createGuitar(
       schedule()
     }
     if (hits.length) {
-      if (sound) sound.prepare(k, hits).then(start).catch(sound.failure)
-      else start()
+      if (!sound) return start()
+      const ready = sound.prepare(k, hits)
+      if (options.brush) brushing = Promise.all([brushing, ready]).then(start).catch(sound.failure)
+      else ready.then(start).catch(sound.failure)
     }
   }
   function partPoint(
@@ -1973,6 +1994,14 @@ export async function createGuitar(
       checkAddress({ string: s, fret: f }, spec())
       return coords(camera(), s, f)
     },
+    projectStrings() {
+      if (state.solo || state.hiddenLayers.includes('strings')) return []
+      const cam = camera()
+      const xy = (p: Point) => project(cam, p, canvas.clientWidth, canvas.clientHeight)
+      return spec().paths
+        .filter(({ string }) => !state.parts['string.' + string]?.hidden)
+        .map(({ string, nut, saddle }) => ({ string, nut: xy(nut), saddle: xy(saddle) }))
+    },
     set,
     releaseView,
     liveNote,
@@ -1994,6 +2023,7 @@ export async function createGuitar(
         (options.direction !== undefined &&
           !['up', 'down'].includes(options.direction)) ||
         (options.hybrid !== undefined && typeof options.hybrid !== 'boolean') ||
+        (options.brush !== undefined && typeof options.brush !== 'boolean') ||
         ((state.rig.plectrum?.hybrid ?? options.hybrid) &&
           ['thumb', 'index'].includes(
             options.player ?? state.rig.plectrum?.player ?? 'pick',
@@ -2022,6 +2052,8 @@ export async function createGuitar(
       if (!['play', 'select', 'fret'].includes(mode))
         throw RangeError('Unknown input mode')
       input = mode
+      if (sound && config.openWhenEmpty && input === 'fret' && state.frets.every((f) => f === null))
+        for (const n of playable()) sound.warm(state.instrument, n.s, n.f)
     },
     locate,
     projectPart: partPoint,

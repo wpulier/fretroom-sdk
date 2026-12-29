@@ -215,6 +215,10 @@ export function createPaper(app, tab, writer, pane) {
         (!mapped && list.length > few.length))
     if (!on.tab) tab.close()
     tab.names = mapped ? [] : list
+    const blank = mine && current.input === 'fret' && !view &&
+      cues[0].set?.frets?.every((f) => f === null)
+    $('emptyTab').hidden = $('emptyLabel').hidden = !blank
+    body.hidden = blank
     for (const [id, el] of Object.entries(sections)) el.hidden = !on[id]
     body.toggleAttribute('data-one', !!mapped || few.length === 1)
     body.toggleAttribute('data-only', !on.sheet)

@@ -101,10 +101,6 @@
             </h1>
             <div id="titles" class="menu" role="menu" hidden></div>
           </div>
-          <div id="lessonStart" hidden>
-            <button id="fillLesson" aria-haspopup="dialog">Add music</button>
-            <button id="askLesson" aria-haspopup="dialog">Ask AI</button>
-          </div>
           <form id="choices">
             <div id="rehearsal" hidden>
               <button type="button" id="resumeCamera" hidden>Reset camera</button>
@@ -402,6 +398,7 @@
             title="Drag to give the sheet more room, or less"
           ></div>
           <div id="parts" role="group" aria-label="Under the guitar"></div>
+          <span id="emptyLabel" hidden>TAB</span>
           <div id="numbers">
             <label class="tick"
               ><input id="numbered" type="checkbox" /> Finger numbers</label
@@ -409,6 +406,10 @@
             <button id="fingers" title="Choose the finger for a note" disabled>
               Change a finger
             </button>
+          </div>
+          <div id="lessonStart" hidden>
+            <button id="fillLesson" aria-haspopup="dialog">Add music</button>
+            <button id="copyForAgent" title="Copy this selection and instructions for your agent">Copy for agent</button>
           </div>
           <div class="tools">
             <button id="editTab" hidden>Edit TAB</button>
@@ -431,6 +432,7 @@
           </div>
         </div>
         <div id="paper" aria-label="Sheet" role="region" tabindex="-1">
+          <div id="emptyTab" role="group" aria-label="Empty TAB. Tap a string or drag across the lines to strum." hidden></div>
           <div id="onPaper">
             <section id="onChords" aria-label="Chord diagrams" hidden></section>
             <section id="onTab" aria-label="TAB" hidden>

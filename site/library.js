@@ -21,10 +21,10 @@ function download(doc, name) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 10000)
 }
-export async function copyText(text, toast) {
+export async function copyText(text, toast, message = 'Copied! Paste into ChatGPT, Claude or Codex.') {
   try {
     await navigator.clipboard.writeText(text)
-    toast('Copied! Paste into ChatGPT, Claude or Codex.')
+    toast(message)
   } catch {
     const box = $('manual').querySelector('textarea')
     box.value = text
@@ -366,23 +366,35 @@ export async function installLibrary(space, app, keep) {
       p.id,
     )
   }
-  space.askAboutPiece = () => {
+  space.askAboutPiece = guarded(async () => {
+    app.keep()
     const p = current()
-    const piece = p ? pieceFor(p) : toFile(app.toLesson())
-    copyText(
+    // Finish the inline rename or draft creation before reading its revision.
+    if (p) await space.finishSave(p.set)
+    if (current()?.key !== p?.key) throw Error('Selection changed. Copy again from the file you want.')
+    const doc = p && documentFor(p)
+    const piece = p ? doc.items.find((x) => x.id === p.id) : toFile(app.toLesson())
+    const parent = piece.variationOf && doc?.items.find((x) => x.id === piece.variationOf)
+    const fileName = p && displayName(parent?.title ?? piece.title ?? p.title)
+    const selected = parent ? fileName + ' / ' + p.title : fileName
+    await copyText(
       invitation({
         piece,
         target: {
           set: p?.set,
-          folderName: p?.name,
+          folderName: p && !space.isStandalone(p.set) ? p.name : undefined,
+          fileName,
+          versionName: parent ? p.title : undefined,
           pieceId: p?.id,
-          rev: p && documentFor(p).rev,
+          rev: doc?.rev,
           practice: app.selection(),
         },
       }),
       toast,
+      selected ? 'Copied “' + selected + '”. Paste into your agent and describe what you want.' : undefined,
     )
-  }
+  })
+  $('copyForAgent').onclick = space.askAboutPiece
   if (keep.place.offline) {
     toast(
       'Account unavailable. Changes stay in this browser.',

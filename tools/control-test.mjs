@@ -626,9 +626,25 @@ try {
   await page.click('#pieceRows .addVersion')
   await page.fill('#pieceRows .rename', 'Second take')
   await page.keyboard.press('Enter')
-  const take = await cli('save_music', { music })
+  // Copy immediately, then open the original before the agent responds.
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async (text) => { window.requestForAgent = text }
+  })
+  await page.click('#copyForAgent')
+  await page.waitForFunction(() => window.requestForAgent)
+  const target = await page.evaluate(() =>
+    JSON.parse(window.requestForAgent.split('My selected piece ').at(-1)),
+  )
+  assert.equal(target.fileName, 'First steps')
+  assert.equal(target.versionName, 'Second take')
+  assert.equal(target.piece.variationOf, pieceId)
+  await cli('open', { set, pieceId })
+  const address = { set: target.set, pieceId: target.pieceId, rev: target.rev }
+  const take = await cli('save_music', { ...address, music })
   assert.equal(take.ok, true, JSON.stringify(take))
+  assert.equal(take.pieceId, target.pieceId)
   assert.notEqual(take.pieceId, pieceId)
+  assert.equal((await cli('save_music', { ...address, music })).ok, false)
   const versions = (await cli('list')).standalone.filter((p) => p.set === set)
   assert.equal(versions.length, 2)
   assert.equal(versions[0].empty, true)

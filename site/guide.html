@@ -241,7 +241,7 @@ if (lesson.ok) {
         <p>
           The Playground also runs on your own computer, where every set is a
           file that you or your agent can write. Download the
-          <a href="downloads/fretroom-lessons-3.15.11.zip" download
+          <a href="downloads/fretroom-lessons-3.15.12.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -258,7 +258,7 @@ if (lesson.ok) {
         <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.15.11.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.15.12.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -336,7 +336,9 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
         </p>
         <p>
           Choose <strong>New file</strong> and type a name. The file starts empty.
-          Use <strong>Add music</strong> to pick an example or write TAB, or use <strong>Ask AI</strong> to describe what you want to learn.
+          Drag across the guitar or the blank TAB to strum without recording. Tap a TAB line to hear one open string.
+          Use <strong>Add music</strong> to pick an example or write TAB.
+          <strong>Copy for agent</strong> copies the selected file or version with instructions. Paste it into your chat and describe what you want to play or change.
           Click the selected name or press F2 to rename it.
           Choose <strong>Add version</strong> to make an editable copy under the original.
           Hover over a file or version and open its three-dot menu to rename or delete it. On touchscreens, tap the dots directly.
@@ -1012,6 +1014,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.15.12</dt><dd>Open a blank file in Front view, strum the guitar or play the empty TAB, and copy the selected file or version for your agent.</dd>
           <dt>3.15.11</dt><dd>Rename or delete a file or version from its row, search with the magnifying glass and return to your open file from Examples.</dd>
           <dt>3.15.10</dt><dd>Sign in or create an account from the web studio, or continue as a guest. Choose Fretroom to return to your music.</dd>
           <dt>3.15.9</dt><dd>Open the library alongside the guitar and choose how to recover if your account is unavailable.</dd>

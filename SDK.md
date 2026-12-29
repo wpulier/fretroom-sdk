@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.15.11.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.15.11.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.15.12.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.15.12.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -361,6 +361,8 @@ async function play(context) {
 For a silent bounce use `const ctx = new OfflineAudioContext(2, 4 * 48000, 48000)`, prepare the track, call `track.schedule(0, 0, 3600)`, then `await ctx.startRendering()`. The host owns the context. The Touch studies example in the source repository (`examples/performance-lab/touch.js`) shows looping, scrubbing and slow playback.
 
 ## Build an interaction
+
+Use `guitar.projectStrings()` to get each visible string’s nut and saddle coordinates in host CSS pixels. With `input: 'fret'`, enable `openWhenEmpty: true` to audition all six open strings while every fret is null. The first selected fret restores normal muting. Pass `{ brush: true }` to `guitar.pluck` for each crossing in a swipe to keep attacks in order while samples load.
 
 Use string numbers 6 through 1, low to high. A six-entry frets array uses that order. Use null for muted and 0 for open. Pitches are MIDI note numbers. Use `guitar.input('select')` for app-controlled input. The neck emits `position` and custom dots emit `marker`. Listen for both. Demo playback may emit `pluck` too, so use only learner input for scoring. Use guitar.set for partial updates and guitar.performance() for live hand joints and string positions.
 

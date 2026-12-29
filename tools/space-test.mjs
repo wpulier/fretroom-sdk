@@ -1468,7 +1468,8 @@ const checks = {
   async 'a copy for the agent, on the website'() {
     const p = await open()
     await p.savedFolder('Blues')
-    await p.click('#askLesson')
+    await p.click('#fillLesson')
+    await p.click('#adder [data-add=agent]')
     assert.equal(await p.inputValue('#adder textarea'), '')
     await p.click('#adder .back')
     assert.match(await p.copied(), /starting a blank lesson/)

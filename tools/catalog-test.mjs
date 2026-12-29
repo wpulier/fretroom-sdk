@@ -239,6 +239,70 @@ try {
   assert.equal(await file.getAttribute('aria-current'), 'true')
   assert.ok(await page.isVisible('#fillLesson'))
   assert.equal(await page.locator('#pieceRows .folder').count(), 0)
+  if (!process.env.FLAT) assert.equal(await page.getAttribute('#views', 'data-active'), 'front')
+  const openTab = page.locator('#emptyTab button')
+  assert.deepEqual(await openTab.allTextContents(), ['e', 'B', 'G', 'D', 'A', 'E'])
+  await openTab.first().click()
+  await page.waitForFunction(() => /string 1, open/.test(document.querySelector('#caption').innerText))
+  await page.click('#up')
+  await page.waitForFunction(() => /string 6, open/.test(document.querySelector('#caption').innerText))
+  // Cross every projected string in a single pointer move, then reverse on TAB.
+  const stroke = async (id, reverse) => {
+    const { x, top, bottom, first } = await page.evaluate((id) => {
+      const surface = document.getElementById(id)
+      const rect = surface.getBoundingClientRect()
+      const x = rect.width * 0.5
+      const y = id === 'stage'
+        ? player.stringLines().map(({ nut: [u, v], saddle: [i, j] }) => v + (x - u) * (j - v) / (i - u))
+        : Array.from(surface.children, (b) => b.offsetTop + b.offsetHeight / 2)
+      window.stringsPlayed = []
+      const tab = document.querySelector('#emptyTab')
+      window.listen = new MutationObserver((changes) => {
+        for (const { target } of changes)
+          if (target.hasAttribute('data-ringing'))
+            window.stringsPlayed.push([...tab.children].indexOf(target) + 1)
+      })
+      window.listen.observe(tab, { subtree: true, attributeFilter: ['data-ringing'] })
+      return {
+        x: rect.left + x,
+        top: rect.top + Math.min(...y) - 5,
+        bottom: rect.top + Math.max(...y) + 5,
+        first: id === 'stage' && y[0] < y.at(-1) ? 6 : 1,
+      }
+    }, id)
+    const [start, end] = reverse ? [bottom, top] : [top, bottom]
+    const order = [1, 2, 3, 4, 5, 6]
+    if ((first === 6) !== reverse) order.reverse()
+    await page.mouse.move(x, start)
+    await page.mouse.down()
+    await page.mouse.move(x, end)
+    await page.mouse.up()
+    await page.waitForFunction(() => window.stringsPlayed.length >= 6)
+    assert.deepEqual(await page.evaluate(() => {
+      window.listen.disconnect()
+      return window.stringsPlayed
+    }), order)
+    assert.ok(await page.isVisible('#emptyTab'))
+    assert.deepEqual(await page.evaluate(() => player.state.turn), [0, 0])
+  }
+  await stroke('stage', false)
+  await stroke('emptyTab', true)
+  const copySelection = async () => {
+    await page.evaluate(() => {
+      window.agentSelection = ''
+      navigator.clipboard.writeText = async (text) => { window.agentSelection = text }
+    })
+    await page.click('#copyForAgent')
+    await page.waitForFunction(() => window.agentSelection)
+    const copied = await page.evaluate(() => window.agentSelection)
+    assert.match(copied, /Work only on the selected file or version/)
+    return JSON.parse(copied.split('My selected piece ').at(-1))
+  }
+  const draftCopy = await copySelection()
+  assert.equal(draftCopy.fileName, 'Fingerstyle studies')
+  assert.equal(draftCopy.versionName, undefined)
+  assert.equal(draftCopy.piece.draft, true)
+  assert.deepEqual(draftCopy.piece.frets, Array(6).fill(null))
   assert.doesNotMatch(await page.innerText('#pieceRows'), /undefined|null|false|\b(sets|collections|More|Edit|Add lesson)\b/i)
   const bookmark = page.url()
   await shot('file')
@@ -249,6 +313,14 @@ try {
   assert.ok(await page.isVisible('#fillLesson'))
   assert.notEqual(page.url(), bookmark)
   const scaleBookmark = page.url()
+  const emptyCopy = await copySelection()
+  assert.equal(emptyCopy.fileName, draftCopy.fileName)
+  assert.equal(emptyCopy.versionName, 'Evening scale')
+  assert.equal(emptyCopy.set, draftCopy.set)
+  assert.notEqual(emptyCopy.pieceId, draftCopy.pieceId)
+  assert.equal(emptyCopy.piece.variationOf, draftCopy.pieceId)
+  assert.ok(emptyCopy.rev && emptyCopy.rev !== draftCopy.rev)
+  assert.equal(emptyCopy.piece.draft, true)
   await page.click('#fillLesson')
   await page.click('#adder [data-add=paste]')
   assert.ok(await page.isVisible('#browseMusic'))
@@ -258,6 +330,12 @@ try {
   await page.waitForSelector('#musicDialog', {state:'hidden'})
   await settled(page)
   assert.equal(page.url(), scaleBookmark)
+  assert.ok(await page.isHidden('#emptyTab'))
+  const filledCopy = await copySelection()
+  assert.equal(filledCopy.pieceId, emptyCopy.pieceId)
+  assert.equal(filledCopy.piece.music.kind, 'scale')
+  assert.notEqual(filledCopy.rev, emptyCopy.rev)
+  console.log('PASS open strings, blank TAB, strumming and the exact file or version for an agent')
   await file.click()
   await title('Fingerstyle studies')
   assert.equal(page.url(), bookmark)
