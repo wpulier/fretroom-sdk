@@ -270,10 +270,11 @@ export function practice(app, space, session, controls) {
         points = p.points
         bars = p.bars
         Object.assign(state, {
-          view: p.view,
+          // An automatic 2D fallback or a previous default is not a camera choice.
+          view: p.led ? p.view : state.view,
           turn: p.turn,
           zoom: p.zoom,
-          led: p.led,
+          led: p.led || state.led,
         })
         if (current.directed) {
           if (p.manual && Object.keys(p.manual).length)

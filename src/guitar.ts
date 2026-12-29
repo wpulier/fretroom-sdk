@@ -140,7 +140,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.15.12'
+export const version = '3.15.13'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -1392,10 +1392,10 @@ export async function createGuitar(
   }
   // Sound the empty instrument without writing open notes into the score or
   // displaying six markers. Once there's a grip, null still means muted.
+  const openStrings = () => config.openWhenEmpty && input === 'fret' &&
+    state.frets.every((f) => f === null)
   function playable() {
-    const open = config.openWhenEmpty && input === 'fret' &&
-      state.frets.every((f) => f === null)
-    return sounding(open ? { ...state, frets: [0, 0, 0, 0, 0, 0] } : state, spec().scale)
+    return sounding(openStrings() ? { ...state, frets: [0, 0, 0, 0, 0, 0] } : state, spec().scale)
   }
   let brushing = Promise.resolve(), nextCrossing = 0
   function strike(
@@ -2052,8 +2052,18 @@ export async function createGuitar(
       if (!['play', 'select', 'fret'].includes(mode))
         throw RangeError('Unknown input mode')
       input = mode
-      if (sound && config.openWhenEmpty && input === 'fret' && state.frets.every((f) => f === null))
-        for (const n of playable()) sound.warm(state.instrument, n.s, n.f)
+      if (sound && config.openWhenEmpty && mode === 'fret') {
+        // The incoming diagram is applied by the end of this turn. Do not
+        // prepare the outgoing instrument or delay the first visible frame.
+        queueMicrotask(() => {
+          if (!sound || destroyed || !openStrings()) return
+          sound.warmStrings(state.instrument, playable())
+          if (!sound.ctx && navigator.userActivation?.hasBeenActive)
+            globalThis.requestIdleCallback?.(() => {
+              if (!destroyed && !document.hidden && openStrings()) sound?.primeOutput()
+            })
+        })
+      }
     },
     locate,
     projectPart: partPoint,

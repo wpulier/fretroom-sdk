@@ -152,18 +152,37 @@ export class Sound {
   get now() {
     return this.ctx?.currentTime ?? 0
   }
-  unlock() {
-    if (!this.ctx) {
-      const context = new AudioContext({ latencyHint: 'interactive' })
-      this.attach(context, context.destination)
+  private primed = false
+  private outputContext() {
+    const context = new AudioContext({ latencyHint: 'interactive' })
+    this.attach(context, context.destination)
+    return context
+  }
+  // Opening the audio device can take much longer than decoding a note.
+  // Leave it suspended until the user actually plays the instrument.
+  primeOutput() {
+    if (this.ctx) return
+    try {
+      const context = this.outputContext()
+      this.primed = true
+      void context.suspend().catch(() => {})
+    } catch {
+      // A browser may require a direct gesture. Retry on the first strike.
     }
-    if (this.ctx.state !== 'running') void this.ctx.resume().catch(this.failure)
+  }
+  unlock() {
+    if (!this.ctx) this.outputContext()
+    if (this.primed || this.ctx.state !== 'running') {
+      this.primed = false
+      void this.ctx.resume().catch(this.failure)
+    }
   }
   sample(k: Kind, s: number, f: number) {
     return this.index[[k, s, Math.min(f, 15)].join(':')]
   }
-  // Network warming is safe before a gesture. Only unlock() creates an AudioContext.
+  // Network warming is safe before a gesture.
   private downloads = new Map<string, Promise<ArrayBuffer>>()
+  private decoder?: OfflineAudioContext
   private download(file: string) {
     const active = this.downloads.get(file)
     if (active) return active
@@ -184,7 +203,21 @@ export class Sound {
     if (!this.bank.has(file) && !this.pending.has(file))
       void this.download(file).catch(() => {})
   }
-  async load(k: Kind, s: number, f: number) {
+  // Open strings are playable as soon as the sheet appears. Decode these
+  // samples without activating the speakers or interrupting other audio.
+  warmStrings(k: Kind, notes: Spot[]) {
+    let decoder = this.ctx
+    if (!decoder) {
+      try {
+        decoder = this.decoder ??= new OfflineAudioContext(1, 1, 44100)
+      } catch {
+        for (const n of notes) this.warm(k, n.s, n.f)
+        return
+      }
+    }
+    for (const n of notes) void this.load(k, n.s, n.f, decoder).catch(() => {})
+  }
+  async load(k: Kind, s: number, f: number, decoder = this.ctx) {
     const { file } = this.sample(k, s, f)
     if (this.bank.has(file)) return
     if (!this.pending.has(file))
@@ -193,7 +226,7 @@ export class Sound {
         (async () => {
           const bytes = await this.download(file)
           this.downloads.delete(file)
-          const b = await this.ctx.decodeAudioData(bytes)
+          const b = await decoder.decodeAudioData(bytes)
           this.bank.set(file, b)
         })().finally(() => this.pending.delete(file)),
       )

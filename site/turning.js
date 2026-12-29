@@ -144,9 +144,48 @@ export function turning(
   }
 }
 
-// Both the instrument and the blank TAB can be played. Work in screen
-// coordinates so a diagonal guitar or a reversed camera still sounds in
-// the order the pick actually crosses the strings.
+// Every part of a TAB row is a playable target. Strike on contact and play
+// any rows skipped between pointer events. Keep keyboard activation native.
+export function playTab(surface, rows, pluck) {
+  rows.forEach((button, index) => {
+    button.onclick = (e) => {
+      if (e.detail === 0) pluck(index + 1)
+    }
+  })
+  let drag
+  surface.onpointerdown = (e) => {
+    if (e.button || !e.isPrimary) return
+    const top = rows[0].getBoundingClientRect().top
+    const height = (rows.at(-1).getBoundingClientRect().bottom - top) / rows.length
+    if (!height) return
+    const at = (y) => Math.max(1, Math.min(rows.length, 1 + Math.floor((y - top) / height)))
+    const string = at(e.clientY)
+    drag = { id: e.pointerId, at, string, time: e.timeStamp }
+    surface.setPointerCapture(e.pointerId)
+    pluck(string, { brush: true })
+  }
+  function move(e) {
+    if (e.pointerId !== drag?.id) return
+    const end = drag.at(e.clientY)
+    if (end === drag.string) return
+    const step = Math.sign(end - drag.string)
+    const speed = Math.abs(end - drag.string) / Math.max(1, e.timeStamp - drag.time)
+    const velocity = Math.min(1, 0.52 + speed * 5)
+    drag.time = e.timeStamp
+    while (drag.string !== end) {
+      drag.string += step
+      pluck(drag.string, { brush: true, direction: step > 0 ? 'up' : 'down', velocity })
+    }
+  }
+  surface.onpointermove = move
+  surface.onpointerup = move
+  surface.onlostpointercapture = surface.onpointercancel = (e) => {
+    if (e.pointerId === drag?.id && e.target === surface) drag = undefined
+  }
+}
+
+// Work in screen coordinates so a diagonal guitar or a reversed camera
+// still sounds in the order the pick actually crosses the strings.
 export function strumming(surface, lines, pluck) {
   let stroke
   surface.addEventListener('pointerdown', (e) => {

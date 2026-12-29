@@ -772,7 +772,6 @@ async function make(key, set) {
             : 'Numbers are strings. + plays two at once, - is a rest.',
         value,
         duration: value.at(-1).at,
-        view: 'pick',
       }
     }
     case 'tab':

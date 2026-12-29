@@ -776,8 +776,26 @@
   row-gap: 2px;
 }
 .room:has(#emptyTab:not([hidden])) :is(#choices > :not(#rehearsal), .playSettings, .displaySettings),
-.strip:has(#emptyLabel:not([hidden])) :is(#parts, .tools) {
+.strip:has(#emptyLabel:not([hidden])) :is(#parts, #numbers, .tools) {
   display: none;
+}
+.strip:has(#emptyLabel:not([hidden])) {
+  align-items: center;
+  gap: 6px 10px;
+  padding-bottom: 4px;
+}
+#lessonStart:has(#fillLesson:not([hidden])) {
+  gap: 8px;
+}
+#lessonStart #fillLesson {
+  border: 1px solid var(--rule);
+}
+#lessonStart #fillLesson:not([hidden]) + #copyForAgent {
+  background: var(--ink);
+  color: white;
+}
+#lessonStart #fillLesson:not([hidden]) + #copyForAgent:hover {
+  background: #373a40;
 }
 #emptyLabel {
   font-size: 13px;
@@ -785,6 +803,22 @@
   letter-spacing: .025em;
   line-height: 32px;
   margin-right: auto;
+}
+#emptyLabel > span {
+  margin-left: 10px;
+  color: var(--muted);
+  font-weight: 460;
+  letter-spacing: normal;
+}
+@container room (max-width: 518px) {
+  #emptyLabel span span {
+    display: none;
+  }
+}
+@container room (max-width: 355px) {
+  #emptyLabel > span {
+    display: none;
+  }
 }
 #emptyTab {
   position: relative;
@@ -794,7 +828,7 @@
   min-height: 90px;
   max-height: 220px;
   margin: auto 22px;
-  padding-block: 4px 10px;
+  padding-block: 2px 10px;
   touch-action: none;
   user-select: none;
 }
@@ -808,7 +842,9 @@
   font: 550 12px/1 var(--mono);
   color: var(--muted);
   background: none;
+  transition: color 200ms;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 #emptyTab button::after {
   content: '';
@@ -816,23 +852,35 @@
   inset: 50% 0 auto 22px;
   height: 1px;
   background: currentColor;
-  opacity: .36;
+  opacity: .42;
+}
+#emptyTab button:nth-child(n + 4)::after {
+  opacity: .58;
 }
 #emptyTab::after {
   content: '';
   position: absolute;
-  inset: calc(8.333% + 3px) 0 calc(8.333% + 9px) 22px;
-  border-inline: 1px solid #9da1a6;
-  background: linear-gradient(to right, #c4c7ca 1px, transparent 1px) 0 0 / 25% 100%;
+  inset: calc(8.333% + 1px) 0 calc(8.333% + 8px) 22px;
+  border-inline: 1px solid #999fa5;
+  background: linear-gradient(to right, #d5d8da 1px, transparent 1px) 0 0 / 25% 100%;
   pointer-events: none;
 }
-#emptyTab button:is(:hover, :focus-visible) {
+#emptyTab button:is(:focus-visible, [data-ringing]) {
   color: #087668;
+  transition: none;
 }
-#emptyTab button:is(:hover, :focus-visible)::after,
-#emptyTab button[data-ringing]::after {
+#emptyTab button:is(:focus-visible, [data-ringing])::after {
   opacity: 1;
   height: 2px;
+}
+@media (hover: hover) {
+  #emptyTab button:hover {
+    color: #087668;
+    transition: none;
+  }
+  #emptyTab button:hover::after {
+    opacity: 1;
+  }
 }
 @media (max-width: 700px) {
   #emptyTab {
@@ -842,6 +890,16 @@
   #lessonStart button {
     min-height: 38px;
     padding-inline: 7px;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #emptyTab {
+    height: 100%;
+  }
+}
+@media (pointer: coarse) and (min-width: 701px) and (min-height: 600px) {
+  .room > #paper:has(#emptyTab:not([hidden])) {
+    min-height: 158px;
   }
 }
 #emptyCatalog {

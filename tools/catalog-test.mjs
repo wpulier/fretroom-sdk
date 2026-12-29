@@ -226,6 +226,10 @@ try {
   const clock = await page.evaluate(() => player.time())
   await page.waitForFunction((time) => player.time() > time, clock)
   await page.click('#play')
+  if (!process.env.FLAT) {
+    await page.click('[data-view=pick]')
+    await settled(page)
+  }
   await page.click('#newPiece')
   // Even a new draft with the name editor still focused has a working menu.
   await actions('Untitled').click()
@@ -242,8 +246,24 @@ try {
   if (!process.env.FLAT) assert.equal(await page.getAttribute('#views', 'data-active'), 'front')
   const openTab = page.locator('#emptyTab button')
   assert.deepEqual(await openTab.allTextContents(), ['e', 'B', 'G', 'D', 'A', 'E'])
-  await openTab.first().click()
+  // A press sounds while still held. Lifting the finger must not retrigger it.
+  await openTab.first().hover()
+  await page.evaluate(() => {
+    window.rings = 0
+    window.watchRing = new MutationObserver((changes) => {
+      window.rings += changes.filter((c) => c.target.hasAttribute('data-ringing')).length
+    })
+    window.watchRing.observe(document.querySelector('#emptyTab button'), { attributeFilter: ['data-ringing'] })
+  })
+  await page.mouse.down()
   await page.waitForFunction(() => /string 1, open/.test(document.querySelector('#caption').innerText))
+  await page.mouse.up()
+  await openTab.nth(1).press('Enter')
+  await page.waitForFunction(() => /string 2, open/.test(document.querySelector('#caption').innerText))
+  assert.equal(await page.evaluate(() => {
+    window.watchRing.disconnect()
+    return window.rings
+  }), 1)
   await page.click('#up')
   await page.waitForFunction(() => /string 6, open/.test(document.querySelector('#caption').innerText))
   // Cross every projected string in a single pointer move, then reverse on TAB.
@@ -485,6 +505,10 @@ try {
   await settled(touch)
   await touch.tap('#newPiece')
   await touch.keyboard.press('Enter')
+  await settled(touch)
+  await touch.tap('#emptyTab button:last-child')
+  await touch.waitForFunction(() => /string 6, open/.test(document.querySelector('#caption').innerText))
+  assert.ok(await touch.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await touch.tap('.addVersion')
   await touch.keyboard.press('Enter')
   await settled(touch)

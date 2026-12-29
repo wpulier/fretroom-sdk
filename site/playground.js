@@ -11,7 +11,7 @@ import { roots } from './scores.js'
 import { choicesOf, withChoices } from './fingering.js'
 import { camera as cameraAt, neck, onTheWay, reach } from './camera.js'
 import { layers, shown, toggled, wear } from './layers.js'
-import { turning, strumming } from './turning.js'
+import { turning, strumming, playTab } from './turning.js'
 import { roomToSpare } from './workspace.js'
 import {
   build,
@@ -718,16 +718,14 @@ const emptyTab = $('emptyTab')
 const openStrings = ['e', 'B', 'G', 'D', 'A', 'E'].map((name, index) => {
   const button = document.createElement('button')
   button.type = 'button'
-  button.ariaLabel = 'Play open ' + name + ', string ' + (index + 1)
+  const pitch = index === 0 ? 'high E' : index === 5 ? 'low E' : name
+  button.ariaLabel = 'Play open ' + pitch + ', string ' + (index + 1)
   button.textContent = name
-  button.onclick = () => pickString(index + 1)
   emptyTab.append(button)
   return button
 })
-strumming(emptyTab, () => openStrings.map((button, index) => {
-  const y = button.offsetTop + button.offsetHeight / 2
-  return { string: index + 1, nut: [0, y], saddle: [emptyTab.clientWidth, y] }
-}), pickString)
+playTab(emptyTab, openStrings, pickString)
+const dimString = []
 const session = createPerformanceSession(guitar, {
   quality: 'studio',
   override(clock, seen) {
@@ -1120,7 +1118,7 @@ function face() {
   if (!empty && (current.board || document.activeElement === $('strings'))) {
     const blank = state.slot && current.input === 'fret' && current.cues[0].set?.frets?.every((f) => f === null)
     const hint = blank
-      ? 'Drag across the guitar or TAB to strum. Tap a fret to add a note.'
+      ? 'Drag to strum. Tap a fret to add a note.'
       : 'Drag across the strings to strum. ' + (current.input === 'fret' ? 'Tap a dot to remove it.' : 'Tap a string to hear it.')
     caption(canStrum() ? hint : about)
   }
@@ -1462,17 +1460,18 @@ function tapped(e) {
   if (e.type === 'pluck') {
     if (!emptyTab.hidden) {
       const line = openStrings[e.string - 1]
-      line.getAnimations().forEach((a) => a.cancel())
+      clearTimeout(dimString[e.string])
       line.setAttribute('data-ringing', '')
-      const pulse = line.animate([{ color: '#087668' }, { color: '#087668', offset: 0.3 }, {}], 640)
-      pulse.onfinish = () => line.removeAttribute('data-ringing')
+      dimString[e.string] = setTimeout(() => line.removeAttribute('data-ringing'), 360)
     }
-    const { tonic, roles } = guitar.snapshot()
+    // Open strings have no chord roles. Avoid cloning the whole scene for
+    // each crossing of a swipe.
+    const { tonic, roles } = emptyTab.hidden ? guitar.snapshot() : {}
     const name = noteName(
       Math.round(e.midi),
       tonic,
       $('octaves').checked,
-      roles[e.string],
+      roles?.[e.string],
     )
     caption(`${name}, ${where(e.string, e.fret).toLowerCase()}`)
   }

@@ -339,7 +339,7 @@ const checks = {
     const p = await open('program=chord')
     const bare = ['strings', 'frets', 'labels']
     assert.deepEqual(await p.on(), only(...names))
-    assert.equal(await p.view(), 'fret')
+    assert.equal(await p.view(), 'front')
     const fingers = await p.evaluate(() =>
       player.strings().map((s) => s.contact),
     )
@@ -372,7 +372,7 @@ const checks = {
     await p.waitForFunction(() => window.player)
     await p.settled()
     assert.deepEqual(await p.on(), only('strings', 'frets', 'guitar', 'hands'))
-    assert.equal(await p.view(), 'fret')
+    assert.equal(await p.view(), 'front')
     return p
   },
   async 'a camera that stays where it is'() {
