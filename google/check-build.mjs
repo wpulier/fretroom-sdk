@@ -15,6 +15,10 @@ export function checkBuild(project, path = 'web') {
   )
   assert.equal(origin, 'https://' + settings.authDomain)
   assert.equal(read('SKILL.md'), starterFile(origin + '/playground.html'))
+  const tools = JSON.parse(read('tools.json'))
+  const save = tools.find((tool) => tool.name === 'save_music')
+  assert.deepEqual(save?.inputSchema.required, ['music'])
+  assert.equal(save.inputSchema.properties.variationOf?.type, 'string')
   for (const file of [
     'cloud.js',
     'account.js',

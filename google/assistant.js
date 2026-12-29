@@ -1,15 +1,21 @@
 // The only tool available before consent can ask the user to connect. It takes
 // no arguments and returns neither identity nor library or player information.
 const $ = (id) => document.getElementById(id)
+// Chromium moved WebMCP to Document. Register on a single surface, including
+// in older clients that expose only the Navigator API.
+const modelContext = () =>
+  typeof document.modelContext?.registerTool === 'function'
+    ? document.modelContext
+    : navigator.modelContext
 export const supported = () =>
-  typeof navigator.modelContext?.registerTool === 'function'
+  typeof modelContext()?.registerTool === 'function'
 
 export async function offerConnection(request) {
   if (!supported()) return
   const controller = new AbortController()
   addEventListener('pagehide', () => controller.abort(), { once: true })
   try {
-    await navigator.modelContext.registerTool(
+    await modelContext().registerTool(
       {
         name: 'connect_fretroom',
         description:
@@ -71,7 +77,7 @@ export function browserControl(panel, add, issue, ownsSession) {
       check()
       for (const { name, description, inputSchema } of schemas) {
         check()
-        await navigator.modelContext.registerTool(
+        await modelContext().registerTool(
           {
             name,
             description,

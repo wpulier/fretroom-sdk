@@ -102,12 +102,25 @@ async function verify(host, local) {
   const config = JSON.parse(await read('space.json'))
   if (
     config.cloud?.origin !== host ||
+    config.version !== local.version ||
     config.sha256 !== local.sha256 ||
-    !(await read('playground.html')).includes('Practice Studio') ||
-    (await read('SKILL.md')) !== readFileSync('web/SKILL.md', 'utf8') ||
-    (await read('account.js')) !== readFileSync('web/account.js', 'utf8')
+    config.cloud.settings.projectId !== local.cloud.settings.projectId
   )
     throw Error('The public files do not match this release.')
+  await Promise.all(
+    [
+      'playground.html',
+      'SKILL.md',
+      'account.js',
+      'tools.json',
+      'control.js',
+      'space.js',
+      'library.js',
+    ].map(async (path) => {
+      if ((await read(path)) !== readFileSync('web/' + path, 'utf8'))
+        throw Error('Published ' + path + ' does not match this release.')
+    }),
+  )
   const endpoint =
     'https://firestore.googleapis.com/v1/projects/' +
     config.cloud.settings.projectId +
@@ -119,10 +132,16 @@ async function verify(host, local) {
   )
     throw Error('Could not verify that signed-out library reads are denied.')
   console.log(
-    'Verified the public studio, AI guide, account bundle and signed-out denial.',
+    'Verified Fretroom ' +
+      config.version +
+      ' on ' +
+      host +
+      ' including the studio, assistant tools, account bundle and signed-out denial.',
   )
   console.log(
-    'Open ' + host + '/playground.html#my-music to verify Google sign-in.',
+    'Open ' +
+      host +
+      '/playground.html#connect to test sign-in and assistant access.',
   )
 }
 

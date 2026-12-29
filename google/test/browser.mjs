@@ -11,9 +11,15 @@ const server = await preview({
   build: { outDir: '.build-test' },
   preview: { host: '127.0.0.1', port: 5198, strictPort: true },
 })
+const native = process.env.TEST_WEBMCP === 'native'
 const browser = await chromium.launch({
   executablePath: process.env.CHROME,
-  args: ['--disable-webgl', '--disable-features=WebGPU', '--mute-audio'],
+  args: [
+    '--disable-webgl',
+    '--disable-features=WebGPU',
+    '--mute-audio',
+    ...(native ? ['--enable-blink-features=WebMCP'] : []),
+  ],
 })
 const origin = 'http://127.0.0.1:5198'
 const studio = origin + '/playground.html'
@@ -46,46 +52,64 @@ try {
         body: '<script>onmessage=e=>parent.postMessage(e.data.data,"http://127.0.0.1:5198")</script>',
       }),
     )
-    await ctx.addInitScript((assistant) => {
-      if (location.origin !== 'http://127.0.0.1:5198') return
-      window.toolsForTest = new Map()
-      Object.defineProperty(navigator, 'modelContext', {
-        value: assistant && {
-          registerTool(tool, { signal }) {
-            window.toolsForTest.set(tool.name, tool)
-            signal.addEventListener('abort', () =>
-              window.toolsForTest.delete(tool.name),
-            )
-          },
-        },
-      })
-      window.gapi = {
-        iframes: {
-          Iframe: true,
-          getContext: () => ({
-            async open({ url }, ready) {
-              const frame = document.createElement('iframe')
-              frame.hidden = true
-              frame.src = url
-              await new Promise((resolve) => {
-                frame.onload = resolve
-                document.body.append(frame)
-              })
-              return ready({
-                restyle: async () => {},
-                ping: async (done) => done(),
-                send() {},
-                register: (type, cb) =>
-                  addEventListener('message', (e) => {
-                    if (e.source === frame.contentWindow && e.data?.authEvent)
-                      cb(e.data)
-                  }),
-              })
+    await ctx.addInitScript(
+      ({ assistant, native }) => {
+        if (location.origin !== 'http://127.0.0.1:5198') return
+        if (native && assistant) {
+          const context = document.modelContext
+          if (!context?.getTools || !context.executeTool)
+            throw Error('Native WebMCP is unavailable in this Chromium build')
+          window.toolNames = async () =>
+            (await context.getTools()).map((t) => t.name)
+          window.callTool = async (name, args) => {
+            const tool = (await context.getTools()).find((t) => t.name === name)
+            if (!tool) throw Error('Unavailable tool ' + name)
+            return JSON.parse(await context.executeTool(tool, args))
+          }
+        } else {
+          // Exercise the older navigator API and the unsupported-browser path.
+          Object.defineProperty(document, 'modelContext', { value: undefined })
+          const tools = new Map()
+          Object.defineProperty(navigator, 'modelContext', {
+            value: assistant && {
+              registerTool(tool, { signal }) {
+                tools.set(tool.name, tool)
+                signal.addEventListener('abort', () => tools.delete(tool.name))
+              },
             },
-          }),
-        },
-      }
-    }, assistant)
+          })
+          window.toolNames = () => [...tools.keys()]
+          window.callTool = (name, args) => tools.get(name).execute(args)
+        }
+        window.gapi = {
+          iframes: {
+            Iframe: true,
+            getContext: () => ({
+              async open({ url }, ready) {
+                const frame = document.createElement('iframe')
+                frame.hidden = true
+                frame.src = url
+                await new Promise((resolve) => {
+                  frame.onload = resolve
+                  document.body.append(frame)
+                })
+                return ready({
+                  restyle: async () => {},
+                  ping: async (done) => done(),
+                  send() {},
+                  register: (type, cb) =>
+                    addEventListener('message', (e) => {
+                      if (e.source === frame.contentWindow && e.data?.authEvent)
+                        cb(e.data)
+                    }),
+                })
+              },
+            }),
+          },
+        }
+      },
+      { assistant, native },
+    )
     ctx.on('page', (p) => {
       p.on('pageerror', (error) => errors.push(error.message))
       p.on('console', (msg) => {
@@ -142,16 +166,15 @@ try {
   const call = (name, args) =>
     page.evaluate(
       async ([name, args]) => {
-        const result = await window.toolsForTest.get(name).execute(args)
+        const result = await window.callTool(name, args)
         return JSON.parse(result.content[0].text)
       },
       [name, args],
     )
   const onlyRequest = async (tab = page) =>
-    assert.deepEqual(
-      await tab.evaluate(() => [...window.toolsForTest.keys()]),
-      ['connect_fretroom'],
-    )
+    assert.deepEqual(await tab.evaluate(() => window.toolNames()), [
+      'connect_fretroom',
+    ])
   const guide = await (await page.request.get(origin + '/SKILL.md')).text()
   for (const link of ['#my-music', '#connect', '#reconnect'])
     assert.ok(guide.includes(studio + link + ')'))
@@ -263,7 +286,6 @@ try {
     await fresh.evaluate(() => localStorage.getItem('fretroom.lessons')),
     null,
   )
-  await other.close()
   console.log(
     'PASS unsupported browser fallback, second profile opens My Pieces after sign-in, guitar restored',
   )
@@ -321,10 +343,42 @@ try {
   })
   assert.ok(variation.ok, JSON.stringify(variation))
   await settled(page)
-  assert.deepEqual(await page.locator('#pieceRows .partName').allTextContents(), ['In the studio', 'Another key'])
+  assert.deepEqual(
+    await page.locator('#pieceRows .partName').allTextContents(),
+    ['In the studio', 'Another key'],
+  )
   await page.click('#pieceRows .back')
-  assert.deepEqual(await page.locator('#pieceRows .musicName').allTextContents(), ['Local', 'In the studio'])
+  assert.deepEqual(
+    await page.locator('#pieceRows .musicName').allTextContents(),
+    ['Local', 'In the studio'],
+  )
   console.log('PASS authorized assistant adds a variation to the correct row')
+  assert.notEqual(variation.pieceId, saved.pieceId)
+  await fresh.goto(studio)
+  await settled(fresh)
+  await fresh
+    .locator('#pieceRows .musicName', { hasText: 'In the studio' })
+    .click()
+  await settled(fresh)
+  assert.equal(fresh.url(), saved.url)
+  assert.deepEqual(
+    await fresh.locator('#pieceRows .partName').allTextContents(),
+    ['In the studio', 'Another key'],
+  )
+  await fresh
+    .locator('#pieceRows .partName', { hasText: 'Another key' })
+    .click()
+  await settled(fresh)
+  assert.equal(fresh.url(), variation.url)
+  assert.equal(await fresh.innerText('#title'), 'Another key')
+  assert.equal(
+    await fresh.evaluate(() => localStorage.getItem('fretroom.lessons')),
+    null,
+  )
+  await other.close()
+  console.log(
+    'PASS original and variation reopen separately from a second signed-in profile',
+  )
   const legacy = crypto.randomUUID()
   const copied = await call('apply', {
     set: legacy,
@@ -352,14 +406,18 @@ try {
   await onlyRequest()
   await button('Connect assistant').click()
   await button('Allow access').click()
-  await page.waitForFunction(() => window.toolsForTest.has('list'))
+  await page.waitForFunction(async () =>
+    (await window.toolNames()).includes('list'),
+  )
   await page.reload()
   await settled(page)
   assert.equal(await page.innerText('#title'), 'Sync Check')
   await onlyRequest()
   await button('Account').click()
   console.log(
-    'PASS simulated browser agent consent, save_music, revision, undo and revocation',
+    'PASS ' +
+      (native ? 'native WebMCP' : 'legacy tool fixture') +
+      ' consent, save_music, revision, undo and revocation',
   )
   await button('Sign out').click()
   await page.locator('#connect[data-local]').waitFor()
