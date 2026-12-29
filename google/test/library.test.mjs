@@ -1,0 +1,128 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { publicSettings } from '../build.mjs'
+
+const hooks = registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === 'firebase/firestore')
+      return {
+        url: new URL('firestore.js', import.meta.url).href,
+        shortCircuit: true,
+      }
+    return next(specifier, context)
+  },
+})
+const { storage, encode } = await import('../library.js')
+hooks.deregister()
+const data = new Map()
+Object.defineProperty(globalThis, 'localStorage', {
+  value: {
+    getItem: (key) => data.get(key) || null,
+    setItem: (key, value) => data.set(key, value),
+  },
+})
+const store = (status = () => {}, id = 'one') => storage('', id, status)
+const first = {
+  id: 'music',
+  created: 123,
+  name: 'My Music',
+  items: [
+    {
+      id: 'p1',
+      title: 'Exercise',
+      music: { meter: [4, 4], events: [{ notes: ['C4', 'D4'] }] },
+    },
+  ],
+}
+
+test('only the public web app settings may reach the browser', () => {
+  const settings = {
+    apiKey: 'AIza' + 'x'.repeat(35),
+    authDomain: 'fretroom-test.firebaseapp.com',
+    projectId: 'fretroom-test',
+    appId: '1:123:web:abcdef',
+  }
+  assert.deepEqual(
+    publicSettings({ ...settings, privateKey: 'redacted' }),
+    settings,
+  )
+  for (const change of [
+    { projectId: 'demo-project' },
+    { apiKey: 'secret' },
+    { authDomain: 'example.github.io' },
+    { appId: '' },
+  ])
+    assert.throws(() => publicSettings({ ...settings, ...change }))
+  assert.throws(() => encode('🎸', 5), /Too large/)
+})
+
+test('two studios reject stale writes and deletes and retain twenty earlier revisions', async () => {
+  const a = store(),
+    b = store(),
+    other = store(undefined, 'two')
+  const { rev } = await a.put(first)
+  assert.equal((await b.list())[0].rev, rev)
+  assert.deepEqual(await other.list(), [])
+  let before = rev
+  for (let i = 0; i < 23; i++) {
+    const next = await a.put({ ...first, rev: before, name: 'Revision ' + i })
+    assert.ok(next.rev)
+    before = next.rev
+  }
+  const snapshots = await a.earlier(first.id)
+  assert.equal(snapshots.length, 21)
+  assert.deepEqual(snapshots[0].items, first.items)
+  assert.equal(snapshots.at(-1).name, 'Revision 22')
+  assert.deepEqual(await b.put({ ...first, rev }), { conflict: true })
+  assert.deepEqual(await b.put(first), { conflict: true })
+  await assert.rejects(b.remove(first.id), /changed/)
+  await a.remove(first.id)
+  await assert.rejects(b.put({ ...first, rev }), /removed/)
+  assert.deepEqual(await a.list(), [])
+  assert.deepEqual(JSON.parse(data.get('db')), {})
+  a.close()
+  b.close()
+  other.close()
+})
+
+test('failed practice saves block sign-out, retry, then reopen with exact settings', async () => {
+  const statuses = []
+  const a = store((s) => statuses.push(s))
+  const key = 'practice.music/p1'
+  const practice = {
+    speed: 0.6,
+    loop: [0, 4000],
+    bars: [1, 2],
+    view: 'fret',
+    labels: 'intervals',
+  }
+  a.prefs.set(key, practice)
+  globalThis.failSave = true
+  await assert.rejects(a.settle(), /Wait for sync/)
+  assert.equal(a.pending(), true)
+  globalThis.failSave = false
+  await a.settle()
+  assert.equal(a.pending(), false)
+  assert.equal(statuses.at(-1), 'Synced')
+  const b = store()
+  await b.start()
+  assert.deepEqual(b.prefs.get(key), practice)
+  a.close()
+  assert.equal(a.prefs.set(key, {}), false)
+  b.close()
+})
+
+test('a preference write cannot mask an unsaved music revision', async () => {
+  const statuses = []
+  const a = store((s) => statuses.push(s), 'retry')
+  globalThis.failSave = true
+  await assert.rejects(a.put(first), (error) => error.stopped === true)
+  globalThis.failSave = false
+  a.prefs.set('library', { favorites: [] })
+  await a.flush()
+  assert.match(statuses.at(-1), /Couldn’t sync/)
+  await a.put(first)
+  assert.equal(statuses.at(-1), 'Synced')
+  a.close()
+})

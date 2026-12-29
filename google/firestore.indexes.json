@@ -1,0 +1,8 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "music", "fieldPath": "body", "indexes": [] },
+    { "collectionGroup": "history", "fieldPath": "body", "indexes": [] },
+    { "collectionGroup": "preferences", "fieldPath": "value", "indexes": [] }
+  ]
+}

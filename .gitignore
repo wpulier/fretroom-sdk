@@ -18,3 +18,7 @@ playwright-report/
 /starter/Open Fretroom.*
 /cloud/web/
 /cloud/tools.json
+/google/web/
+/google/.firebase/
+/google/.firebaserc
+/google/.deploy*.json

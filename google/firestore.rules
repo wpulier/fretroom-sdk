@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // No public library, anonymous sessions, or client-provided owner claims.
+    function owner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true;
+    }
+    function validMusic() {
+      let row = request.resource.data;
+      return row.keys().hasOnly(['body', 'rev', 'sequence'])
+        && row.body is string && row.body.size() <= 960000
+        && row.rev is string && row.rev.size() == 36
+        && row.sequence is int && row.sequence > 0;
+    }
+    match /users/{uid}/music/{piece} {
+      allow read, delete: if owner(uid);
+      allow create: if owner(uid) && validMusic() && request.resource.data.sequence == 1;
+      allow update: if owner(uid) && validMusic()
+        && request.resource.data.sequence == resource.data.sequence + 1
+        && request.resource.data.rev != resource.data.rev;
+      match /history/{slot} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(uid) && validMusic() && slot.matches('([0-9]|1[0-9])');
+      }
+    }
+    match /users/{uid}/preferences/{key} {
+      allow read, delete: if owner(uid);
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['value'])
+        && request.resource.data.value is string
+        && request.resource.data.value.size() <= 256000;
+    }
+  }
+}

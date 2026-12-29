@@ -30,7 +30,7 @@ Choose **Local → Connect a local assistant** for continuous editing on your co
 
 Use the [assistant connection guide](starter/lessons/README.md#connected-assistants). For a new piece, `save_music` needs only `music`. The player chooses fingers, timing, sound and motion and returns the saved location, revision and piece link. Send the existing set, piece ID and current revision to change the same music during playback. The same score can benefit from future player updates.
 
-[Account sync and remote assistant setup](cloud/README.md) are opt-in for a separately configured deployment. The default web build and offline player never send a library to an account service. [Release checks](STUDIO-TESTING.md) cover the handoff and rehearsal journey.
+[Google sign-in and private sync](google/README.md) are available in the optional Firebase deployment. [Remote HTTP assistant setup](cloud/README.md) uses a separate deployment. The default web build and offline player never send a library to an account service. [Release checks](STUDIO-TESTING.md) cover the handoff and rehearsal journey.
 
 To export a local lesson after building, install FFmpeg and Chrome or set `CHROME` to a Chromium executable. Run `npm run export:video -- examples/session-study.json study.mp4 --item thirds --height 1080 --fps 30`. Choose 2160 for 4K. The renderer uses local samples and writes timed captions into the film. Use `--no-captions` for a clean take, `--seconds 2` for a short proof or `--flat` for the 2D board. Rendering can take longer than playback. Keep asset attribution with the finished film as described in [ASSETS.md](ASSETS.md).
 
