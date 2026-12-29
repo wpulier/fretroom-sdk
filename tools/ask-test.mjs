@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { invitation, setup } from '../site/ask.js'
-import { instructions, parseLink, readReply, starterFile, studio } from '../site/handoff.js'
+import { instructions, parseLink, readReply, starterFile, startAt, studio } from '../site/handoff.js'
 import { resolveMusic } from '../sdk/guitar.js'
 import { boundaries } from '../site/practice-state.js'
 const offer = {
-  version: '3.15.3',
+  version: '3.15.4',
   zip: 'https://example.test/player.zip',
   sha256: 'digest',
 }
@@ -13,9 +13,16 @@ const plain = instructions(offer)
 const guide = starterFile()
 assert.equal(
   short,
-  'Teach me guitar with Fretroom. Read https://wpulier.github.io/fretroom-sdk/SKILL.md',
+  'Teach me guitar with Fretroom. Read https://fretroom-b4428cdf.firebaseapp.com/SKILL.md',
 )
 assert.ok(guide.includes(plain))
+assert.equal(startAt('https://wpulier.github.io/fretroom-sdk/playground.html'), studio)
+assert.equal(startAt('https://custom.example/playground.html'), 'https://custom.example/playground.html')
+for (const intent of ['my-music','connect','reconnect'])
+  assert.ok(guide.includes(studio + '#' + intent + ')'))
+assert.match(guide, /Never request credentials/)
+assert.match(guide, /Verify capabilities/)
+assert.doesNotMatch(instructions({url:'http://localhost:5193/'}), /connect_fretroom|Google sign-in/)
 assert.match(guide, /^---\nname: fretroom\n/)
 assert.throws(() => readReply(short), /instructions for your AI/)
 assert.throws(() => readReply(guide), /instructions for your AI/)

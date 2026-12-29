@@ -20,9 +20,12 @@ function firebase(...args) {
 
 async function release() {
   if (!existsSync('../dist/space.json')) throw Error('Build the SDK first.')
+  const hostingOnly = process.argv.includes('--hosting-only')
   const saved =
     existsSync(recorded) && JSON.parse(readFileSync(recorded, 'utf8'))
   const create = !saved && !process.env.FRETROOM_PROJECT
+  if (hostingOnly && create)
+    throw Error('Choose the existing Fretroom project before updating Hosting.')
   const project =
     saved?.project ||
     process.env.FRETROOM_PROJECT ||
@@ -47,7 +50,7 @@ async function release() {
     apps.length > 1 ||
     (apps.length &&
       (apps[0].displayName !== name || apps[0].platform !== 'WEB')) ||
-    (!apps.length && !saved && !create)
+    (!apps.length && (hostingOnly || (!saved && !create)))
   )
     throw Error(
       'Use a dedicated project created by this launcher. No existing app has been changed.',
@@ -75,8 +78,10 @@ async function release() {
   writeFileSync(file, JSON.stringify(targets), { flag: 'wx', mode: 0o600 })
   try {
     // Apply the private rules and Google sign-in before exposing the page.
-    run('deploy', '--config', file, '--only', 'firestore')
-    run('deploy', '--config', file, '--only', 'auth')
+    if (!hostingOnly) {
+      run('deploy', '--config', file, '--only', 'firestore')
+      run('deploy', '--config', file, '--only', 'auth')
+    }
     run('deploy', '--config', file, '--only', 'hosting')
   } finally {
     unlinkSync(file)
@@ -99,8 +104,8 @@ async function verify(host, local) {
     config.cloud?.origin !== host ||
     config.sha256 !== local.sha256 ||
     !(await read('playground.html')).includes('Practice Studio') ||
-    !(await read('SKILL.md')).includes(host + '/playground.html') ||
-    !(await read('account.js')).includes('google.com')
+    (await read('SKILL.md')) !== readFileSync('web/SKILL.md', 'utf8') ||
+    (await read('account.js')) !== readFileSync('web/account.js', 'utf8')
   )
     throw Error('The public files do not match this release.')
   const endpoint =
@@ -117,7 +122,7 @@ async function verify(host, local) {
     'Verified the public studio, AI guide, account bundle and signed-out denial.',
   )
   console.log(
-    'Open ' + host + '/playground.html to verify a real Google sign-in.',
+    'Open ' + host + '/playground.html#my-music to verify Google sign-in.',
   )
 }
 

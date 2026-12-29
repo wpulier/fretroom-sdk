@@ -18,108 +18,119 @@ const browser = await chromium.launch({
 const origin = 'http://127.0.0.1:5198'
 const studio = origin + '/playground.html'
 try {
-  const ctx = await browser.newContext()
   const errors = [],
     requests = []
-  await ctx.route(/^https:\/\/(unpkg.com|fonts.googleapis.com)\//, (route) =>
-    route.fulfill({
-      contentType:
-        route.request().resourceType() === 'stylesheet'
-          ? 'text/css'
-          : 'text/javascript',
-      body: '',
-    }),
-  )
-  // No Google CDN traffic in offline tests. Relay the real emulator widget's
-  // response to Firebase Auth in place of Google's external gapi iframe library.
-  await ctx.route('http://127.0.0.1:9191/emulator/auth/iframe**', (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: '<script>onmessage=e=>parent.postMessage(e.data.data,"http://127.0.0.1:5198")</script>',
-    }),
-  )
-  await ctx.addInitScript(() => {
-    if (location.origin !== 'http://127.0.0.1:5198') return
-    window.toolsForTest = new Map()
-    Object.defineProperty(navigator, 'modelContext', {
-      value: {
-        registerTool(tool, { signal }) {
-          window.toolsForTest.set(tool.name, tool)
-          signal.addEventListener('abort', () =>
-            window.toolsForTest.delete(tool.name),
-          )
-        },
-      },
-    })
-    window.gapi = {
-      iframes: {
-        Iframe: true,
-        getContext: () => ({
-          async open({ url }, ready) {
-            const frame = document.createElement('iframe')
-            frame.hidden = true
-            frame.src = url
-            await new Promise((resolve) => {
-              frame.onload = resolve
-              document.body.append(frame)
-            })
-            return ready({
-              restyle: async () => {},
-              ping: async (done) => done(),
-              send() {},
-              register: (type, cb) =>
-                addEventListener('message', (e) => {
-                  if (e.source === frame.contentWindow && e.data?.authEvent)
-                    cb(e.data)
-                }),
-            })
-          },
-        }),
-      },
+  let mockDatabase = {}
+  async function session(assistant = true) {
+    const ctx = await browser.newContext()
+    if (process.env.TEST_STORAGE === 'fixture') {
+      await ctx.exposeFunction('mockRead', () => mockDatabase)
+      await ctx.exposeFunction('mockWrite', (data) => {
+        mockDatabase = data
+      })
     }
-  })
-  ctx.on('page', (p) => {
-    p.on('pageerror', (error) => errors.push(error.message))
-    p.on('console', (msg) => {
-      if (msg.type() === 'error')
-        console.log('Browser:', msg.text().slice(0, 200))
-    })
-  })
-  ctx.on('request', (req) => {
-    if (req.url().startsWith(origin) || !req.url().startsWith('http')) return
-    requests.push(req.url())
-    if (
-      req.url().startsWith('https://unpkg.com') ||
-      req.url().startsWith('https://fonts.googleapis.com')
-    )
-      return
-    if (
-      !req.url().startsWith('http://127.0.0.1:9191/') &&
-      !req.url().startsWith('http://127.0.0.1:8189/')
-    )
-      errors.push('Unexpected origin ' + new URL(req.url()).origin)
-  })
-  if (process.env.TEST_STORAGE === 'fixture') {
-    const result = await build({
-      configFile: false,
-      publicDir: false,
-      define: { __EMULATOR__: 'true' },
-      resolve: {
-        alias: {
-          'firebase/firestore': fileURLToPath(
-            new URL('firestore.js', import.meta.url),
-          ),
-        },
-      },
-      build: { write: false, lib: { entry: 'account.js', formats: ['es'] } },
-    })
-    await ctx.route(origin + '/account.js', (route) =>
+    await ctx.route(/^https:\/\/(unpkg.com|fonts.googleapis.com)\//, (route) =>
       route.fulfill({
-        contentType: 'text/javascript',
-        body: result[0].output[0].code,
+        contentType:
+          route.request().resourceType() === 'stylesheet'
+            ? 'text/css'
+            : 'text/javascript',
+        body: '',
       }),
     )
+    // No Google CDN traffic in offline tests. Relay the real emulator widget's
+    // response to Firebase Auth in place of Google's external gapi iframe library.
+    await ctx.route('http://127.0.0.1:9191/emulator/auth/iframe**', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<script>onmessage=e=>parent.postMessage(e.data.data,"http://127.0.0.1:5198")</script>',
+      }),
+    )
+    await ctx.addInitScript((assistant) => {
+      if (location.origin !== 'http://127.0.0.1:5198') return
+      window.toolsForTest = new Map()
+      Object.defineProperty(navigator, 'modelContext', {
+        value: assistant && {
+          registerTool(tool, { signal }) {
+            window.toolsForTest.set(tool.name, tool)
+            signal.addEventListener('abort', () =>
+              window.toolsForTest.delete(tool.name),
+            )
+          },
+        },
+      })
+      window.gapi = {
+        iframes: {
+          Iframe: true,
+          getContext: () => ({
+            async open({ url }, ready) {
+              const frame = document.createElement('iframe')
+              frame.hidden = true
+              frame.src = url
+              await new Promise((resolve) => {
+                frame.onload = resolve
+                document.body.append(frame)
+              })
+              return ready({
+                restyle: async () => {},
+                ping: async (done) => done(),
+                send() {},
+                register: (type, cb) =>
+                  addEventListener('message', (e) => {
+                    if (e.source === frame.contentWindow && e.data?.authEvent)
+                      cb(e.data)
+                  }),
+              })
+            },
+          }),
+        },
+      }
+    }, assistant)
+    ctx.on('page', (p) => {
+      p.on('pageerror', (error) => errors.push(error.message))
+      p.on('console', (msg) => {
+        if (msg.type() === 'error')
+          console.log('Browser:', msg.text().slice(0, 200))
+      })
+    })
+    ctx.on('request', (req) => {
+      if (req.url().startsWith(origin) || !req.url().startsWith('http')) return
+      requests.push(req.url())
+      if (
+        req.url().startsWith('https://unpkg.com') ||
+        req.url().startsWith('https://fonts.googleapis.com')
+      )
+        return
+      if (
+        !req.url().startsWith('http://127.0.0.1:9191/') &&
+        !req.url().startsWith('http://127.0.0.1:8189/')
+      )
+        errors.push('Unexpected origin ' + new URL(req.url()).origin)
+    })
+    if (process.env.TEST_STORAGE === 'fixture') {
+      const result = await build({
+        configFile: false,
+        publicDir: false,
+        define: { __EMULATOR__: 'true' },
+        resolve: {
+          alias: {
+            'firebase/firestore': fileURLToPath(
+              new URL('firestore.js', import.meta.url),
+            ),
+          },
+        },
+        build: { write: false, lib: { entry: 'account.js', formats: ['es'] } },
+      })
+      await ctx.route(origin + '/account.js', (route) =>
+        route.fulfill({
+          contentType: 'text/javascript',
+          body: result[0].output[0].code,
+        }),
+      )
+    }
+    return ctx
   }
+  const ctx = await session()
   const page = await ctx.newPage()
   page.setDefaultTimeout(18000)
   const button = (text) => page.getByRole('button', { name: text, exact: true })
@@ -128,6 +139,26 @@ try {
       () =>
         JSON.parse(localStorage.getItem('fretroom.lessons'))[0].items[0].title,
     )
+  const call = (name, args) =>
+    page.evaluate(
+      async ([name, args]) => {
+        const result = await window.toolsForTest.get(name).execute(args)
+        return JSON.parse(result.content[0].text)
+      },
+      [name, args],
+    )
+  const onlyRequest = async (tab = page) =>
+    assert.deepEqual(
+      await tab.evaluate(() => [...window.toolsForTest.keys()]),
+      ['connect_fretroom'],
+    )
+  const guide = await (await page.request.get(origin + '/SKILL.md')).text()
+  for (const link of ['#my-music', '#connect', '#reconnect'])
+    assert.ok(guide.includes(studio + link + ')'))
+  const capture = async (name) => {
+    if (process.env.CAPTURE)
+      await page.screenshot({ path: process.env.CAPTURE + '-' + name + '.png' })
+  }
   await page.goto(studio + '#v1=chords/60/C/C,G/Local')
   await settled(page)
   await page.waitForFunction(
@@ -137,7 +168,23 @@ try {
   assert.deepEqual(requests, [])
   console.log('PASS signed-out link stays local')
   assert.equal(await page.innerText('#connect'), 'Sign in')
+  await onlyRequest()
+  assert.deepEqual(await call('connect_fretroom', {}), {
+    status: 'approval_required',
+  })
+  await button('Not now').click()
+  await page.waitForFunction(
+    () =>
+      document.getElementById('connectionTitle').textContent ===
+      'Sign in to Fretroom',
+  )
+  assert.deepEqual(await call('connect_fretroom', {}), { status: 'declined' })
+  assert.deepEqual(requests, [])
+  await page.click('[data-kind=electric]')
+  await page.waitForFunction(() => player.instrument() === 'electric')
+  await settled(page)
   await page.click('#connect')
+  await capture('login')
   const popup = async () => {
     const ready = ctx.waitForEvent('page', { timeout: 12000 })
     await button('Continue with Google').click()
@@ -158,35 +205,91 @@ try {
     .locator('#email-input')
     .fill('test-' + crypto.randomUUID() + '@example.test')
   await login.locator('#sign-in').click({ timeout: 6000 })
-  await button('Copy and continue').waitFor()
+  await button('Save to My Music').waitFor()
   await settled(page)
-  if (process.env.TEST_STORAGE === 'fixture')
-    assert.equal(await page.evaluate(() => localStorage.getItem('db')), null)
-  await button('Copy and continue').click()
-  await page.waitForFunction(
-    () => document.querySelector('#title')?.innerText === 'Local',
-  )
-  await settled(page)
-  await button('Account').waitFor()
+  assert.equal(await page.isVisible('#shelf'), true)
+  assert.equal(await page.isVisible('#connection'), false)
+  await onlyRequest()
+  await capture('library')
+  if (process.env.TEST_STORAGE === 'fixture') assert.deepEqual(mockDatabase, {})
+  await button('Save to My Music').click()
+  await page.locator('#libraryPrompts:empty').waitFor({ state: 'attached' })
+  await page.locator('#contents .musicName').waitFor()
+  assert.equal(await page.innerText('#shelfPlace'), 'Synced')
+  assert.equal(await page.locator('#tabs [data-tab]').count(), 1)
+  assert.equal(page.url(), studio)
   assert.equal(await local(), 'Local')
+  await page.locator('.musicName').click()
+  await settled(page)
+  assert.equal(await page.evaluate(() => player.instrument()), 'electric')
   const cloudPiece = page.url()
+  assert.ok(cloudPiece.includes('?lesson=music&item='))
   await page.reload()
   await settled(page)
+  assert.equal(await page.isVisible('#shelf'), false)
   assert.equal(await page.innerText('#title'), 'Local')
   assert.equal(page.url(), cloudPiece)
-  await button('Account').click()
-  assert.equal(await page.evaluate(() => window.toolsForTest.size), 0)
-  await button('Allow browser assistant').click()
-  await button('Disconnect browser assistant').waitFor()
-  await page.locator('#connection [aria-label=Close]').click()
-  const call = (name, args) =>
-    page.evaluate(
-      async ([name, args]) => {
-        const result = await window.toolsForTest.get(name).execute(args)
-        return JSON.parse(result.content[0].text)
-      },
-      [name, args],
-    )
+  console.log(
+    'PASS optional copy into My Music, no new set or forced playback, exact piece bookmark',
+  )
+  const other = await session(false)
+  const fresh = await other.newPage()
+  fresh.setDefaultTimeout(18000)
+  await fresh.goto(studio + '#connect')
+  await settled(fresh)
+  assert.equal(await fresh.innerText('#connect'), 'Sign in')
+  assert.equal(
+    await fresh.locator('dialog[open] h2').innerText(),
+    'Live editing unavailable',
+  )
+  await fresh.getByText('Return to studio').click()
+  await fresh.goto(studio + '#my-music')
+  await fresh.getByText('Open My Music', { exact: true }).waitFor()
+  assert.equal(
+    await fresh.evaluate(() => localStorage.getItem('fretroom.lessons')),
+    null,
+  )
+  const ready = other.waitForEvent('page')
+  await fresh.getByRole('button', { name: 'Continue with Google' }).click()
+  const login2 = await ready
+  await login2.locator('.js-reuse-account').first().click()
+  await fresh.locator('#shelf[open] .musicName').waitFor()
+  await settled(fresh)
+  assert.equal(await fresh.innerText('.musicName'), 'Local')
+  await fresh.locator('.musicName').click()
+  await settled(fresh)
+  assert.equal(await fresh.evaluate(() => player.instrument()), 'electric')
+  assert.equal(
+    await fresh.evaluate(() => localStorage.getItem('fretroom.lessons')),
+    null,
+  )
+  await other.close()
+  console.log(
+    'PASS unsupported browser fallback, second profile opens My Music after sign-in, guitar restored',
+  )
+  await page.goto(studio)
+  await settled(page)
+  await page.locator('#shelf[open]').waitFor()
+  await onlyRequest()
+  assert.deepEqual(await call('connect_fretroom', {}), {
+    status: 'approval_required',
+  })
+  await button('Not now').click()
+  await onlyRequest()
+  assert.deepEqual(await call('connect_fretroom', {}), { status: 'declined' })
+  await page.goto(studio + '#reconnect')
+  await button('Reconnect').waitFor()
+  await onlyRequest()
+  await capture('reconnect')
+  await page.setViewportSize({ width: 375, height: 720 })
+  await capture('mobile')
+  await button('Reconnect').click()
+  await page.waitForFunction(
+    () => document.getElementById('connect').dataset.connected === 'true',
+  )
+  assert.ok((await call('capabilities', {})).controls.includes('save_music'))
+  assert.equal((await call('list', {})).sets[0].pieces[0].title, 'Local')
+  await page.setViewportSize({ width: 1280, height: 720 })
   const saved = await call('save_music', {
     title: 'In the studio',
     music: { kind: 'scale', root: 'C', family: 'major' },
@@ -195,6 +298,7 @@ try {
   assert.equal(saved.url, studio + '?lesson=music&item=' + saved.pieceId)
   await settled(page)
   assert.equal(await page.innerText('#title'), 'In the studio')
+  assert.equal(await page.isVisible('#shelf'), false)
   const edit = await call('save_music', {
     set: saved.set,
     rev: saved.rev,
@@ -206,9 +310,39 @@ try {
   assert.equal(edit.pieceId, saved.pieceId)
   await settled(page)
   await call('undo', {})
+  const legacy = crypto.randomUUID()
+  const copied = await call('apply', {
+    set: legacy,
+    name: 'Sync Check',
+    piece: {
+      id: 'check',
+      title: 'Sync Check',
+      play: 'music',
+      music: { kind: 'scale', root: 'C', family: 'major' },
+    },
+  })
+  assert.ok(copied.ok)
+  await settled(page)
+  assert.equal(page.url(), studio + '?lesson=' + legacy + '&item=check')
+  assert.equal(await page.locator('#tabs [data-tab]').count(), 1)
+  assert.equal(
+    await page.locator('#library').getAttribute('aria-pressed'),
+    'true',
+  )
+  console.log(
+    'PASS single-piece sets from earlier sign-ins retain their bookmarks under My Music',
+  )
   await button('Account').click()
-  await button('Disconnect browser assistant').click()
-  assert.equal(await page.evaluate(() => window.toolsForTest.size), 0)
+  await button('Disconnect assistant').click()
+  await onlyRequest()
+  await button('Connect assistant').click()
+  await button('Allow access').click()
+  await page.waitForFunction(() => window.toolsForTest.has('list'))
+  await page.reload()
+  await settled(page)
+  assert.equal(await page.innerText('#title'), 'Sync Check')
+  await onlyRequest()
+  await button('Account').click()
   console.log(
     'PASS simulated browser agent consent, save_music, revision, undo and revocation',
   )
@@ -216,6 +350,42 @@ try {
   await page.locator('#connect[data-local]').waitFor()
   await settled(page)
   assert.equal(await local(), 'Local')
+  await page.goto(studio + '#v1=scale/60/C/major/Private')
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#title').innerText === 'Private' &&
+      location.search.includes('item='),
+  )
+  await settled(page)
+  assert.deepEqual(await call('connect_fretroom', {}), {
+    status: 'approval_required',
+  })
+  const returning = await popup()
+  await returning.locator('.js-reuse-account').first().click()
+  await button('Allow access').waitFor()
+  await capture('return')
+  await button('Keep local').waitFor()
+  await onlyRequest()
+  await button('Keep local').click()
+  await button('Not now').click()
+  await onlyRequest()
+  assert.equal(await page.isVisible('#shelf'), true)
+  assert.deepEqual(
+    (await page.locator('.musicName').allTextContents()).sort(),
+    ['In the studio', 'Local', 'Sync Check'],
+  )
+  await page.locator('#shelf [aria-label=Close]').click()
+  await button('Account').click()
+  await button('Sign out').click()
+  await page.locator('#connect[data-local]').waitFor()
+  await settled(page)
+  await page.click('#library')
+  assert.ok(
+    (await page.locator('.musicName').allTextContents()).includes('Private'),
+  )
+  console.log(
+    'PASS assistant-initiated sign-in preserves intent, explicit refusals leave the new piece local and tools unavailable',
+  )
   assert.deepEqual(errors, [])
   console.log(
     'PASS Firebase Auth emulator, consent, copy into account, reopen and sign out. Storage: ' +

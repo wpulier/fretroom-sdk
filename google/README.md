@@ -6,13 +6,15 @@ From a signed-in Cloud Shell in this checkout, run `bash google/launch.sh`. This
 
 The project's public address appears after deployment. On repeat deployments use the same checkout or set `FRETROOM_PROJECT` to the ID of the existing dedicated project created by the launcher. **Deploying replaces that project's Firestore rules and hosting release.** Keep the ignored project file private to your checkout. The Google build includes only public web app identifiers. Never supply an admin key or OAuth secret to the browser.
 
+For a studio-only update from the original checkout, run `git pull --ff-only origin main && bash google/launch.sh --hosting-only`. This requires an existing project and web app. It leaves the sign-in configuration, private rules and Firestore data in place.
+
 ## User experience
 
-The studio opens signed out. **Sign in → Continue with Google** enables an account library. A local piece stays private unless the user explicitly chooses **Copy and continue** or **Import local music**. Signing out restores this browser's local library. Browser libraries are per site. To move music from GitHub Pages, download a backup there and choose **Open music** on the Google site.
+The studio opens signed out. **Sign in → Continue with Google** opens **My Music**. Returning users see their library when opening the plain studio. Explicit piece, example and paste links keep their destination. A local piece stays private unless the user explicitly chooses **Save to My Music** or **Import local music**. Signing out restores this browser's local library. Browser libraries are per site. To move music from GitHub Pages, download a backup there and choose **Open music** on the Google site.
 
 Scores, up to 20 earlier revisions per set, favorites, collections, camera and practice settings sync to the signed-in account. A single serialized set can be up to 960,000 bytes. Wait for **Synced** before leaving a device. Large arrangements can be split into sets. Playback and rendering stay on the device.
 
-The hosted guide supports normal chat links. If a browser exposes WebMCP, **Account → Allow browser assistant** grants tools in this tab until disconnected or reloaded. Grant this only to a trusted assistant. Google sign-in alone never gives another application access to your music. Regular chat links and the downloaded local connector still work separately. This Spark deployment has no remote HTTP MCP server.
+The hosted guide supports normal chat links. Link to `playground.html#my-music` for account access. In browsers with WebMCP, the only tool available before consent is `connect_fretroom`. It opens a prompt on request and returns a status without account details. The user can also use **Account → Connect assistant**. The `#connect` and `#reconnect` links lead to the same decision. Only explicit approval grants music tools, until disconnect, sign-out, reload or closing the tab. Unsupported browsers explain how to use music links. Grant this only to a trusted assistant. Google sign-in alone never gives another application access to your music. Regular chat links and the downloaded local connector still work separately. This Spark deployment has no remote HTTP MCP server.
 
 ## Testing
 

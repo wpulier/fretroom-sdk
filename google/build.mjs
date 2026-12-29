@@ -47,7 +47,7 @@ export async function compile(config, emulator = false) {
   if (space.files || space.cloud || !space.sha256)
     throw Error('Build the public SDK first.')
   write('space.json', JSON.stringify({ ...space, cloud: { origin, settings } }))
-  write('SKILL.md', starterFile(origin + '/playground.html'))
+  write('SKILL.md', starterFile(origin + '/playground.html', true))
   const html = read('playground.html')
   const endpoints = emulator
     ? 'http://127.0.0.1:8189 http://127.0.0.1:9191'

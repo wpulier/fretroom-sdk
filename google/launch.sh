@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Run in a signed-in Google Cloud Shell checkout of the public SDK.
 set -eu
+if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != "--hosting-only" ]; }; then
+  echo 'Usage: bash google/launch.sh [--hosting-only]' >&2
+  exit 1
+fi
 cd "$(dirname "$0")/.."
 if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 24 ? 0 : 1)' 2>/dev/null; then
   if [ -f "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
@@ -21,4 +25,4 @@ npm --prefix google test
 if ! google/node_modules/.bin/firebase projects:list --json --non-interactive >/dev/null; then
   google/node_modules/.bin/firebase login --no-localhost
 fi
-npm --prefix google run deploy
+npm --prefix google run deploy -- "$@"

@@ -1,7 +1,10 @@
 // Browser fixture only. Vite injects this into the Playwright response in memory.
 // Simulates snapshots and transaction conflicts, never authentication or rules.
 const listeners = new Map()
-const database = () => JSON.parse(localStorage.getItem('db') || '{}')
+// Browser tests share only this database across isolated browser profiles.
+let memory = {}
+const database = () =>
+  globalThis.mockRead ? memory : JSON.parse(localStorage.getItem('db') || '{}')
 export function connectFirestoreEmulator() {}
 export const getFirestore = () => ''
 export const collection = (...paths) => paths.join('/')
@@ -19,7 +22,10 @@ function snapshot(path) {
     docChanges: () => docs.map((doc) => ({ type: 'added', doc })),
   }
 }
-export const getDocsFromServer = async (path) => snapshot(path)
+export const getDocsFromServer = async (path) => {
+  if (globalThis.mockRead) memory = await globalThis.mockRead()
+  return snapshot(path)
+}
 export const onSnapshot = (path, options, next) => {
   const cb = typeof options === 'function' ? options : next
   listeners.set(path, cb)
@@ -37,7 +43,9 @@ export function writeBatch() {
       const data = database()
       for (const [key, value] of changes) data[key] = value
       if (!changes.size) return
-      localStorage.setItem('db', JSON.stringify(data))
+      if (globalThis.mockWrite)
+        await globalThis.mockWrite(JSON.parse(JSON.stringify(data)))
+      else localStorage.setItem('db', JSON.stringify(data))
       for (const [path, cb] of listeners) cb(snapshot(path))
     },
   }

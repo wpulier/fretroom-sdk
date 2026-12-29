@@ -14,6 +14,6 @@ If Firebase asks you to sign in, complete the prompt inside Cloud Shell. Keep an
 
 ## Verify your studio
 
-Open the studio link printed at the end. Open a piece, select **Sign in → Continue with Google → Copy and continue** and reopen it on another device. Sign out on the first device to check that the local original is still there. Use the public homepage at the same address for **Copy for AI**.
+Open the studio link printed at the end. Open a piece, select **Sign in → Continue with Google → Save to My Music** and reopen it on another device. Sign out on the first device to check that the local original is still there. Use the public homepage at the same address for **Copy for AI**.
 
 For an interrupted deployment, rerun the same command in this checkout. Once the project exists, its ID is recorded in `google/.deploy-project.json`.

@@ -11,7 +11,7 @@ import {
 } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { storage } from './library.js'
-import { browserControl } from './assistant.js'
+import { browserControl, offerConnection, supported } from './assistant.js'
 
 const $ = (id) => document.getElementById(id)
 const issue = (message) => {
@@ -38,24 +38,56 @@ const localMusic = () =>
   JSON.parse(localStorage.getItem('fretroom.lessons') || '[]')
 const studio = '/playground.html'
 const pending = 'fretroom.google.copy'
-const open = (lesson, item) =>
-  location.replace(
-    studio +
-      (lesson && item ? '?' + new URLSearchParams({ lesson, item }) : ''),
-  )
+// Switching libraries must rebuild the player even when only the hash changes.
+const open = (hash = '') => {
+  history.replaceState(null, '', studio + hash)
+  location.reload()
+}
+const intent = (hash) => ['#connect', '#reconnect'].includes(hash)
+const consume = () =>
+  history.replaceState(null, '', location.pathname + location.search)
 
-function copySettings(prefs, local, target, item) {
+function unsupported(showLibrary) {
+  const dialog = add(document.body, 'dialog', '')
+  dialog.className = 'studioDialog'
+  dialog.setAttribute('aria-label', 'Live editing unavailable')
+  add(dialog, 'h2', 'Live editing unavailable')
+  add(
+    dialog,
+    'p',
+    'This browser can’t connect your assistant directly. Ask for an Open in Fretroom link in chat to play or update music.',
+  )
+  add(dialog, 'button', showLibrary ? 'My Music' : 'Return to studio', () => {
+    dialog.close()
+    showLibrary?.()
+  }).className = 'accent'
+  dialog.addEventListener('close', () => dialog.remove(), { once: true })
+  dialog.showModal()
+}
+
+function copySettings(prefs, local, target, item, targetItem = item) {
   for (const prefix of ['practice.', 'guitar.', 'played.']) {
     const old = localStorage.getItem(
       'fretroom.studio.' + prefix + local + '/' + item,
     )
-    if (old) prefs.set(prefix + target + '/' + item, JSON.parse(old))
+    if (old) prefs.set(prefix + target + '/' + targetItem, JSON.parse(old))
   }
 }
 
-function login(auth, panel) {
-  issue('Sign in to sync music and practice settings across devices.')
-  add(panel, 'button', 'Continue with Google', async () => {
+function login(auth, panel, place) {
+  const dialog = $('connection')
+  const normal =
+    'Sign in to open My Music and sync across devices. Music on this device stays here unless you choose to copy it.'
+  let next = '#my-music',
+    dismissed = false,
+    signingIn = false
+  issue(normal)
+  const actions = add(panel, 'div', '')
+  actions.className = 'actions accountActions'
+  const skip = add(actions, 'button', 'Not now', () => dialog.close())
+  const submit = add(actions, 'button', 'Continue with Google', async () => {
+    signingIn = skip.disabled = true
+    issue('Finish signing in with Google in the other window.')
     // Firebase includes the current URL in the sign-in request. Strip the music,
     // query and fragment before opening the popup, even when a link is mid-import.
     const here = new URL(location.href)
@@ -75,25 +107,66 @@ function login(auth, panel) {
           pending,
           JSON.stringify({ lesson, item, uid: user.uid, at: Date.now() }),
         )
-      open()
+      open(next)
     } catch (error) {
       history.replaceState(null, '', here.href)
-      if (auth.currentUser) return open()
+      if (auth.currentUser) return open(next)
+      signingIn = skip.disabled = false
       issue(
         error.code === 'auth/popup-blocked'
           ? 'Allow pop-ups for Fretroom and try again. You can keep playing locally.'
           : 'Google sign-in didn’t finish. Your music is still on this device.',
       )
     }
-  }).className = 'accent'
-  add(
-    panel,
-    'p',
-    'Music on this device stays here unless you choose to copy it.',
-  )
+  })
+  submit.className = 'accent'
+  dialog.addEventListener('close', () => {
+    if (signingIn) return
+    dismissed = intent(next)
+    next = '#my-music'
+    $('connectionTitle').textContent = 'Sign in to Fretroom'
+    $('localSetup').hidden = false
+    issue(normal)
+  })
+  place.onStudio = () => {
+    const prompt = (hash) => {
+      if (intent(hash) && !supported()) return unsupported()
+      next = hash === '#session-ended' ? '#my-music' : hash
+      $('connectionTitle').textContent = intent(hash)
+        ? 'Sign in to connect your assistant'
+        : hash === '#session-ended'
+          ? 'Sign in again'
+          : 'Open My Music'
+      issue(
+        intent(hash)
+          ? 'Continue with Google, then choose whether to let your assistant edit music in this tab.'
+          : hash === '#session-ended'
+            ? 'Your session ended. Sign in to return to My Music or keep playing locally.'
+            : normal,
+      )
+      $('localSetup').hidden = true
+      dialog.showModal()
+      submit.focus()
+    }
+    offerConnection(() => {
+      if (dismissed) return 'declined'
+      if (document.querySelector('dialog[open]')) return 'busy'
+      prompt('#connect')
+      return 'approval_required'
+    })
+    return (hash) => {
+      if (!intent(hash) && hash !== '#my-music' && hash !== '#session-ended')
+        return false
+      consume()
+      prompt(hash)
+      return true
+    }
+  }
 }
 
-function offerCopy(storage, panel, uid) {
+// Keep the choice inside the account library. A single local piece belongs in
+// My Music, and never needs a new named set or a redirect to a score.
+function offerCopy(storage, space, uid) {
   let requested
   try {
     requested = JSON.parse(sessionStorage.getItem(pending))
@@ -101,42 +174,59 @@ function offerCopy(storage, panel, uid) {
   } catch {}
   if (requested?.uid !== uid || Date.now() - requested.at > 900000) return
   const { lesson, item } = requested
-  const piece = localMusic()
-    .find((s) => s.id === lesson)
-    ?.items.find((p) => p.id === item)
+  let piece
+  try {
+    piece = localMusic()
+      .find((s) => s.id === lesson)
+      ?.items.find((p) => p.id === item)
+  } catch {}
   if (!piece) return
-  const box = document.createElement('div')
-  panel.prepend(box)
-  add(
+  if (space.hasCopy(piece)) return
+  $('shelfPlace').textContent = 'Signed in · This piece is still on this device.'
+  const box = add($('libraryPrompts'), 'section', '')
+  box.className = 'accountCard'
+  add(box, 'h3', 'Save “' + (piece.title || 'this piece') + '” to My Music?')
+  const message = add(
     box,
     'p',
-    'Copy “' +
-      (piece.title || 'this piece') +
-      '” and your practice settings to your account? The original stays on this device.',
+    'Include your practice settings and keep the original on this device.',
   )
-  const id = crypto.randomUUID()
-  let saved = false
-  add(box, 'button', 'Copy and continue', async () => {
-    if (!saved) {
-      const result = await storage.put({
-        id,
-        name: piece.title || 'My Music',
-        created: Date.now(),
-        items: [piece],
-      })
-      if (result.conflict)
-        throw Error('Check My Music for this piece before trying again.')
-      saved = true
-    }
-    copySettings(storage.prefs, lesson, id, item)
-    await storage.settle()
-    open(id, item)
-  }).className = 'accent'
-  add(box, 'button', 'Keep local', () => {
+  message.setAttribute('role', 'status')
+  const actions = add(box, 'div', '')
+  actions.className = 'actions'
+  const dismiss = () => {
     box.remove()
-    $('connection').close()
-  })
-  if (!$('connection').open) $('connection').showModal()
+    if (!savedId) $('shelfPlace').textContent = 'Local copy kept on this device.'
+    space.refreshLibrary()
+  }
+  const skip = add(actions, 'button', 'Keep local', dismiss)
+  let savedId
+  add(actions, 'button', 'Save to My Music', async () => {
+    skip.disabled = true
+    try {
+      if (!savedId) {
+        const doc = space.read('music') ?? {
+          id: 'music',
+          name: 'My Music',
+          created: Date.now(),
+          items: [],
+        }
+        const id = doc.items.some((p) => p.id === item)
+          ? crypto.randomUUID()
+          : item
+        doc.items.push({ ...piece, id })
+        await space.publish(doc, id, false)
+        savedId = id
+      }
+      copySettings(storage.prefs, lesson, 'music', item, savedId)
+      await storage.settle()
+      dismiss()
+    } catch (error) {
+      message.textContent = error.message
+    } finally {
+      skip.disabled = false
+    }
+  }).className = 'accent'
 }
 
 export async function connect(place) {
@@ -150,9 +240,16 @@ export async function connect(place) {
     })
   await auth.authStateReady()
   const user = auth.currentUser
-  if (!user) return login(auth, panel)
+  if (!user) return login(auth, panel, place)
+  let signingOut = false
   const logout = async () => {
-    await signOut(auth)
+    signingOut = true
+    try {
+      await signOut(auth)
+    } catch (error) {
+      signingOut = false
+      throw error
+    }
     open()
   }
   if (
@@ -166,7 +263,7 @@ export async function connect(place) {
   const db = getFirestore(app)
   if (__EMULATOR__) connectFirestoreEmulator(db, '127.0.0.1', 8189)
   const store = storage(db, user.uid, (text) => {
-    $('savedWhere').textContent = text
+    $('savedWhere').textContent = $('shelfPlace').textContent = text
   })
   let timeout
   try {
@@ -193,7 +290,7 @@ export async function connect(place) {
     if (current?.uid !== user.uid) {
       cloud.disconnect()
       store.close()
-      open()
+      if (!signingOut) open(current ? '#my-music' : '#session-ended')
     }
   })
   add(panel, 'p', user.email)
@@ -225,7 +322,7 @@ export async function connect(place) {
       for (const item of items) copySettings(store.prefs, id, target, item.id)
     }
     await store.settle()
-    if (imported) open()
+    if (imported) open('#my-music')
     else
       issue(
         'These sets were already imported. Your account copies are unchanged.',
@@ -235,7 +332,20 @@ export async function connect(place) {
     await store.settle()
     await logout()
   })
-  offerCopy(store, panel, user.uid)
+  place.onStudio = (space) => {
+    cloud.ready(space)
+    offerCopy(store, space, user.uid)
+    const home = !location.search && !location.hash
+    if (home) space.showLibrary()
+    return (hash) => {
+      if (!intent(hash) && hash !== '#my-music') return false
+      consume()
+      if (!intent(hash)) space.showLibrary()
+      else if (!supported()) unsupported(space.showLibrary)
+      else cloud.request(hash === '#reconnect')
+      return true
+    }
+  }
   addEventListener('pagehide', () => {
     void store.flush()
   })

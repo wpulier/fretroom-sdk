@@ -1,6 +1,6 @@
 # Fretroom Guitar SDK
 
-[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for AI**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.15.3](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.15.3.tgz)
+[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy for AI**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.15.4](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.15.4.tgz)
 
 Turn chords, note events and timed gestures into a playable guitar in a browser. Drive an acoustic or electric instrument, position fingers, bend and pick strings, overlay intervals and respond to taps or MIDI messages. The SDK provides rendering and playback. Your app decides what to teach, what to score and when to advance.
 
@@ -10,11 +10,13 @@ Turn chords, note events and timed gestures into a playable guitar in a browser.
 2. Ask for music. Try “Show me four easy bars of fingerpicking at 60 BPM.”
 3. Choose **Open in Fretroom** and press **Play**.
 
-The message links to [Fretroom’s guitar guide](https://wpulier.github.io/fretroom-sdk/SKILL.md). If your chat can’t read links, choose **Copy full instructions** after copying, or use the arrow beside **Copy for AI** to download the guide and attach it.
+The message links to [Fretroom’s guitar guide](https://fretroom-b4428cdf.firebaseapp.com/SKILL.md). If your chat can’t read links, choose **Copy full instructions** after copying, or use the arrow beside **Copy for AI** to download the guide and attach it.
 
-If you paste without a request, the assistant should offer the empty [Practice Studio](https://wpulier.github.io/fretroom-sdk/playground.html) and ask what you want to play. If a chat client blocks the link, choose **Open music** in the studio. Paste the whole reply or drop in the music file. No installation or account is needed for web playback.
+If you paste without a request, the assistant should offer the [Practice Studio](https://fretroom-b4428cdf.firebaseapp.com/playground.html) and ask what you want to play. If a chat client blocks the link, choose **Open music** in the studio. Paste the whole reply or drop in the music file. No installation or account is needed for web playback.
 
 ## Keep practicing
+
+[Open My Music](https://fretroom-b4428cdf.firebaseapp.com/playground.html#my-music) to sign in with Google and sync across devices. Sign in from the tab with your local piece to choose **Save to My Music** or **Keep local**. Chat links work without an account. On supported browsers, **Account → Connect assistant** lets you approve live editing for the current tab. Sign-in alone gives no assistant access.
 
 Each piece stands on its own. **My Music** lets you search, revisit recently played pieces, mark favorites and organize optional collections. A piece can appear in several collections. Removing a collection keeps all the music. A lesson can also be an ordered set of pieces with teaching notes.
 
@@ -26,7 +28,7 @@ Signed-out web music is stored in this browser on this site. Clearing site data 
 
 ## Optional live editing
 
-Choose **Local → Connect a local assistant** for continuous editing on your computer. [Download the player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.15.3.zip), verify [SHA256SUMS](SHA256SUMS), extract it and run `python3 start.py` in Fretroom-lessons. It needs Python 3.9 or newer. Open the printed address and leave the tab open. The local player stores scores in `lessons/`. To bring over a web piece, download it and open the file in the local player.
+Choose **Local → Connect a local assistant** for continuous editing on your computer. [Download the player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.15.4.zip), verify [SHA256SUMS](SHA256SUMS), extract it and run `python3 start.py` in Fretroom-lessons. It needs Python 3.9 or newer. Open the printed address and leave the tab open. The local player stores scores in `lessons/`. To bring over a web piece, download it and open the file in the local player.
 
 Use the [assistant connection guide](starter/lessons/README.md#connected-assistants). For a new piece, `save_music` needs only `music`. The player chooses fingers, timing, sound and motion and returns the saved location, revision and piece link. Send the existing set, piece ID and current revision to change the same music during playback. The same score can benefit from future player updates.
 
@@ -72,11 +74,11 @@ Try [songs, chords, structured events, pasted TAB and live edits](SDK.md#from-a-
 
 ## Start with JavaScript
 
-Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.15.3.tgz), then extract it into your web root.
+Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.15.4.tgz), then extract it into your web root.
 
 ```sh
 mkdir -p public/sdk
-tar -xzf fretroom-guitar-3.15.3.tgz --strip-components=1 -C public/sdk
+tar -xzf fretroom-guitar-3.15.4.tgz --strip-components=1 -C public/sdk
 ```
 
 Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`. Open [the local demo](http://127.0.0.1:8000/).
@@ -99,7 +101,7 @@ Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127
 </script>
 ```
 
-TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.15.3.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
+TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.15.4.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
 
 ## Explore
 
