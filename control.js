@@ -3,7 +3,7 @@ import {
   createMusicPiece,
   editPerformance,
   performanceCapabilities,
-} from './sdk/guitar.js?v=21058347e97e'
+} from './sdk/guitar.js?v=3db4cd0e7fe7'
 
 function wave(buffer) {
   const n = buffer.length
@@ -92,7 +92,9 @@ export function connectControl({
         controls: session.controls,
         sections: session.track.phrases,
         phrases: session.track.phrases,
-        mode: $('mode').value,
+        mode:
+          app.current.transportMode ??
+          (getProgram().snapshot().loop ? 'practice' : 'perform'),
       }),
     }
   }
@@ -384,8 +386,7 @@ export function connectControl({
           ...args,
         })
         if (args.mode) {
-          $('mode').value = args.mode
-          $('leadIn').hidden = args.mode !== 'practice'
+          app.current.transportMode = args.mode
           if (!snapshot.playing) session.player.seek(snapshot.time)
         }
         if (args.phrase || args.mode || args.loop !== undefined) {

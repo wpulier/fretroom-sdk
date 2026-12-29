@@ -50388,7 +50388,7 @@ function kq(e, t = {}) {
 		reset: s
 	};
 }
-var Aq = "3.15.2", jq = "http://www.w3.org/2000/svg";
+var Aq = "3.15.3", jq = "http://www.w3.org/2000/svg";
 function Mq(e, t) {
 	let n = document.createElementNS(jq, e);
 	for (let [e, r] of Object.entries(t)) n.setAttribute(e, String(r));

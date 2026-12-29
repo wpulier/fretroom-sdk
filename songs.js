@@ -1,6 +1,6 @@
 // Nine short pieces, three for each way of playing. Plain data in, public
 // Fretroom cues out. The tunes are traditional or written for this SDK.
-import { withHarmony } from './harmony.js?v=21058347e97e'
+import { withHarmony } from './harmony.js?v=3db4cd0e7fe7'
 //
 // Strings count 6 (low E) to 1. A shape lists frets from string 6 to string 1,
 // with x for a silent string and an optional finger for each string after the
@@ -767,4 +767,4 @@ export const songs = [
   greensleeves(),
 ]
 
-export { handPath } from './camera.js?v=21058347e97e'
+export { handPath } from './camera.js?v=3db4cd0e7fe7'

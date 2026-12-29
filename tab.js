@@ -1,7 +1,7 @@
 // The TAB under the guitar, in lines of bars like on paper, and the choice of a finger for
 // each of its notes.
-import { planFingerings } from './sdk/guitar.js?v=21058347e97e'
-import { gestures, grips, refinger, written } from './fingering.js?v=21058347e97e'
+import { planFingerings } from './sdk/guitar.js?v=3db4cd0e7fe7'
+import { gestures, grips, refinger, written } from './fingering.js?v=3db4cd0e7fe7'
 
 const $ = (id) => document.getElementById(id)
 const step = 10, // From string to string, in pixels at 100%.

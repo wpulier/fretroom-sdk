@@ -1,8 +1,8 @@
 // What shows developers one part of the SDK each. The list of examples leaves them out. The
 // Docs link to them, and so do links from before. `guide` is where the Docs explain it.
-import { planFingerings, planPicking } from './sdk/guitar.js?v=21058347e97e'
-import { line, scales } from './practice.js?v=21058347e97e'
-import { lessonFor } from './example.js?v=21058347e97e'
+import { planFingerings, planPicking } from './sdk/guitar.js?v=3db4cd0e7fe7'
+import { line, scales } from './practice.js?v=3db4cd0e7fe7'
+import { lessonFor } from './example.js?v=3db4cd0e7fe7'
 
 const sdk = { planFingerings, planPicking }
 const at = (string, fret) => ({ string, fret })

@@ -1,7 +1,7 @@
 // The code panel: what the SDK is told, as JSON to change and as JavaScript to copy, with
 // the pose of each finger and the live state of the guitar. It is the same for every piece.
-import { createLesson } from './sdk/guitar.js?v=21058347e97e'
-import { lessonFor, saveLesson } from './example.js?v=21058347e97e'
+import { createLesson } from './sdk/guitar.js?v=3db4cd0e7fe7'
+import { lessonFor, saveLesson } from './example.js?v=3db4cd0e7fe7'
 
 const $ = (id) => document.getElementById(id)
 

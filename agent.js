@@ -1,4 +1,4 @@
-import { invitation, instructions } from './handoff.js?v=21058347e97e'
+import { invitation, instructions } from './handoff.js?v=3db4cd0e7fe7'
 
 const $ = (id) => document.getElementById(id)
 const modal = $('agentDialog')

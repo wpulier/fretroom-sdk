@@ -168,8 +168,6 @@ export function practice(app, space, session, controls) {
     bars = selected
     points = range
     $('phrase').value = ''
-    $('mode').value = 'practice'
-    $('leadIn').hidden = !app.current.directed
     $('loop').checked = true
     app.current.once = false
     app.program.loop(points)
@@ -201,7 +199,6 @@ export function practice(app, space, session, controls) {
       points,
       manual: app.current.directed ? session.controls : undefined,
       paper: app.worn.paper,
-      mode: $('mode').value,
       phrase: $('phrase').value,
       count: $('countIn').checked,
       click: $('clickBeat').checked,
@@ -262,9 +259,7 @@ export function practice(app, space, session, controls) {
         if (current.directed) {
           if (p.manual && Object.keys(p.manual).length)
             session.direct(p.manual, true)
-          $('mode').value = p.mode
           $('phrase').value = p.phrase || ''
-          $('leadIn').hidden = p.mode !== 'practice'
           state.pace = Math.round(100 * p.speed)
           $('bpm').value = state.pace
         }

@@ -11,12 +11,12 @@
     <link rel="icon" href="data:," />
     <title>Practice Studio · Fretroom</title>
     <link rel="stylesheet" href="base.css?v=836b7a755d6d" />
-    <link rel="stylesheet" href="playground.css?v=69ab0e6138c4" />
-    <link rel="stylesheet" href="studio.css?v=3d23116a4e2b" />
+    <link rel="stylesheet" href="playground.css?v=8fb6002d4bf5" />
+    <link rel="stylesheet" href="studio.css?v=21f03363254c" />
   </head>
   <body>
     <div id="startup" role="status" hidden>Preparing the guitar… <button id="light">Use the 2D fretboard</button></div>
-    <script type="module" src="./startup.js?v=21058347e97e"></script>
+    <script type="module" src="./startup.js?v=3db4cd0e7fe7"></script>
     <header class="space">
       <button id="fold" aria-controls="list">
         <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -41,7 +41,7 @@
         <span>Open music</span>
       </button>
       <input type="file" id="setFile" accept=".json,.txt,.md,application/json,text/plain" hidden />
-      <button id="connect" class="studioNav">Connect</button>
+      <button id="connect" class="studioNav" aria-haspopup="dialog">Local</button>
       <a class="docs" href="guide.html">Docs</a>
     </header>
     <main>
@@ -57,14 +57,7 @@
       ></div>
       <section class="room" aria-label="Guitar">
         <section id="welcome" hidden>
-          <h1>Practice Studio</h1>
-          <p id="greeting">Ask your AI for music, then open its link or paste the reply here.</p>
-          <div class="actions">
-            <button class="accent" id="askAI">Copy for AI</button>
-            <button id="pasteMusic">Paste or open music</button>
-            <button id="explore">Explore examples</button>
-          </div>
-          <p id="askHelp" hidden>Chat can’t open links? <button id="askFull">Copy full instructions</button></p>
+          <p id="greeting">Choose an example or open the music link in your chat.</p>
           <button id="continue" hidden></button>
         </section>
         <div class="head">
@@ -82,13 +75,7 @@
           </div>
           <form id="choices">
             <div id="rehearsal" hidden>
-              <select aria-label="Performance mode" id="mode">
-                <option value="perform">Perform</option>
-                <option value="learn">Learn</option>
-                <option value="practice">Practice</option>
-              </select>
               <select aria-label="Loop section" id="phrase"></select>
-              <label id="leadIn" hidden><input type="checkbox" id="countIn" /> Count in</label>
               <button type="button" id="resumeCamera" hidden>Reset camera</button>
               <button type="button" id="undoTake" hidden>Undo</button>
             </div>
@@ -279,6 +266,7 @@
             <button id="setB">Set B</button>
             <output id="points"></output>
             <button id="whole">Whole piece</button>
+            <label id="leadIn" hidden><input type="checkbox" id="countIn" /> Count in</label>
             <label><input id="clickBeat" type="checkbox" /> Metronome</label>
           </div>
         </div>
@@ -613,16 +601,16 @@
       <div id="versionsList"></div>
     </dialog>
     <dialog id="connection" class="studioDialog" aria-labelledby="connectionTitle">
-      <form method="dialog"><h2 id="connectionTitle">Connect your AI</h2><button aria-label="Close">✕</button></form>
-      <p id="connectionInfo"></p>
-      <div id="localSetup" hidden>
-        <h3>On this computer</h3>
+      <form method="dialog"><h2 id="connectionTitle">On this device</h2><button aria-label="Close">✕</button></form>
+      <p id="connectionInfo" role="status"></p>
+      <div id="account"></div>
+      <details id="localSetup" hidden>
+        <summary>Connect a local assistant</summary>
         <p>For Codex or Claude Code on your device. The local player keeps music in your own folder. Download a copy from My Music to move a piece between players.</p>
         <button class="accent" id="copySetup">Copy setup for local AI</button>
         <a class="button" id="getLocal" download>Download local player</a>
         <small id="integrity"></small>
-      </div>
-      <div id="account"></div>
+      </details>
     </dialog>
     <dialog id="manual" class="studioDialog" aria-label="Copy manually">
       <form method="dialog"><h2>Copy the selected text</h2><button aria-label="Close">✕</button></form>
@@ -631,6 +619,6 @@
     <div id="adder" role="dialog" aria-label="Add a piece" hidden></div>
     <div id="toast" role="status" hidden><span></span><button></button></div>
     <span id="version" hidden></span>
-    <script type="module" src="./playground.js?v=21058347e97e"></script>
+    <script type="module" src="./playground.js?v=3db4cd0e7fe7"></script>
   </body>
 </html>

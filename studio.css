@@ -10,6 +10,13 @@
 #connect {
   color: #21594d;
 }
+@media (min-width: 881px) {
+  #connect[data-local='true']::before {
+    content: 'Local ·';
+    color: var(--muted);
+    font-weight: 400;
+  }
+}
 #connect[data-connected='true']::before {
   content: '';
   width: 7px;
@@ -18,27 +25,22 @@
   background: #2e8266;
 }
 #welcome {
-  padding: 27px 24px 19px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--rule);
-}
-#welcome h1 {
-  font-size: clamp(24px, 3vw, 34px);
-}
-#welcome p {
-  margin: 6px 0 15px;
-  text-wrap: pretty;
-}
-#welcome #askHelp {
-  margin: 8px 0 0;
   font-size: 14px;
+  line-height: 1.5;
 }
-#welcome #askFull {
-  border: 0;
-  padding: 0;
-  background: none;
-  color: #165690;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+#welcome:has(#continue:not([hidden])) #greeting {
+  display: none;
+}
+#localSetup summary {
+  cursor: pointer;
+  font-weight: 550;
+  padding: 8px 0;
 }
 .actions,
 .studioDialog form,
@@ -49,7 +51,7 @@
   gap: 8px;
 }
 #continue {
-  margin-top: 12px;
+  min-height: 28px;
   border: 0;
   padding: 0;
   color: #23604f;
@@ -186,7 +188,7 @@
     font-size: 13px;
   }
   #welcome {
-    padding: 18px 14px;
+    padding: 9px 14px;
   }
   #welcome button {
     font-size: 13px;
@@ -251,6 +253,12 @@
 }
 #account button {
   margin: 6px 5px 0 0;
+}
+#account .accent {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  margin: 10px 0;
 }
 #account code {
   overflow-wrap: anywhere;

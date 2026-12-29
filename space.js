@@ -1,11 +1,11 @@
 // Somebody's own space: the examples in the first tab, and a tab for every lesson they
 // make. A lesson is a list of pieces in a file of its own, so that an agent can add to it
 // while the page is open.
-import { catalog, own, rowOf, titleOf } from './pieces.js?v=21058347e97e'
-import { content, fromFile, named, toFile } from './lesson-file.js?v=21058347e97e'
-import { catchUp, openKeep } from './keep.js?v=21058347e97e'
-import { invitation } from './ask.js?v=21058347e97e'
-import { installLibrary, copyText } from './library.js?v=21058347e97e'
+import { catalog, own, rowOf, titleOf } from './pieces.js?v=3db4cd0e7fe7'
+import { content, fromFile, named, toFile } from './lesson-file.js?v=3db4cd0e7fe7'
+import { catchUp, openKeep } from './keep.js?v=3db4cd0e7fe7'
+import { invitation } from './ask.js?v=3db4cd0e7fe7'
+import { installLibrary, copyText } from './library.js?v=3db4cd0e7fe7'
 
 const $ = (id) => document.getElementById(id)
 const make = (tag, props = {}, ...inside) => {
@@ -1085,12 +1085,10 @@ export async function createSpace(app) {
       await installLibrary(api, app, keep)
       keep.subscribe?.(look)
     },
-    explore() {
-      if (open !== 'examples') show('examples')
-      return choose(catalog[0].items[0])
-    },
     /** Only open explicitly requested music. */
     first(query, link) {
+      if (keep.place.resumeLocal && !keep.cloud)
+        query = new URLSearchParams(keep.place.resumeLocal)
       // Also for whoever comes to the examples from a lesson.
       example = link ? app.start(link) : pieceOf(catalog[0].items[0])
       const l = lessons.find((x) => x.id === query.get('lesson'))
