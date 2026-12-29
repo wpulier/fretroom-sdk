@@ -1,8 +1,6 @@
-// Somebody's own space: the examples in the first tab, and a tab for every lesson they
-// make. A lesson is a list of pieces in a file of its own, so that an agent can add to it
-// while the page is open.
+// The sidebar can browse My Pieces or Examples independently from playback.
 import { catalog, own, rowOf, titleOf } from './pieces.js'
-import { content, fromFile, named, toFile } from './lesson-file.js'
+import { content, fromFile, named, toFile, variation } from './lesson-file.js'
 import { catchUp, openKeep } from './keep.js'
 import { invitation } from './ask.js'
 import { installLibrary, copyText } from './library.js'
@@ -55,11 +53,12 @@ export async function createSpace(app) {
   const keep = await openKeep()
   let lessons = [],
     open = 'examples',
+    view = 'library',
     // Which category of the examples is unfolded.
     unfolded = phone.matches ? undefined : 'songs',
     // What is asked about another step: `choose`, `examples` or `agent`.
     adding,
-    // What was last on in each tab.
+    // The last selection in each file.
     on = {},
     // What somebody has made of each example. It is there when they come back.
     made = new Map(),
@@ -74,9 +73,14 @@ export async function createSpace(app) {
   // document. Keep its bookmark, history and settings at their original IDs.
   const standalone = (l) =>
     l?.id === 'music' ||
+    (keep.cloud && /^local-[a-z0-9]{8}-music$/.test(l?.id)) ||
     (keep.place.cloud?.settings &&
-      /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(l?.id) &&
-      l.items.length === 1 && l.name === l.items[0].title)
+      /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(
+        l?.id,
+      ) &&
+      l.items.length > 0 &&
+      l.name === l.items[0].title &&
+      l.items.slice(1).every((x) => x.rest?.variationOf === l.items[0].id))
   const item = () => lesson()?.items.find((x) => x.id === on[open])
   // Where a piece is. Pieces of two lessons may have the same id: an agent writes none, and
   // whoever copies a lesson copies them.
@@ -239,9 +243,12 @@ export async function createSpace(app) {
       if (!known) for (const x of lesson(id).items) news.add(placeOf(theirs, x))
     }
     say(changes)
-    if (open === 'examples') return void tabs()
+    if (open === 'examples') return side()
     const l = lesson()
-    if (!l) return show('examples')
+    if (!l) {
+      show('examples')
+      return browse('library')
+    }
     tabs()
     side()
     const next = item()
@@ -371,6 +378,7 @@ export async function createSpace(app) {
       if (done) return
       done = true
       const next = field.value.trim()
+      el.replaceChildren()
       keep(kept && next ? next : value)
     }
     field.oninput = wide
@@ -393,7 +401,7 @@ export async function createSpace(app) {
       }
       tabs()
       side()
-      if (!item()) $('title').textContent = name
+      if (lesson() === l && !item()) $('title').textContent = name
     })
   }
 
@@ -419,53 +427,215 @@ export async function createSpace(app) {
     )
 
   function tabs() {
-    if (held) return void late.add(tabs)
-    const tab = (id, title, l) => {
-      const label = make('span', { className: 'label' }, title)
-      const b = make(
-        'button',
-        {
-          role: 'tab',
-          data: { tab: id },
-          title: l ? 'Click again to rename' : '',
-        },
-        label,
-      )
-      b.ariaSelected = String(open === id)
-      b.onclick = () => {
-        if (id === 'examples' && example.key === 'board.empty') {
-          example = pieceOf(catalog[0].items[0])
-          show(id)
-        } else if (open !== id) show(id)
-        else if (l && !b.querySelector('input')) nameLesson(l, label)
+    $('library').ariaPressed = String(view !== 'examples')
+    $('examples').ariaPressed = String(view === 'examples')
+  }
+  // Browsing the catalog doesn't interrupt the music on stage.
+  function browse(next) {
+    // Programmatic clicks and some touch browsers don't move focus.
+    $('pieceRows').querySelector('.rename')?.blur()
+    view = next
+    adding = undefined
+    if ($('fold').ariaExpanded === 'false') $('fold').click()
+    foldTitles()
+    foldLessons()
+    tabs()
+    side()
+  }
+  $('library').onclick = () => browse('library')
+  $('examples').onclick = $('fromExample').onclick = () => browse('examples')
+
+  const note =
+    'M9 17V5l11-2v12M9 9l11-2M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M20 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0'
+  const folder =
+    'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'
+  function visibleItems(l) {
+    const hidden = new Set(keep.prefs.get('library', {}).archived)
+    return l.items.filter((x) => !hidden.has(placeOf(l, x)))
+  }
+  function family(l, x) {
+    const visible = visibleItems(l)
+    // An archived or missing original must never hide a surviving variation.
+    const root =
+      visible.find(
+        (y) => y.id === x.rest?.variationOf && !y.rest?.variationOf,
+      ) ?? x
+    return [
+      root,
+      ...visible.filter((y) => y !== root && y.rest?.variationOf === root.id),
+    ]
+  }
+  function namePiece(l, x, el) {
+    rename(el, nameOf(x), (name) => {
+      if (name !== nameOf(x)) {
+        if (standalone(l) && l.items[0] === x && l.name === x.title)
+          l.name = name
+        x.title = name
+        if (item() === x) $('title').textContent = name
+        save(l, 0)
       }
-      const box = make('div', { className: 'tab' }, b)
-      if (l) {
-        if (open !== id && l.items.some((x) => news.has(placeOf(l, x))))
-          b.append(make('i', { className: 'dot', title: 'Something new' }))
-        const x = make(
+      api.refreshLibrary()
+    })
+  }
+  function editButton(title, act) {
+    return make(
+      'button',
+      {
+        className: 'editName',
+        title: 'Rename',
+        ariaLabel: 'Rename ' + title,
+        onclick: act,
+      },
+      icon(pencil),
+    )
+  }
+  function catalogRow(l, x, current) {
+    const title = x ? nameOf(x) : l.name
+    const active = l === lesson() && (!x || current === x)
+    const label = make('span', { className: 'label' }, title)
+    const main = make(
+      'button',
+      {
+        className: 'musicName',
+        title,
+        ariaCurrent: active ? 'true' : 'false',
+        data: { file: l.id, ...(x && { piece: x.id }) },
+        onclick() {
+          if (x) on[l.id] = x.id
+          show(l.id)
+        },
+      },
+      icon(x ? note : folder),
+      label,
+      icon(chevron),
+    )
+    const box = make(
+      'div',
+      { className: 'catalogRow' },
+      main,
+      editButton(title, () => (x ? namePiece(l, x, box) : nameLesson(l, box))),
+    )
+    return box
+  }
+  function catalogRows() {
+    const rows = lessons.flatMap((l) => {
+      const visible = visibleItems(l)
+      if (!standalone(l))
+        return !l.items.length || visible.length ? [catalogRow(l)] : []
+      const roots = new Set(
+        visible.filter((x) => !x.rest?.variationOf).map((x) => x.id),
+      )
+      const current =
+        l === lesson() && item() ? family(l, item())[0] : undefined
+      return visible
+        .filter((x) => !roots.has(x.rest?.variationOf))
+        .map((x) => catalogRow(l, x, current))
+    })
+    if (rows.length) return rows
+    return [
+      make(
+        'div',
+        { id: 'emptyCatalog' },
+        icon(note),
+        make('strong', {}, 'Add your first piece'),
+        make(
+          'p',
+          {},
+          'Ask your AI for a song or exercise. Open its Fretroom link, then ask for a variation or a new piece.',
+        ),
+        make(
+          'p',
+          {},
+          keep.place.temporary
+            ? 'Download your work before closing this tab.'
+            : 'Your pieces and variations save automatically ' +
+                (keep.cloud
+                  ? 'to your account.'
+                  : keep.files
+                    ? 'on this computer.'
+                    : 'in this browser.'),
+        ),
+      ),
+    ]
+  }
+  function inside(l) {
+    const back = make(
+      'button',
+      { className: 'back', onclick: () => browse('library') },
+      icon('M20 12H4m7-7-7 7 7 7'),
+      'My Pieces',
+    )
+    const single = standalone(l)
+    const x = item()
+    const rows = [back]
+    if (single && x) {
+      const parts = family(l, x)
+      for (const part of parts) {
+        if (part === parts[1]) rows.push(make('h3', {}, 'Variations'))
+        const box = make(
+          'div',
+          { className: 'catalogRow' },
+          make(
+            'button',
+            {
+              className: 'partName',
+              data: { item: part.id },
+              onclick: () => select(part.id),
+            },
+            ...line(nameOf(part), trouble(l, part)),
+          ),
+          editButton(nameOf(part), () => namePiece(l, part, box)),
+        )
+        rows.push(box)
+      }
+    } else {
+      const label = make('span', { id: 'folderTitle' }, l.name)
+      rows.push(
+        make(
+          'div',
+          { className: 'folderHeading' },
+          label,
+          editButton(l.name, () => nameLesson(l, label)),
+          make(
+            'button',
+            {
+              className: 'editName',
+              title: 'Delete set',
+              ariaLabel: 'Delete ' + l.name,
+              onclick: () => drop(l),
+            },
+            icon(cross),
+          ),
+        ),
+      )
+      rows.push(...lessonList(l))
+    }
+    if (x && !l.broken && !x.raw) {
+      rows.push(
+        make(
           'button',
           {
-            className: 'x',
-            title: 'Delete set',
-            ariaLabel: `Delete ${l.name}`,
+            id: 'addVariation',
+            onclick() {
+              app.keep()
+              const copy = variation(
+                l.items.map(toFile),
+                toFile(x),
+                structuredClone(toFile(x)),
+              )
+              const added = insert(l, fromFile(copy))
+              const row = [
+                ...$('pieceRows').querySelectorAll('[data-item]'),
+              ].find((el) => el.dataset.item === added.id)
+              if (row) namePiece(l, added, row.parentElement)
+            },
           },
-          icon(cross),
-        )
-        x.onclick = () => drop(l)
-        box.append(x)
-      }
-      return box
+          icon(plus),
+          'Add variation',
+        ),
+      )
     }
-    $('tabs').replaceChildren(
-      tab('examples', 'Examples'),
-      ...lessons
-        .filter((l) => !standalone(l))
-        .map((l) => tab(l.id, l.name, l)),
-    )
-    $('library').setAttribute('aria-pressed', String(!!standalone(lesson())))
-    const seen = $('tabs').querySelector('[aria-selected="true"]')
-    seen?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    return rows
   }
   function drop(l) {
     const at = lessons.indexOf(l)
@@ -473,8 +643,11 @@ export async function createSpace(app) {
     clearTimeout(waiting.get(l.id))
     waiting.delete(l.id)
     queue(l.id, () => keep.remove(l.id).catch((e) => toast(e.message)))
-    if (open === l.id) show(lessons[at - 1]?.id ?? lessons[0]?.id ?? 'examples')
-    else tabs()
+    if (open === l.id) {
+      example = app.start(blank)
+      show('examples')
+    }
+    browse('library')
     deleted(l, at)
   }
   function deleted(l, at) {
@@ -525,7 +698,7 @@ export async function createSpace(app) {
     const l = create()
     show(l.id)
     // Its name is the first thing to type.
-    nameLesson(l, $('tabs').querySelector(`[data-tab="${l.id}"] .label`))
+    nameLesson(l, $('folderTitle'))
   }
 
   /* -------------------------------------------------------------- the list */
@@ -567,6 +740,10 @@ export async function createSpace(app) {
     })
   }
   function choose(entry) {
+    app.keep()
+    open = 'examples'
+    view = 'examples'
+    tabs()
     const was = made.get(entry.id),
       // The root is the same one for every scale.
       { root, ...fields } = was?.fields ?? {}
@@ -589,7 +766,7 @@ export async function createSpace(app) {
     })
   }
   function lessonList(l) {
-    const rows = l.items.map((x) => {
+    const rows = visibleItems(l).map((x) => {
       const b = make(
         'button',
         { className: 'piece', data: { item: x.id } },
@@ -614,6 +791,7 @@ export async function createSpace(app) {
         'div',
         { className: 'row', draggable: true },
         b,
+        editButton(nameOf(x), () => namePiece(l, x, box)),
         grip,
         away,
       )
@@ -820,7 +998,7 @@ export async function createSpace(app) {
   let asked
   function question() {
     const l = lesson(),
-      first = !!l && !l.broken && !l.items.length
+      first = view === 'inside' && !!l && !l.broken && !l.items.length
     if (!l || l.broken) adding = undefined
     const what = adding ?? (first ? 'choose' : undefined),
       now = what && [l.id, what, first].join()
@@ -872,10 +1050,18 @@ export async function createSpace(app) {
   }
   function side() {
     if (held) return void late.add(side)
-    const l = lesson(),
-      top = $('list').scrollTop
-    $('list').dataset.mode = l ? 'lesson' : 'examples'
-    $('list').replaceChildren(...(l ? lessonList(l) : examples()))
+    if ($('pieceRows').querySelector('.rename')) return
+    const l = lesson()
+    const top = $('list').dataset.mode === view ? $('list').scrollTop : 0
+    $('list').dataset.mode = view
+    $('pieceRows').replaceChildren(
+      ...(view === 'examples'
+        ? examples()
+        : view === 'inside' && l
+          ? inside(l)
+          : catalogRows()),
+    )
+    $('organize').hidden = view !== 'library' || !lessons.length
     $('list').scrollTop = top
     mark()
     question()
@@ -895,6 +1081,8 @@ export async function createSpace(app) {
   function show(id) {
     app.keep()
     open = id
+    view = id === 'examples' ? 'examples' : 'inside'
+    if ($('fold').ariaExpanded === 'false') $('fold').click()
     adding = undefined
     foldLessons()
     foldTitles()
@@ -903,7 +1091,8 @@ export async function createSpace(app) {
     if (id === 'examples') return app.play(example)
     const l = lesson()
     seen(id)
-    select(on[id] ?? l.items[0]?.id)
+    const visible = visibleItems(l)
+    select(visible.find((x) => x.id === on[id])?.id ?? visible[0]?.id)
   }
   function select(id) {
     app.keep()
@@ -960,7 +1149,7 @@ export async function createSpace(app) {
     }
     button.onclick = () => {
       if (!list.hidden) return fold()
-      list.replaceChildren(...fill())
+      if (fill) list.replaceChildren(...fill())
       list.hidden = false
       button.ariaExpanded = 'true'
       const on = list.querySelector('[aria-checked="true"]') ?? rows()[0]
@@ -1018,9 +1207,16 @@ export async function createSpace(app) {
     })
     tabs()
   }
+  menu($('newPiece'), $('newMenu'))
+  for (const entry of own)
+    $('newLesson').before(
+      row(entry.title, () => api.saveExample(pieceOf(entry))),
+    )
   const foldLessons = menu($('keep'), $('lessons'), () => [
-    row('My Music', () => api.saveExample()),
-    ...lessons.map((l) => row(l.name, () => put(l))),
+    row('My Pieces', () => api.saveExample()),
+    ...lessons
+      .filter((l) => !standalone(l))
+      .map((l) => row(l.name, () => put(l))),
     last(plus, 'New set', () => put(create())),
   ])
 
@@ -1031,8 +1227,8 @@ export async function createSpace(app) {
       now = rowOf(example)
     if (l)
       return [
-        ...l.items.map((x) =>
-          row(nameOf(x), () => select(x.id), x.id === on[open]),
+        ...(standalone(l) && item() ? family(l, item()) : visibleItems(l)).map(
+          (x) => row(nameOf(x), () => select(x.id), x.id === on[open]),
         ),
         last(pencil, 'Rename this', renameItem),
         ...(item() && !l.broken
@@ -1047,7 +1243,7 @@ export async function createSpace(app) {
               }),
             ]
           : []),
-        ...(l.items.length && !l.broken
+        ...(l.items.length && !standalone(l) && !l.broken
           ? [row('Download set', () => downloadSet(l))]
           : []),
       ]
@@ -1065,7 +1261,8 @@ export async function createSpace(app) {
     rename($('naming'), nameOf(x), (name) => {
       $('naming').replaceChildren()
       $('choose').hidden = false
-      x.title = name === titleOf(x) ? undefined : name
+      if (standalone(l) && l.items[0] === x && l.name === x.title) l.name = name
+      x.title = name
       if (item() === x) $('title').textContent = nameOf(x)
       save(l)
       side()
@@ -1110,7 +1307,7 @@ export async function createSpace(app) {
         if (query.has('lesson') || query.has('item'))
           toast(
             'This music isn’t saved here. Try the original browser or open a backup.',
-            'Open music',
+            'Import music',
             () => $('importSet').click(),
             true,
           )
@@ -1120,17 +1317,20 @@ export async function createSpace(app) {
       }
       if (l) {
         open = l.id
+        view = 'inside'
         seen(l.id)
         const x = l.items.find((y) => y.id === query.get('item')) ?? l.items[0]
         on[open] = x?.id
         return x ? [x, placeOf(l, x)] : [{ ...blank, style: 'pick' }]
       }
+      view = 'examples'
       if (!phone.matches)
         unfolded = catalog.find((c) =>
           c.items.some((x) => x.id === rowOf(example)),
         )?.id
       return [example]
     },
+    showLibrary: () => browse('library'),
     draw() {
       tabs()
       side()
@@ -1149,6 +1349,7 @@ export async function createSpace(app) {
           id: x.id,
           title: nameOf(x),
           play: toFile(x).play,
+          ...(x.rest?.variationOf && { variationOf: x.rest.variationOf }),
         })),
       }))
     },
@@ -1162,6 +1363,7 @@ export async function createSpace(app) {
       if (!x) throw Error('Choose an existing piece')
       settle()
       open = l.id
+      view = 'inside'
       adding = undefined
       seen(open)
       tabs()
@@ -1185,22 +1387,35 @@ export async function createSpace(app) {
         throw Error('Still saving a change. Try again in a moment.')
       const l = lesson(doc.id)
       if (l?.broken || l?.rev !== doc.rev)
-        throw Error('Your music changed in another window. Check the latest version and try again.')
+        throw Error(
+          'Your music changed in another window. Check the latest version and try again.',
+        )
+      if (
+        l &&
+        standalone(l) &&
+        l.items[0] &&
+        l.name === l.items[0].title &&
+        doc.items[0]?.id === l.items[0].id &&
+        doc.items[0].title
+      )
+        doc.name = doc.items[0].title
       publishing = true
       sent++
       try {
         const saved = await keep.put(doc)
-        if (saved.conflict) throw Error('Your music changed in another window. Check the latest version and try again.')
+        if (saved.conflict)
+          throw Error(
+            'Your music changed in another window. Check the latest version and try again.',
+          )
         const next = l ?? { id: doc.id }
         if (!l) lessons.push(next)
         Object.assign(next, doc, saved, { items: doc.items.map(fromFile) })
         if (!display) {
-          tabs()
-          side()
-          api.refreshLibrary?.()
+          api.refreshLibrary()
           return saved.rev
         }
         open = doc.id
+        view = 'inside'
         adding = undefined
         seen(open)
         tabs()

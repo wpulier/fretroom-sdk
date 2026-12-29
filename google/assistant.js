@@ -13,7 +13,7 @@ export async function offerConnection(request) {
       {
         name: 'connect_fretroom',
         description:
-          'Only when the user asks for live editing or access to My Music, show Fretroom’s permission prompt. Wait for them to approve it, then check capabilities. Do not click consent buttons yourself.',
+          'Only when the user asks for live editing or access to My Pieces, show Fretroom’s permission prompt. Wait for them to approve it, then check capabilities. Do not click consent buttons yourself.',
         inputSchema: {
           type: 'object',
           properties: {},
@@ -42,16 +42,15 @@ export function browserControl(panel, add, issue, ownsSession) {
     menu,
     space,
     card,
-    notice,
     denied = false
   function disconnect() {
     grant?.abort()
     grant = undefined
     $('connect').dataset.connected = 'false'
     if (menu) menu.textContent = 'Connect assistant'
-    notice?.remove()
     card?.remove()
     card = undefined
+    if (!$('libraryPrompts').childElementCount) $('access').close()
   }
   addEventListener('pagehide', disconnect)
 
@@ -111,15 +110,8 @@ export function browserControl(panel, add, issue, ownsSession) {
       card.remove()
       card = undefined
       space.refreshLibrary()
-      notice = add(
-        $('libraryPrompts'),
-        'p',
-        'Assistant connected · Ask for music in your chat.',
-      )
-      notice.setAttribute('role', 'status')
-      $('shelf').addEventListener('close', () => notice?.remove(), {
-        once: true,
-      })
+      if (!$('libraryPrompts').childElementCount) $('access').close()
+      space.toast('Assistant connected · Ask for music in your chat.')
     } catch {
       if (signal.aborted) return
       controller.abort()
@@ -134,7 +126,7 @@ export function browserControl(panel, add, issue, ownsSession) {
     if (!ownsSession() || !supported()) return 'unavailable'
     if (grant && $('connect').dataset.connected === 'true') return 'connected'
     if (fromTool && denied) return 'declined'
-    if (fromTool && document.querySelector('dialog[open]:not(#shelf)'))
+    if (fromTool && document.querySelector('dialog[open]:not(#access)'))
       return 'busy'
     denied = false
     $('connection').close()
@@ -149,7 +141,7 @@ export function browserControl(panel, add, issue, ownsSession) {
       const message = add(
         card,
         'p',
-        'Your browser assistant can read and edit My Music and control playback until you disconnect, reload or close this tab.',
+        'Your browser assistant can read and edit My Pieces and control playback until you disconnect, reload or close this tab.',
       )
       message.setAttribute('role', 'status')
       const actions = add(card, 'div', '')
@@ -161,7 +153,7 @@ export function browserControl(panel, add, issue, ownsSession) {
         disconnect()
         space.refreshLibrary()
       }
-      $('shelf').addEventListener('close', dismiss, { once: true })
+      $('access').addEventListener('close', dismiss, { once: true })
       add(actions, 'button', 'Not now', dismiss)
       const button = add(
         actions,
@@ -171,7 +163,7 @@ export function browserControl(panel, add, issue, ownsSession) {
       )
       button.className = 'accent'
     }
-    space.showLibrary()
+    if (!$('access').open) $('access').showModal()
     return 'approval_required'
   }
 

@@ -34,7 +34,7 @@
   font-size: 14px;
   line-height: 1.5;
 }
-#welcome:has(#continue:not([hidden])) #greeting {
+#welcome:has(#continue[hidden]) {
   display: none;
 }
 #localSetup summary {
@@ -173,9 +173,6 @@
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 880px) {
-  .space .home {
-    display: none;
-  }
   .space .docs {
     font-size: 12px;
     padding: 0 4px;
@@ -214,7 +211,7 @@
   }
 }
 
-#library[aria-pressed='true'] {
+#tabs [aria-pressed='true'] {
   box-shadow: inset 0 -3px var(--ink);
   border-radius: 0;
 }
@@ -305,10 +302,6 @@
 #shelfPlace {
   font-size: 14px;
 }
-#shelf:has(#libraryPrompts > *) #contents:empty,
-#shelf:has(#libraryPrompts > *):has(#contents:empty) > .actions {
-  display: none;
-}
 #contents > button + button {
   margin-left: 6px;
 }
@@ -321,12 +314,231 @@
   }
 }
 
-body:has(#shelf[open]) #library {
-  box-shadow: inset 0 -3px var(--ink);
-  border-radius: 0;
+/* The sidebar is the catalog. The player stays mounted when browsing. */
+#tabs .studioNav {
+  margin: 0;
+  padding-inline: 15px;
+  font-size: 15px;
+  font-weight: 600;
+  flex: none;
 }
-body:has(#shelf[open]) .tab > [aria-selected='true'] {
-  box-shadow: none;
+#createMenu {
+  display: flex;
+  position: relative;
+}
+#newMenu {
+  right: 0;
+}
+#newMenu button {
+  min-height: 38px;
+}
+#emptyCatalog {
+  padding: 21px 10px;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--muted);
+  text-wrap: pretty;
+}
+#emptyCatalog svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  color: #21594d;
+  stroke-width: 1.65;
+  margin-bottom: 15px;
+}
+#emptyCatalog strong {
+  font-size: 17px;
+  color: var(--ink);
+  letter-spacing: -0.025em;
+}
+#emptyCatalog p {
+  margin: 8px 0 0;
+}
+.catalogRow,
+.folderHeading {
+  display: flex;
+  align-items: center;
+  min-height: 43px;
+  gap: 3px;
+}
+.catalogRow:has(.rename),
+.folderHeading {
+  padding-inline: 10px 0;
+}
+#folderTitle {
+  flex: 1;
+  min-width: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+#pieceRows .rename {
+  max-width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  padding: 5px;
+  margin: 0;
+  outline: 2px solid #21594d;
+  background: white;
+}
+.catalogRow button,
+#list .editName,
+#organize {
+  border: 0;
+  min-width: 0;
+}
+.catalogRow .musicName,
+.catalogRow .partName,
+#organize {
+  flex: 1;
+  gap: 9px;
+  justify-content: start;
+  text-align: left;
+  min-height: 40px;
+  padding: 9px 8px;
+  font-weight: 550;
+  font-size: 15px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.catalogRow .musicName[aria-current='true'] {
+  background: var(--soft);
+}
+.catalogRow .musicName .label {
+  flex: 1;
+}
+.catalogRow svg,
+#list .editName svg,
+#organize svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  stroke-width: 1.7;
+}
+.catalogRow .partName {
+  display: grid;
+}
+.catalogRow .partName small {
+  color: #962d20;
+}
+#list .editName {
+  flex: none;
+  padding: 0;
+  width: 30px;
+  min-height: 32px;
+  opacity: 0.7;
+}
+#list .editName:hover,
+#list .editName:focus-visible {
+  opacity: 1;
+}
+#pieceRows .row .editName {
+  position: absolute;
+  right: 52px;
+  top: 5px;
+  width: 24px;
+  min-height: 26px;
+  background: var(--soft);
+  opacity: 0;
+}
+#pieceRows .row:is(:hover, :focus-within) .editName {
+  opacity: 1;
+}
+#organize {
+  width: 100%;
+  margin-top: 12px;
+  font-size: 14px;
   font-weight: 500;
+  color: var(--muted);
+}
+#access {
+  width: min(94vw, 495px);
+}
+#access .accountCard:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 700px) {
+  #pieceRows {
+    width: 100%;
+  }
+  #list {
+    max-height: max(150px, 32svh);
+  }
+  #list[data-mode='examples'] #pieceRows {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  #emptyCatalog {
+    padding: 6px 8px;
+    line-height: 1.4;
+  }
+  #emptyCatalog p {
+    margin: 4px 0 0;
+  }
+  #emptyCatalog svg {
+    display: inline;
+    vertical-align: -3px;
+    width: 18px;
+    height: 18px;
+    margin: 0 8px 0 0;
+  }
+  #pieceRows .row .editName {
+    opacity: 1;
+    right: 31px;
+  }
+  #pieceRows .row .piece {
+    padding-right: 60px;
+  }
+  #pieceRows .row .grip {
+    display: none;
+  }
+  .space .docs,
+  #newPiece span {
+    display: none;
+  }
+  .space {
+    padding: 0 6px;
+  }
+  #newPiece {
+    margin: 0;
+    padding: 0 8px;
+  }
+  #tabs .studioNav,
+  #connect {
+    padding-inline: 7px;
+    font-size: 14px;
+  }
+  #connect {
+    margin-left: auto;
+  }
+  #createMenu {
+    position: static;
+  }
+  #newMenu {
+    right: 6px;
+  }
+  #fold {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .space .home {
+    font-size: 15px;
+    margin: 0 4px;
+  }
+  #tabs .studioNav,
+  #connect {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  #newPiece {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 365px) {
+  .space .home {
+    display: none;
+  }
 }

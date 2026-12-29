@@ -31,8 +31,8 @@ SCORE = {
 }
 
 TOOLS = {
-    "save_music": ("Save and open a playable score in one call. Only music is required. The app validates and chooses a title, IDs, fingering and loop sections. Return the saved file, set, pieceId and URL. New calls append. To replace, pass set, pieceId and the latest rev together.", {
-        "music": SCORE, "requestId": "string", "title": "string", "set": "string", "pieceId": "string", "rev": "string",
+    "save_music": ("Save and open a playable score in one call. Only music is required. The app validates and chooses a title, IDs, fingering and loop sections. Return the saved file, set, pieceId and URL. New calls append. To replace, pass set, pieceId and the latest rev together. To save alongside the original, pass set, variationOf (source piece ID) and latest rev.", {
+        "music": SCORE, "requestId": "string", "title": "string", "set": "string", "pieceId": "string", "variationOf": "string", "rev": "string",
     }),
     "list": ("List saved sets and their ordered pieces and IDs.", {}),
     "open": ("Reopen a saved set and piece. Use transport to play it.", {"set": "string", "pieceId": "string"}),

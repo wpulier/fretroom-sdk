@@ -25,27 +25,33 @@
         </svg>
       </button>
       <a class="home" href="./">Fretroom</a>
-      <button id="library" class="studioNav">My Music</button>
-      <div
-        id="tabs"
-        role="tablist"
-        aria-label="Examples and your sets"
-      ></div>
-      <button id="newLesson" title="Start an ordered set of pieces">
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="M12 5v14M5 12h14" /></svg
-        ><span>New set</span>
-      </button>
-      <button id="importSet" title="Paste or open music" aria-label="Paste or open music">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>
-        <span>Open music</span>
-      </button>
+      <div id="tabs" role="group" aria-label="Browse">
+        <button id="library" class="studioNav" aria-controls="list" aria-pressed="true">My Pieces</button>
+        <button id="examples" class="studioNav" data-tab="examples" aria-controls="list" aria-pressed="false">Examples</button>
+      </div>
+      <div id="createMenu">
+        <button id="newPiece" aria-haspopup="menu" aria-expanded="false" aria-label="New piece">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          <span>New piece</span>
+        </button>
+        <div id="newMenu" class="menu" role="menu" hidden>
+          <button id="importSet" role="menuitem">Paste reply or import file</button>
+          <button id="fromExample" role="menuitem">Choose an example</button>
+          <button id="newLesson" role="menuitem" class="fresh">New set</button>
+        </div>
+      </div>
       <input type="file" id="setFile" accept=".json,.txt,.md,application/json,text/plain" hidden />
       <button id="connect" class="studioNav" aria-haspopup="dialog">Local</button>
       <a class="docs" href="guide.html">Docs</a>
     </header>
     <main>
-      <nav id="list" aria-label="What to play"></nav>
+      <nav id="list" aria-label="What to play">
+        <div id="pieceRows"></div>
+        <button id="organize" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5.5 5.5"/></svg>
+          Search &amp; organize
+        </button>
+      </nav>
       <div
         id="listEdge"
         class="edge"
@@ -57,7 +63,6 @@
       ></div>
       <section class="room" aria-label="Guitar">
         <section id="welcome" hidden>
-          <p id="greeting">Choose an example or open the music link in your chat.</p>
           <button id="continue" hidden></button>
         </section>
         <div class="head">
@@ -182,7 +187,7 @@
             <button id="keep" aria-haspopup="menu" aria-expanded="false" hidden>
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M12 5v14M5 12h14" /></svg
-              ><span>Add<span> to a set</span></span>
+              ><span>Save<span> to…</span></span>
             </button>
             <div id="lessons" class="menu" role="menu" hidden></div>
           </div>
@@ -568,16 +573,17 @@
       <p id="changeName"></p>
       <div class="actions">
         <button class="accent" id="replaceMusic">Update this piece</button>
+        <button id="variationMusic">Save as variation</button>
         <button id="separateMusic">Keep both</button>
       </div>
     </dialog>
     <dialog id="musicDialog" class="studioDialog" aria-labelledby="musicHeading">
-      <form method="dialog"><h2 id="musicHeading">Open music</h2><button aria-label="Close">✕</button></form>
+      <form method="dialog"><h2 id="musicHeading">Import music</h2><button aria-label="Close">✕</button></form>
       <p>Paste your chat reply, copy the link address or drop a music file here.</p>
       <textarea id="reply" rows="6" aria-label="Music from chat" placeholder="Your music link or reply" spellcheck="false"></textarea>
       <div class="actions">
-        <select id="destination" aria-label="Save to"><option value="new">My Music</option><option value="replace">Update this piece</option><option value="add">Add to current set</option></select>
-        <button id="readMusic" class="accent">Open music</button><button id="browseMusic">Choose file</button>
+        <select id="destination" aria-label="Save to"><option value="new">My Pieces</option><option value="replace">Update this piece</option><option value="variation">Save as variation</option><option value="add">Add to current set</option></select>
+        <button id="readMusic" class="accent">Import music</button><button id="browseMusic">Choose file</button>
       </div>
       <p role="alert" id="importError"></p>
       <div class="actions">
@@ -586,10 +592,13 @@
         <button hidden id="exportMusic">Download backup</button>
       </div>
     </dialog>
-    <dialog id="shelf" class="studioDialog" aria-labelledby="myTitle">
-      <form method="dialog"><h2 id="myTitle">My Music</h2><button aria-label="Close">✕</button></form>
-      <p id="shelfPlace" role="status"></p>
+    <dialog id="access" class="studioDialog" aria-labelledby="accessTitle">
+      <form method="dialog"><h2 id="accessTitle">My Pieces</h2><button aria-label="Close">✕</button></form>
       <div id="libraryPrompts"></div>
+    </dialog>
+    <dialog id="shelf" class="studioDialog" aria-labelledby="myTitle">
+      <form method="dialog"><h2 id="myTitle">My Pieces</h2><button aria-label="Close">✕</button></form>
+      <p id="shelfPlace" role="status"></p>
       <div class="actions">
         <input type="search" id="findMusic" aria-label="Search music" placeholder="Search music" />
         <select id="filterMusic" aria-label="Show music"></select>
@@ -607,7 +616,7 @@
       <div id="account"></div>
       <details id="localSetup" hidden>
         <summary>Connect a local assistant</summary>
-        <p>For Codex or Claude Code on your device. The local player keeps music in your own folder. Download a copy from My Music to move a piece between players.</p>
+        <p>For Codex or Claude Code on your device. The local player keeps music in your own folder. Download a copy from My Pieces to move a piece between players.</p>
         <button class="accent" id="copySetup">Copy setup for local AI</button>
         <a class="button" id="getLocal" download>Download local player</a>
         <small id="integrity"></small>

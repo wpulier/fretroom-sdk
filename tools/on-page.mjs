@@ -17,7 +17,7 @@ export async function unfold(page, id) {
   if (!shelf) throw Error('There is no example ' + id)
   await page.evaluate(() => {
     const tab = document.querySelector('[data-tab=examples]')
-    if (tab.ariaSelected !== 'true') tab.click()
+    if (tab.ariaPressed !== 'true') tab.click()
     if (document.querySelector('#fold').ariaExpanded !== 'true')
       document.querySelector('#fold').click()
   })

@@ -163,7 +163,7 @@ try {
   await page.goto(studio)
   await settled(page)
   await shot('empty')
-  assert.ok(await page.isVisible('#welcome'))
+  assert.ok(await page.isVisible('#emptyCatalog'))
   assert.equal(await music(), null)
   assert.equal(await page.getByText('Copy for AI', { exact: true }).count(), 0)
   assert.equal(await page.innerText('#connect'), 'Local')
@@ -228,11 +228,13 @@ try {
     { polling: 50 },
   )
   await click('play')
+  await click('newPiece')
   await click('importSet')
   await pasteReply(first)
   await page.locator('#musicDialog').waitFor({ state: 'hidden' })
   await settled(page)
   assert.equal((await music())[0].items.length, 1)
+  await click('newPiece')
   await click('importSet')
   await pasteReply(answer)
   await page.locator('#editChoice').waitFor()
@@ -275,6 +277,7 @@ try {
   assert.equal(await page.textContent('#points'), '13.33s – 26.67s')
   await shot('play')
   await click('library')
+  await click('organize')
   await page.getByLabel('Favorite Gentle Morning', { exact: true }).click()
   page.once('dialog', (d) => d.accept('Warmups'))
   await click('addCollection')
@@ -285,6 +288,7 @@ try {
   await page.selectOption('#filterMusic', { label: 'Warmups' })
   assert.equal(await page.locator('#contents .studioRow').count(), 1)
   await page.keyboard.press('Escape')
+  await click('newPiece')
   await click('importSet')
   await page.fill(
     '#reply',
@@ -403,6 +407,7 @@ try {
   if (process.env.FLAT) {
     // The same conversation supplied a song and a lesson when links were blocked.
     const openScore = async (score) => {
+      await click('newPiece')
       await click('importSet')
       await page.fill(
         '#reply',

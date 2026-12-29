@@ -9,7 +9,7 @@ python3 control.py save_music '{"kind":"scale","root":"C","family":"major","bpm"
 python3 control.py save_music - < score.json
 ```
 
-Run these from the application folder. The app checks playability, saves the editable score, opens it and returns the file, set, piece ID, revision and local link. Report where it was saved. The player handles playback when the user presses Play. A new piece goes into **My Music** unless you specify a set. To choose a set, use its ID in `set`. A new ID creates a set. Supply `title` to name the piece. Omitting `pieceId` appends a new piece. To replace a score, include its `set`, `pieceId` and latest `rev` together. A conflict leaves the existing file intact.
+Run these from the application folder. The app checks playability, saves the editable score, opens it and returns the file, set, piece ID, revision and local link. Report where it was saved. The player handles playback when the user presses Play. A new piece goes into **My Pieces** unless you specify a set. To choose a set, use its ID in `set`. A new ID creates a set. Supply `title` to name the piece. Omitting `pieceId` appends a new piece. To replace a score, include its `set`, `pieceId` and latest `rev` together. To keep a variation alongside the original, pass `set`, `variationOf` (the source piece ID) and the latest `rev`, omitting `pieceId`. A conflict leaves the existing file intact.
 
 With the app closed, a new file here such as `warmup.json` can contain just the score. The filename gives it a name. It opens as a set with one piece named by the file and ID `score`. Opening the file leaves the source intact. Saving a change from the player writes the normal set format. Use `python3 start.py check` for file structure. The player checks playability on load.
 
@@ -33,7 +33,7 @@ For new SDK work use `play: "music"` with the editable score. A song supplies it
 loop sections. Camera cues and instructions are optional.
 
 Each set lives in one `<name>.json` file here. Older lesson files still open.
-The app shows new sets as tabs within two seconds.
+New sets appear as rows in the **My Pieces** sidebar. Select a row to see its pieces. Use the back arrow to return to the catalog.
 
 - Add a piece by appending an entry to `items`.
 - To start another set, use a new filename with lowercase letters, numbers and dashes.
@@ -223,7 +223,7 @@ A choice whose note has moved or gone falls away.
 
 ## Saved music
 
-A set is an ordered list of pieces. Each piece can be a song, a scale, an arpeggio or anything else you want to loop. Keep a fixed score, give its sections names and IDs, and leave the camera to the player by default. Captions, timed shots and teaching instructions are optional. Choose **Open music** to load SDK JSON. The title menu offers **Save a copy** and **Download set**. Your existing lesson files are sets and stay in this folder.
+A set is an ordered list of pieces. Each piece can be a song, a scale, an arpeggio or anything else you want to loop. Keep a fixed score, give its sections names and IDs, and leave the camera to the player by default. Captions, timed shots and teaching instructions are optional. Choose **New piece → Paste reply or import file** to load SDK JSON. The title menu offers **Save a copy** and **Download set**. Your existing lesson files are sets and stay in this folder.
 
 With a connected assistant, use `python3 control.py list` to find the IDs, then `python3 control.py open '{"set":"my-set","pieceId":"my-piece"}'` to reopen a piece. The names `lesson`, `item` and `itemId` continue to work with inspect and editing commands. For a song without custom phrases, the player derives the loop list from the sections. Use `transport` with `{"action":"play","section":"b"}` to loop one section, or `{"action":"play","loop":true,"at":0}` for the whole piece.
 

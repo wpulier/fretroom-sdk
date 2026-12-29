@@ -254,3 +254,18 @@ export function named(items, versions = []) {
     return { ...item, id: 'item-' + n }
   })
 }
+
+// Variations share their original's file, with a separate ID and practice state.
+// Always attach to the original, even when the source is itself a variation.
+export function variation(items, source, piece, title) {
+  const root =
+    items.find((x) => x.id === source.variationOf && !x.variationOf) ?? source
+  const names = new Set(items.map((x) => x.title))
+  if (!title || names.has(title)) {
+    const base = root.title ? root.title + ' · ' : ''
+    let n = 1
+    do title = base + 'Variation ' + n++
+    while (names.has(title))
+  }
+  return { ...piece, title, variationOf: root.id }
+}

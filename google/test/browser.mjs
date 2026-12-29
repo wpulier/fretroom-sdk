@@ -205,16 +205,16 @@ try {
     .locator('#email-input')
     .fill('test-' + crypto.randomUUID() + '@example.test')
   await login.locator('#sign-in').click({ timeout: 6000 })
-  await button('Save to My Music').waitFor()
+  await button('Save to My Pieces').waitFor()
   await settled(page)
-  assert.equal(await page.isVisible('#shelf'), true)
+  assert.equal(await page.isVisible('#access'), true)
   assert.equal(await page.isVisible('#connection'), false)
   await onlyRequest()
   await capture('library')
   if (process.env.TEST_STORAGE === 'fixture') assert.deepEqual(mockDatabase, {})
-  await button('Save to My Music').click()
+  await button('Save to My Pieces').click()
   await page.locator('#libraryPrompts:empty').waitFor({ state: 'attached' })
-  await page.locator('#contents .musicName').waitFor()
+  await page.locator('#pieceRows .musicName').waitFor()
   assert.equal(await page.innerText('#shelfPlace'), 'Synced')
   assert.equal(await page.locator('#tabs [data-tab]').count(), 1)
   assert.equal(page.url(), studio)
@@ -230,7 +230,7 @@ try {
   assert.equal(await page.innerText('#title'), 'Local')
   assert.equal(page.url(), cloudPiece)
   console.log(
-    'PASS optional copy into My Music, no new set or forced playback, exact piece bookmark',
+    'PASS optional copy into My Pieces, no new set or forced playback, exact piece bookmark',
   )
   const other = await session(false)
   const fresh = await other.newPage()
@@ -244,7 +244,7 @@ try {
   )
   await fresh.getByText('Return to studio').click()
   await fresh.goto(studio + '#my-music')
-  await fresh.getByText('Open My Music', { exact: true }).waitFor()
+  await fresh.getByText('Open My Pieces', { exact: true }).waitFor()
   assert.equal(
     await fresh.evaluate(() => localStorage.getItem('fretroom.lessons')),
     null,
@@ -253,7 +253,7 @@ try {
   await fresh.getByRole('button', { name: 'Continue with Google' }).click()
   const login2 = await ready
   await login2.locator('.js-reuse-account').first().click()
-  await fresh.locator('#shelf[open] .musicName').waitFor()
+  await fresh.locator('#pieceRows .musicName').waitFor()
   await settled(fresh)
   assert.equal(await fresh.innerText('.musicName'), 'Local')
   await fresh.locator('.musicName').click()
@@ -265,11 +265,12 @@ try {
   )
   await other.close()
   console.log(
-    'PASS unsupported browser fallback, second profile opens My Music after sign-in, guitar restored',
+    'PASS unsupported browser fallback, second profile opens My Pieces after sign-in, guitar restored',
   )
   await page.goto(studio)
   await settled(page)
-  await page.locator('#shelf[open]').waitFor()
+  await page.locator('#list[data-mode=library] .musicName').waitFor()
+  assert.equal(await page.locator('dialog[open]').count(), 0)
   await onlyRequest()
   assert.deepEqual(await call('connect_fretroom', {}), {
     status: 'approval_required',
@@ -310,6 +311,20 @@ try {
   assert.equal(edit.pieceId, saved.pieceId)
   await settled(page)
   await call('undo', {})
+  const parent = (await call('list', {})).sets.find((s) => s.id === saved.set)
+  const variation = await call('save_music', {
+    set: parent.id,
+    rev: parent.rev,
+    variationOf: saved.pieceId,
+    title: 'Another key',
+    music: { kind: 'scale', root: 'E', family: 'major' },
+  })
+  assert.ok(variation.ok, JSON.stringify(variation))
+  await settled(page)
+  assert.deepEqual(await page.locator('#pieceRows .partName').allTextContents(), ['In the studio', 'Another key'])
+  await page.click('#pieceRows .back')
+  assert.deepEqual(await page.locator('#pieceRows .musicName').allTextContents(), ['Local', 'In the studio'])
+  console.log('PASS authorized assistant adds a variation to the correct row')
   const legacy = crypto.randomUUID()
   const copied = await call('apply', {
     set: legacy,
@@ -330,7 +345,7 @@ try {
     'true',
   )
   console.log(
-    'PASS single-piece sets from earlier sign-ins retain their bookmarks under My Music',
+    'PASS single-piece sets from earlier sign-ins retain their bookmarks under My Pieces',
   )
   await button('Account').click()
   await button('Disconnect assistant').click()
@@ -369,12 +384,12 @@ try {
   await button('Keep local').click()
   await button('Not now').click()
   await onlyRequest()
-  assert.equal(await page.isVisible('#shelf'), true)
+  assert.equal(await page.isVisible('#access'), false)
   assert.deepEqual(
     (await page.locator('.musicName').allTextContents()).sort(),
     ['In the studio', 'Local', 'Sync Check'],
   )
-  await page.locator('#shelf [aria-label=Close]').click()
+  assert.equal(await page.locator('dialog[open]').count(), 0)
   await button('Account').click()
   await button('Sign out').click()
   await page.locator('#connect[data-local]').waitFor()

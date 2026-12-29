@@ -57,7 +57,7 @@ function unsupported(showLibrary) {
     'p',
     'This browser can’t connect your assistant directly. Ask for an Open in Fretroom link in chat to play or update music.',
   )
-  add(dialog, 'button', showLibrary ? 'My Music' : 'Return to studio', () => {
+  add(dialog, 'button', showLibrary ? 'My Pieces' : 'Return to studio', () => {
     dialog.close()
     showLibrary?.()
   }).className = 'accent'
@@ -77,7 +77,7 @@ function copySettings(prefs, local, target, item, targetItem = item) {
 function login(auth, panel, place) {
   const dialog = $('connection')
   const normal =
-    'Sign in to open My Music and sync across devices. Music on this device stays here unless you choose to copy it.'
+    'Sign in to open My Pieces and sync across devices. Music on this device stays here unless you choose to copy it.'
   let next = '#my-music',
     dismissed = false,
     signingIn = false
@@ -136,12 +136,12 @@ function login(auth, panel, place) {
         ? 'Sign in to connect your assistant'
         : hash === '#session-ended'
           ? 'Sign in again'
-          : 'Open My Music'
+          : 'Open My Pieces'
       issue(
         intent(hash)
           ? 'Continue with Google, then choose whether to let your assistant edit music in this tab.'
           : hash === '#session-ended'
-            ? 'Your session ended. Sign in to return to My Music or keep playing locally.'
+            ? 'Your session ended. Sign in to return to My Pieces or keep playing locally.'
             : normal,
       )
       $('localSetup').hidden = true
@@ -155,7 +155,11 @@ function login(auth, panel, place) {
       return 'approval_required'
     })
     return (hash) => {
-      if (!intent(hash) && hash !== '#my-music' && hash !== '#session-ended')
+      if (
+        !intent(hash) &&
+        !['#my-music', '#my-pieces'].includes(hash) &&
+        hash !== '#session-ended'
+      )
         return false
       consume()
       prompt(hash)
@@ -165,7 +169,7 @@ function login(auth, panel, place) {
 }
 
 // Keep the choice inside the account library. A single local piece belongs in
-// My Music, and never needs a new named set or a redirect to a score.
+// My Pieces, and never needs a new named set or a redirect to a score.
 function offerCopy(storage, space, uid) {
   let requested
   try {
@@ -182,10 +186,11 @@ function offerCopy(storage, space, uid) {
   } catch {}
   if (!piece) return
   if (space.hasCopy(piece)) return
-  $('shelfPlace').textContent = 'Signed in · This piece is still on this device.'
+  $('shelfPlace').textContent =
+    'Signed in · This piece is still on this device.'
   const box = add($('libraryPrompts'), 'section', '')
   box.className = 'accountCard'
-  add(box, 'h3', 'Save “' + (piece.title || 'this piece') + '” to My Music?')
+  add(box, 'h3', 'Save “' + (piece.title || 'this piece') + '” to My Pieces?')
   const message = add(
     box,
     'p',
@@ -195,19 +200,24 @@ function offerCopy(storage, space, uid) {
   const actions = add(box, 'div', '')
   actions.className = 'actions'
   const dismiss = () => {
+    if (!box.isConnected) return
     box.remove()
-    if (!savedId) $('shelfPlace').textContent = 'Local copy kept on this device.'
+    if (!$('libraryPrompts').childElementCount) $('access').close()
+    if (!savedId)
+      $('shelfPlace').textContent = 'Local copy kept on this device.'
     space.refreshLibrary()
   }
+  $('access').addEventListener('close', dismiss, { once: true })
+  $('access').showModal()
   const skip = add(actions, 'button', 'Keep local', dismiss)
   let savedId
-  add(actions, 'button', 'Save to My Music', async () => {
+  add(actions, 'button', 'Save to My Pieces', async () => {
     skip.disabled = true
     try {
       if (!savedId) {
         const doc = space.read('music') ?? {
           id: 'music',
-          name: 'My Music',
+          name: 'My Pieces',
           created: Date.now(),
           items: [],
         }
@@ -298,7 +308,7 @@ export async function connect(place) {
     const sets = localMusic()
     if (!sets.length)
       return issue(
-        'No music in this browser. Use Open music to import a backup.',
+        'No music in this browser. Use New piece → Paste reply or import file to import a backup.',
       )
     if (
       !confirm(
@@ -338,7 +348,8 @@ export async function connect(place) {
     const home = !location.search && !location.hash
     if (home) space.showLibrary()
     return (hash) => {
-      if (!intent(hash) && hash !== '#my-music') return false
+      if (!intent(hash) && !['#my-music', '#my-pieces'].includes(hash))
+        return false
       consume()
       if (!intent(hash)) space.showLibrary()
       else if (!supported()) unsupported(space.showLibrary)

@@ -411,7 +411,7 @@ try {
   const savedScore = JSON.parse(JSON.parse(message).result.content[0].text)
   assert.equal(savedScore.ok, true, JSON.stringify(savedScore))
   assert.equal(savedScore.set, 'music')
-  assert.equal(savedScore.setName, 'My Music')
+  assert.equal(savedScore.setName, 'My Pieces')
   assert.equal(savedScore.file, join(home, 'lessons', 'music.json'))
   assert.deepEqual(
     savedScore.sections.map((p) => p.id),
@@ -503,6 +503,23 @@ try {
     false,
   )
   assert.equal(stored().items.length, 3)
+  const variation = {
+    set: one.set, rev: one.rev, variationOf: one.pieceId, title: 'Alternative',
+    music: { kind: 'scale', root: 'F', family: 'major' },
+  }
+  assert.equal((await cli('save_music', {...variation, pieceId: one.pieceId})).ok, false)
+  assert.equal((await cli('save_music', {...variation, variationOf: 'missing'})).ok, false)
+  const alt = await cli('save_music', variation)
+  assert.ok(alt.ok, JSON.stringify(alt))
+  assert.notEqual(alt.pieceId, one.pieceId)
+  assert.equal(stored().items.at(-1).variationOf, one.pieceId)
+  assert.equal(stored().items[2].music.root, 'C')
+  assert.equal((await cli('save_music', variation)).ok, false)
+  assert.equal(stored().items.length, 4)
+  assert.deepEqual(await page.locator('#list .partName').allTextContents(), [one.title, 'Alternative'])
+  assert.equal((await cli('undo', {})).pieceId, one.pieceId)
+  assert.equal(stored().items.length, 3)
+  console.log('PASS connected variation, original, stale revision, Undo and sidebar')
   const collection = await cli('collections', {
     action: 'create',
     name: 'Warmups',

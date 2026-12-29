@@ -24,7 +24,7 @@ PARTS = r"intro|verse|pre-?chorus|chorus|refrain|bridge|solo|outro"
 HEADING = re.compile(rf"\s*((?:{PARTS})\b[^:]{{0,12}}):?\s*", re.IGNORECASE)
 SHAPE = "Write six frets from the low E string, like x32010."
 # What only the page writes.
-HIDDEN = ("id", "play", "view", "layers", "labels")
+HIDDEN = ("id", "variationOf", "play", "view", "layers", "labels")
 
 
 def said(value):
@@ -464,7 +464,7 @@ class Check:
         """What a single field can be."""
         allowed = self.known["values"].get(f"{field}.{play}", self.known["values"].get(field))
         kinds = {"thumb": bool, "ring": bool, "layers": dict, "shapes": dict, "fingers": list}
-        if field in ("title", "id"):
+        if field in ("title", "id", "variationOf"):
             if not isinstance(value, str):
                 yield f"“{field}” has to be text."
         elif field in ("sheet", "notes", "tab"):
