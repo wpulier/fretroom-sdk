@@ -228,13 +228,11 @@ try {
     { polling: 50 },
   )
   await click('play')
-  await click('newPiece')
   await click('importSet')
   await pasteReply(first)
   await page.locator('#musicDialog').waitFor({ state: 'hidden' })
   await settled(page)
   assert.equal((await music())[0].items.length, 1)
-  await click('newPiece')
   await click('importSet')
   await pasteReply(answer)
   await page.locator('#editChoice').waitFor()
@@ -284,17 +282,17 @@ try {
   await originalRow.hover()
   await actions.selectOption('create')
   assert.ok(await page.isHidden('#shelf'))
-  assert.deepEqual(await page.locator('#list .collection').allTextContents(), [
-    'Favorites',
+  assert.deepEqual(await page.locator('#list .folder .label').allTextContents(), [
     'Warmups',
+    'Favorites',
   ])
   for (const name of ['Favorites', 'Warmups']) {
-    await page.locator('#list .collection', { hasText: name }).click()
-    assert.equal(await page.innerText('#filterMusic option:checked'), name)
-    assert.equal(await page.locator('#contents .studioRow').count(), 1)
-    await page.keyboard.press('Escape')
+    const folder = page.getByRole('button', { name, exact: true })
+    await folder.click()
+    assert.equal(await folder.getAttribute('aria-expanded'), 'true')
+    assert.equal(await page.locator('.folderBody .piece').innerText(), 'Gentle Morning')
+    assert.ok(await page.isHidden('#shelf'))
   }
-  await click('newPiece')
   await click('importSet')
   await page.fill(
     '#reply',
@@ -413,7 +411,6 @@ try {
   if (process.env.FLAT) {
     // The same conversation supplied a song and a lesson when links were blocked.
     const openScore = async (score) => {
-      await click('newPiece')
       await click('importSet')
       await page.fill(
         '#reply',

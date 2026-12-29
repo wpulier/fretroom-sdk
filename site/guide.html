@@ -320,13 +320,14 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           and ask for music. Follow <strong>Open in Fretroom</strong> and press <strong>Play</strong>.
           If your chat can’t read the <a href="SKILL.md">Fretroom guide</a>, choose
           <strong>Copy full instructions</strong> and paste those into the chat.
-          You can also paste the reply or open a music file in <a href="playground.html#paste">New piece → Paste reply or import file</a>.
+          You can also paste the reply or open a music file in <a href="playground.html#paste">Import</a>.
           Choose <strong>Loop passage</strong> to repeat bars or mark A and B. Change speed and camera as you practice.
         </p>
         <p>
-          Choose <strong>New piece</strong> in the sidebar to start or import music. <strong>Search</strong> finds music by name and links to recent plays.
-          Select the piece title to play the original or choose a version beneath it. Hover over a piece or focus it to reveal <strong>More</strong>. On touchscreens, select the piece first.
-          Use <strong>More</strong> to rename the piece, mark it as a favorite or add it to a collection.
+          Choose <strong>Create</strong> and name the new folder. Its first lesson starts blank.
+          Use <strong>Add music</strong> to pick an example or write TAB, or use <strong>Ask AI</strong> to describe what you want to learn.
+          Open a folder to see its lessons. Use <strong>Add lesson</strong> to add another.
+          Hover over a lesson, focus it or tap it to reveal <strong>More</strong> for renaming, saving a version or linking to another folder.
           Choose <strong>Ask about this piece</strong> to copy just that music and your practice settings.
           Confirm an update to keep your place. <strong>History</strong> lets you restore earlier versions.
           Download your music before clearing browser storage or changing devices.
@@ -336,19 +337,16 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
         </p>
         <h3>Use the Playground</h3>
         <p>
-          <strong>Examples</strong> beside <strong>Docs</strong> holds songs, chords, scales, arpeggios and
-          techniques. Each plays with a pick, with pick and fingers, or with
-          bare fingers. Choose <strong>All pieces</strong> to return to your library. Choose <strong>New piece → New set</strong> to collect your own music.
-          Use the pencil to rename the set. Choose <strong>Add a piece</strong>
-          for examples, a music loop, your own TAB or chords with lyrics.
+          <strong>Examples</strong> at the bottom left holds songs, chords, scales, arpeggios and
+          techniques. Choose <strong>My music</strong> to return. Open a folder and choose <strong>Edit → Rename folder</strong> to change its name.
           Drag pieces to change their order.
         </p>
         <p>
-          Choose <strong>New piece → Paste reply or import file</strong> for an SDK score, piece or set in JSON.
+          Choose <strong>Import</strong> for an SDK score, piece or folder in JSON.
           Select <strong>Whole piece</strong> or a section to loop.
           Change the view and switch between notes, intervals and finger numbers
-          as it plays. Use <strong>More → New version</strong> to try changes alongside the original. The set title menu offers <strong>Download set</strong> for sharing.
-          This website saves sets in your browser.
+          as it plays. Use <strong>More → New version</strong> to try changes alongside the original. The folder menu offers <strong>Download folder</strong> for sharing.
+          This website saves folders in your browser.
           The <a href="#space">local player</a> saves them in the
           <code>lessons/</code> folder. Your assistant can put an SDK score
           there as a new JSON file. With the page open, a single
@@ -370,7 +368,7 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           JavaScript shows the code for your app. Hands moves a single finger,
           and Inspect reports the current string and hand positions. <strong>Export cues</strong>
           downloads a version 2 document for <a href="#lessons">createLesson</a>.
-          Use <strong>Download set</strong> to keep the editable scores.
+          Use <strong>Download folder</strong> to keep the editable scores.
         </p>
         <h2 id="motions">Direct a performance</h2>
         <p>
@@ -1000,7 +998,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
-          <dt>3.15.6</dt><dd>Create music, save versions, and add favorites and collections directly from the sidebar.</dd>
+          <dt>3.15.6</dt><dd>Create folders with blank lessons, browse Examples at the bottom left and rename music with a connected assistant.</dd>
           <dt>3.15.5</dt><dd>Browse My Pieces and Examples in the sidebar. Rename pieces and keep playable variations alongside the original.</dd>
           <dt>3.15.4</dt><dd>Google sign-in opens My Music. Choose which local piece to save and when to allow a browser assistant to edit music in this tab.</dd>
           <dt>3.15.3</dt><dd>Choose Acoustic or Electric and a camera angle as soon as the studio opens. Use Loop passage for a count-in or metronome.</dd>

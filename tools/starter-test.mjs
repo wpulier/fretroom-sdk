@@ -299,7 +299,6 @@ async function lessons(page, mode, origin) {
   const files = () => readdirSync(folder).filter((x) => x.endsWith('.json'))
   const before = files().length
   await page.click('#newPiece')
-  await page.click('#newLesson')
   await page.keyboard.type('Mine ' + mode)
   await page.keyboard.press('Enter')
   for (let i = 0; files().length === before; i++) {
@@ -323,7 +322,6 @@ async function lessons(page, mode, origin) {
   })
   const file = join(folder, `agent-${mode}.json`)
   writeFileSync(file, text)
-  await page.click('#library')
   const tab = page.locator('#pieceRows .label', { hasText: 'By an agent ' + mode })
   await tab.waitFor({ timeout: Number(process.env.STARTER_TIMEOUT_MS || 3500) })
   await tab.click()

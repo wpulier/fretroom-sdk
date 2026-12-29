@@ -339,6 +339,17 @@ try {
   await settled(page)
   assert.equal(await page.innerText('#title'), 'In the studio')
   assert.equal(await page.isVisible('#shelf'), false)
+  const active = (await call('list', {})).standalone.find((p) => p.current)
+  assert.equal(active.pieceId, saved.pieceId)
+  assert.equal(active.kind, 'scale')
+  const renamed = await call('rename', {
+    set: active.set, pieceId: active.pieceId, rev: active.rev, name: 'Scale exercise',
+  })
+  assert.equal(renamed.ok, true)
+  assert.equal(await page.innerText('#title'), 'Scale exercise')
+  assert.equal(page.url(), saved.url)
+  saved.rev = (await call('undo', {})).rev
+  assert.equal(await page.innerText('#title'), 'In the studio')
   const edit = await call('save_music', {
     set: saved.set,
     rev: saved.rev,

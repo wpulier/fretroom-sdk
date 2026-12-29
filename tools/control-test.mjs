@@ -230,6 +230,8 @@ try {
     .map((line) => JSON.parse(line).result)
   assert.equal(hello.serverInfo.name, 'fretroom')
   assert.ok(list.tools.some((t) => t.name === 'collections'))
+  assert.deepEqual(list.tools.find((t) => t.name === 'rename').inputSchema.required,
+    ['set', 'rev', 'name'])
   assert.ok(list.tools.some((t) => t.name === 'open_studio'))
   assert.deepEqual(
     list.tools.find((t) => t.name === 'save_music').inputSchema.required,
@@ -345,7 +347,7 @@ try {
     assert.equal(now.document.items.length, 3)
     assert.notEqual(now.pieceId, 'two-voices')
     const download = page.waitForEvent('download')
-    await choose('Download set')
+    await choose('Download folder')
     const downloaded = readFileSync(await (await download).path())
     const exported = JSON.parse(downloaded)
     assert.equal(exported.items.length, 3)
@@ -595,6 +597,53 @@ try {
       'PASS fingerpicking, simplify, loop bars 3–4 at 60%, harder variation, Undo and resume',
     )
   }
+  // Create on the page, then locate, name and fill exactly that lesson by voice or chat.
+  await page.click('#newPiece')
+  await page.fill('#pieceRows .rename', 'Picking studies')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(async () =>
+    (await (await fetch('lessons')).json()).some((l) => l.name === 'Picking studies'),
+  )
+  const draft = (await cli('list')).folders.find((f) => f.name === 'Picking studies')
+  assert.equal(draft.lessons.length, 1)
+  assert.equal(draft.lessons[0].empty, true)
+  assert.equal(draft.lessons[0].current, true)
+  const set = draft.set, pieceId = draft.lessons[0].pieceId
+  const folder = await cli('rename', { set, rev: draft.rev, name: 'Daily practice' })
+  assert.equal(folder.ok, true, JSON.stringify(folder))
+  assert.equal((await cli('rename', { set, pieceId, rev: draft.rev, name: 'Stale' })).ok, false)
+  const lesson = await cli('rename', { set, pieceId, rev: folder.rev, name: 'First steps' })
+  assert.equal(lesson.ok, true, JSON.stringify(lesson))
+  assert.equal(await page.innerText('#title'), 'First steps')
+  const music = { kind: 'scale', root: 'D', family: 'major', bpm: 60 }
+  const filled = await cli('save_music', { music })
+  assert.equal(filled.pieceId, pieceId, JSON.stringify(filled))
+  assert.equal(filled.set, set)
+  assert.equal(filled.title, 'First steps')
+  assert.equal(filled.setName, 'Daily practice')
+  const updatedFolder = (await cli('list')).folders.find((f) => f.set === set)
+  assert.equal(updatedFolder.lessons.length, 1)
+  assert.ok(!updatedFolder.lessons[0].empty)
+  const next = await cli('rename', { set, pieceId, rev: filled.rev, name: 'D major' })
+  assert.ok(next.ok)
+  assert.equal((await inspect()).document.items[0].music.root, 'D')
+  await cli('undo')
+  assert.equal((await inspect()).document.items[0].title, 'First steps')
+  const made = await cli('save_music', {
+    folderName: 'Other studies', title: 'First steps', music: { ...music, root: 'G' },
+  })
+  assert.equal(made.setName, 'Other studies', JSON.stringify(made))
+  assert.notEqual(made.set, set)
+  const directory = await cli('list')
+  for (const [name, root] of [['Daily practice', 'D'], ['Other studies', 'G']]) {
+    const target = directory.folders.find((f) => f.name === name)
+      .lessons.find((l) => l.title === 'First steps')
+    assert.equal(target.root, root)
+    const opened = await cli('open', { set: target.set, pieceId: target.pieceId })
+    assert.equal(opened.folderName, name)
+    assert.equal((await inspect()).document.items[0].music.root, root)
+  }
+  console.log('PASS assistant locates, renames and fills a blank lesson, rejects stale revisions and undoes a rename')
   assert.deepEqual(errors, [])
   console.log(
     'PASS packaged local controls, revisions, practice, previews, reload, MCP',

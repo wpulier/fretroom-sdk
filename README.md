@@ -12,17 +12,17 @@ Turn chords, note events and timed gestures into a playable guitar in a browser.
 
 The message links to [Fretroom’s guitar guide](https://fretroom-b4428cdf.firebaseapp.com/SKILL.md). If your chat can’t read links, choose **Copy full instructions** after copying, or use the arrow beside **Copy for AI** to download the guide and attach it.
 
-If you paste without a request, the assistant should offer the [Practice Studio](https://fretroom-b4428cdf.firebaseapp.com/playground.html) and ask what you want to play. If a chat client blocks the link, choose **New piece → Paste reply or import file** in the studio. Paste the whole reply or drop in the music file. No installation or account is needed for web playback.
+If you paste without a request, the assistant should offer the [Practice Studio](https://fretroom-b4428cdf.firebaseapp.com/playground.html) and ask what you want to play. If a chat client blocks the link, choose **Import** in the studio. Paste the whole reply or drop in the music file. No installation or account is needed for web playback.
 
 ## Keep practicing
 
 [Open My Pieces](https://fretroom-b4428cdf.firebaseapp.com/playground.html#my-music) to sign in with Google and sync across devices. Sign in from the tab with your local piece to choose **Save to My Pieces** or **Keep local**. Chat links work without an account. On supported browsers, **Account → Connect assistant** lets you approve live editing for the current tab. Sign-in alone gives no assistant access.
 
-Use **New piece** in the sidebar to start or import music. **Examples** sits beside **Docs**. Choose **All pieces** to return from an example or set. **Search** finds music by name and links to recent plays. Choose a title to open the original or select a version below it. Hover over a piece or focus it to reveal **More**. On touchscreens, select the piece first. Use **More** to rename it, start a new version, mark it as a favorite or add it to a collection. A piece can appear in several collections. Removing a collection keeps all the music. A lesson can also be an ordered set of pieces with teaching notes.
+Choose **Create**, name the folder and open the blank lesson with **Add music** or **Ask AI**. **Import** accepts a pasted reply or file. Open a folder to choose a lesson or select **Add lesson**. Use the folder menu to rename it. Hover over a lesson, focus it or tap it to reveal **More** for renaming, saving a version or linking to another folder. **Examples** is at the bottom left. Choose **My music** to return.
 
 Choose **Loop passage** to repeat bars or mark A and B as you listen. Use the speed control, change the camera, and switch between notes, intervals and finger numbers. Press **Continue practicing** on your next visit to restore the last played piece and its settings. Playback waits for your tap. Sound can continue in the background where the browser allows it.
 
-**Ask about this piece** copies the selected music and practice settings. When you open or paste a revision with the same title, confirm **Update this piece**, **Save as new version** or **Keep both**. If the title changed, open the original, choose **New piece → Paste reply or import file** and select **Update this piece** before pasting. **History** restores an earlier version. The studio validates changes before saving.
+**Ask about this piece** copies the selected music and practice settings. When you open or paste a revision with the same title, confirm **Update this piece**, **Save as new version** or **Keep both**. If the title changed, open the original, choose **Import** and select **Update this piece** before pasting. **History** restores an earlier version. The studio validates changes before saving.
 
 Signed-out web music is stored in this browser on this site. Clearing site data can erase it. Use **More → Download** for a portable copy. A saved bookmark depends on that library. An original music link contains the notes in its fragment, so share it only with the intended recipients. Browser history and chat providers may retain links.
 

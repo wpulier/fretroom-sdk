@@ -255,6 +255,15 @@ export function named(items, versions = []) {
   })
 }
 
+// A blank lesson is a playable empty fretboard, with a stable bookmark.
+// Once notes are entered it must never be treated as an empty destination.
+export function emptyLesson(piece) {
+  return piece?.draft === true && piece.play === 'notes' &&
+    !piece.cues && !piece.music && !piece.notes && !piece.sheet &&
+    Array.isArray(piece.frets) && piece.frets.length === 6 &&
+    piece.frets.every((f) => f === null)
+}
+
 // Give older automatically numbered versions the same display name as new ones.
 // The saved title remains available to file and bookmark operations.
 export const versionTitle = (title) =>

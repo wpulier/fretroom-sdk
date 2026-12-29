@@ -26,36 +26,33 @@
       </button>
       <a class="home" href="./">Fretroom</a>
       <button id="connect" class="studioNav" aria-haspopup="dialog">Local</button>
-      <button id="examples" aria-controls="list" aria-pressed="false">Examples</button>
       <a class="docs" href="guide.html">Docs</a>
     </header>
     <main>
       <nav id="list" aria-label="What to play">
         <div id="libraryTools">
-          <div id="createMenu">
-            <button id="newPiece" class="accent" aria-haspopup="menu" aria-controls="newMenu" aria-expanded="false">New piece</button>
-            <div id="newMenu" class="menu" role="menu" aria-labelledby="newPiece" hidden>
-              <button id="importSet" role="menuitem">Paste reply or import file</button>
-              <button id="fromExample" role="menuitem">Choose an example</button>
-              <button id="newLesson" role="menuitem" class="fresh">New set</button>
-            </div>
-          </div>
+          <button id="newPiece" class="accent" title="Create a folder with a blank lesson">Create</button>
           <button id="startSearch" aria-controls="librarySearch" hidden>Search</button>
-          <button id="library" aria-controls="pieceRows" hidden>All pieces</button>
+          <span id="examplesTitle" hidden>Examples</span>
           <input type="file" id="setFile" accept=".json,.txt,.md,application/json,text/plain" hidden />
         </div>
         <div id="librarySearch" hidden>
           <input
             id="searchPieces"
             type="search"
-            aria-label="Search pieces and sets"
-            placeholder="Search pieces"
+            aria-label="Search folders and lessons"
+            placeholder="Search music"
             autocomplete="off"
             aria-controls="pieceRows"
           />
           <button id="endSearch">Done</button>
         </div>
         <div id="pieceRows"></div>
+        <div id="libraryFoot">
+          <button id="examples" aria-controls="pieceRows" aria-pressed="false">Examples</button>
+          <button id="library" aria-controls="pieceRows" hidden>My music</button>
+          <button id="importSet" aria-haspopup="dialog" title="Paste an AI reply or open a file">Import</button>
+        </div>
       </nav>
       <div
         id="listEdge"
@@ -82,6 +79,10 @@
               <span id="naming"></span>
             </h1>
             <div id="titles" class="menu" role="menu" hidden></div>
+          </div>
+          <div id="lessonStart" hidden>
+            <button id="fillLesson" aria-haspopup="dialog">Add music</button>
+            <button id="askLesson" aria-haspopup="dialog">Ask AI</button>
           </div>
           <form id="choices">
             <div id="rehearsal" hidden>
@@ -587,7 +588,7 @@
       <p>Paste your chat reply, copy the link address or drop a music file here.</p>
       <textarea id="reply" rows="6" aria-label="Music from chat" placeholder="Your music link or reply" spellcheck="false"></textarea>
       <div class="actions">
-        <select id="destination" aria-label="Save to"><option value="new">My Pieces</option><option value="replace">Update this piece</option><option value="variation">Save as new version</option><option value="add">Add to current set</option></select>
+        <select id="destination" aria-label="Save to"><option value="new">My Pieces</option><option value="replace">Update this piece</option><option value="variation">Save as new version</option><option value="add">Add to current folder</option></select>
         <button id="readMusic" class="accent">Import music</button><button id="browseMusic">Choose file</button>
       </div>
       <p role="alert" id="importError"></p>
@@ -607,7 +608,7 @@
       <div class="actions">
         <input type="search" id="findMusic" aria-label="Search music" placeholder="Search music" />
         <select id="filterMusic" aria-label="Show music"></select>
-        <button id="addCollection">New collection</button>
+        <button id="addCollection">New folder</button>
       </div>
       <div id="contents"></div>
     </dialog>
@@ -631,7 +632,7 @@
       <form method="dialog"><h2>Copy the selected text</h2><button aria-label="Close">✕</button></form>
       <textarea aria-label="Text to copy" readonly rows="9"></textarea>
     </dialog>
-    <div id="adder" role="dialog" aria-label="Add a piece" hidden></div>
+    <div id="adder" role="dialog" aria-label="Add music" hidden></div>
     <div id="toast" role="status" hidden><span></span><button></button></div>
     <span id="version" hidden></span>
     <script type="module" src="./playground.js"></script>

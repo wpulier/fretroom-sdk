@@ -105,7 +105,8 @@ async function open(
   await on.settled(page)
   // The panel that asks what to add. In an empty lesson it is there already.
   const more = async (what) => {
-    if (await page.isHidden('#adder')) await page.click('#list .more')
+    if (await page.isHidden('#adder'))
+      await page.click(await page.isVisible('#fillLesson') ? '#fillLesson' : '#list .more')
     if (what) await page.click(`#adder [data-add=${what}]`)
   }
   return Object.assign(page, {
@@ -133,10 +134,19 @@ async function open(
       await page.goto(url + 'playground.html?lesson=l&item=' + id)
       await on.settled(page)
     },
-    folderNames: () => page.locator('#folderTitle, #pieceRows .musicName:not([data-piece]) .label').allTextContents(),
-    async openFolder(id) {
+    folderNames: () => page.locator('#pieceRows .folderHeading .label').allTextContents(),
+    async expandFolder(id) {
       if (await page.isVisible('#library')) await page.click('#library')
-      await page.click(id ? '#pieceRows [data-file="' + id + '"]' : '#pieceRows [data-file]')
+      const head = page.locator('.folderHeading .category' + (id ? '[data-file="' + id + '"]' : '')).first()
+      if (await head.getAttribute('aria-expanded') !== 'true') await head.click()
+    },
+    async openFolder(id) {
+      await this.expandFolder(id)
+      await page.locator('.folderBody .piece').first().click()
+    },
+    async deleteFolder() {
+      page.once('dialog', (d) => d.accept())
+      await page.selectOption('.folderActions', 'delete')
     },
     rows: () => page.locator('#list .piece > span').allTextContents(),
     // What `Copy` in a lesson puts on the clipboard.
@@ -192,7 +202,6 @@ async function open(
     },
     async lesson(name) {
       await page.click('#newPiece')
-      await page.click('#newLesson')
       await page.keyboard.type(name)
       await page.keyboard.press('Enter')
       await on.settled(page)
@@ -1225,14 +1234,14 @@ const checks = {
     const local = await serve({ l: licks(100, 100) })
     try {
       const p = await open('lesson=l&item=a', { at: local.url })
-      await p.click('.folderHeading [title="Delete set"]')
+      await p.deleteFolder()
       await p.until(() => !local.has('l'), 'The file is still there')
       assert.deepEqual(await p.folderNames(), [])
       await p.click('#toast button >> text=Undo')
       await p.until(() => local.has('l'), 'The file is not back')
       assert.equal(speeds(local.read('l')), 'a 100, b 100')
       // An agent has made another one in the meantime.
-      await p.click('.folderHeading [title="Delete set"]')
+      await p.deleteFolder()
       await p.until(() => !local.has('l'), 'The file is still there')
       local.write('l', licks(60, 0, 70))
       await p.click('#toast button >> text=Undo')
@@ -1331,7 +1340,6 @@ const checks = {
       )
       // One that was like this from the start.
       local.part('m', half)
-      await p.click('#library')
       await p.waitForSelector('#pieceRows [data-file=m]')
       local.write('m', licks(70, 0))
       await p.openFolder('m')
@@ -1363,7 +1371,7 @@ const checks = {
       assert.equal(readFileSync(join(local.folder, 'l.json'), 'utf8'), half)
       // Its agent hears where the file is and what is wrong with it.
       const copied = await p.copied()
-      assert.ok(copied.includes('Repair the file of my set'))
+      assert.ok(copied.includes('Repair the file of my folder'))
       assert.ok(!copied.includes(local.folder))
       assert.match(copied, /line 1/)
       local.part('l', text)
@@ -1373,7 +1381,7 @@ const checks = {
       )
       // The same for one that nobody could ever read.
       local.part('m', half)
-      await p.openFolder('m')
+      await p.expandFolder('m')
       const other = await p.copied()
       assert.ok(!other.includes(local.folder), other)
       assert.match(other, /Repair the file/)
@@ -1421,10 +1429,10 @@ const checks = {
   async 'a copy for the agent, on the website'() {
     const p = await open()
     await p.lesson('Blues')
-    await p.click('#adder [data-add=agent]')
+    await p.click('#askLesson')
     assert.equal(await p.inputValue('#adder textarea'), '')
     await p.click('#adder .back')
-    assert.equal(await p.copied(),invitation({url:url+'playground.html'}))
+    assert.match(await p.copied(), /starting a blank lesson/)
     await p.add('scales', 'Minor pentatonic')
     await p.until(async () => (await p.kept())[0]?.items.length, 'Not kept')
     const [lesson] = await p.kept()
@@ -1597,8 +1605,8 @@ const checks = {
     const p = await open()
     await p.lesson('Blues')
     assert.deepEqual(await p.folderNames(), ['Blues'])
-    assert.ok(await p.isVisible('#adder'))
-    assert.deepEqual(await p.rows(), [])
+    assert.ok(await p.isVisible('#fillLesson'))
+    assert.deepEqual(await p.rows(), ['Lesson 1'])
     await p.add('scales', 'Minor pentatonic')
     await p.add('songs', 'Whiskey')
     await p.add('tab')
@@ -1608,17 +1616,17 @@ const checks = {
       'My TAB',
     ])
     // Another name, for the lesson and for what is in it.
-    await p.click('.folderHeading [title=Rename]')
+    await p.selectOption('.folderActions', 'rename')
     await p.keyboard.type('Slow blues')
     await p.keyboard.press('Enter')
     assert.deepEqual(await p.folderNames(), ['Slow blues'])
     // Another order.
-    const rows = p.locator('#list .row')
+    const rows = p.locator('.folderBody .catalogRow')
     await rows.nth(2).dragTo(rows.nth(0), { targetPosition: { x: 40, y: 3 } })
     assert.equal((await p.rows())[0], 'My TAB')
     // Away, and back again.
     await rows.nth(1).hover()
-    await rows.nth(1).locator('.x').click()
+    await rows.nth(1).locator('select').selectOption('delete')
     assert.equal((await p.rows()).length, 2)
     await p.click('#toast button')
     assert.equal((await p.rows()).length, 3)
@@ -1639,7 +1647,7 @@ const checks = {
     assert.ok(
       (await p.kept())[0].items.some((x) => x.notes === 'Slowly at first'),
     )
-    await p.click('.folderHeading [title="Delete set"]')
+    await p.deleteFolder()
     assert.deepEqual(await p.folderNames(), [])
     await p.until(async () => !(await p.kept()).length, 'it is still kept')
     await p.click('#toast button')
@@ -1654,9 +1662,8 @@ const checks = {
     })
     try {
       const p = await open('lesson=l&item=a', { at: local.url })
-      const list = async () =>
-        (await p.locator('#pieceRows').innerText()).split('\n').filter(Boolean)
-      const mine = ['Licks', 'Lick A', 'Lick B', 'Add a piece', 'New version']
+      const list = () => p.locator('.folder:has(.folderBody) button').allTextContents()
+      const mine = ['Licks', 'Lick A', 'Lick B', 'Add lesson']
       assert.deepEqual(await list(), mine)
       // A name of a usual length has the whole width, and stays on one line.
       const high = await p.evaluate(() => {
@@ -1675,21 +1682,24 @@ const checks = {
       assert.ok(await p.isHidden('#adder'))
       await p.click('#list .more')
       assert.deepEqual(await list(), mine)
-      assert.equal((await asks())[0], 'Add a piece to “Licks”')
+      assert.equal((await asks())[0], 'Add a lesson to “Licks”')
       assert.deepEqual(
         await p.locator('#adder [data-add] > span').allTextContents(),
         [
+          'Blank lesson',
           'Pick an example',
           'Paste or open music',
           'Write TAB',
           'Write chords and lyrics',
           'Make a chord',
           'Music loop',
-          'Ask your agent',
+          'Ask AI',
         ],
       )
       const [panel, column] = [await p.box('#adder'), await p.box('#list')]
       assert.ok(panel.x >= column.x + column.width, 'It lies over the lesson')
+      assert.ok(await focused('#adder [data-add=blank]'))
+      await p.keyboard.press('ArrowDown')
       assert.ok(await focused('#adder [data-add=examples]'))
       await p.keyboard.press('ArrowDown')
       assert.ok(await focused('#adder [data-add=paste]'))
@@ -1709,19 +1719,20 @@ const checks = {
       assert.ok(await p.isHidden('#adder'))
       // Another lesson is there at once, and so is this one afterwards.
       await p.click('#list .more')
-      await p.openFolder('m')
+      await p.expandFolder('m')
+      assert.equal(await p.title(), 'Lick B')
       assert.ok(await p.isHidden('#adder'))
-      assert.deepEqual(await list(), ['Other', 'Lick D', 'Add a piece', 'New version'])
+      assert.deepEqual(await list(), ['Other', 'Lick D', 'Add lesson'])
       await p.openFolder('l')
       assert.deepEqual(await list(), mine)
       // Also after somebody has thought about another name.
-      await p.click('.folderHeading [title=Rename]')
-      await p.openFolder('m')
-      assert.deepEqual(await list(), ['Other', 'Lick D', 'Add a piece', 'New version'])
+      await p.selectOption('.folderActions', 'rename')
+      await p.expandFolder('m')
+      assert.deepEqual(await list(), ['Other', 'Lick D', 'Add lesson'])
       // What somebody adds is on, in the lesson.
       await p.add('scales', 'Minor pentatonic')
       assert.deepEqual(await p.rows(), ['Lick D', 'A minor pentatonic scale'])
-      const on = p.locator('#list [data-item][aria-pressed=true] > span')
+      const on = p.locator('#list [data-item][aria-current=true] > span')
       assert.equal(await on.textContent(), 'A minor pentatonic scale')
       return p
     } finally {
@@ -1751,7 +1762,7 @@ const checks = {
     const local = await serve({ l: licks(100) })
     try {
       const p = await open('lesson=l&item=a', { at: local.url })
-      await p.click('.folderHeading [title=Rename]')
+      await p.selectOption('.folderActions', 'rename')
       await p.keyboard.type('Slow ')
       local.write('l', licks(100, 80))
       await p.waitForTimeout(2500)
@@ -1773,8 +1784,8 @@ const checks = {
     const p = await open()
     // The name is not finished with Enter here, but by going on.
     await p.click('#newPiece')
-    await p.click('#newLesson')
     await p.keyboard.type('Blues')
+    await p.click('#fillLesson')
     await p.click('#adder [data-add=examples]')
     const examples = p.locator('#adder [data-category] button')
     assert.ok(await examples.first().isVisible(), 'The click was lost')
@@ -1797,7 +1808,7 @@ const checks = {
     assert.equal((await p.title()).trim(), first)
     assert.notEqual(first, second)
     // And from the name of a lesson to the examples.
-    await p.click('.folderHeading [title=Rename]')
+    await p.selectOption('.folderActions', 'rename')
     await p.keyboard.type('Slow blues')
     await p.choose('moonrise')
     await p.settled()
@@ -2203,6 +2214,7 @@ const checks = {
       assert.ok(await p.isVisible('#library'))
       assert.ok(await p.isVisible('#newPiece'))
       await p.lesson('A lesson with a rather long name')
+      await p.click('#fillLesson')
       assert.ok((await wide()) <= 0, `with a lesson at ${width}`)
       // What goes first is asked in full sight.
       const asks = await p.box('#adder')

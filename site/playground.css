@@ -38,29 +38,6 @@ body {
   height: 19px;
   stroke-width: 1.7;
 }
-.x {
-  border: 0;
-  background: none;
-  min-height: 0;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  color: var(--muted);
-  opacity: 0;
-}
-.x svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-.row:hover .x,
-.x:focus-visible {
-  opacity: 1;
-}
-.x:hover:enabled {
-  background: #e4e6ea;
-  color: var(--ink);
-}
 .space svg,
 #list svg,
 #adder svg,
@@ -226,8 +203,7 @@ main:has(#editor:not([hidden])) {
   gap: 1px;
   padding-bottom: 12px;
 }
-.pieces button,
-.row .piece {
+.pieces button {
   border: 0;
   display: grid;
   width: 100%;
@@ -239,8 +215,7 @@ main:has(#editor:not([hidden])) {
   white-space: normal;
   gap: 0;
 }
-.pieces small,
-.row small {
+.pieces small {
   font-weight: 400;
   color: var(--muted);
   font-size: 13px;
@@ -276,28 +251,7 @@ main:has(#editor:not([hidden])) {
   color: var(--muted);
   padding: 14px 10px 4px;
 }
-/* The steps of a lesson, in the order in which they are played. */
-.rows {
-  display: grid;
-  gap: 1px;
-  counter-reset: step;
-}
-.row .piece {
-  grid-template-columns: 20px 1fr;
-  counter-increment: step;
-}
-.row .piece::before {
-  content: counter(step);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.row .piece[aria-pressed='true']::before {
-  color: #c3c6cc;
-}
-.row .piece small {
-  grid-column: 2;
-}
-:is(.more, .back, #addVariation) {
+:is(.more, .back) {
   display: flex;
   width: 100%;
   justify-content: flex-start;
@@ -308,69 +262,23 @@ main:has(#editor:not([hidden])) {
   font-size: 14px;
   color: var(--muted);
 }
-:is(.more, .back, #addVariation):hover {
+:is(.more, .back):hover {
   color: var(--ink);
 }
-:is(.more, .back, #addVariation) svg {
+:is(.more, .back) svg {
   flex: none;
   width: 16px;
   height: 16px;
 }
-.row {
+.catalogRow {
   position: relative;
-  border-radius: 6px;
 }
-/* The name has the whole width, until somebody wants to do something with it. */
-.row .piece:has(.dot) {
-  padding-right: 26px;
-}
-.row :is(.x, .grip) {
-  position: absolute;
-  right: 4px;
-  top: 5px;
-  width: 24px;
-  height: 26px;
-  min-height: 0;
-  padding: 0;
-  border-radius: 0 6px 6px 0;
-  background: var(--soft);
-}
-.row .grip {
-  right: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 0;
-  color: var(--muted);
-  opacity: 0;
-  cursor: grab;
-}
-.row:hover .grip {
-  opacity: 1;
-}
-.grip svg {
-  width: 16px;
-  height: 16px;
-  stroke-width: 3 !important;
-}
-.row:has([aria-pressed='true']) :is(.x, .grip) {
-  color: #c3c6cc;
-  background: var(--ink);
-}
-.row.moving {
-  opacity: 0.4;
-}
-.row.over {
-  box-shadow: 0 -2px var(--ink);
-}
-.row.under {
-  box-shadow: 0 2px var(--ink);
-}
-.piece .dot {
+.catalogRow .dot {
   position: absolute;
   right: 12px;
   top: 14px;
 }
-.row:hover .dot {
+.catalogRow:is(:hover, :focus-within, :has([aria-current=true])) .dot {
   display: none;
 }
 /* What the next step is. It stands beside the lesson, and never in its place. */
@@ -692,11 +600,11 @@ main:has(#editor:not([hidden])) {
   :is(#addNote, #numbers) {
   display: none;
 }
-/* Under the list, where nothing else is. */
+/* Leave the Examples and Import shortcuts usable while a message is visible. */
 #toast {
   position: fixed;
   left: 14px;
-  bottom: 14px;
+  bottom: 58px;
   max-width: 420px;
   z-index: 9;
   display: flex;
@@ -1901,18 +1809,6 @@ dd {
   }
   #list .agent {
     order: 4;
-  }
-  .x {
-    opacity: 1;
-  }
-  .row .piece {
-    padding-right: 32px;
-  }
-  .row:not(:has([aria-pressed='true'])) .x {
-    background: none;
-  }
-  .writing .group button {
-    padding: 0 7px;
   }
   #adder {
     inset: auto 8px 8px;

@@ -10,7 +10,7 @@ import { join } from 'node:path'
 // The page asks for its clips over the web, and here they are files.
 globalThis.fetch = async (url) => new Response(await readFile(new URL(url)))
 const page = await import('../dist/pieces.js')
-const { content, fromFile, named, toFile, variation, versionTitle } =
+const { content, emptyLesson, fromFile, named, toFile, variation, versionTitle } =
   await import('../dist/lesson-file.js')
 const { arpeggios, scales } = await import('../dist/practice.js')
 const { roots } = await import('../dist/scores.js')
@@ -68,6 +68,15 @@ const rows = [...readme.matchAll(/^\| `"play": "([a-z]+)"` +\|(.*)$/gm)].map(
     ),
   }),
 )
+check('only an untouched blank lesson is an automatic save target', () => {
+  const blank = { play: 'notes', draft: true, frets: Array(6).fill(null) }
+  assert.ok(emptyLesson(toFile(fromFile(blank))))
+  for (const change of [
+    { draft: false }, { frets: [] }, { frets: [0, null, null, null, null, null] },
+    { notes: 'Keep me' }, { cues: {} }, { sheet: ['Keep me'] },
+  ]) assert.ok(!emptyLesson({ ...blank, ...change }))
+})
+
 check('older numbered versions keep their saved titles and numbering', () => {
   const root = { id: 'scale', title: 'Major scale' }
   const old = { id: 'slow', variationOf: root.id, title: 'Major scale · Variation 1' }
