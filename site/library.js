@@ -384,15 +384,19 @@ export async function installLibrary(space, app, keep) {
       }),
     )
     if (!copied) return
+    showCopied(p, selected)
+    return true
+  }
+  function showCopied(p, selected) {
     const message = selected ? 'Copied “' + selected + '”.' : 'Copied.'
-    toast(message + ' Paste into your chat and ask for a lesson or edit.', 'Paste reply', () => {
+    toast(message + ' Paste into your agent and tell it which song to add.', 'Paste reply', () => {
       if (current()?.key !== p?.key) {
-        toast('Reopen the original selection before pasting this reply.')
+        toast('Reopen the copied version before pasting this reply.')
         return
       }
-      space.importMusic()
+      open()
+      if (p) $('destination').value = 'replace'
     })
-    return true
   }
   const copy = $('copyForAgent')
   const idle = copy.textContent
@@ -784,14 +788,24 @@ export async function installLibrary(space, app, keep) {
   const receive = async () => {
     const hash = location.hash
     if (accountRoute?.(hash)) return
-    if (!hash.startsWith('#v') && hash !== '#paste') return
+    if (!hash.startsWith('#v') && hash !== '#paste' && hash !== '#paste-version') return
     shelf.close()
     $('connection').close()
     history.replaceState(null, '', location.pathname + location.search)
     if (hash === '#paste') return open()
+    if (hash === '#paste-version') {
+      const query = new URLSearchParams(location.search)
+      const p = current()
+      if (!p || p.set !== query.get('lesson') || p.id !== query.get('item'))
+        return toast('Open the copied version in its original browser to paste this song.')
+      open()
+      $('destination').value = 'replace'
+      return
+    }
     $('reply').value = hash
     await read(true)
   }
   addEventListener('hashchange', receive)
   await receive()
+  if (keep.place.copiedVersion && current()) showCopied(current(), current().title)
 }

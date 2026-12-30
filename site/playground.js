@@ -11,7 +11,7 @@ import { roots } from './scores.js'
 import { choicesOf, withChoices } from './fingering.js'
 import { camera as cameraAt, neck, onTheWay, reach } from './camera.js'
 import { layers, shown, toggled, wear } from './layers.js'
-import { turning, strumming, playTab } from './turning.js'
+import { turning, fretting, strumming, playTab } from './turning.js'
 import { roomToSpare } from './workspace.js'
 import {
   build,
@@ -133,7 +133,7 @@ function take(piece, slot) {
       : undefined
   const music = state.fields.music
   const defaultKind =
-    piece.key === 'board.empty' ||
+    piece.key === 'board.empty' || space.preview ||
     (piece.key === 'music' &&
       !music?.instrument &&
       !music?.sections?.some((s) => s.music.instrument) &&
@@ -339,6 +339,7 @@ const soon = {}
 const [firstPiece, firstSlot] = await (async () => {
   space = await createSpace(await library, {
     start: start_,
+    bookmark: () => marked(),
     selection: () => rehearsal.selection(),
     toLesson,
     async validatePiece(piece) {
@@ -713,6 +714,12 @@ const canStrum = () => current?.board && still() && !pending &&
 const pickString = (string, options) => {
   if (canStrum()) guitar.pluck(string, options)
 }
+fretting($('stage'), guitar, {
+  editable: () => canStrum() && current.input === 'fret' && current,
+  target: $('fretTarget'),
+  place: placeFinger,
+  commit: commitGrip,
+})
 strumming($('stage'), () => canStrum() ? guitar.projectStrings() : [], pickString)
 const emptyTab = $('emptyTab')
 const openStrings = ['e', 'B', 'G', 'D', 'A', 'E'].map((name, index) => {
@@ -1116,10 +1123,11 @@ function face() {
   if (guide) $('help').href = `${docs}#${guide}`
   // What there is to do with a diagram stands on the picture until somebody does it.
   if (!empty && (current.board || document.activeElement === $('strings'))) {
-    const blank = state.slot && current.input === 'fret' && current.cues[0].set?.frets?.every((f) => f === null)
-    const hint = blank
-      ? 'Drag to strum. Tap a fret to add a note.'
-      : 'Drag across the strings to strum. ' + (current.input === 'fret' ? 'Tap a dot to remove it.' : 'Tap a string to hear it.')
+    const blank = current.cues[0].set?.frets?.every((f) => f === null)
+    const hint = current.input !== 'fret'
+      ? 'Drag across the strings to strum. Tap a string to hear it.'
+      : blank ? 'Tap a fret to place a finger. Swipe across strings to strum.'
+        : 'Drag a dot to move it. Tap it to lift.'
     caption(canStrum() ? hint : about)
   }
   $('step').replaceChildren(
@@ -1141,6 +1149,8 @@ function face() {
   $('loop').checked = !once
   const { camera } = cast[0].set
   $('window').value = camera.range[0]
+  $('placement').hidden = input !== 'fret' || !still()
+  $('placeFinger').value = ''
   guitar.input(input ?? (current.board ? 'play' : 'select'))
   // The panel for the hands opens at the finger that does the work.
   const [held = 1] = Object.values(current.cues[0].set?.fingers ?? {})
@@ -1198,7 +1208,7 @@ function marked() {
   const { switched, words } = worn
   const parts = {
     ...(space.lesson
-      ? space.address()
+      ? (space.preview ? {} : space.address())
       : state.key === 'board.empty'
         ? {}
         : writeLink(state, {
@@ -1466,6 +1476,10 @@ function tapped(e) {
     }
     // Open strings have no chord roles. Avoid cloning the whole scene for
     // each crossing of a swipe.
+    if (current.input === 'fret' && emptyTab.hidden && e.fret > 0) {
+      caption('Drag a dot to move it. Tap it to lift.')
+      return
+    }
     const { tonic, roles } = emptyTab.hidden ? guitar.snapshot() : {}
     const name = noteName(
       Math.round(e.midi),
@@ -1808,7 +1822,7 @@ $('step').onchange = () =>
   work(load({ value: current.value, own: !!current.own }))
 // A chord that somebody has tapped is a pose like any other.
 const poseNow = () => {
-  const { frets, tonic: root, roles, labels } = guitar.snapshot()
+  const { frets, fingers, tonic: root, roles, labels } = guitar.snapshot()
   const { range } = cast[0].set.camera
   const { rig } = current.value
   // Keep a tapped chord editable. Saving a guessed root would pin the
@@ -1816,14 +1830,57 @@ const poseNow = () => {
   const keyed = current.input !== 'fret' || current.value.root !== undefined
   return {
     ...(keyed && { root, roles }),
+    ...(current.input === 'fret' && Object.keys(fingers).length && { fingers }),
     labels,
     frets,
-    rig,
+    ...(rig && { rig }),
     camera: { range, orbit: null },
   }
 }
+// Every preview starts at the original grip, so passing over a held
+// string cannot erase its note. Only release changes the score.
+function placeFinger(before, to, from, dragged) {
+  const { frets, fingers, capo } = structuredClone(before)
+  const { string, fret } = to
+  const selected = Number($('placeFinger').value)
+  const lift = from && !dragged && (!selected || fingers[string] === selected || fret <= capo)
+  const finger = selected || (from && fingers[from.string])
+  if (from) {
+    frets[6 - from.string] = null
+    delete fingers[from.string]
+  }
+  frets[6 - string] = lift ? null : fret
+  delete fingers[string]
+  const pinned = !lift && fret > capo && finger ? { [string]: finger } : {}
+  const plan = (fixed) => planFingerings([{ frets, fingers: fixed, instrument: state.kind, capo }])[0]
+  let grip
+  try {
+    grip = plan({ ...fingers, ...pinned })
+  } catch {
+    // A new note can require a different fingering on another string.
+    try {
+      grip = plan(pinned)
+    } catch {
+      return null
+    }
+  }
+  return { frets, fingers: grip }
+}
+function commitGrip(grip, { string }) {
+  if (!grip) return caption('Out of reach. Try a closer fret or another finger.')
+  guitar.set(grip)
+  taps()
+  if (grip.frets[6 - string] !== null) guitar.pluck(string)
+  caption(grip.frets.every((f) => f === null)
+    ? 'Tap a fret to place a finger. Swipe across strings to strum.'
+    : 'Drag a dot to move it. Tap it to lift.')
+}
 function taps() {
   const value = poseNow()
+  // A cleared scratch grip is an empty score again. Avoid writing a
+  // camera-only cue that would prevent Add music from recognizing it.
+  if (state.slot && !value.rig && value.root === undefined &&
+      value.frets.every((f) => f === null)) delete value.camera
   Object.assign(current, { value, ...cuesOf(value), own: true })
   path = follow(current, state.kind)
   cast = dress(current, state.kind, path)
@@ -1888,7 +1945,8 @@ for (const b of $('kinds').children)
         .then((ok) => {
           if (!ok || request !== latest) return
           if (key === 'music' && slot) space.prefs.set('guitar.' + slot, kind)
-          if (key === 'board.empty') space.prefs.set('guitar.default', kind)
+          if (key === 'board.empty' || space.preview)
+            space.prefs.set('guitar.default', kind)
         })
         .catch((e) => {
           if (request === latest && !pending) {
@@ -2104,6 +2162,7 @@ globalThis.player = {
   moving: () => !!leaving,
   strings: () => guitar.performance().strings,
   stringLines: () => guitar.projectStrings(),
+  fretPoint: (string, fret) => guitar.project(string, fret),
   state,
   songs,
   duration: () => current.duration,

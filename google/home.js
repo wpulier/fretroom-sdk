@@ -1,9 +1,10 @@
-import { invitation, instructions } from '../site/handoff.js'
+import { invitation } from '../site/handoff.js'
 import { copyMessage, setup } from '../site/ask.js'
 
 // Only the signed-out landing page gets these actions. Shared scores, consent
 // requests and an open studio keep their own destination and sign-in flow.
-export function welcome(dialog, place) {
+export function welcome(dialog, keep) {
+  const { place } = keep
   const find = (selector) => dialog.querySelector(selector)
   const title = find('#connectionTitle')
   const info = find('#connectionInfo')
@@ -13,13 +14,9 @@ export function welcome(dialog, place) {
   home.className = 'homeActions'
   home.innerHTML = `
     <div id="learn">
-      <button class="accent" id="startChat">Copy for agent</button>
+      <button class="accent" id="startChat">Copy new version for agent</button>
       <button id="openGuest">Continue as guest</button>
       <p id="guestInfo">Saved in this browser. <button id="sync">Sign in to sync</button></p>
-      <div id="chatHelp" hidden>
-        <a href="./playground.html#paste">Paste a reply</a>
-        <button id="fullGuide">Copy full instructions</button>
-      </div>
     </div>
     <div id="offline" hidden>
       <a class="button accent" id="downloadPlayer" download>Download player (.zip)</a>
@@ -44,10 +41,7 @@ export function welcome(dialog, place) {
   download.href = new URL(place.zip, location.href)
   const url = new URL('playground.html', location.href).href
   const copy = find('#startChat')
-  const full = find('#fullGuide')
-  const help = find('#chatHelp')
-  const nextStep = 'Paste into ChatGPT, Claude or Codex. Try “Help me switch chords.” Open the link to play.'
-  let state, copied = false, timer
+  let state
 
   function view(next) {
     state = next
@@ -61,10 +55,8 @@ export function welcome(dialog, place) {
     footer.hidden = !learn
     back.hidden = learn
     if (learn) {
-      title.textContent = 'Learn guitar with your AI.'
-      info.textContent = copied
-        ? nextStep
-        : 'Copy a message for ChatGPT, Claude or Codex. Ask for a lesson and play along with a 3D guitar.'
+      title.textContent = 'What do you want to play?'
+      info.textContent = 'Copy a blank version, paste it into your agent and tell it which song to add.'
     } else if (login) {
       title.textContent = 'Sign in or sign up'
       info.textContent = 'Save your music and practice settings across devices. You choose which guest files to bring over.'
@@ -74,38 +66,39 @@ export function welcome(dialog, place) {
     }
     if (dialog.open) title.focus()
   }
-  async function copyGuide(long) {
-    const ok = await copyMessage(long ? instructions({ url, google: true }) : invitation({ url }))
-    if (state !== 'learn') return
-    copied = true
-    find('#guestInfo').hidden = true
-    help.hidden = false
-    info.textContent = nextStep
-    if (!ok) return
-    clearTimeout(timer)
-    copy.textContent = long ? 'Copy for agent' : 'Message copied'
-    full.textContent = long ? 'Instructions copied' : 'Copy full instructions'
-    timer = setTimeout(() => {
-      copy.textContent = 'Copy for agent'
-      full.textContent = 'Copy full instructions'
-    }, 2600)
+  // A home-page copy always starts a fresh guest file. Never put the
+  // contents of somebody's last project on the clipboard implicitly.
+  copy.onclick = async () => {
+    copy.disabled = true
+    try {
+      const names = new Set((await keep.list()).map((file) => file.name))
+      let title = 'Untitled'
+      for (let n = 2; names.has(title); n++) title = 'Untitled ' + n
+      const set = 'file-' + crypto.randomUUID()
+      const piece = {
+        id: 'item-' + crypto.randomUUID(), title, draft: true, play: 'notes',
+        frets: Array(6).fill(null),
+      }
+      const { rev } = await keep.put({ id: set, name: title, created: Date.now(), items: [piece] }, true)
+      const ok = await copyMessage(invitation({
+        url, piece, target: { set, fileName: title, pieceId: piece.id, rev },
+      }))
+      if (!ok) await new Promise((resolve) =>
+        document.getElementById('manual').addEventListener('close', resolve, { once: true }))
+      place.resumeLocal = new URLSearchParams({ lesson: set, item: piece.id }).toString()
+      place.copiedVersion = ok
+      dialog.close()
+    } catch (error) {
+      info.textContent = error.message
+      copy.disabled = false
+    }
   }
-  copy.onclick = () => copyGuide(false)
-  full.onclick = () => copyGuide(true)
   find('#setupPlayer').onclick = async () => {
     const ok = await copyMessage(setup({ ...place, zip: download.href, connect: false }))
     if (state !== 'offline') return
     find('#setupStatus').textContent = ok
       ? 'Copied. Paste into an agent on your computer to start the player.'
       : 'Copy the selected text into an agent on your computer.'
-  }
-  // This may already be /playground.html. Let studio startup consume the
-  // paste intent even when clicking the link would only change the hash.
-  find('#chatHelp a').onclick = (event) => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    history.replaceState(null, '', event.currentTarget.href)
-    dialog.close()
   }
   find('#openGuest').onclick = () => dialog.close()
   signIn.onclick = find('#sync').onclick = () => view('login')
@@ -119,7 +112,6 @@ export function welcome(dialog, place) {
   }
   dialog.addEventListener('close', () => {
     state = undefined
-    clearTimeout(timer)
     dialog.oncancel = null
     account.hidden = false
     for (const node of [home, footer, back, signIn]) node.remove()

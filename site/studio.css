@@ -811,14 +811,24 @@
   font-weight: 460;
   letter-spacing: normal;
 }
-@container room (max-width: 518px) {
-  #emptyLabel span span {
-    display: none;
+@container room (max-width: 595px) {
+  .strip:has(#emptyLabel:not([hidden])) {
+    gap: 4px;
+    padding-top: 10px;
   }
-}
-@container room (max-width: 355px) {
-  #emptyLabel > span {
-    display: none;
+  #emptyLabel {
+    width: 100%;
+    line-height: 22px;
+  }
+  #lessonStart:has(#fillLesson:not([hidden])) {
+    width: 100%;
+  }
+  #lessonStart #fillLesson {
+    flex: 1;
+  }
+  #lessonStart #fillLesson:not([hidden]) + #copyForAgent {
+    flex: 2;
+    white-space: nowrap;
   }
 }
 #emptyTab {
@@ -884,6 +894,14 @@
   }
 }
 @media (max-width: 700px) {
+  /* Keep the empty score and its actions together below the guitar. */
+  .room:has(#emptyTab:not([hidden])) > :is(.strip, #paper) {
+    order: 0;
+  }
+  .room:has(#emptyTab:not([hidden])) .scene:not([data-flat='true']) {
+    height: clamp(272px, 42svh, 375px);
+    min-height: 272px;
+  }
   #emptyTab {
     margin-inline: 14px;
     height: 166px;

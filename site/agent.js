@@ -11,7 +11,7 @@ function preview(full = false) {
   prompt.classList.toggle('full', full)
   prompt.value = full ? instructions({ demo }) : invitation({ demo })
   $('copyTip').textContent = tip
-  $('copyInside').textContent = full ? 'Copy full instructions' : 'Copy for agent'
+  $('copyInside').textContent = full ? 'Copy full instructions' : 'Copy guitar guide'
   $('copyFullInside').hidden = full
 }
 function ready() {

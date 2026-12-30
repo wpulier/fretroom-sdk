@@ -257,3 +257,127 @@ export function strumming(surface, lines, pluck) {
     if (e.target === surface) end(e)
   })
 }
+
+// A held note owns a one-finger drag, even across strings. From an empty
+// fret, slide along the neck to place a note or across it to strum. Keep
+// the camera's pointer bookkeeping intact so a second touch can pinch.
+export function fretting(surface, guitar, { editable, place, commit, target }) {
+  let press, blockClick, frame
+  function clear() {
+    if (press?.previewing && press.piece === editable()) guitar.set(press.before)
+    cancelAnimationFrame(frame)
+    target.hidden = true
+    press = undefined
+  }
+  function locate(e) {
+    const { left, top } = surface.getBoundingClientRect()
+    return guitar.locate(e.clientX - left, e.clientY - top)
+  }
+  function preview(cell) {
+    if (press.piece !== editable()) return clear()
+    const label = target.firstElementChild
+    const [x, y] = cell ? guitar.project(cell.string, cell.fret) : [press.x, press.y]
+    target.style.left = x + 'px'
+    target.style.top = y + 'px'
+    target.toggleAttribute('data-cancel', !cell)
+    label.textContent = cell
+      ? 'String ' + cell.string + (cell.fret ? ' · Fret ' + cell.fret : ' · Open')
+      : 'Release to cancel'
+    if (press.dragging) {
+      if (cell) {
+        const key = cell.string + '/' + cell.fret
+        if (key !== press.last) {
+          press.last = key
+          press.grip = place(press.before, cell, press.held && press.cell, true)
+          if (press.grip) guitar.set(press.grip)
+          else if (press.previewing) guitar.set(press.before)
+          press.previewing = !!press.grip
+        }
+        if (!press.grip) label.textContent = 'Out of reach'
+      } else if (press.previewing) {
+        guitar.set(press.before)
+        press.previewing = false
+        press.last = undefined
+      }
+    }
+    const center = Math.min(surface.clientWidth - 70, Math.max(70, x))
+    label.style.left = center - x + 'px'
+    label.style.top = (y > 72 ? -52 : 52) + 'px'
+    target.hidden = false
+  }
+  surface.addEventListener('pointerdown', (e) => {
+    clear()
+    blockClick = !e.isPrimary
+    if (blockClick || e.button || !editable()) return
+    const dot = e.target.closest('[data-string][data-fret]')
+    if (dot?.hasAttribute('data-marker')) return
+    const cell = dot ? { string: +dot.dataset.string, fret: +dot.dataset.fret } : locate(e)
+    if (!cell) return
+    const { frets, fingers, roles, slides, vibrato, bends, capo } = guitar.snapshot()
+    const before = { frets, fingers, roles, slides, vibrato, bends, capo }
+    const held = frets[6 - cell.string] === cell.fret
+    const [x, y] = guitar.project(cell.string, cell.fret)
+    press = { id: e.pointerId, start: e, before, cell, held, x, y, piece: editable() }
+    preview(cell)
+  }, true)
+  surface.addEventListener('pointermove', (e) => {
+    if (press?.id !== e.pointerId || !e.buttons) return
+    if (press.cancelled) return e.stopImmediatePropagation()
+    if (!press.dragging) {
+      const dx = e.clientX - press.start.clientX, dy = e.clientY - press.start.clientY
+      if (Math.hypot(dx, dy) < 4) return
+      blockClick = true
+      if (!press.held) {
+        const [x, y] = guitar.project(press.cell.string, press.cell.fret ? 0 : 1)
+        const u = press.x - x, v = press.y - y
+        if (Math.abs(dy * u - dx * v) >= Math.abs(dx * u + dy * v)) return clear()
+      }
+      press.dragging = true
+      surface.setPointerCapture(e.pointerId)
+    }
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(() => preview(locate(e)))
+  }, true)
+  surface.addEventListener('pointerup', (e) => {
+    if (press?.id !== e.pointerId) return
+    const { cell, held, dragging, piece, before } = press
+    const to = press.cancelled ? null : dragging ? locate(e) : cell
+    blockClick = true
+    if (!to || editable() !== piece ||
+        (dragging && held && to.string === cell.string && to.fret === cell.fret)) return clear()
+    const grip = press.last === to.string + '/' + to.fret
+      ? press.grip : place(before, to, held && cell, !!dragging)
+    if (grip) press.previewing = false
+    clear()
+    commit(grip, to)
+  }, true)
+  function cancel(e) {
+    if (press && (!e.pointerId || press.id === e.pointerId)) {
+      blockClick = true
+      clear()
+    }
+  }
+  surface.addEventListener('pointercancel', cancel)
+  surface.addEventListener('lostpointercapture', (e) => {
+    if (e.target === surface) cancel(e)
+  })
+  window.addEventListener('blur', cancel)
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && press) {
+      // Ignore further motion until this pointer lifts.
+      if (press.previewing && press.piece === editable()) guitar.set(press.before)
+      press.previewing = false
+      press.cancelled = true
+      cancelAnimationFrame(frame)
+      target.hidden = true
+    }
+  })
+  surface.addEventListener('click', (e) => {
+    if (blockClick && e.detail) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    }
+  }, true)
+}

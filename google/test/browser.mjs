@@ -207,7 +207,7 @@ try {
   assert.doesNotMatch(homeHTML, /id="localSetup"|>Local<|Work locally/)
   assert.match(homeHTML, /id="connect"[^>]*><\/button>/)
   await page.goto(origin + '/')
-  await button('Copy for agent').waitFor()
+  await button('Copy new version for agent').waitFor()
   const navSignIn = page.locator('.welcomeNav').getByRole('button', { name: 'Sign in' })
   await navSignIn.waitFor()
   assert.equal(await page.isVisible('.googleButton'), false)
@@ -221,32 +221,9 @@ try {
     return dialog.scrollWidth <= innerWidth && dialog.scrollHeight <= innerHeight
   }))
   await page.evaluate(() => {
-    navigator.clipboard.writeText = async (text) => { window.copied = text }
-  })
-  await page.evaluate(async () => {
-    await document.fonts.ready
-    await Promise.all(document.querySelector('.welcomeContent').getAnimations().map(a => a.finished))
-  })
-  const originalY = (await page.locator('#startChat').boundingBox()).y
-  await button('Copy for agent').click()
-  const copiedY = (await page.locator('#startChat').boundingBox()).y
-  assert.ok(Math.abs(originalY - copiedY) < 5)
-  const starter = await page.evaluate(() => window.copied)
-  assert.match(starter, /^Teach me guitar with Fretroom. Read https:\/\/[^\s]+\/SKILL.md$/)
-  assert.equal(await page.locator('#chatHelp a').evaluate(a => a.href), studio + '#paste')
-  await capture('copied-mobile')
-  await button('Copy full instructions').click()
-  const guideText = await page.evaluate(() => window.copied)
-  assert.ok(guideText.includes(studio + '#my-music') && guideText.includes('Open in Fretroom'))
-  assert.doesNotMatch(guideText, /My selected piece|python3|start.py/)
-  await page.evaluate(() => {
     navigator.clipboard.writeText = async () => { throw Error('Denied') }
   })
-  await button('Copy for agent').click()
   const manual = page.locator('#manual[open] textarea')
-  assert.equal(await manual.inputValue(), starter)
-  assert.ok(await manual.evaluate(field => field.selectionStart === 0 && field.selectionEnd === field.value.length))
-  await page.keyboard.press('Escape')
   await page.setViewportSize({ width: 1280, height: 720 })
   await button('Practice offline').click()
   const metadata = await (await page.request.get(origin + '/space.json')).json()
@@ -265,6 +242,33 @@ try {
   assert.ok(await page.isVisible('#startChat'))
   assert.equal(await page.evaluate(() => !!window.player), false)
   assert.deepEqual(requests, [])
+  for (const denied of [false, true]) {
+    const guest = await session(false)
+    const copyPage = await guest.newPage()
+    await copyPage.goto(origin + '/')
+    await copyPage.evaluate((denied) => {
+      navigator.clipboard.writeText = async (text) => {
+        if (denied) throw Error('Denied')
+        window.copied = text
+      }
+    }, denied)
+    await copyPage.click('#startChat')
+    const manual = copyPage.locator('#manual[open] textarea')
+    const text = denied ? await manual.inputValue() : await copyPage.evaluate(() => window.copied)
+    if (denied) {
+      assert.ok(await manual.evaluate(box => box.selectionStart === 0 && box.selectionEnd === box.value.length))
+      await copyPage.keyboard.press('Escape')
+    }
+    await settled(copyPage)
+    assert.match(text, /^Fill this Fretroom version/)
+    const version = JSON.parse(text.split('My selected piece ').at(-1))
+    const query = new URL(copyPage.url()).searchParams
+    assert.equal(query.get('lesson'), version.set)
+    assert.equal(query.get('item'), version.pieceId)
+    assert.equal(await copyPage.innerText('#title'), 'Untitled')
+    if (!denied) assert.match(await copyPage.innerText('#toast'), /which song to add/)
+    await guest.close()
+  }
   await enterGuest(page)
   await page.reload()
   await settled(page)
@@ -345,10 +349,9 @@ try {
   await page.locator('#pieceRows .musicName').waitFor()
   assert.equal(await page.innerText('#shelfPlace'), 'Synced')
   assert.ok(await page.isVisible('#list[data-mode=library] #newPiece'))
-  assert.equal(page.url(), studio)
   assert.equal(await local(), 'Warmup')
-  await page.locator('.musicName').click()
   await settled(page)
+  assert.equal(await page.innerText('#title'), 'Warmup')
   assert.equal(await page.evaluate(() => player.instrument()), 'electric')
   const cloudPiece = page.url()
   assert.ok(cloudPiece.includes('?lesson=music&item='))
@@ -396,8 +399,7 @@ try {
   await fresh.locator('#pieceRows .musicName').waitFor()
   await settled(fresh)
   assert.equal(await fresh.innerText('.musicName'), 'Warmup')
-  await fresh.locator('.musicName').click()
-  await settled(fresh)
+  assert.equal(await fresh.innerText('#title'), 'Warmup')
   assert.equal(await fresh.evaluate(() => player.instrument()), 'electric')
   assert.equal(
     await fresh.evaluate(() => localStorage.getItem('fretroom.lessons')),
@@ -631,14 +633,8 @@ try {
   const sibling = await ctx.newPage()
   sibling.setDefaultTimeout(18000)
   await sibling.goto(studio)
-  await sibling.evaluate(() => { navigator.clipboard.writeText = async () => {} })
-  await sibling.click('#startChat')
-  await sibling.click('#chatHelp a')
-  await sibling.locator('#musicDialog[open] #reply').waitFor()
-  assert.equal(await sibling.inputValue('#reply'), '')
-  await sibling.keyboard.press('Escape')
-  await settled(sibling)
-  assert.equal(await sibling.innerText('#connect'), 'Sign in')
+  await enterGuest(sibling)
+  assert.equal(await sibling.innerText('#title'), 'Warmup')
   await page.bringToFront()
   await page.goto(studio + '#v1=scale/60/C/major/Private')
   await page.waitForFunction(
@@ -701,9 +697,7 @@ try {
     await settled(page)
     console.log('PASS sign-out waits for the failed rename to retry and reopen')
 
-    // Select the file, then click its name to rename it.
-    await recovered.click()
-    await settled(page)
+    // The last opened file is already selected when returning to the studio.
     assert.equal(await recovered.getAttribute('aria-current'), 'true')
     await recovered.click()
     // Start sign-out in the very same task as blur, before the save timer runs.

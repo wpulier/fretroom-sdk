@@ -193,9 +193,9 @@ function login(auth, panel, place) {
   const wantsLibrary = ['#my-music', '#my-pieces'].includes(location.hash)
   if (!location.search && (wantsLibrary || (!returning && !location.hash))) {
     if (wantsLibrary) consume()
-    place.welcome = () => new Promise((enter) => {
+    place.welcome = (keep) => new Promise((enter) => {
       if (wantsLibrary) title.textContent = 'Open My Pieces'
-      else welcome(dialog, place)
+      else welcome(dialog, keep)
       dialog.addEventListener('close', enter, { once: true })
       dialog.showModal()
       title.focus()
@@ -302,6 +302,8 @@ function offerCopy(storage, space, uid) {
         savedId = id
       }
       copySettings(storage.prefs, lesson, 'music', item, savedId)
+      // Resume the version the person just chose to bring into their account.
+      await space.openPiece('music', savedId)
       await storage.settle()
       dismiss()
     } catch (error) {
@@ -374,6 +376,10 @@ export async function connect(place) {
     if (ownsSession()) add(panel, 'button', 'Sign out', logout)
     throw error
   }
+  try {
+    const request = JSON.parse(sessionStorage.getItem(pending))
+    place.importing = request?.uid === user.uid && Date.now() - request.at <= 900000
+  } catch {}
   cloud = browserControl(panel, add, issue, ownsSession)
   $('connection').classList.add('profileScreen')
   const identity = add(panel, 'section', '')

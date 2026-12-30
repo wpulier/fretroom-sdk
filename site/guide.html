@@ -167,7 +167,7 @@
         <a href="#api">API reference</a>
         <a href="#changelog">Changelog</a>
         <a href="sdk/guitar.d.ts">Type definitions ↗</a>
-        <a href="./#agent">Copy for agent</a>
+        <a href="./#agent">Copy guitar guide</a>
       </aside>
       <select id="section-menu" aria-label="Table of contents">
         <option value="">Jump to section</option>
@@ -242,7 +242,7 @@ if (lesson.ok) {
           The player runs on your computer without sign-in or an internet connection.
           It saves your music in the <code>lessons</code> folder. It doesn’t sync with your account.
           On your computer, download the
-          <a href="downloads/fretroom-lessons-3.15.14.zip" download
+          <a href="downloads/fretroom-lessons-3.15.15.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -262,7 +262,7 @@ if (lesson.ok) {
         <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.15.14.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.15.15.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -320,11 +320,10 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
         </p>
         <h3>Practice with your AI</h3>
         <p>
-          Press <strong>Copy for agent</strong> on the homepage, paste into ChatGPT, Claude or Codex
-          and ask for music. Follow <strong>Open in Fretroom</strong> and press <strong>Play</strong>.
-          If your chat can’t read the <a href="SKILL.md">Fretroom guide</a>, choose
-          <strong>Copy full instructions</strong> and paste those into the chat.
-          You can also <a href="playground.html#paste">paste the reply or open a music file</a>.
+          On the home page choose <strong>Copy new version for agent</strong>. Paste it into your agent and
+          tell it which song to add. A connected agent can fill that version directly. Otherwise copy
+          the music block it returns, follow <strong>Paste into this version</strong> in the same browser and confirm the update.
+          You can also <a href="playground.html#paste">paste a reply or open a music file</a>.
         </p>
         <p>
           Enter a tempo in <strong>BPM</strong> or use <strong>−</strong> and <strong>+</strong>.
@@ -339,16 +338,17 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           <strong>Zoom</strong> changes the sheet size.
         </p>
         <p>
-          Choose <strong>New file</strong> and type a name. The file starts empty.
+          The studio opens your last version or a blank <strong>Untitled</strong> file. Choose <strong>New file</strong> to start another.
+          Tap a fret to place a finger. Leave <strong>Finger</strong> on Auto or pick a finger before tapping.
+          Drag a dot to another string or fret. Release away from the neck or press Escape to cancel. Tap the dot again to lift it.
           Drag across the guitar or the blank TAB to strum without recording. Tap a TAB line to hear one open string.
           Use <strong>Add music</strong> to pick an example or write TAB.
-          <strong>Copy for agent</strong> copies the selected file or version with instructions. Paste it into your chat and describe what you want to play or change.
+          <strong>Copy version for agent</strong> copies the selected version. Paste it into your agent and tell it which song to add.
           Click the selected name or press F2 to rename it.
           Choose <strong>Add version</strong> to make an editable copy under the original.
           Hover over a file or version and open its three-dot menu to rename or delete it. On touchscreens, tap the dots directly.
           Deleting a file removes its versions too. Choose <strong>Undo</strong> to restore your music.
           Use the magnifying glass beside <strong>New file</strong> to search by name.
-          In the piece title menu, choose <strong>Ask about this piece</strong> to copy just that music and your practice settings.
           Confirm an update to keep your place. <strong>History</strong> lets you restore earlier versions.
           Download your music before clearing browser storage or changing devices.
           On the <a href="https://fretroom-b4428cdf.firebaseapp.com/">web app</a>, choose <strong>Sign in</strong> and then <strong>Continue with Google</strong> to sign in or create an account. Once signed in, <strong>Account</strong> appears beside <strong>Docs</strong>.
@@ -1018,6 +1018,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.15.15</dt><dd>Open your last version, drag fingers to a specific string and fret, and copy a version for your agent to fill.</dd>
           <dt>3.15.14</dt><dd>Start a lesson from the home page, sign in to sync your practice, or download the offline player. Copy a file or version for your agent and paste a reply for review.</dd>
           <dt>3.15.13</dt><dd>The empty TAB plays on contact and prepares the six open strings in advance. New strumming exercises open in Front view.</dd>
           <dt>3.15.12</dt><dd>Open a blank file in Front view, strum the guitar or play the empty TAB, and copy the selected file or version for your agent.</dd>

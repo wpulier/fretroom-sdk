@@ -70,8 +70,7 @@
   grid-row: 3;
 }
 .welcomeFoot button,
-.homeActions p button,
-#chatHelp button {
+.homeActions p button {
   min-height: 0;
   font-size: inherit;
   border: none;
@@ -86,7 +85,7 @@
   color: #595956;
   font-size: 14px;
 }
-.homeActions :is(p, #chatHelp),
+.homeActions p,
 .profileScreen #account a {
   font-size: 14px;
 }
@@ -105,22 +104,9 @@
   margin-top: 10px;
   border-color: #d7d6d1;
 }
-#guestInfo, #chatHelp {
+#guestInfo {
   margin: 0;
   padding-block: 12px;
-}
-#chatHelp {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px 20px;
-  flex-wrap: wrap;
-}
-#chatHelp a {
-  font-weight: 550;
-  text-decoration: underline;
-  text-decoration-color: #b4b4af;
-  text-underline-offset: 4px;
 }
 #offline p:first-of-type {
   text-align: left;

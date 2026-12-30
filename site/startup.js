@@ -82,7 +82,7 @@ async function account(keep) {
   if (place.welcome) {
     clearTimeout(timer)
     $('startupActions').hidden = true
-    await place.welcome()
+    await place.welcome(keep)
     if (document.body.hasAttribute('data-switching')) return new Promise(() => {})
     loading('Opening studio…')
   }

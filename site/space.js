@@ -55,6 +55,7 @@ export async function createSpace(keep, app) {
     open = 'examples',
     view = 'library',
     workspace,
+    starter,
     expanded,
     addingTo,
     filling,
@@ -127,11 +128,26 @@ export async function createSpace(keep, app) {
 
   // A lesson that is to be written down, and one that is on its way.
   const waiting = new Map(),
-    sending = new Map()
+    sending = new Map(),
+    unsaved = new Set()
   let sent = 0,
     stopped = false,
     // What is wrong with keeping is said once.
     failed
+  function remember(l, x) {
+    if (!x || l === starter || l.broken) return
+    const last = keep.prefs.get('lastPiece')
+    if (last?.lesson !== l.id || last.item !== x.id)
+      keep.prefs.set('lastPiece', { lesson: l.id, item: x.id })
+  }
+  function acceptDraft(l) {
+    if (l !== starter) return
+    starter = undefined
+    if (l === lesson()) {
+      remember(l, item())
+      app.bookmark()
+    }
+  }
   function save(l, soon = 350) {
     // Nothing goes over a file that could not be read.
     if (l.broken) return toast(unread)
@@ -173,11 +189,16 @@ export async function createSpace(keep, app) {
       const made = { ...l, items: l.items.map(toFile) }
       const kept = await keep.put(made, leaving)
       if (kept.conflict) await meet(l)
-      else Object.assign(l, kept)
+      else {
+        Object.assign(l, kept)
+        unsaved.delete(l.id)
+        acceptDraft(l)
+      }
       failed = undefined
       if (stopped) $('toast').hidden = true
       stopped = false
     } catch (e) {
+      unsaved.add(l.id)
       if (e.stopped) {
         // It goes on trying, and says so for as long as that takes.
         if (!stopped || $('toast').hidden)
@@ -847,11 +868,8 @@ export async function createSpace(keep, app) {
       make(
         'div',
         { id: 'emptyCatalog' },
-        make('button', { onclick: () => copyText(invitation({
-          url: keep.place.cloud ? new URL('playground.html', location.href).href : undefined,
-        }), toast) }, 'Copy for agent'),
-        make('p', {}, 'Paste into your chat, ask for a lesson, then ',
-          make('button', { onclick: () => api.importMusic() }, 'paste the reply'), '.'),
+        make('p', {}, 'Start a new file or ',
+          make('button', { onclick: () => api.importMusic() }, 'paste a reply'), '.'),
         keep.place.temporary &&
           make('p', {}, 'Download your work before closing this tab.'),
       ),
@@ -877,10 +895,12 @@ export async function createSpace(keep, app) {
   function drop(l, restoreLinks) {
     app.keep()
     const at = lessons.indexOf(l)
+    const unsavedPreview = starter === l && !sending.has(l.id)
+    if (starter === l) starter = undefined
     lessons = lessons.filter((x) => x !== l)
     clearTimeout(waiting.get(l.id))
     waiting.delete(l.id)
-    queue(l.id, () => keep.remove(l.id).catch((e) => {
+    if (!unsavedPreview) queue(l.id, () => keep.remove(l.id).catch((e) => {
       if (!lesson(l.id)) {
         lessons.splice(at, 0, l)
         restoreLinks?.()
@@ -946,14 +966,26 @@ export async function createSpace(keep, app) {
       play: 'notes', frets: Array(6).fill(null),
     })
   }
-  $('newPiece').onclick = () => {
+  function newFile(preview = false) {
     // A file starts as its own playable draft. Its versions keep their own
     // bookmarks and share the same document as the original.
     const names = new Set(lessons.flatMap((l) => [displayName(l.name), ...l.items.map(nameOf)]))
     let title = 'Untitled'
     for (let n = 2; names.has(title); n++) title = 'Untitled ' + n
     const draft = { ...blankLesson(), title }
-    const l = create([draft], title, 'file-' + crypto.randomUUID())
+    const id = 'file-' + crypto.randomUUID()
+    // Opening an empty workspace alone must not create files in storage.
+    if (preview) {
+      starter = { id, name: title, created: Date.now(), items: [draft] }
+      lessons.push(starter)
+      return starter
+    }
+    return create([draft], title, id)
+  }
+  $('newPiece').onclick = () => {
+    const l = starter ?? newFile()
+    const draft = l.items[0]
+    if (l === starter) save(l, 0)
     show(l.id)
     namePiece(l, draft, currentRow().parentElement)
   }
@@ -1128,11 +1160,9 @@ export async function createSpace(keep, app) {
         ...own.map((entry) =>
           choice(entry.id, entry.title, entry.note, () => add(l, entry)),
         ),
-        choice(
-          ...['agent', 'Ask AI', 'Describe what you want to learn'],
-          () => ask('agent'),
-          true,
-        ),
+        ...(filling && standalone(l) ? [] : [
+          choice('agent', 'Ask AI', 'Describe what you want to learn', () => ask('agent'), true),
+        ]),
       ]
     },
     examples: (l) => [
@@ -1167,7 +1197,7 @@ export async function createSpace(keep, app) {
             item() && l === lesson() ? 'Includes this lesson only.' : 'No private music included.',
           ),
           words,
-          copying('Copy for agent', () => textFor(l, words.value.trim(), [])),
+          copying('Copy request', () => textFor(l, words.value.trim(), [])),
           make('small', {}, paste),
         ),
       ]
@@ -1344,6 +1374,7 @@ export async function createSpace(keep, app) {
     const l = lesson(),
       x = l.items.find((y) => y.id === id) ?? l.items[0]
     on[open] = x?.id
+    remember(l, x)
     resetSearch()
     if (x) news.delete(placeOf(l, x))
     side()
@@ -1520,7 +1551,7 @@ export async function createSpace(keep, app) {
         ...(item() ? [last(pencil, 'Rename this', renameItem)] : []),
         ...(item() && !l.broken
           ? [
-              row('Ask about this piece', api.askAboutPiece),
+              row('Copy version for agent', api.askAboutPiece),
               row('History', api.showHistory),
               last(plus, 'Save a copy', () => {
                 app.keep()
@@ -1543,7 +1574,7 @@ export async function createSpace(keep, app) {
           : []),
       ]
     return [
-      ...($('play').hidden ? [] : [row('Ask about this piece', api.askAboutPiece)]),
+      ...($('play').hidden ? [] : [row('Copy example for agent', api.askAboutPiece)]),
       ...catalog.flatMap((c) => [
         make('h3', {}, c.title),
         ...c.items.map((entry) =>
@@ -1633,13 +1664,32 @@ export async function createSpace(keep, app) {
       reveal()
       keep.subscribe?.(look)
     },
-    /** Only open explicitly requested music. */
+    /** Explicit destinations win over the user's most recent workspace. */
     first(query, link) {
       if (keep.place.resumeLocal && !keep.cloud)
         query = new URLSearchParams(keep.place.resumeLocal)
       // Also for whoever comes to the examples from a lesson.
       example = link ? app.start(link) : pieceOf(catalog[0].items[0])
-      const l = lessons.find((x) => x.id === query.get('lesson'))
+      let l = lesson(query.get('lesson'))
+      let selected = query.get('item')
+      const home = !location.hash || ['#my-music', '#my-pieces'].includes(location.hash)
+      if (!link && home && !query.has('lesson') && !query.has('item') && !keep.place.importing) {
+        const last = keep.prefs.get('lastPiece')
+        let newest = -1
+        for (const doc of lessons) {
+          if (doc.broken) continue
+          for (const piece of visibleItems(doc)) {
+            const exact = doc.id === last?.lesson && piece.id === last.item
+            const time = exact ? Infinity : keep.prefs.get('played.' + placeOf(doc, piece), 0)
+            if (time > newest) {
+              newest = time
+              l = doc
+              selected = piece.id
+            }
+          }
+        }
+        if (!l) l = newFile(true)
+      }
       if (
         !link &&
         (!l ||
@@ -1660,9 +1710,10 @@ export async function createSpace(keep, app) {
       if (l) {
         open = l.id
         view = viewFor(l)
-        seen(l.id)
-        const x = l.items.find((y) => y.id === query.get('item')) ?? l.items[0]
+        if (l !== starter) seen(l.id)
+        const x = l.items.find((y) => y.id === selected) ?? l.items[0]
         on[open] = x?.id
+        remember(l, x)
         return x ? [x, placeOf(l, x)] : [{ ...blank, style: 'pick' }]
       }
       view = 'examples'
@@ -1727,8 +1778,12 @@ export async function createSpace(keep, app) {
       )
     },
     async finishSave(id) {
+      if ((starter?.id === id || unsaved.has(id)) && !sending.has(id) && lesson(id))
+        save(lesson(id), 0)
       if (waiting.has(id) && lesson(id)) write(lesson(id))
       await sending.get(id)
+      if (waiting.has(id) || !lesson(id)?.rev || unsaved.has(id))
+        throw Error('Couldn’t save this version. Retry before continuing.')
     },
     async publish(doc, selected, display = true) {
       settle()
@@ -1759,6 +1814,7 @@ export async function createSpace(keep, app) {
         const next = l ?? { id: doc.id }
         if (!l) lessons.push(next)
         Object.assign(next, doc, saved, { items: doc.items.map(fromFile) })
+        acceptDraft(next)
         if (!display) {
           if (open === doc.id) $('title').textContent = item() ? nameOf(item()) : displayName(next.name)
           api.refreshLibrary()
@@ -1790,8 +1846,10 @@ export async function createSpace(keep, app) {
       if (!x) return
       const was = written(x)
       Object.assign(x, piece)
-      if (written(x) === was) return
+      if (written(x) === was || (starter === l && emptyLesson(toFile(x)))) return
       if (x.rest?.draft && !emptyLesson(toFile(x))) delete x.rest.draft
+      else if (x.key === 'board.free' && emptyLesson({ ...toFile(x), draft: true }))
+        x.rest = { ...x.rest, draft: true }
       save(l)
       if (l.id === open) side()
     },
@@ -1810,6 +1868,9 @@ export async function createSpace(keep, app) {
       return item()
     },
     /** Where a piece of a lesson is. An example has a link of its own. */
+    get preview() {
+      return !!starter && starter === lesson()
+    },
     address() {
       return { lesson: open, ...(on[open] && { item: on[open] }) }
     },

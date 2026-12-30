@@ -683,6 +683,85 @@ main:has(#editor:not([hidden])) {
   background: var(--ink);
   color: white;
 }
+#fretTarget {
+  position: absolute;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+}
+#fretTarget::before, #fretTarget span {
+  content: "";
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+#fretTarget::before {
+  width: 28px;
+  height: 28px;
+  border: 2px solid white;
+  box-shadow: 0 0 0 2px #11645a, inset 0 0 0 2px #11645a;
+  border-radius: 50%;
+}
+#fretTarget[data-cancel]::before {
+  display: none;
+}
+#fretTarget span {
+  background: var(--ink);
+  color: white;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 10px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.fretHelp:has(#placement:not([hidden])) {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.scene:has(#reset:not([hidden])) .fretHelp {
+  right: 120px;
+}
+#placement {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 3px 2px 10px;
+  background: white;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  pointer-events: auto;
+}
+#placement select {
+  font: inherit;
+  min-height: 30px;
+  min-width: 68px;
+  width: auto;
+  field-sizing: content;
+  padding-inline: 6px;
+  background-color: var(--soft);
+}
+#placement:not([hidden]) + #caption {
+  position: static;
+  font-size: 13px;
+  line-height: 1.35;
+}
+@media (max-width: 620px) {
+  .fretHelp:has(#placement:not([hidden])) {
+    flex-direction: column-reverse;
+    align-items: start;
+    gap: 4px;
+  }
+  .scene:has(#reset:not([hidden])) #placement + #caption {
+    display: none;
+  }
+}
 #caption,
 #waiting {
   position: absolute;

@@ -89,11 +89,11 @@ async function home() {
   await p.locator('#agentDialog[open]').waitFor()
   await p.keyboard.press('Escape')
   const copyButton = p.locator('#copyAgent')
-  const idleLabel = 'Copy for agent'
+  const idleLabel = 'Copy guitar guide'
   assert.equal((await copyButton.textContent()).trim(), idleLabel)
   const copyWidth = (await copyButton.boundingBox()).width
   await p
-    .getByRole('button', { name: 'Copy for agent', exact: true })
+    .getByRole('button', { name: 'Copy guitar guide', exact: true })
     .click()
   await p.getByText('Copied ✓', { exact: true }).waitFor()
   assert.equal((await copyButton.textContent()).trim(), 'Copied ✓')

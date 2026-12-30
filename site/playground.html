@@ -226,7 +226,7 @@
             id="stage"
             tabindex="0"
             role="group"
-            aria-label="Guitar. Turn it with the arrow keys, zoom with plus and minus."
+            aria-label="Guitar. Turn it with the arrow keys, zoom with plus and minus." aria-describedby="caption"
           ></div>
           <div class="over">
             <div class="group" role="group" aria-label="Guitar" id="kinds">
@@ -248,7 +248,19 @@
             </div>
             <button id="reset" hidden>Reset view</button>
           </div>
-          <p id="caption" aria-live="polite" hidden></p>
+          <div id="fretTarget" aria-hidden="true" hidden><span></span></div>
+          <div class="fretHelp">
+            <label id="placement" hidden>Finger
+              <select id="placeFinger">
+                <option value="">Auto</option>
+                <option value="1">1 · Index</option>
+                <option value="2">2 · Middle</option>
+                <option value="3">3 · Ring</option>
+                <option value="4">4 · Little</option>
+              </select>
+            </label>
+            <p id="caption" aria-live="polite" hidden></p>
+          </div>
           <p id="waiting" role="status">Loading the player…</p>
           <div id="finger" role="group" aria-label="Finger for one note" hidden>
             <button id="earlier" aria-label="Note before" title="Note before">
@@ -398,7 +410,7 @@
             title="Drag to give the sheet more room, or less"
           ></div>
           <div id="parts" role="group" aria-label="Under the guitar"></div>
-          <span id="emptyLabel" hidden>TAB <span>Tap <span>a string </span>or drag<span> to strum</span></span></span>
+          <span id="emptyLabel" hidden>TAB <span>Ask your agent to add a song here.</span></span>
           <div id="numbers">
             <label class="tick"
               ><input id="numbered" type="checkbox" /> Finger numbers</label
@@ -409,7 +421,7 @@
           </div>
           <div id="lessonStart" hidden>
             <button id="fillLesson" aria-haspopup="dialog">Add music</button>
-            <button id="copyForAgent" title="Copy this selection and instructions for your agent">Copy for agent</button>
+            <button id="copyForAgent" title="Copy this version so your agent can fill in the song">Copy version for agent</button>
           </div>
           <div class="tools">
             <button id="editTab" hidden>Edit TAB</button>
