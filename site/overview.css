@@ -37,52 +37,23 @@ h1 {
 .agent button {
   min-height: 40px;
 }
-/* The repository is already the primary action on the home page. */
 fretroom-nav[page='home'] .github {
   display: none;
 }
+#viewSource img {
+  filter: brightness(0.12);
+}
 #copyAgent {
-  padding-left: 9px;
-  border-radius: 6px 0 0 6px;
-  gap: 10px;
-}
-.agent-logos {
-  display: flex;
-  align-items: center;
-  isolation: isolate;
-}
-.agent-logos img {
-  border-radius: 50%;
-  outline: 1.5px solid white;
-  box-shadow: 0 0 0 2px #17181a14;
-  background: white;
-  position: relative;
-  transition: transform 150ms ease;
-}
-.agent-logos .claude {
-  z-index: 2;
-}
-.agent-logos .codex {
-  z-index: 1;
-}
-.agent-logos img:not(:last-child) {
-  margin-right: -5px;
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  #copyAgent:hover .claude {
-    transform: translateX(-2px);
-  }
-  #copyAgent:hover .cursor {
-    transform: translateX(2px);
-  }
+  border-radius: 7px 0 0 7px;
+  padding-inline: 18px;
 }
 #copyLabel {
   text-align: center;
 }
 #showPrompt {
   border-radius: 0 6px 6px 0;
-  border-left: none;
-  padding: 0 9px;
+  border-left: 1px solid #525354;
+  padding: 0 11px;
 }
 button svg {
   width: 14px;
@@ -492,10 +463,6 @@ dialog a,
   .agent button {
     min-height: 42px;
   }
-  .agent-logos img {
-    width: 24px;
-    height: 24px;
-  }
   #viewSource .long {
     display: none;
   }
@@ -610,6 +577,7 @@ dialog a,
 }
 #copyResult { margin: -16px 0 18px; font-size: 14px; line-height: 1.7; color: var(--muted) }
 #copied { color: #1b633c; margin-right: 6px }
+#copyResult a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; margin-right: 10px }
 #copyFull { display: inline; min-height: 0; border: 0; background: none; padding: 0; font-size: inherit }
 #demoMode:empty { display: none }
 #demoMode { color: var(--muted); max-width: 18em }

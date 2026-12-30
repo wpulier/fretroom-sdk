@@ -238,9 +238,8 @@ for (const file of [
   'overview.css',
   'home-preview.jpg',
   './agent.js',
-  'icons/claude.svg',
-  'icons/cursor.svg',
-  'icons/codex.svg',
+  './workspace.js',
+  'icons/github.svg',
 ]) {
   assert.ok(
     home.includes('"' + file + '?v='),

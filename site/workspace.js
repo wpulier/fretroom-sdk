@@ -27,11 +27,13 @@ if (nav) {
   const links = [
     ['playground', 'Playground', 'playground.html'],
     ['guide', 'Docs', 'guide.html'],
+    ['offline', 'Practice offline', 'guide.html#space'],
   ]
   nav.innerHTML = `<header class="wrap">
     <a class="home" href="./">Fretroom</a>
     <nav aria-label="SDK">${links.map(([id, title, url]) => `<a href="${url}" ${id === nav.getAttribute('page') ? 'aria-current="page"' : ''}>${title}</a>`).join('')}</nav>
-    <a class="version" href="guide.html#changelog" aria-label="Changelog for v3.15.13">v3.15.13</a>
+    <a class="version" href="guide.html#changelog" aria-label="Changelog for v3.15.14">v3.15.14</a>
     <a class="github" href="https://github.com/wpulier/fretroom-sdk">GitHub <span aria-hidden="true">↗</span></a>
+    <a class="signIn" href="https://fretroom-b4428cdf.firebaseapp.com/playground.html#my-music">Sign in</a>
   </header>`
 }

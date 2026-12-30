@@ -167,7 +167,7 @@
         <a href="#api">API reference</a>
         <a href="#changelog">Changelog</a>
         <a href="sdk/guitar.d.ts">Type definitions ↗</a>
-        <a href="./#agent">Copy for AI</a>
+        <a href="./#agent">Copy for agent</a>
       </aside>
       <select id="section-menu" aria-label="Table of contents">
         <option value="">Jump to section</option>
@@ -237,11 +237,12 @@ if (lesson.ok) {
         <p>Set <code>loading: 'auto'</code> when you create the guitar to start with
           the selected model. For more examples see the <a href="sdk/README.md">package guide</a>,
           <a href="sdk/authoring.d.ts">musical definitions</a> and <a href="sdk/live.d.ts">player controls</a>.</p>
-        <h3 id="space">Get the local player</h3>
+        <h3 id="space">Practice offline</h3>
         <p>
-          The Playground also runs on your own computer, where every set is a
-          file that you or your agent can write. Download the
-          <a href="downloads/fretroom-lessons-3.15.13.zip" download
+          The player runs on your computer without sign-in or an internet connection.
+          It saves your music in the <code>lessons</code> folder. It doesn’t sync with your account.
+          On your computer, download the
+          <a href="downloads/fretroom-lessons-3.15.14.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -249,8 +250,11 @@ if (lesson.ok) {
         </p>
         <pre>python3 start.py</pre>
         <p>
-          It prints the address of the page. It needs Python 3.9 or newer and
-          nothing else. <code>lessons/README.md</code> says how a set is
+          On Windows, use <code>py start.py</code>. You need Python 3.9 or newer.
+          Open the address printed in the terminal. Leave the terminal open as you practice.
+          To bring music with you, download the file from the piece title menu before going offline.
+          In the downloaded player, choose <strong>Add music</strong> and open the file.
+          <code>lessons/README.md</code> says how a set is
           written. For an app of your own, start from the small one in
           <code>example/</code>, which the same address shows at
           <code>/example/</code>.
@@ -258,7 +262,7 @@ if (lesson.ok) {
         <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.15.13.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.15.14.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -316,7 +320,7 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
         </p>
         <h3>Practice with your AI</h3>
         <p>
-          Press <strong>Copy for AI</strong> on the homepage, paste into ChatGPT, Claude or Codex
+          Press <strong>Copy for agent</strong> on the homepage, paste into ChatGPT, Claude or Codex
           and ask for music. Follow <strong>Open in Fretroom</strong> and press <strong>Play</strong>.
           If your chat can’t read the <a href="SKILL.md">Fretroom guide</a>, choose
           <strong>Copy full instructions</strong> and paste those into the chat.
@@ -1014,6 +1018,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.15.14</dt><dd>Start a lesson from the home page, sign in to sync your practice, or download the offline player. Copy a file or version for your agent and paste a reply for review.</dd>
           <dt>3.15.13</dt><dd>The empty TAB plays on contact and prepares the six open strings in advance. New strumming exercises open in Front view.</dd>
           <dt>3.15.12</dt><dd>Open a blank file in Front view, strum the guitar or play the empty TAB, and copy the selected file or version for your agent.</dd>
           <dt>3.15.11</dt><dd>Rename or delete a file or version from its row, search with the magnifying glass and return to your open file from Examples.</dd>

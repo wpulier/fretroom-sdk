@@ -4,7 +4,7 @@ import { instructions, parseLink, readReply, starterFile, startAt, studio } from
 import { resolveMusic } from '../sdk/guitar.js'
 import { boundaries } from '../site/practice-state.js'
 const offer = {
-  version: '3.15.13',
+  version: '3.15.14',
   zip: 'https://example.test/player.zip',
   sha256: 'digest',
 }
@@ -44,6 +44,10 @@ assert.throws(() => readReply(plain), /instructions for your AI/)
 assert.ok(plain.includes('[Open Practice Studio](' + studio + ')'))
 assert.doesNotMatch(plain, /python|home\/|localhost|127\.0|player.zip|digest/i)
 assert.match(setup(offer), /digest/)
+const offline = setup({ ...offer, connect: false })
+assert.match(offline, /verify SHA-256 digest/)
+assert.match(offline, /start.py/)
+assert.doesNotMatch(offline, /control.py|save_music/)
 assert.match(
   invitation({ demo: 'https://example.test/scale' }),
   /example.test\/scale/,

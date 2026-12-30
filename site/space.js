@@ -841,7 +841,10 @@ export async function createSpace(keep, app) {
       make(
         'div',
         { id: 'emptyCatalog' },
-        make('p', {}, 'Start with an empty file or ask your AI for music and ',
+        make('button', { onclick: () => copyText(invitation({
+          url: keep.place.cloud ? new URL('playground.html', location.href).href : undefined,
+        }), toast) }, 'Copy for agent'),
+        make('p', {}, 'Paste into your chat, ask for a lesson, then ',
           make('button', { onclick: () => api.importMusic() }, 'paste the reply'), '.'),
         keep.place.temporary &&
           make('p', {}, 'Download your work before closing this tab.'),
@@ -1158,7 +1161,7 @@ export async function createSpace(keep, app) {
             item() && l === lesson() ? 'Includes this lesson only.' : 'No private music included.',
           ),
           words,
-          copying('Copy for AI', () => textFor(l, words.value.trim(), [])),
+          copying('Copy for agent', () => textFor(l, words.value.trim(), [])),
           make('small', {}, paste),
         ),
       ]

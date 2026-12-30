@@ -33,7 +33,7 @@
         </div>
         <div class="ctas">
           <a
-            class="button accent"
+            class="button"
             id="viewSource"
             href="https://github.com/wpulier/fretroom-sdk"
           >
@@ -43,35 +43,14 @@
           <div class="agent">
             <button
               id="copyAgent"
+              class="accent"
               title="Copy for ChatGPT, Claude or Codex"
             >
-              <span class="agent-logos" aria-hidden="true">
-                <img
-                  class="claude"
-                  src="icons/claude.svg"
-                  width="26"
-                  height="26"
-                  alt=""
-                />
-                <img
-                  class="codex"
-                  src="icons/codex.svg"
-                  width="26"
-                  height="26"
-                  alt=""
-                />
-                <img
-                  class="cursor"
-                  src="icons/cursor.svg"
-                  width="26"
-                  height="26"
-                  alt=""
-                />
-              </span>
-              <span id="copyLabel">Copy for AI</span>
+              <span id="copyLabel">Copy for agent</span>
             </button>
             <button
               id="showPrompt"
+              class="accent"
               aria-label="Preview message and copy full instructions"
               title="Preview message and copy full instructions"
               aria-haspopup="dialog"
@@ -85,6 +64,7 @@
       </section>
       <div id="copyResult" hidden>
         <span id="copied" role="status"></span>
+        <a href="playground.html#paste">Paste a reply</a>
         <span id="linkHelp">Can’t open links? <button id="copyFull">Copy full instructions</button></span>
       </div>
       <section class="demo" aria-label="Examples">
@@ -200,7 +180,7 @@
         <a href="sdk/ASSETS.md">CC BY 4.0 models</a>
         <a class="push" href="sdk/credits/">Asset credits</a>
         <a href="guide.html#quick">Quick start</a>
-        <a id="sdkDownload" href="downloads/fretroom-guitar-3.15.13.tgz" download
+        <a id="sdkDownload" href="downloads/fretroom-guitar-3.15.14.tgz" download
           >SDK package</a
         >
         <a href="downloads/SHA256SUMS">Checksums</a>
@@ -222,7 +202,7 @@
         spellcheck="false"
       ></textarea>
       <div class="ctas">
-        <button class="accent" id="copyInside">Copy for AI</button>
+        <button class="accent" id="copyInside">Copy for agent</button>
         <button id="copyFullInside">Copy full instructions</button>
         <a id="savePrompt" download="fretroom.md">Download .md ↓</a>
       </div>

@@ -11,7 +11,7 @@ function preview(full = false) {
   prompt.classList.toggle('full', full)
   prompt.value = full ? instructions({ demo }) : invitation({ demo })
   $('copyTip').textContent = tip
-  $('copyInside').textContent = full ? 'Copy full instructions' : 'Copy for AI'
+  $('copyInside').textContent = full ? 'Copy full instructions' : 'Copy for agent'
   $('copyFullInside').hidden = full
 }
 function ready() {
@@ -50,7 +50,7 @@ async function copy(full = false) {
     $('linkHelp').hidden = full
     $('copied').textContent = full
       ? 'Full instructions copied. Paste them into your chat.'
-      : 'Copied! Paste into ChatGPT, Claude or Codex.'
+      : 'Paste into ChatGPT, Claude or Codex. Ask for a lesson, then open the Fretroom link.'
     label.style.inlineSize = label.getBoundingClientRect().width + 'px'
     label.textContent = 'Copied ✓'
     clearTimeout(timer)

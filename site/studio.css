@@ -766,6 +766,7 @@
   font-weight: 600;
 }
 #lessonStart #copyForAgent {
+  min-width: 112px;
   background: var(--soft);
 }
 #lessonStart #copyForAgent:hover {

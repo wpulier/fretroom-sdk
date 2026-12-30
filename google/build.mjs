@@ -69,6 +69,7 @@ export async function compile(config, emulator = false) {
   // Firebase is the app. The public SDK homepage stays on GitHub Pages
   // and is also available at /overview.html on this host.
   write('overview.html', read('index.html'))
+  write('guide.html', read('guide.html').replace('./#agent', './overview.html#agent'))
   write('index.html', patched)
   write('playground.html', patched)
   for (const file of ['cloud.js', 'welcome.css', 'welcome.svg'])

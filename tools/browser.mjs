@@ -76,7 +76,7 @@ async function home() {
   assert.equal(await github.getAttribute('href'), repo)
   assert.equal(await p.locator('.intro [download]').count(), 0)
   const branding = p.locator('.intro img')
-  assert.equal(await branding.count(), 4)
+  assert.equal(await branding.count(), 1)
   assert.ok(
     await branding.evaluateAll((images) =>
       images.every(
@@ -89,11 +89,11 @@ async function home() {
   await p.locator('#agentDialog[open]').waitFor()
   await p.keyboard.press('Escape')
   const copyButton = p.locator('#copyAgent')
-  const idleLabel = 'Copy for AI'
+  const idleLabel = 'Copy for agent'
   assert.equal((await copyButton.textContent()).trim(), idleLabel)
   const copyWidth = (await copyButton.boundingBox()).width
   await p
-    .getByRole('button', { name: 'Copy for AI', exact: true })
+    .getByRole('button', { name: 'Copy for agent', exact: true })
     .click()
   await p.getByText('Copied ✓', { exact: true }).waitFor()
   assert.equal((await copyButton.textContent()).trim(), 'Copied ✓')
@@ -101,7 +101,7 @@ async function home() {
   assert.ok(await p.locator('#agentDialog').isHidden())
   assert.equal(
     await p.locator('#copied').textContent(),
-    'Copied! Paste into ChatGPT, Claude or Codex.',
+    'Paste into ChatGPT, Claude or Codex. Ask for a lesson, then open the Fretroom link.',
   )
   // Verify the chat prompt and the separate optional connection download.
   const prompt = await p.locator('#prompt').inputValue()
@@ -141,7 +141,10 @@ async function home() {
   assert.deepEqual(await p.locator('fretroom-nav nav a').allTextContents(), [
     'Playground',
     'Docs',
+    'Practice offline',
   ])
+  assert.equal(await p.locator('fretroom-nav .signIn').getAttribute('href'),
+    'https://fretroom-b4428cdf.firebaseapp.com/playground.html#my-music')
   assert.equal(await p.locator('fretroom-nav img').count(), 0)
   assert.equal(await p.getByRole('heading', { name: 'What it does' }).count(), 0)
   assert.ok(await p.getByRole('heading', { name: 'Redwood Twang' }).isVisible())
@@ -283,7 +286,7 @@ async function home() {
       throw Error('Blocked')
     }
   })
-  await p.locator('#copyAgent img.codex').click()
+  await copyButton.click()
   await p.locator('#agentDialog[open]').waitFor()
   assert.ok((await p.locator('#prompt').inputValue()).includes('I selected this example'))
   assert.equal((await copyButton.textContent()).trim(), idleLabel)

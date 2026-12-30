@@ -32,7 +32,7 @@ If verification fails after a release, inspect the run and the deployed commit b
 
 ## User experience
 
-Firebase Hosting opens the studio at both `/` and `/playground.html`. The SDK overview is at `/overview.html`. New visitors can choose **Continue with Google** to sign up or sign in, or **Continue as guest** to practice in the browser. Returning members open their library directly. Piece, example and paste links keep their destination. Guests can choose **Sign in** beside **Docs**. Copying browser music into an account requires separate approval. The downloaded player runs its own server without sign-in.
+Firebase Hosting opens the studio at both `/` and `/playground.html`. The SDK overview is at `/overview.html`. New visitors can choose **Copy for agent** to start a lesson, **Sign in → Continue with Google** to save across devices, or **Continue as guest** to practice in the browser. **Practice offline** offers the downloadable player and optional setup instructions for a computer agent. Returning members open their library directly. Piece, example and paste links keep their destination. Guests can choose **Sign in** beside **Docs**. Copying browser music into an account requires separate approval. The downloaded player runs its own server without sign-in.
 
 Scores, up to 20 earlier revisions per set, favorites, folder links, camera and practice settings sync to the signed-in account. A single serialized set can be up to 960,000 bytes. Wait for **Synced** before leaving a device. Large arrangements can be split into sets. Playback and rendering stay on the device.
 

@@ -39,12 +39,18 @@
   grid-area: 1 / 2 / -1 / 3;
   background: #99532c url("./welcome.svg") center / cover no-repeat;
 }
-.welcomeBrand, .welcomeDocs {
+.welcomeNav {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+}
+.welcomeNav, .welcomeFoot {
   grid-area: 1 / 1;
   align-self: center;
   margin-inline: clamp(28px, 4vw, 76px);
 }
 .welcomeBrand {
+  margin-right: auto;
   font-weight: 700;
   letter-spacing: -.045em;
   font-size: 22px;
@@ -53,6 +59,78 @@
   justify-self: end;
   font-size: 14px;
   color: var(--muted);
+}
+.welcomeNav button {
+  background: transparent;
+  border: 1px solid #cecdc9;
+  border-radius: 8px;
+  padding-inline: 16px;
+}
+.welcomeFoot {
+  grid-row: 3;
+}
+.welcomeFoot button,
+.homeActions p button,
+#chatHelp button {
+  min-height: 0;
+  font-size: inherit;
+  border: none;
+  background: none;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-color: #b4b4af;
+  text-underline-offset: 4px;
+}
+.welcomeFoot button {
+  min-height: 40px;
+  color: #595956;
+  font-size: 14px;
+}
+.homeActions :is(p, #chatHelp),
+.profileScreen #account a {
+  font-size: 14px;
+}
+.homeActions p {
+  margin: 14px 0 0;
+  text-align: center;
+  text-wrap: balance;
+}
+.homeActions :is(#learn, #offline) > :is(.button, button) {
+  min-height: 48px;
+  width: 100%;
+  border-radius: 9px;
+  font-size: 15px;
+}
+.homeActions :is(#openGuest, #setupPlayer) {
+  margin-top: 10px;
+  border-color: #d7d6d1;
+}
+#guestInfo, #chatHelp {
+  margin: 0;
+  padding-block: 12px;
+}
+#chatHelp {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 20px;
+  flex-wrap: wrap;
+}
+#chatHelp a {
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: #b4b4af;
+  text-underline-offset: 4px;
+}
+#offline p:first-of-type {
+  text-align: left;
+  font-size: 15px;
+  margin: 16px 0 12px;
+}
+#offline code {
+  font: 13px var(--mono);
+  white-space: nowrap;
+  color: var(--ink);
 }
 .welcomeContent {
   grid-area: 2 / 1;
@@ -78,6 +156,9 @@
   font-size: 17px;
   line-height: 1.5;
   text-wrap: pretty;
+}
+.welcomeContent:has(#learn:not([hidden])) #connectionInfo {
+  min-height: 4.5em;
 }
 .welcomeScreen #account .accountActions {
   display: grid;
@@ -148,7 +229,9 @@
   font-size: 13px;
   color: #235747;
 }
-.profileScreen #account button {
+.profileScreen #account :is(button, a) {
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
   background: transparent;
   margin: 0 -10px;
@@ -157,7 +240,7 @@
   min-height: 44px;
   border: 0;
 }
-.profileScreen #account button:hover:enabled {
+.profileScreen #account :is(button:hover:enabled, a:hover) {
   background: var(--soft);
 }
 .profileScreen #account .signOut {
@@ -167,17 +250,22 @@
 @media (max-width: 760px) {
   #connection.welcomeScreen[open] {
     grid-template-columns: 1fr;
-    grid-template-rows: 62px min(30svh, 240px) minmax(min-content, 1fr) 5svh;
+    grid-template-rows: 62px min(27svh, 240px) minmax(min-content, 1fr) 62px;
   }
   .welcomeScreen::before {
     grid-area: 2 / 1;
     background-position: 50% 54%;
   }
-  .welcomeBrand, .welcomeDocs {
+  .welcomeNav, .welcomeFoot {
     margin-inline: 24px;
   }
+  .welcomeNav { gap: 15px; }
   .welcomeBrand {
     font-size: 19px;
+  }
+  .welcomeFoot {
+    grid-row: 4;
+    justify-self: center;
   }
   .welcomeContent {
     grid-area: 3 / 1;

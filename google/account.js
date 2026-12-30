@@ -10,6 +10,7 @@ import {
   signOut,
 } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
+import { welcome } from './home.js'
 import { storage } from './library.js'
 import { browserControl, offerConnection, supported } from './assistant.js'
 
@@ -104,12 +105,15 @@ function login(auth, panel, place) {
   const title = $('connectionTitle')
   title.tabIndex = -1
   title.autofocus = true
+  const nav = add(dialog, 'nav', '')
+  nav.className = 'welcomeNav'
+  nav.setAttribute('aria-label', 'Fretroom')
   const content = add(dialog, 'div', '')
   content.className = 'welcomeContent'
   content.append(dialog.querySelector('form'), $('connectionInfo'), panel)
-  const brand = add(dialog, 'div', 'Fretroom')
+  const brand = add(nav, 'div', 'Fretroom')
   brand.className = 'welcomeBrand'
-  const docs = add(dialog, 'a', 'Docs')
+  const docs = add(nav, 'a', 'Docs')
   docs.href = './guide.html'
   docs.className = 'welcomeDocs'
   let next = '#my-music',
@@ -126,6 +130,8 @@ function login(auth, panel, place) {
   const skip = add(actions, 'button', 'Continue as guest', () => dialog.close())
   const submit = add(actions, 'button', 'Continue with Google', async () => {
     signingIn = skip.disabled = true
+    const back = nav.querySelector('.homeBack')
+    if (back) back.disabled = true
     actions.setAttribute('aria-busy', 'true')
     submit.lastElementChild.textContent = 'Waiting for Google…'
     issue('Finish signing in with Google, then return here.')
@@ -153,6 +159,7 @@ function login(auth, panel, place) {
       history.replaceState(null, '', here.href)
       if (auth.currentUser) return open(next)
       signingIn = skip.disabled = false
+      if (back) back.disabled = false
       actions.removeAttribute('aria-busy')
       submit.lastElementChild.textContent = 'Continue with Google'
       issue(
@@ -187,7 +194,8 @@ function login(auth, panel, place) {
   if (!location.search && (wantsLibrary || (!returning && !location.hash))) {
     if (wantsLibrary) consume()
     place.welcome = () => new Promise((enter) => {
-      title.textContent = wantsLibrary ? 'Open My Pieces' : heading
+      if (wantsLibrary) title.textContent = 'Open My Pieces'
+      else welcome(dialog, place)
       dialog.addEventListener('close', enter, { once: true })
       dialog.showModal()
       title.focus()
@@ -374,6 +382,10 @@ export async function connect(place) {
   add(identity, 'span', user.email)
   sync = add(identity, 'small', store.syncState())
   sync.setAttribute('role', 'status')
+  const offline = add(panel, 'a', 'Practice offline')
+  offline.href = './guide.html#space'
+  offline.target = '_blank'
+  offline.rel = 'noopener'
   const copy = add(panel, 'button', 'Save files from this browser…', async () => {
     const sets = localMusic()
     if (!sets.length)

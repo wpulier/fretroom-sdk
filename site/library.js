@@ -1,5 +1,5 @@
 import { createMusicPiece } from './sdk/guitar.js'
-import { invitation, setup } from './ask.js'
+import { copyMessage, invitation, setup } from './ask.js'
 import { isInstructions, readReply } from './handoff.js'
 import { content, displayName, emptyLesson, fromFile, toFile, variation } from './lesson-file.js'
 
@@ -22,15 +22,7 @@ function download(doc, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000)
 }
 export async function copyText(text, toast, message = 'Copied! Paste into ChatGPT, Claude or Codex.') {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast(message)
-  } catch {
-    const box = $('manual').querySelector('textarea')
-    box.value = text
-    $('manual').showModal()
-    box.select()
-  }
+  if (await copyMessage(text)) toast(message)
 }
 
 // Pieces keep their original storage coordinates through renames and moves.
@@ -366,7 +358,7 @@ export async function installLibrary(space, app, keep) {
       p.id,
     )
   }
-  space.askAboutPiece = guarded(async () => {
+  async function copySelection() {
     app.keep()
     const p = current()
     // Finish the inline rename or draft creation before reading its revision.
@@ -377,7 +369,7 @@ export async function installLibrary(space, app, keep) {
     const parent = piece.variationOf && doc?.items.find((x) => x.id === piece.variationOf)
     const fileName = p && displayName(parent?.title ?? piece.title ?? p.title)
     const selected = parent ? fileName + ' / ' + p.title : fileName
-    await copyText(
+    const copied = await copyMessage(
       invitation({
         piece,
         target: {
@@ -390,11 +382,36 @@ export async function installLibrary(space, app, keep) {
           practice: app.selection(),
         },
       }),
-      toast,
-      selected ? 'Copied “' + selected + '”. Paste into your agent and describe what you want.' : undefined,
     )
+    if (!copied) return
+    const message = selected ? 'Copied “' + selected + '”.' : 'Copied.'
+    toast(message + ' Paste into your chat and ask for a lesson or edit.', 'Paste reply', () => {
+      if (current()?.key !== p?.key) {
+        toast('Reopen the original selection before pasting this reply.')
+        return
+      }
+      space.importMusic()
+    })
+    return true
+  }
+  const copy = $('copyForAgent')
+  const idle = copy.textContent
+  let resetCopy
+  space.askAboutPiece = guarded(async () => {
+    if (copy.hasAttribute('aria-busy')) return
+    clearTimeout(resetCopy)
+    copy.setAttribute('aria-busy', 'true')
+    copy.textContent = 'Copying…'
+    let copied
+    try {
+      copied = await copySelection()
+    } finally {
+      copy.removeAttribute('aria-busy')
+      copy.textContent = copied ? 'Copied' : idle
+      if (copied) resetCopy = setTimeout(() => { copy.textContent = idle }, 2200)
+    }
   })
-  $('copyForAgent').onclick = space.askAboutPiece
+  copy.onclick = space.askAboutPiece
   if (keep.place.offline) {
     toast(
       'Account unavailable. Changes stay in this browser.',
