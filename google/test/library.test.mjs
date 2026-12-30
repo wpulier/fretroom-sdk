@@ -86,6 +86,26 @@ test('two studios reject stale writes and deletes and retain twenty earlier revi
   other.close()
 })
 
+test('queued edits stay unsynced between transactions and flush on sign-out', async () => {
+  const states = []
+  const a = store(status => states.push(status), 'queued')
+  a.setStudioPending(true)
+  assert.equal(a.syncState(), 'Syncing…')
+  assert.equal(a.pending(), true)
+  const { rev } = await a.put(first)
+  let deletion
+  await assert.rejects(a.settle(() => {
+    deletion = a.put({ ...first, rev, items: [] })
+  }), /Wait for sync/)
+  assert.ok((await deletion).rev)
+  assert.ok(states.every(s => s === 'Syncing…'))
+  a.setStudioPending(false)
+  assert.equal(states.at(-1), 'Synced')
+  assert.equal(a.pending(), false)
+  await a.remove(first.id)
+  a.close()
+})
+
 test('failed practice saves block sign-out, retry, then reopen with exact settings', async () => {
   const statuses = []
   const a = store((s) => statuses.push(s))

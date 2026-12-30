@@ -140,14 +140,20 @@ export async function createSpace(keep, app) {
       l.id,
       setTimeout(() => write(l), soon),
     )
+    keep.setStudioPending?.(true)
   }
   // One after the other, or a page would meet its own changes.
   function queue(id, job, now) {
     sent++
+    keep.setStudioPending?.(true)
     const before = !now && sending.get(id),
       going = before ? before.then(job) : job()
     sending.set(id, going)
-    going.then(() => sending.get(id) === going && sending.delete(id))
+    going.then(() => {
+      if (sending.get(id) !== going) return
+      sending.delete(id)
+      if (!waiting.size && !sending.size) keep.setStudioPending?.(false)
+    })
   }
   function write(l, leaving) {
     clearTimeout(waiting.get(l.id))

@@ -595,7 +595,13 @@ try {
   await settled(page)
   assert.equal(await page.innerText('#title'), 'Version 1')
   await page.click('[aria-current=true] + .fileActions')
-  await page.click('#fileMenu >> text=Delete version')
+  // Read in the click task. A reload can otherwise observe the previous
+  // 'Synced' while the deletion is still waiting for its first save timer.
+  const afterDelete = await page.locator('#fileMenu >> text=Delete version').evaluate(button => {
+    button.click()
+    return document.getElementById('shelfPlace').textContent
+  })
+  assert.equal(afterDelete, 'Syncing…')
   await settled(page)
   await synced()
   await page.reload()

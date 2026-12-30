@@ -44,6 +44,7 @@ export function storage(db, uid, status) {
     timer,
     closed = false,
     active = 0,
+    queued = false,
     failed = false,
     disconnected = false,
     notify,
@@ -55,12 +56,12 @@ export function storage(db, uid, status) {
 
   // A failed music write stays pending between retries, even after the
   // preference queue drains. Sign-out and beforeunload must agree.
-  const pending = () => !!(active || dirty.size || failedMusic.size)
+  const pending = () => !!(queued || active || dirty.size || failedMusic.size)
   const syncState = () => {
     if (failed || disconnected || failedMusic.size)
       return 'Couldn’t sync · Download a backup'
     if (offline.size) return 'Waiting for connection…'
-    return active || dirty.size ? 'Syncing…' : 'Synced'
+    return pending() ? 'Syncing…' : 'Synced'
   }
   const report = () => {
     if (!closed) status(syncState())
@@ -191,6 +192,13 @@ export function storage(db, uid, status) {
   return {
     prefs,
     syncState,
+    // Include edits from the moment the studio schedules them through the
+    // final transaction, even when another save is ahead of them in the queue.
+    setStudioPending(value) {
+      if (queued === value) return
+      queued = value
+      report()
+    },
     async start() {
       requireSession()
       const [initial] = await Promise.all([
@@ -206,7 +214,7 @@ export function storage(db, uid, status) {
       } while (dirty.size && !failed)
       // The studio may still have a debounced edit. Start its write before
       // checking for sign-out, without resending an active transaction.
-      if (!pending()) flushEdits?.()
+      if (!active && !dirty.size && !failedMusic.size) flushEdits?.()
       if (pending())
         throw Error('Wait for sync to finish, then try again.')
     },
