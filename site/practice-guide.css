@@ -222,30 +222,6 @@
 #guideKey span {
   margin-left: 4px;
 }
-#guideCues {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 6px;
-}
-#guideCues div {
-  padding: 6px 9px;
-  border-radius: 8px;
-  background: var(--mint);
-  color: var(--now);
-  font-weight: 600;
-  min-height: 58px;
-}
-#guideCues #guideNext {
-  background: var(--warm);
-  color: var(--next);
-}
-#guideCues b {
-  display: block;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  margin-bottom: 2px;
-}
 #guideMove {
   margin: 6px 0;
   line-height: 1.45;
@@ -451,10 +427,6 @@
   #guideKey {
     margin-bottom: 5px;
   }
-  #guideCues div {
-    padding-block: 4px;
-    min-height: 46px;
-  }
   #guideMove {
     font-size: 12px;
     margin: 4px 0;
@@ -564,9 +536,6 @@
     display: flex;
     flex-direction: column;
   }
-  #ensemble:not([data-expanded]) #guideCues {
-    order: -2;
-  }
   #ensemble:not([data-expanded]) #guideMove {
     order: -1;
   }
@@ -598,9 +567,6 @@
   #guideContent {
     display: flex;
     flex-direction: column;
-  }
-  #guideCues {
-    order: -2;
   }
   #guideMove {
     order: -1;

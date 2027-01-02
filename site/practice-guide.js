@@ -36,14 +36,6 @@ const technique = {
   dead: 'Mute',
   palmMute: 'Palm mute',
 }
-function cueHeading(when, action, picking) {
-  if (!action?.strikes.length || action.rest) return when
-  if (action.strikes.some((hit) => hit.stroke)) return when + ' · Strum'
-  if (action.strikes.every((hit) => ['hammer', 'pull'].includes(hit.type)))
-    return when + ' · Fret hand'
-  if (!picking) return when
-  return when + (action.strikes.length > 1 ? ' · Together' : ' · Pluck')
-}
 function actionName(a, picking = true, compact = false) {
   if (a.rest) return 'Rest'
   if (!a.strikes.length)
@@ -141,6 +133,34 @@ export function createGuide(app, space, controls) {
     version = 0
   let selectionEnd, sharing, shownPart, shownPicking
   let cancelShapes
+  // In a narrow panel the full-size dots need more room than the viewport.
+  // Leave the neck still while the grip fits. If a jump spans more than
+  // one screen, keep the active note in view before the next destination.
+  function revealGrip() {
+    if (
+      !display?.full ||
+      !board.clientWidth ||
+      board.scrollWidth <= board.clientWidth
+    )
+      return
+    const box = board.getBoundingClientRect()
+    let left = Infinity,
+      right = -Infinity
+    for (const kind of ['.attack, .dead', '.quiet', '.target']) {
+      for (const dot of board.querySelectorAll(kind)) {
+        const rect = dot.getBoundingClientRect()
+        const low = Math.min(left, rect.left - 3)
+        const high = Math.max(right, rect.right + 3)
+        if (high - low > box.width) continue
+        left = low
+        right = high
+      }
+    }
+    if (left < box.left || right > box.right)
+      board.scrollLeft += (left + right - box.left - box.right) / 2
+  }
+  new ResizeObserver(revealGrip).observe(board)
+
   function index() {
     cancelShapes?.()
     cancelShapes = undefined
@@ -426,26 +446,10 @@ export function createGuide(app, space, controls) {
       $('guideLabel').hidden =
       $('fullNeck').hidden =
         !diagram
-    if (diagram) drawBoard(board, a, next, change, info, view)
-    $('guideNow').hidden =
-      hint === 'landing' || !(view.placement || view.picking || view.rhythm)
-    $('guideNext').hidden = !view.next || !source.duration
-    $('guideNow').firstElementChild.textContent = cueHeading(
-      'Now',
-      lead ? undefined : a,
-      view.picking,
-    )
-    $('guideNext').firstElementChild.textContent = cueHeading(
-      'Next',
-      next,
-      view.picking,
-    )
-    $('guideNow').lastElementChild.textContent = lead
-      ? 'Get ready'
-      : actionName(a, view.picking)
-    $('guideNext').lastElementChild.textContent = next
-      ? actionName(next, view.picking)
-      : '—'
+    if (diagram) {
+      drawBoard(board, a, next, change, info, view)
+      revealGrip()
+    }
     const moves = movement(a, change)
     const upcoming = model.info.get(change)?.beat
     const harmony = view.chord && model.info.get(change)?.chord

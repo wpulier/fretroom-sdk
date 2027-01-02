@@ -76,7 +76,7 @@ export function preferences(store) {
       )
       save()
     },
-    display: () => read(key + '.display') ?? {},
+    display: () => ({ full: true, ...read(key + '.display') }),
     remember: (value) => write(key + '.display', value),
   }
 }

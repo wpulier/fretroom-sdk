@@ -40,6 +40,12 @@ try {
     p.locator('#studyOptions').getByText(label, { exact: true }).click()
   const mode = (name) => click('#studyModes [value="' + name + '"]')
   const step = (n) => p.locator('[data-step="' + n + '"]')
+  const full = () => p.getAttribute('#fullNeck', 'aria-pressed')
+  const noCards = async () =>
+    assert.equal(
+      await p.locator('#guideCues, #guideNow, #guideNext').count(),
+      0,
+    )
   const exportLesson = async () => {
     const file = p.waitForEvent('download')
     await click('#guideDownload')
@@ -57,8 +63,15 @@ try {
   const before = await clock()
   assert.equal(before.time, 750)
   assert.match(await p.innerText('#guideMove'), /Beat 3.*Index/)
-  assert.match(await p.innerText('#guideNext'), /Pluck\s+Middle 2.*fret 3/i)
-  assert.match(await p.innerText('#guideNow'), /Pluck\s+Ring 1.*fret 3/i)
+  await noCards()
+  assert.equal(await full(), 'true')
+  const end = p.locator('#guideBoard svg > text').filter({ hasText: /^22$/ })
+  assert.equal(await end.count(), 1)
+  assert.match(await step(2).getAttribute('aria-label'), /Ring 1.*fret 3/i)
+  assert.match(await step(3).getAttribute('aria-label'), /Middle 2.*fret 3/i)
+  await click('#fullNeck')
+  assert.equal(await full(), 'false')
+  assert.equal(await end.count(), 0)
   assert.equal(
     await p.locator('#guideBoard .attack[data-cell="1-3"] .hold').count(),
     1,
@@ -87,8 +100,10 @@ try {
   await option('No hints')
   assert.ok(await p.isHidden('#guideContent'))
   await option('Next landing')
-  assert.ok(await p.isVisible('#guideNext'))
-  assert.ok(await p.isHidden('#guideNow'))
+  await noCards()
+  assert.ok(await p.isVisible('#guideMove'))
+  assert.ok(await p.isVisible('#guideBoard .target'))
+  assert.equal(await p.locator('#guideBoard .attack').count(), 0)
   await option('Full guide')
   await mode('explore')
   await option('+2 frets')
@@ -126,11 +141,20 @@ try {
   await p.keyboard.press('Escape')
   await open('&play=pattern&style=travis')
   await p.evaluate(() => player.seek(1467))
-  assert.match(await p.innerText('#guideNow'), /Together\s+Thumb 6.*Middle 2/i)
+  await noCards()
+  assert.equal(await full(), 'true')
+  assert.match(
+    await p.getAttribute('#guideSteps [aria-current="true"]', 'aria-label'),
+    /Thumb 6.*Middle 2/i,
+  )
+  assert.equal(await p.locator('#guideBoard .attack').count(), 2)
   await click('#guideSettings')
   assert.equal(await p.getAttribute(pin, 'aria-pressed'), 'false')
   await p.keyboard.press('Escape')
   await open(anchor)
+  assert.equal(await full(), 'false')
+  await click('#fullNeck')
+  assert.equal(await full(), 'true')
   await click('#guideSettings')
   assert.equal(await p.getAttribute(pin, 'aria-pressed'), 'true')
   await p.keyboard.press('Escape')
@@ -155,7 +179,8 @@ try {
         const bounds = (id) =>
           document.getElementById(id).getBoundingClientRect()
         return (
-          bounds('guideNext').right <= innerWidth + 1 &&
+          bounds('guideBoard').right <= innerWidth + 1 &&
+          bounds('guideMove').right <= innerWidth + 1 &&
           bounds('coach').bottom <= bounds('practiceRow').top + 1
         )
       }),
@@ -215,6 +240,32 @@ try {
   await tapFret(p, 3, 2)
   assert.equal(await p.locator('#guideBoard [data-cell="3-2"]').count(), 1)
   assert.equal(JSON.parse(await p.inputValue('#cues')).frets[3], 2)
+  // Wide diagrams must keep the active note visible even on a narrow phone.
+  await open('')
+  await p.setViewportSize({ width: 320, height: 844 })
+  const high = {
+    kind: 'tab',
+    bpm: 60,
+    instrument: 'acoustic',
+    events: [17, 18, 19].map((fret) => ({ notes: [{ string: 1, fret }] })),
+  }
+  await p.locator('#setFile').setInputFiles({
+    name: 'high.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ music: high })),
+  })
+  const dot = p.locator('#guideBoard .attack[data-cell="1-17"]')
+  await dot.waitFor()
+  await settled(p)
+  assert.equal(await full(), 'true')
+  assert.ok(
+    await dot.evaluate((el) => {
+      const note = el.getBoundingClientRect()
+      const board = el.closest('#guideBoard').getBoundingClientRect()
+      return note.left >= board.left && note.right <= board.right
+    }),
+  )
+  await noCards()
   assert.deepEqual(errors, [])
   console.log(
     'PASS guide, phone and keyboard, lessons, restoration, layout privacy and practice rhythm',
