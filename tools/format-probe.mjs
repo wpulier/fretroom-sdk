@@ -113,6 +113,33 @@ assert.deepEqual(
   [1, 0],
 )
 assert.equal(compiled(await load(multiple, 1)).events.length, 2)
+// A guitar part may duplicate only some of the conductor's tempo marks.
+// Both parts still play against the same clock, including mid-measure offsets.
+const duet = (second) =>
+  strToU8(
+    bare
+      .replace(
+        '</part-list>',
+        '<score-part id="P2"><part-name>Second Guitar</part-name></score-part></part-list>',
+      )
+      .replace('</score-partwise>', second.replace('id="P1"', 'id="P2"')),
+  )
+const staff = bare.slice(bare.indexOf('<part id='))
+const openingOnly = staff.replace(
+  '<direction><sound tempo="120"/></direction>',
+  '',
+)
+assert.equal(compiled(await load(duet(openingOnly), 1)).duration, 3750)
+await assert.rejects(
+  load(duet(staff.replace('tempo="80"', 'tempo="90"')), 1),
+  /conflicting tempo/i,
+)
+const offset = openingOnly.replace(
+  '<sound tempo="80"/>',
+  '<sound tempo="80"/></direction><direction><offset>4</offset><sound tempo="60"/>',
+)
+for (const choice of [0, 1])
+  assert.equal(compiled(await load(duet(offset), choice)).duration, 4250)
 // Exercise the independent scorer with exact expectations, a deliberately
 // wrong finger and a damaged file. Never include public controls in a holdout.
 for (const [format, bytes] of [

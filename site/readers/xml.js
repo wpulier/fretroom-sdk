@@ -89,6 +89,52 @@ function tempoOf(el) {
     )
   }
 }
+// Tempo is shared. A staff can repeat only the opening mark, and another
+// staff can carry the later changes. Read each in its own division units.
+function sharedTempo(parts, bars) {
+  for (const { p } of parts) {
+    let div = 1
+    for (const [i, m] of all(p, 'measure').entries()) {
+      if (!bars[i]) break
+      let cursor = 0
+      for (const e of m.children) {
+        if (e.name === 'attributes') {
+          div = num(e, 'divisions', div)
+          check(div > 0 && div <= 1e7, 'Invalid MusicXML divisions.')
+        } else if (e.name === 'note') {
+          if (!one(e, 'chord') && !one(e, 'grace'))
+            cursor += num(e, 'duration') / div
+        } else if (e.name === 'forward' || e.name === 'backup') {
+          cursor += ((e.name === 'backup' ? -1 : 1) * num(e, 'duration')) / div
+        } else if (e.name === 'direction' || e.name === 'sound') {
+          const bpm = tempoOf(e)
+          if (bpm === undefined) continue
+          const sound = e.name === 'sound' ? e : one(e, 'sound')
+          const offset = one(sound, 'offset') ?? one(e, 'offset')
+          const delta =
+            !offset || offset.a.sound === 'no' ? 0 : Number(offset.text)
+          const at = cursor + delta / div
+          bars[i].tempo.push({ at, bpm })
+        }
+      }
+    }
+  }
+  // Repeats restore the tempo at the jump target. The last chronological
+  // marking in the preceding bar can come from any voice or staff.
+  for (const bar of bars) {
+    const marks = bar.tempo.sort((a, b) => a.at - b.at)
+    bar.tempo = []
+    for (const mark of marks) {
+      const prev = bar.tempo.at(-1)
+      if (prev && Math.abs(prev.at - mark.at) < 1e-8) {
+        check(
+          prev.bpm === mark.bpm,
+          'Conflicting tempo instructions across parts.',
+        )
+      } else bar.tempo.push(mark)
+    }
+  }
+}
 function techniques(n, note) {
   const marks = one(n, 'notations'),
     tech = one(marks, 'technical')
@@ -244,9 +290,6 @@ export function musicXML(bytes, choice) {
         check(cursor >= -1e-8, 'Invalid voice offset.')
         cursor = Math.max(0, cursor)
       } else if (e.name === 'direction' || e.name === 'sound') {
-        const t = tempoOf(e)
-        if (t !== undefined)
-          b.tempo.push({ at: cursor + num(e, 'offset') / divisions, bpm: t })
         const sound = e.name === 'sound' ? e : one(e, 'sound')
         check(
           !['dacapo', 'dalsegno', 'tocoda', 'fine'].some((k) => sound?.a[k]),
@@ -297,23 +340,7 @@ export function musicXML(bytes, choice) {
     b.length = extent && (m.a.implicit === 'yes' || !i) ? extent : full
     bars.push(b)
   }
-  // A separate conductor staff commonly supplies the tempo for the entire score.
-  if (!bars.some((b) => b.tempo.length) && parts.length > 1) {
-    let div = 1
-    for (const [i, m] of all(parts[0].p, 'measure').entries()) {
-      if (!bars[i]) break
-      let cursor = 0
-      for (const e of m.children) {
-        if (e.name === 'attributes') div = num(e, 'divisions', div)
-        if ((e.name === 'note' && !one(e, 'chord')) || e.name === 'forward')
-          cursor += num(e, 'duration') / div
-        if (e.name === 'backup') cursor -= num(e, 'duration') / div
-        const t = tempoOf(e)
-        if (t !== undefined)
-          bars[i].tempo.push({ at: cursor + num(e, 'offset') / div, bpm: t })
-      }
-    }
-  }
+  sharedTempo(parts, bars)
   return measures(
     { format: 'MusicXML', name, title, program, tuning, capo },
     bars,
