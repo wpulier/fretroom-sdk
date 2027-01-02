@@ -137,6 +137,7 @@ export function* scoring(
         ![
           'mute',
           'dead',
+          'palmMute',
           'pluck',
           'strum',
           'hammer',
@@ -145,6 +146,13 @@ export function* scoring(
         ].includes(a.type)
       )
         throw RangeError('Unknown action')
+      if (
+        a.type === 'palmMute' &&
+        ((a.player ?? state.rig.plectrum?.player ?? 'pick') !== 'pick' ||
+          state.rig.plectrum?.hybrid ||
+          a.hybrid)
+      )
+        throw RangeError('A palm mute uses the flatpick alone')
       const velocity = a.velocity ?? 0.85
       const spread = a.type === 'strum' ? (a.spread ?? 22) : 0
       if (
@@ -189,7 +197,12 @@ export function* scoring(
           throw RangeError('Invalid strum articulation')
       }
       if (a.type === 'mute') stops.push({ at, strings })
-      const size = strings.filter((s) => state.frets[6 - s] !== null).length
+      const soundingStrings = strings.filter((s) => state.frets[6 - s] !== null)
+      const size = soundingStrings.length
+      const span =
+        size > 1
+          ? Math.max(...soundingStrings) - Math.min(...soundingStrings)
+          : 0
       const strokeTime = (i: number) =>
         sweepAt(i, size, spread, a.direction === 'up', state.physics)
       // Each string sounds at its own instant. Keep a common wrist clock
@@ -242,7 +255,7 @@ export function* scoring(
           kind: state.instrument,
           at: start,
           sweep: sweepDuration
-            ? { offset: start - at, duration: sweepDuration, count: size }
+            ? { offset: start - at, duration: sweepDuration, count: size, span }
             : undefined,
           end: limit,
           velocity,
@@ -268,6 +281,7 @@ export function* scoring(
     prev = state
   }
   const active = new Map<number, Attack>()
+  let lastAttack: Attack | undefined
   const ends = new Map<Attack, number>()
   const voices: Attack[] = []
   for (const { s, at, voice } of events.sort((a, b) => a.at - b.at)) {
@@ -275,6 +289,18 @@ export function* scoring(
     if (old) old.end = Math.min(old.end, at)
     active.delete(s)
     if (voice) {
+      // Two independent attacks cannot occupy the blade at the same time.
+      // Compare the actual onsets, including offsets inside a swept chord.
+      if (
+        lastAttack?.at === at &&
+        (lastAttack.type === 'palmMute' || voice.type === 'palmMute')
+      )
+        throw RangeError('A palm mute needs a separate attack')
+      lastAttack = voice
+      if (voice.type === 'palmMute') {
+        voice.player = 'pick'
+        voice.hybrid = false
+      }
       const st = seq.sample(at)
       if (
         st.instrument !== voice.kind ||
@@ -366,8 +392,23 @@ export function* scoring(
       (f && b.fingers[s] !== a.fingers[s])
     )
   }
-  const changes = seq.keys.flatMap((key, i) => {
-    const prior = seq.keys[i - 1]?.state
+  // Only pose planning sees the extra pressure points. Keep the written
+  // frets unchanged for TAB, labels, note endings and the audio scheduler.
+  const held = seq.keys.some((k) => k.barre)
+  const keys = held
+    ? seq.keys.map((key) => {
+        if (!key.barre) return key
+        const frets = key.state.frets.slice(),
+          fingers = { ...key.state.fingers }
+        for (const s of key.barre.strings) {
+          frets[6 - s] = key.barre.fret
+          fingers[s] = 1
+        }
+        return { ...key, state: { ...key.state, frets, fingers } }
+      })
+    : seq.keys
+  const changes = keys.flatMap((key, i) => {
+    const prior = keys[i - 1]?.state
     if (
       !prior ||
       prior.instrument !== key.state.instrument ||
@@ -385,14 +426,12 @@ export function* scoring(
         break
       }
     }
-    const previousChange = seq.keys
+    const previousChange = keys
       .slice(0, i)
       .findLast(
         (k, j) =>
           !j ||
-          k.state.frets.some((_, x) =>
-            changed(seq.keys[j - 1].state, k.state, x),
-          ),
+          k.state.frets.some((_, x) => changed(keys[j - 1].state, k.state, x)),
       )
     // Large shifts need an earlier release than a one-fret chord change.
     // Never borrow time from a required attack on a moving string.
@@ -475,7 +514,7 @@ export function* scoring(
       : 0.45 * smooth(t) + 0.2 * minimumJerk(t) + 0.35 * glide
   }
   const moves = new Map(changes.map((c) => [c.key, c]))
-  const palmAt = planPalm(seq, specs, (key) => {
+  const palmAt = planPalm({ ...seq, keys }, specs, (key) => {
     const move = moves.get(key)
     return move && { ...move, amount: (t: number) => travelled(move, t) }
   })
@@ -617,8 +656,10 @@ export function* scoring(
     | 'arm'
     | 'legato'
     | 'places'
+    | 'barre'
   > {
     const plan = palmAt(time)
+    const barre = held ? keys[after(keys, time) - 1]?.barre : undefined
     const damping = plants.flatMap(({ at, string, player, lead, release }) => {
       const age = time - at
       if (age <= -lead || age >= release) return []
@@ -658,6 +699,7 @@ export function* scoring(
         room: v.room,
         crowded: v.crowded,
         ended: v.missed || (ghost && age >= 0) || (!ghost && time >= v.end),
+        ...(v.missed && { missed: true }),
         cycles:
           !ghost && age >= 0 && time < v.end && age < 6000
             ? cycles(v, age)
@@ -709,7 +751,7 @@ export function* scoring(
             stroke(v, age, true)
         }
     const move = changes.find((c) => time >= c.start && time < c.key.at)
-    if (!move) return { strokes, damping, ...plan }
+    if (!move) return { strokes, damping, barre, ...plan }
     const alt = move.key.state
     const motions = sounding(alt).map((n) => ({
       s: n.s,
@@ -719,6 +761,7 @@ export function* scoring(
     return {
       strokes,
       damping,
+      barre,
       ...plan,
       transition: {
         motions,

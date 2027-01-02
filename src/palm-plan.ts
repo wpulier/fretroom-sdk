@@ -1,3 +1,4 @@
+import { openShift } from '../site/camera.js'
 import { crossing, handAt, lane, reachesOver } from './over-body.ts'
 import type { Kind, Spec } from './music.ts'
 import {
@@ -40,6 +41,8 @@ type Move = {
 // the middle one on.
 export type Rested = Hold & {
   eased?: number
+  // How much time there is for the shoulder to follow this position.
+  settledIn?: number
   idle?: number
   soon?: number
   sways?: number[]
@@ -61,6 +64,7 @@ type Begun = {
 }
 type Stage = {
   by: Begun
+  position?: { from: number; until: number }
   // When its notes are held, and when the palm arrives.
   from: number
   until: number
@@ -100,6 +104,8 @@ type Tap = {
   from: number
   to: number
   landing: boolean
+  supports?: boolean
+  release?: { fret: number; lead: number }
 }
 // A free finger that helps another push a string.
 type Helper = Pick<Tap, 'string' | 'fret' | 'finger'> &
@@ -134,6 +140,8 @@ type Note = {
   space: number
   // The furthest behind the wire that it still presses.
   most: number
+  barre?: boolean
+  crowded?: boolean
 }
 
 // A finger that keeps its note through several grips keeps its place as well. It
@@ -142,7 +150,7 @@ type Note = {
 function placeFingers(seq: Sequence, specs: Record<Kind, Spec>) {
   const grips: { from: number; notes: Map<string, Note> }[] = []
   const pairs: { back: Note; front: Note; apart: number }[] = []
-  for (const { at, state } of seq.keys) {
+  for (const [i, { at, state, actions }] of seq.keys.entries()) {
     const { capo, fingers, frets, slides, instrument } = state
     const spec = specs[instrument]
     const before = grips.at(-1)?.notes
@@ -180,8 +188,17 @@ function placeFingers(seq: Sequence, specs: Record<Kind, Spec>) {
           most,
         }
         note.wishes.push(own[i])
-        // Flat over several strings it only presses them all close to the wire.
-        if (on.length > 1) note.most = Math.min(note.most, space * 0.37)
+        // The index may need to make room for the middle finger on
+        // the bass side, even if the barre widens later in the hold.
+        if (on.length > 1) {
+          note.barre = true
+          if (
+            on.length === 2 &&
+            on[0].finger === 1 &&
+            here.some((n) => n.finger === 2 && n.x < on[0].x - 10)
+          )
+            note.crowded = true
+        }
         for (const { name } of on) notes.set(name, note)
         return note
       })
@@ -189,11 +206,32 @@ function placeFingers(seq: Sequence, specs: Record<Kind, Spec>) {
         pairs.push({ back: group[i], front, apart: own[i] - own[i + 1] })
       })
     }
+    // The fret below the hammer remains down. Keep its setback, including
+    // the other end of a barre, until the lower finger can move again.
+    if (before)
+      for (const action of actions) {
+        if (action.type !== 'hammer') continue
+        const s = action.string,
+          previous = seq.keys[i - 1].state
+        const d = previous.fingers[s]
+        if (!d || Object.values(fingers).includes(d)) continue
+        const support = before.get(`${s}:${previous.frets[6 - s]}:${d}`)
+        if (!support) continue
+        for (const [name, note] of before)
+          if (note === support) notes.set(name, note)
+      }
     grips.push({ from: at, notes })
   }
   for (const note of grips.flatMap((g) => [...g.notes.values()])) {
     const near = Math.min(...note.wishes),
       far = Math.max(...note.wishes)
+    // A flat finger usually needs to stay close to the wire. On a
+    // wide fret, stagger the two pads by up to 5 mm. Keep this placement
+    // through the whole hold so the strings and skin move together.
+    if (note.barre) {
+      const extra = note.crowded ? Math.max(0, Math.min(5, note.space - 20)) : 0
+      note.most = note.space * 0.37 + extra
+    }
     note.place = Math.min(
       note.most,
       far > note.alone ? Math.min(far, Math.max(near, note.space / 2)) : near,
@@ -424,6 +462,11 @@ export function planPalm(
   const placesAt = placeFingers(seq, specs)
   const stages: Stage[] = []
   const taps: Tap[] = []
+  const bars: (Omit<Helping, 'amount'> & {
+    from: number
+    at: number
+    to: number
+  })[] = []
   const pressed = (st: GuitarState): Motion[] =>
     sounding(st, specs[st.instrument].scale).flatMap((n) =>
       n.actual > st.capo ? [{ s: n.s, fret: n.actual, bend: 0 }] : [],
@@ -512,7 +555,8 @@ export function planPalm(
       })
     }
   }
-  let released = -Infinity
+  let release: Key | undefined
+  let fingersClear = 0
   seq.keys.forEach((key, i) => {
     const { at, state } = key
     const prior = seq.keys[i - 1]?.state
@@ -523,7 +567,15 @@ export function planPalm(
     let motions = pressed(state)
     if (last && last.until > at) {
       last.until = at
-      released = at
+      release = key
+      const lift = !motions.length && moveTo(key)
+      // A chord releases together. Give a line more time to get clear,
+      // or the wrist has to catch up to a finger still holding its note.
+      const fraction =
+        last.line !== undefined ? 0.46 : last.single ? 0.37 : 0.24
+      fingersClear = lift
+        ? lift.start + fraction * (lift.land - lift.start)
+        : at
     }
     const { fingers } = state
     const legato = key.actions.find(
@@ -554,20 +606,78 @@ export function planPalm(
           ...pressed(prior).filter((m) => m.s === tapped),
         ]
       else {
-        // The lower finger holds on under a hammer-on. In a pull-off it is down
-        // before the upper one flicks away.
-        if (pull)
-          for (const n of before)
-            if (n.finger && !after.some((m) => m.finger === n.finger))
-              taps.push({ ...n, from: at, to: at + 110, landing: false })
-        for (const n of after)
-          if (n.finger && !before.some((m) => m.finger === n.finger))
-            taps.push({
-              ...n,
-              from: Math.max(at - (pull ? 140 : 84), last?.from ?? -Infinity),
-              to: at - (pull ? 34 : 0),
-              landing: true,
-            })
+        const plays = (type: 'pull' | 'hammer', s: number) =>
+          key.actions.some((a) => a.type === type && a.string === s)
+        const prev = seq.keys[i - 1].at
+        const next = seq.keys[i + 1]?.at ?? Infinity
+        for (const n of before) {
+          if (!n.finger || after.some((m) => m.finger === n.finger)) continue
+          if (plays('hammer', n.string)) {
+            // The stroke keeps the underlying pad. Let the rest of a
+            // partial barre curl away instead of snapping to a single tip.
+            const held = before
+              .filter((m) => m.finger === n.finger && m.fret === n.fret)
+              .map((m) => m.string)
+            if (n.finger === 1 && held.length > 1)
+              bars.push({
+                ...n,
+                from: at,
+                at,
+                to: Math.min(at + 110, next),
+                across: [Math.max(...held), Math.min(...held)],
+              })
+            continue
+          }
+          // Unload over the end of the old note, reserving at least 60%
+          // of even a fast ornament for the preceding press.
+          const release = plays('pull', n.string)
+            ? {
+                fret: state.frets[6 - n.string] || state.capo,
+                lead: Math.min(21, (at - prev) * 0.4),
+              }
+            : undefined
+          taps.push({
+            ...n,
+            from: at,
+            to: at + 110,
+            landing: false,
+            release,
+            supports: !release,
+          })
+        }
+        for (const n of after) {
+          if (!n.finger) continue
+          const old = before.filter((m) => m.finger === n.finger)
+          if (old.length) {
+            // One finger transfers between neighbouring strings at the
+            // same fret. Centre its pad between them at the handoff.
+            const [from] = old
+            if (
+              n.finger !== 'T' &&
+              old.length === 1 &&
+              !after.some((m) => m !== n && m.finger === n.finger) &&
+              plays('pull', n.string) &&
+              from.fret === n.fret &&
+              Math.abs(from.string - n.string) === 1
+            )
+              bars.push({
+                ...n,
+                from: Math.max(at - 88, prev),
+                at,
+                to: Math.min(at + 78, next),
+                roll: from.string,
+              })
+            continue
+          }
+          // Land the supporting finger before the higher one flicks off.
+          taps.push({
+            ...n,
+            from: Math.max(at - (pull ? 140 : 84), last?.from ?? -Infinity),
+            to: at - (pull ? 34 : 0),
+            landing: true,
+            supports: true,
+          })
+        }
       }
     }
     if (!motions.length) return
@@ -689,11 +799,21 @@ export function planPalm(
       start += far * Math.max(0, last.from - start)
       end = at + reach * 0.7 * (1 - far)
       arrive = undefined
-    } else if (last && last.until < start) {
-      // Nothing is held. Leave early and take the time there is, and be there before the
-      // fingers come down.
-      start = Math.max(released, end - 640)
-      end -= 0.18 * (end - start)
+    } else if (release && last && last.until < start) {
+      // Once the strings are open, a large shift belongs to the release
+      // of the old grip. Carry the relaxed hand in one reach and let the
+      // fingers wait over the new position until their actual attack.
+      // Keep small changes local and leave tight passages at their old pace.
+      const way = Math.abs(z - there)
+      const released = release.at
+      const room = end - released
+      const free = openShift(room, way, release.actions)
+      const delay = Math.max(0, room - 640) * (1 - free)
+      const span = room - delay
+      const pace = last.single ? 1 : 1 - 0.14 * free
+      const travel = Math.min(540, (165 + 0.78 * way) * pace)
+      start = released + delay - free * (released - fingersClear)
+      end = start + Math.min(0.82 * span, travel + (1 - free) * span)
       arrive = undefined
     }
     // There it settles into the hand for the notes to come, in the time they leave it.
@@ -849,6 +969,7 @@ export function planPalm(
   // In a line of single notes a finger holds its note until the next one is down. It stays
   // there while higher fingers play the same string, and leaves for its own next note.
   type Reached = { string: number; fret: number; finger: Finger }
+  const changes = new Map(seq.keys.map((key) => [key.at, key]))
   const kept: Kept[] = []
   for (const [i, stage] of stages.entries()) {
     const { motions, fingers, line, from } = stage
@@ -912,6 +1033,21 @@ export function planPalm(
       next && playing(n) !== finger ? smooth((stretch(n) - room) / 10) : 0
     up += wide * (Math.min(up, end - 95) - up)
     off += wide * (Math.min(off, end + 20) - off)
+    // Open notes between two fretted positions have no stage of their
+    // own. A retiring pad can reach two strings across. Give it room to
+    // clear the sounding wire, except when it makes the sound by pulling off.
+    const change = changes.get(end)
+    if (change && !change.actions.some((a) => a.type === 'pull')) {
+      const { frets } = change.state
+      const onString = frets[6 - s]
+      const nearby = frets.some((f, j) => f === 0 && Math.abs(6 - j - s) <= 2)
+      if (onString === null ? nearby : onString < fret) {
+        const lead = Math.min(65, 0.55 * (end - from))
+        up = Math.min(up, end - lead)
+        off = Math.min(off, end + 0.32 * lead)
+        clears = true
+      }
+    }
     const then = stages[again]
     const time = (then?.from ?? Infinity) - end
     if (time < 280 && then.line === line && !wide && !clears) {
@@ -1087,6 +1223,20 @@ export function planPalm(
       homes.set(home.among, { among, turn })
     Object.assign(home, { among, turn })
   }
+  // A position held long enough for the shoulder to come along. Leave
+  // the last part of the hold free to prepare the following position.
+  for (let i = 0; i < stages.length; ) {
+    const first = stages[i]
+    let end = i + 1
+    while (stages[end]?.among === first.among) end++
+    const from = Math.max(0, first.start)
+    const until = Math.min(seq.duration, stages[end]?.start ?? seq.duration)
+    if (first.among.length > 1 && until - from > 500) {
+      const span = { from, until }
+      for (let j = i; j < end; j++) stages[j].position = span
+    }
+    i = end
+  }
   // Bringing the hand round takes about a quarter of a second.
   const overAt = (stage: Stage, time: number) => {
     let u = stage.over ? 1 : 0
@@ -1248,7 +1398,13 @@ export function planPalm(
       const next = stages[i + 1]
       const from = next?.from ?? Infinity
       if (time <= until || time >= from || from - until < 500) return sum
-      const stays = next ? 1 - smooth(2 * next.arrive(time)) : 1
+      // When the arm arrives early its fingers can stay relaxed.
+      // They gather again on the approach to the next stopped note.
+      const stays = next
+        ? 1 -
+          smooth(2 * next.arrive(time)) *
+            (1 - smooth((from - next.end - 180) / 320))
+        : 1
       const lets =
         smooth((time - until - 40) / 450) *
         (1 - smooth((time - from + 420) / 300))
@@ -1379,7 +1535,15 @@ export function planPalm(
       const { since, still } = settled(stage, time)
       const rest = smooth((time - since) / rested) * still
       const sways = living(stage, time).map((v) => v * rest)
-      arm.push({ ...held(stage, time), weight, sways })
+      // It takes close to half a second to turn the shoulders. Scale
+      // down the movement when a change would cut it short.
+      const span = stage.position
+      const settledIn = span
+        ? smooth((time - span.from) / 460) *
+          smooth((span.until - time) / 460) *
+          smooth((span.until - span.from - 500) / 500)
+        : 0
+      arm.push({ ...held(stage, time), weight, sways, settledIn })
     })
     for (const hold of arm) hold.weight /= sum
     return arm
@@ -1453,13 +1617,26 @@ export function planPalm(
       // What is left of a line dies out on the way to a chord, not as that is held.
       hold.gives = gives?.map((v) => (v * lined) / sum)
     }
-    const legato: Helping[] = taps.flatMap(({ from, to, landing, ...note }) => {
-      const held = landing && time >= to && time < to + 34
-      if (time < from || (time >= to && !held)) return []
-      // Right after another change it has no time to come down, and is there at once.
-      const t = to > from ? Math.min(1, (time - from) / (to - from)) : 1
-      return [{ ...note, amount: landing ? t ** 1.6 : 1 - smooth(t) }]
-    })
+    const legato: Helping[] = taps.flatMap(
+      ({ from, to, landing, release, ...note }) => {
+        if (release && time >= from - release.lead && time < to) {
+          const age = time - from
+          const amount = 1 - smooth(age / (to - from))
+          return [
+            {
+              ...note,
+              amount: age >= 0 ? amount : 0,
+              release: { ...release, age },
+            },
+          ]
+        }
+        const held = landing && time >= to && time < to + 34
+        if (time < from || (time >= to && !held)) return []
+        // Right after another change it has no time to come down, and is there at once.
+        const t = to > from ? Math.min(1, (time - from) / (to - from)) : 1
+        return [{ ...note, amount: landing ? t ** 1.6 : 1 - smooth(t) }]
+      },
+    )
     for (const { from, down, up, off, ...note } of helpers) {
       const amount = Math.min(
         smooth((time - from) / (down - from)),
@@ -1467,10 +1644,28 @@ export function planPalm(
       )
       if (amount > 0) legato.push({ ...note, amount })
     }
+    for (const { from, at, to, ...note } of bars) {
+      if (time < from || time >= to) continue
+      const amount =
+        time < at
+          ? smooth((time - from) / (at - from))
+          : 1 - smooth((time - at) / (to - at))
+      if (amount) legato.push({ ...note, amount })
+    }
     const places = placesAt(time)
     for (const { string, fret, finger, from, up, off } of kept) {
       if (time < from || time >= off) continue
       const amount = up < off ? 1 - smooth((time - up) / (off - up)) : 1
+      if (
+        legato.some(
+          (note) =>
+            note.release &&
+            note.finger === finger &&
+            note.string === string &&
+            note.fret === fret,
+        )
+      )
+        continue
       legato.push({ string, fret, finger, amount, kept: true })
       const name = `${string}:${fret}:${finger}`
       places[name] ??= placesAt(from)[name]

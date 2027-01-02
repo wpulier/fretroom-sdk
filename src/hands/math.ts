@@ -160,5 +160,9 @@ export type Pose = {
   report: HandReport
   // Where the elbow of the fretting arm is heading.
   goal?: Vec
+  // How far the fretting shoulder has come up with the reach.
+  shoulderLift?: number
+  // How much of the fretting grip is supporting a bend.
+  brace?: number
   squeeze?: { point: Vec; normal: Vec; along: Vec; amount: number }
 }

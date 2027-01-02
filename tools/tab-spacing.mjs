@@ -19,6 +19,13 @@ try {
       : { channel: 'chrome' }),
     args: ['--mute-audio'],
   })
+  for (const technique of ['dead', 'palmMute']) await checkSpacing(technique)
+} finally {
+  await browser?.close()
+  await site.close()
+}
+
+async function checkSpacing(technique) {
   const page = await browser.newPage()
   page.setDefaultTimeout(90000)
   const errors = []
@@ -38,8 +45,8 @@ try {
     return { at, duration, notes: [{ string: 4, fret, technique }] }
   }
   const events = Array.from({ length: 4 }, () => [
-    note(9, 'dead', 180),
-    note(9, 'dead', 180),
+    note(9, technique, 180),
+    note(9, technique, 180),
     note(9, 'pluck', 55),
     note(11, 'hammer', 60),
     note(9, 'pull', 960),
@@ -82,6 +89,8 @@ try {
       )
       return {
         cells,
+        muted: svg.querySelectorAll('[data-palm-mute]').length,
+        brackets: svg.querySelectorAll('.palmMute').length,
         marked: [...svg.querySelectorAll('g:not([class]) > text')].filter(
           (label) => label.textContent === 'x',
         ).length,
@@ -97,7 +106,10 @@ try {
         assert(cell.x >= prev.right, 'TAB numbers overlap at ' + events[i].at)
       assert(cell.x >= -1 && cell.right <= view.width, 'clipped TAB')
     }
-    assert.equal(view.marked, 8)
+    assert.equal(view.marked, technique === 'dead' ? 8 : 0)
+    assert.equal(view.muted, technique === 'palmMute' ? 8 : 0)
+    if (technique === 'palmMute') assert(view.brackets >= 4)
+    else assert.equal(view.brackets, 0)
     const chips = page.locator('#tab g:not([class]) > rect')
     for (const i of [1, 3, 2, 4]) {
       await chips.nth(i).click({ force: true })
@@ -105,10 +117,6 @@ try {
     }
   }
   assert.deepEqual(errors, [])
-  console.log(
-    'PASS muted notes, dense TAB and seeking on desktop, tablet and phone layouts',
-  )
-} finally {
-  await browser?.close()
-  await site.close()
+  await page.close()
+  console.log('PASS', technique, 'spacing and seeking on desktop, tablet and phone layouts')
 }

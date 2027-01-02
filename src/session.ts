@@ -451,6 +451,7 @@ export const performanceCapabilities = () => ({
     'pluck',
     'dead',
     'harmonic',
+    'palmMute',
     'hammer',
     'pull',
     'bend',

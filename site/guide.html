@@ -242,7 +242,7 @@ if (lesson.ok) {
           The player runs on your computer without sign-in or an internet connection.
           It saves your music in the <code>lessons</code> folder. It doesn’t sync with your account.
           On your computer, download the
-          <a href="downloads/fretroom-lessons-3.15.16.zip" download
+          <a href="downloads/fretroom-lessons-3.16.36.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -262,7 +262,7 @@ if (lesson.ok) {
         <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.15.16.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.16.36.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -696,7 +696,9 @@ document.body.append(play)
             Each cue can contain a caption, a set patch and an actions array.
             Use
             <code>pluck</code>, <code>hammer</code>, <code>pull</code> or
-            <code>harmonic</code> with a string number. A hammer moves up from a
+            <code>harmonic</code> with a string number. For a single flatpick note,
+            <code>palmMute</code> rests the heel near the bridge and shortens the
+            sustain while preserving the pitch. A hammer moves up from a
             held fret and a pull moves down. Set the destination fret in that
             cue. A harmonic filters the sampled pitch, so select the sounding
             fret. Specify a velocity from 0 to 1 and an optional duration in
@@ -1018,6 +1020,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.16.36</dt><dd>The fretting hand prepares shifts earlier, can hold an index barre through a changing bass line and supports bends with nearby fingers. The picking hand follows the width of each strum and recovers between plucks. Palm-muted notes now show a P.M. mark in the TAB.</dd>
           <dt>3.15.16</dt><dd>Paste or open six-line TAB and choose Pick, Hybrid or Fingers. A technique change keeps your score, playback position and Undo history.</dd>
           <dt>3.15.15</dt><dd>Open your last version, drag fingers to a specific string and fret, and copy a version for your agent to fill.</dd>
           <dt>3.15.14</dt><dd>Start a lesson from the home page, sign in to sync your practice, or download the offline player. Copy a file or version for your agent and paste a reply for review.</dd>

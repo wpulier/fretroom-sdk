@@ -25,6 +25,11 @@ if (!process.argv[2]) {
   const { Hands, phrase, models } = await import('./hand-fixture.mjs')
   const { build } = await import('../dist/pieces.js')
   const { kernels } = await import('../src/hands/kernels.ts')
+  const { carry, laidSoFar, patches, search } =
+    await import('../src/hands/flesh.ts')
+  const { anatomy, forearm } = await import('../src/hands/bind.ts')
+  const { master } = await import('../src/hands/master.ts')
+  const { Matrix4 } = await import('three/webgpu')
   const js = process.argv[2] === 'js'
   if (js)
     WebAssembly.Module = class {
@@ -32,6 +37,39 @@ if (!process.argv[2]) {
         throw new WebAssembly.CompileError('Blocked by content security policy')
       }
     }
+  // Exercise the partial CPU work done for GPU skinning without requiring a
+  // GPU. Look up patch centres only as their block is tested for contact.
+  const skin = patches()
+  const { blocks, middle } = skin
+  const bones = Array.from({ length: 17 }, () => new Matrix4())
+  const offsets = new Float32Array(3 * master().cage.n)
+  const pos = new Float32Array(3 * anatomy().n)
+  const selected = (g) => g % 3 !== 1
+  const expected = Array.from(middle.keys()).filter(
+    (g) => selected(blocks.of[g]) && g % 2 === 0,
+  )
+  for (const partial of [true, false]) {
+    pos.fill(NaN)
+    carry(bones, offsets, forearm(266), pos, 1, undefined, undefined, partial)
+    const known = new Set(blocks.middle)
+    const found = search(skin, (pieces, g) => {
+      const v = pieces.middle[g]
+      assert.ok(Number.isFinite(pos[3 * v]), 'missing skin patch centre')
+      if (pieces === blocks) return selected(g)
+      if (partial) {
+        known.add(v)
+        if (g + 1 === blocks.from[1])
+          assert.equal(
+            laidSoFar().filter(Boolean).length,
+            known.size,
+            'read patch centres from a future block',
+          )
+      }
+      return g % 2 === 0
+    })
+    assert.deepEqual(found, expected)
+    if (partial) assert.equal(laidSoFar().filter(Boolean).length, known.size)
+  }
   const hashes = []
   const hands = new Hands()
   const step = 1000 / 60

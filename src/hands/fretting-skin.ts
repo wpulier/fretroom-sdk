@@ -1,13 +1,16 @@
+import { Ray } from 'three/webgpu'
 import {
   digits,
   clamp,
+  pressedBy,
   smooth,
+  tapHold,
   type Playing,
   type StringPose,
 } from '../performance.ts'
 import { bare } from '../garment.ts'
 import { V, type Pose } from './math.ts'
-import { anatomy, forearm } from './bind.ts'
+import { anatomy, forearm, distalTriangles } from './bind.ts'
 import {
   ask,
   cage,
@@ -293,6 +296,16 @@ function touch(
   again: boolean,
 ) {
   const { p } = anatomy()
+  // The tap belongs to the other hand. Deform the fretting pad around
+  // its own wire, including when both hands use the same named finger.
+  if (o.rig?.pick?.fingers && o.strokes?.some((h) => h.hold))
+    rows = rows.map((row) => {
+      const hit = o.strokes?.find(
+        (h) => h.string === row.string && h.age >= 0 && !h.ended,
+      )
+      const hold = hit && tapHold(o, hit, row.fret)
+      return hold ? pressedBy(o, { string: row.string, ...hold }) : row
+    })
   const restThumb =
     !rows.some((r) => r.finger === 'thumb') &&
     !o.rig?.fret?.fingers?.thumb &&
@@ -376,7 +389,7 @@ function touch(
       press(dst, list, first, last, wires[d], others[d], grooved)
     if (source) redden(source, dst, list, first, last, d, pressed[d])
   }
-  layBarre(dst, pressed, source)
+  layBarre(dst, pressed, o, source)
   if (source && !chip) dimAtNeck(source, o.spec, neckEnd)
   const parting: Parting = (mesh.userData.parting ??= new Parting())
   if (again) parting.repeat(dst)
@@ -392,7 +405,7 @@ function touch(
       probe ? undefined : parting,
     )
   if (o.rig?.fret?.origin || o.rig?.fret?.wrist) return
-  fitFingerboard(dst, o.spec)
+  fitFingerboard(dst, o.spec, restThumb ? pose.brace : 0)
   fitHeadstock(dst, o.spec)
   fitBody(dst, o.spec)
 }
@@ -433,17 +446,48 @@ function dimAtNeck(
     }
   }
 }
+// At the edge of a rolling pad, nearby vertices can lie on opposite
+// sides of a crease. Measure the actual triangle over the wire there.
+function padGap(pos: Float32Array, digit: number, row: StringPose) {
+  const origin = V(row.pad)
+  origin.y -= 8
+  const ray = new Ray(origin, V([0, 1, 0]))
+  const a = V(),
+    b = V(),
+    c = V(),
+    p = V()
+  const faces = distalTriangles(digit)
+  let h = Infinity
+  for (let i = 0; i < faces.length; i += 3) {
+    a.fromArray(pos, 3 * faces[i])
+    b.fromArray(pos, 3 * faces[i + 1])
+    c.fromArray(pos, 3 * faces[i + 2])
+    if (
+      (a.x < origin.x && b.x < origin.x && c.x < origin.x) ||
+      (a.x > origin.x && b.x > origin.x && c.x > origin.x)
+    )
+      continue
+    if (ray.intersectTriangle(a, b, c, false, p)) h = Math.min(h, p.y)
+  }
+  return h - row.pad[1] - row.radius + 0.045
+}
 // Between its pads a finger is hollow under the creases. Pressed flat across
 // several strings, the flesh there spreads down onto the wire.
 function layBarre(
   pos: Float32Array,
   pressed: StringPose[][],
+  o: Playing,
   source?: Float32Array,
 ) {
   const all = patches()
   const { skin, from, nail } = all
   for (const [d, rows] of pressed.entries()) {
-    if (rows.length < 2) continue
+    if (!rows.length) continue
+    const rolling = rows.length === 1
+    const covering = rolling
+      ? (o.legato?.find((n) => n.roll && n.finger === d)?.amount ?? 0)
+      : 1
+    if (!covering) continue
     const near: number[] = []
     const over = ({ bone, middle, reach }: Pieces, g: number) => {
       if (digitOf[bone[g]] !== d) return false
@@ -462,34 +506,55 @@ function layBarre(
     }
     for (const row of rows) {
       const wire = row.pad[1] + row.radius
-      // The skin right at the wire, not the lowest skin nearby.
-      let gap = 0,
-        sum = 0
-      for (const i of near) {
-        const dx = pos[3 * i] - row.pad[0],
-          dz = pos[3 * i + 2] - row.pad[2],
-          dy = pos[3 * i + 1] - wire
-        const d2 = dx * dx + dz * dz
-        if (d2 > 4 || dy > 5) continue
-        const w = Math.exp(-2 * d2)
-        gap += w * dy
-        sum += w
-      }
-      gap = gap / sum + 0.06
-      if (!(gap > 0)) continue
-      const sag = Math.min(gap, 3.8) * Math.min(1, row.pressure * 2)
-      for (const i of near) {
-        const k = 3 * i
-        const dx = pos[k] - row.pad[0],
-          dz = pos[k + 2] - row.pad[2],
-          dy = pos[k + 1] - wire
-        const far = (dx * dx) / 42 + (dz * dz) / 80
-        if (far >= 1) continue
-        const deep = sag * smooth(1.3 * (1 - far)) * clamp(1.1 - (dy - gap) / 7)
-        pos[k + 1] -= deep
-        if (!source) continue
-        shaded(i)
-        source[8 * i + 1] = pos[k + 1]
+      // The finger supporting a hammer also rolls as the other finger reaches past it.
+      const hammer =
+        rows.length === 2 &&
+        Math.abs(rows[0].string - rows[1].string) === 1 &&
+        o.legato?.some(
+          (n) => n.supports && n.string === row.string && n.fret > row.fret,
+        )
+      const exact = rolling || hammer
+      let room = 3.8
+      for (let pass = 0; pass < (exact ? 2 : 1); pass++) {
+        let gap = 0
+        if (exact) {
+          gap = padGap(pos, d, row)
+          if (!Number.isFinite(gap)) break
+        } else {
+          let sum = 0
+          for (const i of near) {
+            const dx = pos[3 * i] - row.pad[0],
+              dz = pos[3 * i + 2] - row.pad[2],
+              dy = pos[3 * i + 1] - wire
+            const d2 = dx * dx + dz * dz
+            if (d2 > 4 || dy > 5) continue
+            const w = Math.exp(-2 * d2)
+            gap += w * dy
+            sum += w
+          }
+          gap = gap / sum + 0.06
+        }
+        if (!(gap > 0) && !(hammer && gap < -0.06)) break
+        const sag =
+          Math.max(-0.55, Math.min(gap, room)) *
+          Math.min(1, row.pressure * 2) *
+          covering
+        room -= Math.abs(sag)
+        for (const i of near) {
+          const k = 3 * i
+          const dx = pos[k] - row.pad[0],
+            dz = pos[k + 2] - row.pad[2],
+            dy = pos[k + 1] - wire
+          const far = (dx * dx) / 42 + (dz * dz) / 80
+          if (far >= 1) continue
+          const deep =
+            sag * smooth(1.3 * (1 - far)) * clamp(1.1 - (dy - gap) / 7)
+          pos[k + 1] -= deep
+          if (!source) continue
+          shaded(i)
+          source[8 * i + 1] = pos[k + 1]
+        }
+        if (room <= 0 || Math.abs(gap) < 0.1) break
       }
     }
   }

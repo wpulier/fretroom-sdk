@@ -43,6 +43,7 @@ const { checkPerformance, prepareMusic } = await import('../src/live.ts')
     { ...tab, events: [{ notes: [note], stroke: 'up' }] },
     { ...tab, events: [{ notes: [note], spreadMs: 0 }] },
     { ...tab, events: [{ notes: [{ ...note, player: 'ring' }] }] },
+    { ...tab, events: [{ notes: [{ ...note, technique: 'palmMute' }] }] },
   ])
     assert.deepEqual(await attempts(input), [undefined])
   console.log('PASS TAB contact retry respects written picking and reports failed contacts')

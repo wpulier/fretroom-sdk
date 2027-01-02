@@ -1,6 +1,13 @@
 import { checkSetup, pitchClass, tonicName, type Shape } from './chart.ts'
 import { tuning as standard, spell, type Kind } from './music.ts'
-import { fingering, planFingerings } from './fingering.ts'
+import {
+  candidates,
+  fingering,
+  models,
+  planFingerings,
+  UnplayableGrip,
+  type FingeringStep,
+} from './fingering.ts'
 import {
   chordLabels,
   chordQuality,
@@ -9,6 +16,7 @@ import {
   harmony,
   lengths,
 } from '../site/harmony.js'
+import { lastBarre } from './over-body.ts'
 import { finish } from './turns.ts'
 import { planPicking } from './touch.ts'
 import type { Action, Cue, Finger, GuitarState, Patch } from './program.ts'
@@ -22,7 +30,7 @@ export type LessonNote = {
   fret?: number
   finger?: Finger
   player?: Action['player']
-  technique?: 'pluck' | 'hammer' | 'pull' | 'dead' | 'harmonic'
+  technique?: 'pluck' | 'hammer' | 'pull' | 'dead' | 'harmonic' | 'palmMute'
   bend?: number
   slideTo?: number
   vibrato?: boolean
@@ -731,7 +739,9 @@ function assign(
     )
     requireMusic(
       n.technique === undefined ||
-        ['pluck', 'dead', 'hammer', 'pull', 'harmonic'].includes(n.technique),
+        ['pluck', 'dead', 'hammer', 'pull', 'harmonic', 'palmMute'].includes(
+          n.technique,
+        ),
       'Unknown technique.',
       meta,
     )
@@ -1107,6 +1117,142 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
   return buildArrangement({ version: 1, source, duration, events, map, issues })
 }
 
+// These are alternatives to an already playable path. Keep the original
+// if even one grip in a proposed change fails the hand or body checks.
+function* alternative(steps: FingeringStep[]) {
+  try {
+    return yield* fingering(
+      steps.map((step) => ({ ...step, requireBodyClearance: true })),
+    )
+  } catch (err) {
+    if (err instanceof UnplayableGrip) return
+    throw err
+  }
+}
+
+// When all four fingers are busy, two neighbours on the same fret may
+// share the index. Reserve the hammer finger without dropping a chord tone.
+function* freeHammer(step: FingeringStep, s: number) {
+  // The little finger can reach over the other two curled fingers.
+  // A longer barre risks losing its outer string during the reach.
+  const options = candidates(step, models[step.instrument ?? 'electric'])
+    .filter(({ fingers }) => {
+      const used = Object.values(fingers)
+      return (
+        fingers[s] === 1 &&
+        (fingers[s + 1] === 1 || fingers[s - 1] === 1) &&
+        used.filter((f) => f === 1).length === 2 &&
+        !used.includes(4)
+      )
+    })
+    .sort((a, b) => a.cost - b.cost)
+  for (const { fingers } of options) {
+    const revised = yield* alternative([{ ...step, fingers }])
+    if (revised) return revised[0]
+  }
+}
+
+function* legatoGrips(
+  sounding: ResolvedEvent[],
+  shapes: FingeringStep[],
+  grips: Record<number, Finger>[],
+) {
+  for (let i = 1; i < sounding.length; i++) {
+    const event = sounding[i]
+    if (
+      !event.notes.some(
+        (n) => n.technique === 'hammer' || n.technique === 'pull',
+      )
+    )
+      continue
+    const start = sounding[i - 2],
+      last = sounding[i - 1]
+    const same = (e: ResolvedEvent) =>
+      e.instrument === event.instrument &&
+      e.capo === event.capo &&
+      e.tuning.every((v, j) => v === event.tuning[j])
+    if (!same(last)) continue
+    const prior = grips[i - 1],
+      busy = Object.values(prior)
+    const fingers = { ...grips[i] }
+    let preceding: Record<number, Finger> | undefined
+    let carry: number[] = []
+    for (const n of event.notes) {
+      if (n.finger || !n.fret) continue
+      const s = n.string
+      let use: Finger | undefined
+      if (n.technique === 'hammer') {
+        const down = prior[s]
+        const full = Object.keys(prior).length === 4 && last.notes.length === 4
+        const crowded =
+          busy.includes(fingers[s]) || busy.filter((f) => f === down).length > 1
+        if (
+          full &&
+          // A full index barre already leaves three fingers available.
+          // Breaking it up here forces the little finger to reach around them.
+          !busy.every((digit) => digit === 1) &&
+          crowded &&
+          Object.keys(fingers).length === 1 &&
+          last.notes.every(
+            (m) =>
+              !m.slideTo && m.technique !== 'hammer' && m.technique !== 'pull',
+          )
+        ) {
+          preceding = yield* freeHammer(shapes[i - 1], s)
+        }
+        if (preceding) use = 4
+        else if (busy.includes(fingers[s])) {
+          const below = Number(prior[s]) || 0
+          const taken = Object.values(fingers)
+          use = ([1, 2, 3, 4] as const).find(
+            (f) => f > below && !busy.includes(f) && !taken.includes(f),
+          )
+        }
+      } else if (
+        n.technique === 'pull' &&
+        start &&
+        same(start) &&
+        last.notes.some((m) => m.string === s && m.technique === 'hammer') &&
+        start.notes.some(
+          (m) => m.string === s && m.fret === n.fret && !m.slideTo,
+        )
+      ) {
+        // The lower finger is still under the hammer. Let it play the
+        // return without swapping fingers on the vibrating string.
+        const original = grips[i - 2][s]
+        if (!busy.includes(original)) use = original
+      }
+      if (!use || use === grips[i][s]) continue
+      fingers[s] = use
+      carry.push(s)
+    }
+    if (!carry.length) {
+      if (preceding) grips[i - 1] = preceding
+      continue
+    }
+    const plan = [{ ...shapes[i], fingers }]
+    // Preserve the pad through repeated notes until the player requests
+    // another finger or the original path moves it away.
+    for (let j = i + 1; j < shapes.length && same(sounding[j]); j++) {
+      const grip = shapes[j]
+      carry = carry.filter(
+        (s) =>
+          grip.frets[6 - s] === shapes[i].frets[6 - s] &&
+          !grip.fingers?.[s] &&
+          grips[j][s] === grips[i][s],
+      )
+      if (!carry.length) break
+      const next = { ...grips[j] }
+      for (const s of carry) next[s] = fingers[s]
+      plan.push({ ...grip, fingers: next })
+    }
+    const revised = yield* alternative(plan)
+    if (!revised) continue
+    if (preceding) grips[i - 1] = preceding
+    for (const [offset, grip] of revised.entries()) grips[i + offset] = grip
+  }
+}
+
 // Hammer-ons and pull-offs sound from the fretting hand. They need no
 // picking finger, even when another string sounds at the same onset.
 const pickedNote = (n: LessonNote) =>
@@ -1124,6 +1270,218 @@ function sweep(e: ResolvedEvent, next: 'up' | 'down', notes = e.notes.filter(pic
     (style === 'pick' || (style === 'hybrid' && notes.length > 3))
   )
     return next
+}
+
+const together = (
+  e: ResolvedEvent,
+  shape: FingeringStep,
+  technique = 'pluck',
+) =>
+  e.notes.length > 0 &&
+  !e.input.mute &&
+  shape.frets.filter((f) => f !== null).length === e.notes.length &&
+  e.notes.every(
+    (n) =>
+      n.finger === undefined &&
+      !n.vibrato &&
+      n.slideTo === undefined &&
+      !n.bend &&
+      (n.duration === undefined || Math.abs(n.duration - e.duration) < 1e-7) &&
+      (n.technique ?? 'pluck') === technique,
+  )
+const follows = (e: ResolvedEvent, last: ResolvedEvent) =>
+  Math.abs(e.at - last.at - last.duration) < 1e-7 &&
+  e.instrument === last.instrument &&
+  e.capo === last.capo &&
+  e.tuning.every((t, h) => t === last.tuning[h])
+
+// Different release times, ringing notes and ornaments need independent
+// fingers. A plain stack of notes reaching the high E can use one index.
+function trebleBarres(events: ResolvedEvent[], shapes: FingeringStep[]) {
+  const shared = new Set<number>()
+  for (const [i, e] of events.entries()) {
+    const shape = shapes[i]
+    const fret = shape.frets[5]
+    if (
+      !fret ||
+      fret >= lastBarre[e.instrument] ||
+      e.notes.length < 3 ||
+      !together(e, shape)
+    )
+      continue
+    let width = 1
+    while (width < 6 && shape.frets[5 - width] === fret) width++
+    if (width < 3 || shape.frets.slice(0, 6 - width).some(Boolean)) continue
+    const pairs: number[] = []
+    let needsSeparate = false
+    for (const j of [i - 1, i + 1]) {
+      if (
+        !events[j] ||
+        !follows(events[Math.max(i, j)], events[Math.min(i, j)])
+      )
+        continue
+      const next = shapes[j]
+      const top = next.frets.slice(6 - width)
+      if (top.filter((f) => f === fret).length < 2) continue
+      // Rolling onto an open neighbour can cut the note off before
+      // the next attack. Leave both shapes to the ordinary planner.
+      if (top.includes(0)) needsSeparate = true
+      // Two adjacent notes may be the start or end of the same barre.
+      if (
+        next.frets.filter(Boolean).length === 2 &&
+        top.some((f, k) => f === fret && top[k + 1] === fret) &&
+        together(events[j], next)
+      )
+        pairs.push(j)
+    }
+    if (needsSeparate) continue
+    // A single higher note can be played over the index. When the other
+    // string remains at the same fret, roll back onto the pair on release.
+    const lift = events[i + 1],
+      back = events[i + 2]
+    if (
+      lift &&
+      back &&
+      follows(lift, e) &&
+      follows(back, lift) &&
+      together(lift, shapes[i + 1]) &&
+      together(back, shapes[i + 2]) &&
+      lift.notes.length === 2 &&
+      back.notes.length === 2 &&
+      shapes[i + 2].frets[4] === fret &&
+      shapes[i + 2].frets[5] === fret &&
+      shapes[i + 1].frets.slice(4).includes(fret) &&
+      shapes[i + 1].frets.slice(4).some((f) => f !== null && f > fret)
+    )
+      pairs.push(i + 2)
+    shared.add(i)
+    for (const j of pairs) shared.add(j)
+  }
+  return shared
+}
+
+function* keepBarres(
+  events: ResolvedEvent[],
+  shapes: FingeringStep[],
+  grips: Record<number, Finger>[],
+) {
+  const kept = new Map<ResolvedEvent, number[]>()
+  const plain = (e: ResolvedEvent, k: number, technique = 'pluck') =>
+    !sweep(e, 'down') && together(e, shapes[k], technique)
+  let slot = -1,
+    plannedUntil = 0
+  for (const [i, start] of events.entries()) {
+    if (!start.notes.length) continue
+    slot++
+    if (i < plannedUntil || !plain(start, slot)) continue
+    const shape = shapes[slot]
+    const fret = Math.min(
+      ...shape.frets.filter((f): f is number => !!f && f > start.capo),
+    )
+    const strings = shape.frets.flatMap((f, k) => (f === fret ? [6 - k] : []))
+    if (strings.length < 2) continue
+    const [bass] = strings,
+      top = strings.at(-1)!
+    const span = (frets: FingeringStep['frets']) =>
+      frets.slice(6 - bass, 7 - top)
+    if (span(shape.frets).some((f) => f !== null && f < fret)) continue
+    // A hammer on another string should not fold a barre that will be
+    // needed again. Neither end is sounded by the hammer itself.
+    const hammer = events[i + 1],
+      end = events[i + 2]
+    if (
+      hammer &&
+      end &&
+      hammer.notes.length === 1 &&
+      plain(hammer, slot + 1, 'hammer') &&
+      plain(end, slot + 2) &&
+      follows(hammer, start) &&
+      follows(end, hammer) &&
+      !Object.values(grips[slot + 1]).includes(1) &&
+      strings.every(
+        (s) =>
+          grips[slot][s] === 1 &&
+          shapes[slot + 1].frets[6 - s] === null &&
+          shapes[slot + 2].frets[6 - s] === fret &&
+          grips[slot + 2][s] === 1,
+      )
+    ) {
+      const next = shapes[slot + 1],
+        frets = next.frets.slice(),
+        fingers = { ...grips[slot + 1] }
+      for (const s of strings) {
+        frets[6 - s] = fret
+        fingers[s] = 1
+      }
+      if (yield* alternative([{ ...next, frets, fingers }]))
+        kept.set(hammer, strings)
+    }
+    if (bass - top < 2) continue
+    // For alternating bass, try one index across the whole passage.
+    // Both ends must be picked independently before the change pays.
+    const plan: FingeringStep[] = []
+    const extra: number[][] = []
+    let bassOnly = false,
+      topOnly = false
+    for (let j = i; j < events.length; j++) {
+      const e = events[j],
+        k = slot + j - i
+      if (
+        !plain(e, k) ||
+        e.at - start.at > 2500 ||
+        (j > i && !follows(e, events[j - 1]))
+      )
+        break
+      const frets = shapes[k].frets.slice()
+      const low = frets[6 - bass],
+        high = frets[6 - top]
+      if (
+        (low !== fret && high !== fret) ||
+        (low !== null && low !== fret) ||
+        (high !== null && high !== fret) ||
+        span(frets).some((f) => f !== null && f < fret)
+      )
+        break
+      bassOnly ||= high === null
+      topOnly ||= low === null
+      const silent = strings.filter((s) => frets[6 - s] === null)
+      const fingers: Record<number, Finger> = {}
+      for (const s of strings)
+        if (frets[6 - s] === null || frets[6 - s] === fret) {
+          frets[6 - s] = fret
+          fingers[s] = 1
+        }
+      plan.push({ ...shapes[k], frets, fingers })
+      extra.push(silent)
+    }
+    // A bass already held by the same index can also stay flat until
+    // the bass is played open. The open attack itself must be free.
+    const after = i + plan.length
+    const opensBass =
+      topOnly &&
+      strings.every((s) => grips[slot][s] === 1) &&
+      events[after]?.notes.some((n) => n.string === bass && n.fret === 0) &&
+      follows(events[after], events[after - 1]) &&
+      plain(events[after], slot + plan.length)
+    if (!opensBass && (!bassOnly || !topOnly)) continue
+    // Never change the supporting digit of an adjacent ornament.
+    if (
+      events[i + plan.length]?.notes.some(
+        (n) => n.technique === 'pull' || n.technique === 'hammer',
+      )
+    )
+      continue
+    const proposed = yield* alternative(plan)
+    if (!proposed) continue
+    plannedUntil = after
+    for (const [j, fingers] of proposed.entries()) {
+      const next = { ...fingers }
+      for (const s of extra[j]) delete next[s]
+      grips[slot + j] = next
+      if (extra[j].length) kept.set(events[i + j], extra[j])
+    }
+  }
+  return kept
 }
 
 type Pending = Omit<Arrangement, 'cues'>
@@ -1167,7 +1525,7 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
   })
   let grips: Record<number, Finger>[]
   try {
-    grips = yield* fingering(shapes)
+    grips = yield* fingering(shapes, trebleBarres(sounding, shapes))
   } catch (err) {
     const message = String((err as Error).message)
     const index = Number(message.match(/step (\d+)/)?.[1] ?? 0)
@@ -1177,6 +1535,8 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
       { eventId: sounding[index]?.id },
     )
   }
+  yield* legatoGrips(sounding, shapes, grips)
+  const kept = yield* keepBarres(events, shapes, grips)
   let j = 0
   let lastThumb: { at: number; string: number } | undefined
   for (const [i, e] of events.entries()) {
@@ -1204,6 +1564,16 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
     const attacks = notes.filter(pickedNote)
     const stroke = sweep(e, nextPick, attacks)
     const actions: Action[] = []
+    for (const note of notes)
+      if (note.technique === 'palmMute')
+        requireMusic(
+          notes.length === 1 &&
+            !stroke &&
+            (!note.player || note.player === 'pick') &&
+            (!e.style || e.style === 'pick'),
+          'A palm mute requires an individual flatpick attack.',
+          { eventId: e.id },
+        )
     const sustain = Math.min(e.duration, next - at)
     const bends: Record<number, number> = {},
       slides: Record<number, number> = {}
@@ -1259,14 +1629,17 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
       const legato = !pickedNote(n)
       if (stroke && !legato) continue
       const auto = assigned.find((a) => 'string' in a && a.string === s)
-      let player = legato
-        ? undefined
-        : (n.player ??
-          (attacks.length === 1 &&
-          e.style !== 'fingerstyle' &&
-          e.style !== 'hybrid'
-            ? 'pick'
-            : auto?.player))
+      let player =
+        n.technique === 'palmMute'
+          ? 'pick'
+          : legato
+            ? undefined
+            : (n.player ??
+              (attacks.length === 1 &&
+              e.style !== 'fingerstyle' &&
+              e.style !== 'hybrid'
+                ? 'pick'
+                : auto?.player))
       // A free thumb plants for 40 ms before release. On a fast repeated
       // bass, allow the same time to clear the string before planting again.
       if (
@@ -1317,6 +1690,8 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
     const blade = actions.find((action) => action.player === 'pick')
     if (blade) nextPick = blade.direction === 'down' ? 'up' : 'down'
     const cue: Cue = { at, set, actions }
+    const rest = kept.get(e)
+    if (rest) cue.restIndex = rest
     if (e.section) cue.caption = e.section
     else if (input.chord) cue.caption = input.chord
     cues.push(cue)

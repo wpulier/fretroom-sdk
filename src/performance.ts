@@ -1,4 +1,11 @@
-import { attackDistance, padLoad, attackFactor, type Contact } from './touch.ts'
+import {
+  palmDistance,
+  palmDecay,
+  attackDistance,
+  padLoad,
+  attackFactor,
+  type Contact,
+} from './touch.ts'
 import type { Kind, Point, Spec } from './music.ts'
 import type { Finger } from './program.ts'
 export const digits = ['thumb', 'index', 'middle', 'ring', 'pinky'] as const
@@ -126,8 +133,14 @@ export type Stroke = {
   age: number
   release?: ReturnType<typeof import('./touch.ts').fingerRelease>
   /** Time from the first string and total duration of one strum, in milliseconds. */
+  sweep?: {
+    offset: number
+    duration: number
+    count: number
+    /** String intervals between the outer sounding wires, including gaps. */
+    span?: number
+  }
   articulation?: 'dead' | 'harmonic'
-  sweep?: { offset: number; duration: number; count: number }
   type?: string
   velocity?: number
   direction?: 'up' | 'down'
@@ -138,6 +151,9 @@ export type Stroke = {
   /** Same-digit continuation, measured at authoring time, independent of playback rate. */
   following?: { gap: number; string: number; pinch: boolean; brush: boolean }
   ended?: boolean
+  /** The stroke was rehearsed but did not excite its wire. Unlike ended,
+   * this excludes pad pressure even on approach and across loop boundaries. */
+  missed?: boolean
   hold?: { fret: number; finger: Finger }
   /** Share of the usual draw, where the next string is drawn toward this one at the
       same time. It never changes the sound. */
@@ -153,6 +169,8 @@ export type Playing = {
   strokes?: Stroke[]
   /** Silent planting of the fingers. Never excites a wire or schedules audio. */
   damping?: Stroke[]
+  /** Additional silent points of contact on the current index barre. */
+  barre?: { fret: number; strings: number[] }
   /** How long one picture lasts, in milliseconds of the score. A ringing string
       sweeps through its whole swing in that time. 0 or absent freezes it. */
   shutter?: number
@@ -187,6 +205,14 @@ export type Helping = {
   fret: number
   finger: Finger
   amount: number
+  /** The string the finger rolls away from during a pull-off. */
+  roll?: number
+  /** Outermost strings of a barre that is narrowing after a hammer. */
+  across?: [number, number]
+  /** Use the same pad position and pressure curve as the held note. */
+  supports?: boolean
+  /** Lower speaking fret and milliseconds before and since a pull-off. */
+  release?: { fret: number; lead: number; age: number }
   kept?: boolean
 }
 export type Hold = {
@@ -430,6 +456,11 @@ export function loadTime(st: Stroke) {
   if (st.type !== 'pluck' || st.hybrid) return 18
   return { thumb: 40, index: 28, middle: 31, ring: 34, pinky: 36 }[st.player]
 }
+/** Fraction of the draw completed. Age zero is the scheduled breakaway. */
+export function drawFraction(st: Stroke) {
+  // Preserve the wire solver’s original rounding, including shutter samples.
+  return smooth(1 + st.age / 1000 / (loadTime(st) / 1000))
+}
 // How long before that a pad or a pick is close enough to stop an old swing. A
 // pick lies beside the string for a moment before it pushes, and a ringing string
 // must not swing through it. A hammered or pulled string rings on until the finger
@@ -457,6 +488,15 @@ function draw(st?: Stroke) {
 // This is a choice for the picture and not a measurement.
 const swung = calm / 5.5
 const settling = 0.04
+// The 13 exposure samples share these 21 positions. Only the amplitudes
+// and phases change with time. Keep the same double precision and order of
+// operations as the exact point calculation, including the harmonic node.
+const shapeAt = (q: number) =>
+  Float64Array.from({ length: 18 }, (_, i) => Math.sin((i + 1) * Math.PI * q))
+const exposureShapes = Array.from({ length: 21 }, (_, k) => shapeAt(k / 20))
+const harmonicShapes = Array.from({ length: 21 }, (_, k) =>
+  shapeAt(((k / 20) * 2) % 1),
+)
 function plucked(
   st: Stroke | undefined,
   hz: number,
@@ -486,7 +526,10 @@ function plucked(
   const modes: number[] = []
   if (attack && amp) {
     const cycles = (st.cycles ?? time * hz) * pitch
-    const d = settings.damping ?? 2.6
+    const d =
+      st.type === 'palmMute'
+        ? Math.max(settings.damping ?? 0, 1 / palmDecay)
+        : (settings.damping ?? 2.6)
     const B = settings.dispersion ?? 0.000075
     let initial = 0
     for (let n = 1; n <= 18; n++) {
@@ -506,17 +549,13 @@ function plucked(
     if (st.type !== 'hammer' && st.type !== 'pull' && initial)
       for (let j = 0; j < modes.length; j++) modes[j] *= (swing * amp) / initial
   }
-  return (q: number) => {
+  return (q: number, shape?: Float64Array) => {
     if (q <= 0 || q >= 1) return 0
     if (time < 0 && st && st.type !== 'hammer' && st.type !== 'pull')
-      return (
-        amp *
-        smooth(1 + time / (loadTime(st) / 1000)) *
-        Math.min(q / r, (1 - q) / (1 - r))
-      )
+      return amp * drawFraction(st) * Math.min(q / r, (1 - q) / (1 - r))
     let v = 0
     for (let i = 0; i < modes.length; i++)
-      v += modes[i] * Math.sin((i + 1) * Math.PI * q)
+      v += modes[i] * (shape ? shape[i] : Math.sin((i + 1) * Math.PI * q))
     return v
   }
 }
@@ -543,7 +582,8 @@ export function releaseOffset(
       // An airborne change must not redirect the blade toward a muted
       // stroke. Only a deliberate touch is an intended damped attack.
       velocity:
-        (st.articulation ?? st.type) === 'dead' || (!preparing && row.contact === 'touch')
+        (st.articulation ?? st.type) === 'dead' ||
+        (!preparing && row.contact === 'touch')
           ? (st.velocity ?? 0.85) * 0.24
           : st.velocity,
     },
@@ -598,6 +638,37 @@ export const pressedBy = (
     saddles,
     string,
   )[0]
+// An explicit picking-hand tap stops the speaking string further up the
+// neck. The fretting hand still presses the lower note for the pull-off.
+export function tapHold(o: Playing, hit: Stroke, fret: number) {
+  if (
+    hit.hold &&
+    hit.hold.fret > (o.capo ?? 0) &&
+    hit.hold.fret < fret &&
+    !hit.missed &&
+    hit.player &&
+    hit.player !== 'pick' &&
+    o.rig?.pick?.fingers?.[hit.player]?.target
+  )
+    return hit.hold
+}
+const wireIndex = (wire: Point, saddle: Point) =>
+  Math.max(3, Math.round((80 * wire[2]) / saddle[2]))
+// Keep the lower pad and the crowns on either side in the part of the
+// string behind the tap. Leave the speaking length and its samples alone.
+function behindTap(held: StringPose, before: Point, end: number) {
+  const { points, wire, pad } = held
+  const index = wireIndex(wire, held.saddle)
+  const adjacent = before[2] === wire[2]
+  const stop = adjacent ? end : Math.min(index, end - 1)
+  const back = points[index - 2]
+  return (j: number): Point => {
+    if (j < stop - 1) return mix(held.nut, back, j / (stop - 2))
+    if (j === stop - 1) return [...pad]
+    if (j === stop) return [...wire]
+    return mix(wire, before, (j - stop) / (end - stop))
+  }
+}
 // How high a string is at a place along it. Quick for places in order.
 function heights(points: Point[]) {
   let k = 1
@@ -609,6 +680,17 @@ function heights(points: Point[]) {
   }
 }
 export function stringsAt(o: Playing, saddles?: Point[]): StringPose[] {
+  if (o.barre) {
+    const { fret, strings } = o.barre
+    const motions = [...(o.motions ?? [])],
+      fingers = { ...o.fingers }
+    for (const s of strings)
+      if (!motions.some((n) => n.s === s)) {
+        motions.push({ s, fret, bend: 0 })
+        fingers[s] = 1
+      }
+    o = { ...o, motions, fingers, barre: undefined }
+  }
   const rows = strung(o, saddles)
   const lines = new Map<number, Point[]>()
   // A finger that stays down after the next note has come holds its string down too.
@@ -822,6 +904,21 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
       f && !harmonic
         ? [wire[0], wire[1] - 0.44 * pressure, wire[2] - setback]
         : [...wire]
+    // Unload the pressed string toward the line it will ring on.
+    const pull = o.legato?.find(
+      (h) => h.release && h.release.age < 0 && h.string === s && h.fret === f,
+    )?.release
+    if (pull && !a.offset && a.contact === 'pressed') {
+      const from = crown(spec, s, pull.fret)
+      const rise = smooth(1 + pull.age / pull.lead)
+      for (const p of [pad, wire]) {
+        const to = mix(from, saddle, (p[2] - from[2]) / (saddle[2] - from[2]))
+        p[1] += (to[1] - p[1]) * rise
+      }
+      a.pressure *= 1 - rise
+      a.compression *= 1 - rise
+      if (a.pressure < 0.72) a.contact = 'touch'
+    }
     const hit = next ?? active
     // The pick meets the strings of a strum nearer to the bridge the further down.
     const nearer = (st?: Stroke) =>
@@ -837,7 +934,8 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
             (pluckPlace(
               spec.id,
               st?.player ?? rig?.plectrum?.player,
-              rig?.plectrum?.distance,
+              rig?.plectrum?.distance ??
+                (st?.type === 'palmMute' ? palmDistance(spec.id) : undefined),
               hybrid,
               st?.crowded,
               st?.type === 'strum' ? undefined : s,
@@ -856,7 +954,9 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
         ? active
         : hit
     const pickRatio = place(mine, rig?.plectrum?.hybrid ?? mine?.hybrid)
-    const damp = (hit?.articulation ?? hit?.type) === 'dead' || (!harmonic && a.contact === 'touch')
+    const damp =
+      (hit?.articulation ?? hit?.type) === 'dead' ||
+      (!harmonic && a.contact === 'touch')
     const vibration = (st?: Stroke) =>
       plucked(
         st && damp ? { ...st, velocity: (st.velocity ?? 0.85) * 0.24 } : st,
@@ -874,7 +974,11 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
     const earlier = (st: Stroke) =>
       plucked(st, hz, place(st), cfg, physics, rig?.plectrum?.depth)
     const prior =
-      next && active && !damp && (active.articulation ?? active.type) !== 'harmonic' && !harmonic
+      next &&
+      active &&
+      !damp &&
+      (active.articulation ?? active.type) !== 'harmonic' &&
+      !harmonic
         ? earlier(active)
         : undefined
     const landed = next ? next.age + loadTime(next) + settle(next) : 0
@@ -904,8 +1008,8 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
       if (delta) pushes.push({ z, delta })
     }
     // A harmonic at the middle rings in two halves, against each other.
-    const across = (motion: typeof wave, t: number) =>
-      (harmonic && t < 0.5 ? -1 : 1) * motion(harmonic ? (t * 2) % 1 : t)
+    const across = (motion: typeof wave, t: number, shape?: Float64Array) =>
+      (harmonic && t < 0.5 ? -1 : 1) * motion(harmonic ? (t * 2) % 1 : t, shape)
     function at(t: number) {
       const p = mix(start, saddle, t)
       const displacement =
@@ -915,16 +1019,23 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
       return p
     }
     const points: Point[] = []
-    const joint =
-      start === wire && f
-        ? Math.max(3, Math.round((80 * wire[2]) / saddle[2]))
-        : 0
+    const joint = start === wire && f ? wireIndex(wire, saddle) : 0
+    const hold = active && tapHold(o, active, f)
+    const supported =
+      hold && joint >= 6
+        ? behindTap(
+            pressedBy(o, { string: s, ...hold }, saddles),
+            before,
+            joint - 2,
+          )
+        : undefined
     for (let j = 0; j <= 80; j++) {
       const t = (j - joint) / (80 - joint)
       let p: Point
       if (j === 0) p = [...nut]
       else if (j === 80) p = [...saddle]
       else if (j === joint - 1) p = [...pad]
+      else if (supported && j <= joint - 2) p = supported(j)
       else if (j === joint - 2 && joint > 2) {
         p = [...before]
         p[0] += a.offset * (before[2] / pad[2])
@@ -964,8 +1075,16 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
         })
       })
       const coarse = Array.from({ length: 21 }, (_, k) => {
-        const all = instants.map((motion) => left * across(motion, k / 20))
-        return [Math.min(...all) - all[0], Math.max(...all) - all[0]]
+        const shape = (harmonic ? harmonicShapes : exposureShapes)[k]
+        const first = left * across(instants[0], k / 20, shape)
+        let low = first,
+          high = first
+        for (let i = 1; i < instants.length; i++) {
+          const offset = left * across(instants[i], k / 20, shape)
+          low = Math.min(offset, low)
+          high = Math.max(offset, high)
+        }
+        return [low - first, high - first]
       })
       if (coarse.some(([from, to]) => to - from > 0.2 * a.radius))
         swing = points.map((_, j) => {

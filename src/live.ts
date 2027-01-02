@@ -299,7 +299,9 @@ export async function prepareMusic(
     input.style !== undefined ||
     input.events.some(e =>
       e.stroke || e.spreadMs !== undefined ||
-      e.notes?.some(n => typeof n === 'object' && n.player),
+      e.notes?.some(n =>
+        typeof n === 'object' && (n.player || n.technique === 'palmMute'),
+      ),
     )
   )
     return first

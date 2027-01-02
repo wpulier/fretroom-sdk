@@ -685,7 +685,9 @@ export function separatePads(
     const blocks = seam.skin[d].filter((block) =>
       meets(block.middle, block.reach, linkOf(block.patches[0])),
     )
-    look(blocks.flatMap((block) => [...block.middles]))
+    // A complete CPU skin already has every centre. On a partial skin,
+    // read the existing typed arrays directly, in the same vertex order.
+    if (laidSoFar()) for (const block of blocks) look(block.middles)
     // The patches that meet some finger, and which.
     const some: number[] = [],
       which: number[] = [],
@@ -788,7 +790,7 @@ const core = 8
 // Skin wrapped around the edge of the board keeps this far from its side. The
 // corner is square, and a wide triangle would cut it.
 const side = 1.9
-export function fitFingerboard(pos: Float32Array, spec: Spec) {
+export function fitFingerboard(pos: Float32Array, spec: Spec, brace = 0) {
   const radius = spec.radius ?? (spec.id === 'electric' ? 241 : 400)
   const crown = spec.crown ?? 1.1
   const width = (spec.width[1] - spec.width[0]) / spec.scale
@@ -821,11 +823,18 @@ export function fitFingerboard(pos: Float32Array, spec: Spec) {
       // The back of the neck, as in the Blender loft.
       if (z < 0 || z > neck) continue
       // A thumb pad touches the wood. Skin rounding the edge stands clear of it.
-      const air = 0.1 + 1.1 * clamp(1 + (y + 5.9) / 7)
+      const atEdge = clamp(1 + (y + 5.9) / 7)
+      // When braced, a stretched skin triangle can cut the curve
+      // between two vertices that both clear it. Allow for that on
+      // the flanks, leaving the centre of the thumb pad on the wood.
+      const palm = brace && brace * smooth((x / half - 0.2) / 0.45)
+      const edge = brace && brace * smooth((-x / half - 0.8) / 0.105)
+      const air = 0.1 + 1.1 * atEdge + (1.12 * palm + 0.75 * edge) * (1 - atEdge)
       const depth = 15 + air + (3 * z) / neck
       const out = 1 / Math.hypot(across / (half + air), (y + 5.9) / depth)
       if (!(out > 1)) continue
-      const move = Math.min(1, 7 / (Math.hypot(x, y + 5.9) * (out - 1)))
+      const give = 7 + 3 * palm + 2 * edge
+      const move = Math.min(1, give / (Math.hypot(x, y + 5.9) * (out - 1)))
       const by = 1 + (out - 1) * move
       pos[k] = x * by
       pos[k + 1] = -5.9 + (y + 5.9) * by

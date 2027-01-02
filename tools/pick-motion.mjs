@@ -963,6 +963,15 @@ for (const spec of models) {
       }
     }
 
+  // A pinch can clear the 20 ms sweep above and still close too far
+  // between two samples. Inspect the whole observed crossing at 1 ms.
+  const pinchFixture = songs.find((s) => s.id === 'greensleeves')
+  for (const { fingers, t } of frames(pinchFixture.cues, 6385, 6404, 1)) {
+    const a = fingers.thumb[3], b = fingers.index[3]
+    const room = Math.hypot(a[0] - b[0], a[1] - b[1])
+    assert.ok(room > 8, spec.id + ' pinch at ' + t + ' ms, ' + room + ' mm')
+  }
+
   // While only the fingers play, the thumb that waits goes along with the hand. In film
   // its tip moves about 5 mm against the knuckles in half a second, and never less than 3.
   const thumbs = (() => {

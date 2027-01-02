@@ -4,6 +4,7 @@ import {
   clamp,
   smooth,
   loadTime,
+  drawFraction,
   type Playing,
   type HandReport,
   type StringPose,
@@ -31,6 +32,7 @@ import { type skin } from './skin.ts'
 import { finish, segments, surface } from './shade.ts'
 import { separatePads, type Held } from './pad-spacing.ts'
 import { beyondEdge } from './blade.ts'
+import { palmRest } from './picking-stroke.ts'
 import { meeting } from './fingerstyle.ts'
 
 // Contact probes only sample the distal triangles of the digits in play.
@@ -112,6 +114,10 @@ export function deformPicking(
   held[6] = held[7] = free('index')
   const tapping = !pick && o.rig?.pick?.fingers?.index?.target
   const boardEnd = o.spec.scale * (1 - 2 ** (-o.spec.frets / 12))
+  // The pad springs back as soon as the wire slips free. Blood returns more
+  // slowly. Evaluate the tail in score time so a seek, loop or dropped frame
+  // cannot leave a previous pose painted onto this one.
+  const recovery = 68
   const contacts =
     !pick || hybrid
       ? (o.strokes ?? []).flatMap((h) => {
@@ -119,18 +125,25 @@ export function deformPicking(
           if (
             !finger ||
             finger === 'pick' ||
+            h.missed ||
+            h.release?.energy === 0 ||
             h.type === 'hammer' ||
             h.type === 'pull' ||
             h.age < -loadTime(h) ||
-            h.age > 7 ||
+            h.age >= recovery ||
             o.rig?.pick?.fingers?.[finger]?.target
           )
             return []
           const row = rows[6 - h.string]
-          const amount =
-            smooth(1 - Math.abs(h.age) / (h.age > 0 ? 7 : loadTime(h))) *
-            (h.velocity ?? 0.85)
-          return [{ bone: 4 + digits.indexOf(finger) * 3, row, amount }]
+          const effort = h.velocity ?? 0.85
+          const load = h.age > 0 ? 1 - smooth(h.age / 7) : drawFraction(h)
+          const amount = effort * load
+          const peak = h.release?.intensity ?? effort
+          const color =
+            peak *
+            (0.72 * load +
+              0.28 * (h.age > 0 ? 1 - smooth(h.age / recovery) : load))
+          return [{ bone: 4 + digits.indexOf(finger) * 3, row, amount, color }]
         })
       : []
   // Each active pad owns one wire. Constrain the underside of the skin
@@ -198,6 +211,7 @@ export function deformPicking(
   for (const { bone } of contacts) touches[bone] = 1
   targetWire.forEach((s, bone) => s && (touches[bone] = 1))
   const covers = o.spec.id === 'electric'
+  const heel = covers && !probe && !!pick && !!palmRest(o)
   const all = patches(ids)
   const { skin: list, from } = all
   // Whether any skin of this piece can be near what its bone touches.
@@ -211,6 +225,15 @@ export function deformPicking(
     const X = dst[c],
       Y = dst[c + 1],
       Z = -dst[c + 2]
+    if (
+      heel &&
+      Y < 16 + by &&
+      X > 26 - by &&
+      X < 90 + by &&
+      Z > 590 - by &&
+      Z < 647 + by
+    )
+      return true
     if (covers && Y < 0.65 + by && Z > 468 - by && Z < 620 + by) return true
     if (!touches[bone]) return false
     if (held[bone] && normal && grip) {
@@ -248,7 +271,12 @@ export function deformPicking(
       const k = list[l]
       const r = k * 3
       const Z = -dst[r + 2]
-      if (!touches[bone] && !(Z > 468 && Z < 620 && dst[r + 1] < 0.65)) continue
+      if (
+        !(heel && Z > 590 && Z < 647 && dst[r + 1] < 16) &&
+        !touches[bone] &&
+        !(Z > 468 && Z < 620 && dst[r + 1] < 0.65)
+      )
+        continue
       let X = dst[r],
         Y = dst[r + 1]
       let contact = 0
@@ -299,6 +327,17 @@ export function deformPicking(
           X += 0.045 * dx * load
           Y += load * Math.max(0, Math.min(0.65, -dy - 0.075))
         }
+      // Ease the palm over each projecting volume control. Distribute the
+      // load over the heel, leaving the surface rounded at the contact.
+      if (heel && X > 26 && X < 90 && Y < 16 && Z > 590 && Z < 647) {
+        const cushion = (cx: number, cz: number, r: number, h: number) => {
+          const outside = Math.max(0, Math.hypot(X - cx, Z - cz) - r)
+          const load = h + 0.95 - 0.105 * outside * outside - Y
+          if (load > -2) Y += load > 2 ? load : (load + 2) ** 2 / 8
+        }
+        cushion(51, 612, 10, 10)
+        cushion(68, 625, 12, 11)
+      }
       // The study pickups stand proud of the pickguard. Let the soft
       // underside meet the cover without disappearing into it.
       if (covers && Z > 468 && Z < 620 && Y < 0.65 && Math.abs(X) < 49) {
@@ -403,8 +442,8 @@ export function deformPicking(
         let pale = 0
         if (front[k]) {
           if (pick && bone <= 7) pale = 0.55 * pressure
-          for (const { bone: b, amount } of contacts)
-            if (b === bone) pale = Math.max(pale, amount)
+          for (const { bone: b, color } of contacts)
+            if (b === bone) pale = Math.max(pale, color)
           pale = front[k] * clamp(pale)
         }
         source[i + 7] = digitOf[bone] + 0.9 * pale

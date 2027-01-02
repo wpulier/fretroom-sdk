@@ -3,6 +3,7 @@ import {
   pressedBy,
   smooth,
   stringsAt,
+  tapHold,
   type Playing,
   type StringPose,
   type Digit,
@@ -38,27 +39,33 @@ export function grips(o: Playing, strings: StringPose[]) {
       const hit = o.strokes?.find(
         (h) => h.string === row.string && h.age >= 0 && !h.ended,
       )
-      if (hit?.type === 'harmonic') point.y += 10 * smooth((hit.age - 75) / 180)
+      if (hit && (hit.articulation ?? hit.type) === 'harmonic')
+        point.y += 10 * smooth((hit.age - 75) / 180)
       map.set(d, { point, bar: 0, span: 0, amount: 1, pressure: row.pressure })
       if (hit?.hold) {
         const { fret, finger } = hit.hold
         const name = digits[finger === 'T' ? 0 : finger]
         // An explicitly targeted right-hand hammer can sound a note
         // above a held left-hand finger. Keep the original support.
-        const tap =
-          hit.player &&
-          hit.player !== 'pick' &&
-          o.rig?.pick?.fingers?.[hit.player]?.target
+        const tap = tapHold(o, hit, row.fret)
         if (tap) map.delete(d)
         if (tap || name !== d) {
-          const point = V(o.spec.frames[row.string + ':' + fret].contact)
-          point.z -= 5
-          point.y += row.radius
+          const { point } = staying(o, { string: row.string, fret, finger })
           map.set(name, { point, bar: 0, span: 0, amount: 1, pressure: 1 })
         }
       }
     }
-  for (const [d, grip] of helping(o, strings)) if (!map.has(d)) map.set(d, grip)
+  for (const [d, grip] of helping(o, strings)) {
+    // In a fast trill the same finger starts to come down again while
+    // its previous release is still fading. The live grip always wins.
+    const own = map.get(d)
+    if (
+      !own ||
+      (own.amount < grip.amount &&
+        o.legato?.some((n) => n.release && digits[Number(n.finger)] === d))
+    )
+      map.set(d, grip)
+  }
   // Brace the bending digit with the free fingers immediately behind it.
   if (o.rig?.brace)
     for (const row of strings) {
@@ -96,13 +103,31 @@ export function staying(o: Playing, note: Omit<Helping, 'amount'>): Grip {
 // Fingers that come down for a hammer, wait behind a pull or help to bend a string, or stay
 // on it while the next ones play.
 function helping(o: Playing, strings: StringPose[]) {
-  const there = (o.legato ?? []).filter(({ amount }) => amount)
+  const there = (o.legato ?? []).filter(
+    ({ amount, roll, across }) => amount && !roll && !across,
+  )
   return there.map((note): [Digit, Grip] => {
     const { string, fret, finger, amount, kept } = note
     const d = digits[finger === 'T' ? 0 : finger]
     if (kept) return [d, { ...staying(o, note), amount }]
+    if (note.supports) {
+      const { point } = staying(o, note)
+      return [d, { point, amount, pressure: smooth(amount), span: 0, bar: 0 }]
+    }
     const point = V(o.spec.frames[string + ':' + Math.round(fret)].contact)
     point.z -= 5
+    if (note.release) {
+      const { age } = note.release
+      const row = strings[6 - string]
+      point.z = pressedBy(o, note).pad[2]
+      const [wire, end] = [row.wire, row.saddle]
+      const y =
+        wire[1] +
+        ((end[1] - wire[1]) * (point.z - wire[2])) / (end[2] - wire[2])
+      point.y +=
+        Math.max(0, y - point.y + 0.14) * (1 - smooth(age / 70)) +
+        1.3 * smooth(age / 18) * (1 - smooth(age / 65))
+    }
     // Behind a finger that bends the string it goes along with the string.
     const row = strings[6 - string]
     const k =
@@ -135,9 +160,49 @@ function elapsed(u: number) {
   }
   return (low + high) / 2
 }
+function rollPads(o: Playing, strings: StringPose[], map: Map<Digit, Grip>) {
+  // Under a hammer the index bears the load across its pad. On a
+  // two-string barre, bring the tip a little towards the second wire.
+  const share = 0.15
+  for (const note of o.legato ?? []) {
+    if (note.supports) {
+      const lower = strings[6 - note.string]
+      if (lower.finger === 'index' && lower.fret < note.fret) {
+        const grip = map.get('index')
+        if (grip?.bar && grip.span < 11)
+          grip.point.x += share * grip.span * note.amount
+      }
+    }
+    if (!note.across && !note.roll) continue
+    const d = digits[Number(note.finger)],
+      g = map.get(d)
+    if (!g || g.bar) continue
+    const { amount } = note
+    if (note.across) {
+      const [bass, treble] = note.across
+      const tip = staying(o, { ...note, string: bass }).point
+      const far = staying(o, { ...note, string: treble }).point
+      g.point.lerp(tip, amount)
+      g.span = Math.abs(tip.x - far.x) * amount
+      if (bass - treble === 1) g.point.x += share * g.span
+      g.bar = amount
+    } else if (note.roll) {
+      const target = staying(o, note).point
+      const origin = staying(o, { ...note, string: note.roll }).point
+      // The fingertip flattens only part way across a neighbouring wire.
+      g.point.lerp(
+        strings[6 - note.roll].finger === d ? target : origin,
+        0.5 * amount,
+      )
+      g.span = Math.abs(target.x - origin.x) * amount
+      g.bar = 0.75 * amount
+    }
+  }
+  return map
+}
 export function prepared(o: Playing, strings: StringPose[]) {
   const t = o.transition
-  if (!t) return grips(o, strings)
+  if (!t) return rollPads(o, strings, grips(o, strings))
   const helps = helping(o, strings)
   // It is a line as far as the hand is in one, whether or not a finger still holds a note.
   const line = (o.palm ?? []).reduce(
@@ -164,7 +229,7 @@ export function prepared(o: Playing, strings: StringPose[]) {
         own[k] += (help[k] - own[k]) * part
     }
   }
-  return map
+  return rollPads(o, strings, map)
 }
 type Change = NonNullable<Playing['transition']>
 // A finger that has stayed on its string through other notes, and what it plays next.
@@ -215,7 +280,13 @@ function onward(
 }
 function changed(o: Playing, t: Change, strings: StringPose[], line = 0) {
   const start = { ...o, transition: undefined }
-  const end = { ...start, motions: t.motions, fingers: t.fingers, strokes: [] }
+  const end = {
+    ...start,
+    barre: undefined,
+    motions: t.motions,
+    fingers: t.fingers,
+    strokes: [],
+  }
   const before = stringsAt(start),
     after = stringsAt(end)
   const from = grips(start, before),

@@ -380,6 +380,38 @@ assert.throws(() =>
 // score format. Check active pads on the posed surface at the actual beat.
 let played = 0
 for (const spec of models) {
+  // Vary string, support and reach independently of the generated phrase.
+  // An adjacent tap shares a fret crown with the lower hold.
+  const pairs = [[1, 2], [4, 11], [13, 14], [7, spec.frets]]
+  for (let s = 1; s <= 6; s++) {
+    for (const [lower, fret] of pairs) {
+      const hit = { type: 'hammer', player: 'middle', age: 18, string: s }
+      const state = {
+        spec,
+        motions: [{ s, fret, bend: 0 }],
+        rig: { pick: { fingers: { middle: { target: [0, 0, 0] } } } },
+        shutter: 16,
+      }
+      const hold = { fret: lower, finger: 2 }
+      const sample = (stroke) =>
+        stringsAt({ ...state, strokes: [stroke] })[6 - s]
+      const base = sample(hit)
+      const tapped = sample({ ...hit, hold })
+      const held = stringsAt({
+        spec,
+        motions: [{ s, fret: lower, bend: 0 }],
+        fingers: { [s]: hold.finger },
+      })[6 - s]
+      const index = base.points.findIndex((p) => p[2] === base.pad[2])
+      assert.ok(index > 0)
+      assert.deepEqual(tapped.points.slice(index), base.points.slice(index))
+      assert.deepEqual(tapped.pick, base.pick)
+      assert.deepEqual(tapped.swing, base.swing)
+      assert.equal(tapped.hz, base.hz)
+      for (const point of [held.pad, held.wire])
+        assert.ok(tapped.points.some((p) => p.every((n, i) => n === point[i])))
+    }
+  }
   const piece = (text) =>
     generate(text, (s, f) => spec.frames[s + ':' + f].contact)
   for (const text of requests) {
@@ -431,6 +463,19 @@ for (const spec of models) {
         // Test the skin against the held string, not the tip bone's Z.
         const held = sample(0).rows[6 - attack.string]
         assert.equal(held.fret, 5)
+        // The tapped fret changes the speaking length. The lower finger
+        // must still press the wire at its own setback on the same frame.
+        const seat = clearance(hands.left, held.pad, held.radius, 'index')
+        assert.ok(
+          seat !== null && seat >= -0.18 && seat < 0.055,
+          JSON.stringify({ model: spec.id, text, at, seat }),
+        )
+        assert.ok(
+          row.points.some((point) => v(point).distanceTo(v(held.pad)) < 1e-5),
+          JSON.stringify({ model: spec.id, text, at, missing: held.pad }),
+        )
+        assert.equal(row.points.length, held.points.length)
+        assert.ok(row.points.slice(1).every((p, i) => p[2] > row.points[i][2]))
         const [x, y] = held.pad
         const z = spec.frames[held.string + ':' + held.fret].contact[2] - 5
         const heldGap = clearance(hands.left, [x, y, z], held.radius, 'index')

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Fretroom · Performance review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: clamp(18px, 3vw, 80px);
+      background: #151719;
+      color: #efece6;
+      font: 15px/1.45 system-ui;
+    }
+    h1 {
+      font: normal clamp(30px, 3vw, 56px) / 1.15 Georgia;
+      margin: 12px 0 20px;
+    }
+    header,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+    }
+    small,
+    figcaption {
+      color: #c7c6bc;
+      font:
+        12px ui-monospace,
+        monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+    }
+    label {
+      display: grid;
+      color: #c7c6bc;
+      font-size: 13px;
+      gap: 5px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      max-width: 100%;
+      accent-color: #ecb775;
+    }
+    button,
+    select,
+    input:not([type='range']) {
+      background: #242729;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid #46494a;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #ecb775;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: wait;
+    }
+    button.primary {
+      background: #fac582;
+      color: #191917;
+      font-weight: 600;
+      border-color: transparent;
+      min-width: 82px;
+    }
+    input[type='number'] {
+      width: 100px;
+    }
+    input[type='file'] {
+      width: 250px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin: 26px 0;
+      gap: 14px;
+    }
+    figure {
+      margin: 0;
+    }
+    figcaption {
+      padding: 0 0 12px;
+      min-height: 29px;
+    }
+    video,
+    .stage {
+      display: block;
+      width: 100%;
+      aspect-ratio: var(--aspect, 16/10);
+      background: #2c2e30;
+      position: relative;
+      border-radius: 7px;
+      overflow: hidden;
+    }
+    .stage {
+      touch-action: none;
+      cursor: grab;
+    }
+    .stage:active {
+      cursor: grabbing;
+    }
+    .stage canvas {
+      pointer-events: none;
+    }
+    #timeline {
+      flex: 1;
+      min-width: 160px;
+    }
+    output {
+      font: 14px monospace;
+      color: #fac582;
+    }
+    p {
+      color: #bebfb8;
+      max-width: 90ch;
+    }
+    .row {
+      align-items: end;
+    }
+    footer {
+      margin-top: 24px;
+      border-top: 1px solid #414444;
+      padding-top: 20px;
+    }
+    @media (max-width: 850px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      figure {
+        max-width: 600px;
+        width: 100%;
+        margin: auto;
+      }
+    }
+  </style>
+  <header>
+    <h1>Performance review</h1>
+    <small>Fretroom / Local files only</small>
+  </header>
+  <div class="row">
+    <label>Recording<input id="film" type="file" accept="video/*" /></label>
+    <label
+      >Arrangement or TAB<input id="tab" type="file" accept=".json,.txt,.tab"
+    /></label>
+    <label
+      >Instrument<select id="kind">
+        <option>acoustic</option>
+        <option>electric</option>
+      </select></label
+    >
+    <label
+      >Baseline<select id="baseline">
+        <option value="current">Current</option>
+        <option value="original">Original</option>
+        <option value="best">Best accepted</option>
+      </select></label
+    >
+    <button id="load" class="primary">Load comparison</button>
+  </div>
+  <main>
+    <figure>
+      <figcaption>01 / Recording</figcaption>
+      <video id="video" playsinline></video>
+      <div id="takeTime"></div>
+    </figure>
+    <figure>
+      <figcaption id="baseName">02 / Baseline</figcaption>
+      <div id="base" class="stage"></div>
+      <div id="baseNotes"></div>
+    </figure>
+    <figure>
+      <figcaption id="newName">03 / Candidate</figcaption>
+      <div id="next" class="stage"></div>
+      <div id="nextNotes"></div>
+    </figure>
+  </main>
+  <div class="row">
+    <button id="play" class="primary" disabled>Play</button>
+    <button id="back" aria-label="Previous frame">−1</button
+    ><button id="step" aria-label="Next frame">+1</button>
+    <input
+      type="range"
+      id="timeline"
+      min="0"
+      max="0"
+      step="any"
+      value="0"
+      aria-label="Score time"
+    />
+    <output id="time">0 ms</output>
+  </div>
+  <div class="row">
+    <select id="focus" aria-label="Attacks to inspect">
+      <option value="all">All attacks</option>
+      <option value="changed">Different finger choices</option>
+      <option value="repeated">Same fret on multiple strings</option>
+      <option value="support">Silent index support</option>
+    </select>
+    <button id="prevNote" disabled>Previous attack</button>
+    <button id="nextNote" disabled>Next attack</button>
+    <span id="attack"></span>
+    <span id="matches"></span>
+  </div>
+  <footer>
+    <label
+      >Listen to<select id="listen">
+        <option value="next">Candidate</option>
+        <option value="base">Baseline</option>
+        <option value="video">Recording</option>
+        <option value="mute">Mute</option>
+      </select></label
+    >
+    <label
+      >Speed<select id="rate">
+        <option>1</option>
+        <option>0.75</option>
+        <option>0.5</option>
+        <option>0.25</option>
+      </select></label
+    >
+    <label
+      >Video fps<input
+        id="fps"
+        type="number"
+        step="any"
+        min="1"
+        max="1000"
+        value="30"
+    /></label>
+    <label
+      >Score starts at (video ms)<input id="offset" type="number" value="0"
+    /></label>
+    <label
+      >Camera<select id="view">
+        <option>front</option>
+        <option>own</option>
+        <option>fret</option>
+        <option>pick</option>
+        <option>thumb</option>
+        <option>side</option>
+      </select></label
+    >
+    <label
+      >Zoom<input id="zoom" type="range" min=".5" max="2" step="0.01" value="1"
+    /></label>
+    <button id="reset">Reset camera</button>
+  </footer>
+  <p id="status" role="status">
+    Choose matched files or load the built-in scale for calibration. Drag either
+    generated view to orbit both players.
+  </p>
+  <script type="module" src="/viewer.js"></script>
+</html>

@@ -172,7 +172,7 @@ function regrip(
   }
 }
 // Hangs the fretting arm from the shoulders of `o`. The hand stays where it is.
-function hang({ bones, report, goal }: Pose, o: Playing) {
+function hang({ bones, report, goal, shoulderLift }: Pose, o: Playing) {
   const { wrist } = anatomy()
   const at = V(report.wrist)
   const { direction, report: arm } = armPose(
@@ -185,6 +185,7 @@ function hang({ bones, report, goal }: Pose, o: Playing) {
     0,
     undefined,
     goal,
+    shoulderLift,
   )
   const beside = V().setFromMatrixColumn(bones[0], 1)
   bones[1] = transform(wrist, at, axes(direction.clone().negate(), beside, 1))

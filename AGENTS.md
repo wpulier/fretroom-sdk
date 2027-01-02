@@ -15,6 +15,7 @@ This is the shared guide for Codex, Claude Code and other agents working on the 
 - Start in **My Pieces** with simple AI guidance. Keep Examples easy to reach. A piece can stand alone. Variations belong under their original, and edits preserve history. Keep the playground's cameras, acoustic/electric selector and practice controls.
 - Signed-out work stays local. Sign-in opens My Pieces and respects explicit music links. Require consent before importing local music or granting assistant tools. Preserve bookmarks, privacy, undo and practice state across reloads.
 - For the core journey, check a fingerpicking exercise, simplify two bars, select fretting hand and intervals, loop at 60%, add a harder variation, undo and reopen. Keep audio going during background edits where the browser permits.
+- For hand, fingering, rig or playback changes, follow [the visual review](authoring/realism-review.md#review-the-hands-during-each-iteration) during each iteration. Inspect both hands against the real performance, current main, original and best accepted build before retaining a change. Review the choices of fingers and barres as well as the moving and resting poses. Reject visible regressions even when contact and timing tests pass. Keep private takes and comparison media outside the repository.
 
 ## Commands
 

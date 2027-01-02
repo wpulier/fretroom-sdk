@@ -8,6 +8,8 @@ import type { Finger } from './program.ts'
 import type { Shape } from './chart.ts'
 import { finish } from './turns.ts'
 
+export class UnplayableGrip extends RangeError {}
+
 export type FingeringStep = {
   frets: Shape
   fingers?: Readonly<Record<number, Finger>>
@@ -26,10 +28,13 @@ export type Grip = {
   score: number
   cost: number
   assessed?: boolean
+  sharedIndex?: boolean
   parent: number
 }
 
 export const models = { electric, acoustic } as unknown as Record<Kind, Spec>
+const indexEffort = 1.75,
+  interiorEffort = 6
 const mm = (f: number, scale: number) => scale * (1 - 2 ** (-f / 12))
 export function candidates(
   { frets, fingers = {}, capo = 0 }: FingeringStep,
@@ -101,7 +106,7 @@ export function candidates(
           7 - barre.at(-1)!.string,
         )
         if (across.includes(null)) cost += 12
-        else if (barre.at(-1)!.string !== 1) cost += 6
+        else if (barre.at(-1)!.string !== 1) cost += interiorEffort
       }
       choices.push({
         score: 0,
@@ -140,7 +145,7 @@ export function candidates(
             effort = Infinity
             break
           }
-          if (!shared) effort += d === 1 ? 1.75 : d === 3 ? 2.4 : 4.8
+          if (!shared) effort += d === 1 ? indexEffort : d === 3 ? 2.4 : 4.8
           shared = true
         } else {
           const delta = fret - p.fret
@@ -175,7 +180,9 @@ function change(a: Grip, b: Grip, scale: number) {
       (n) => n.string === p.string && n.fret === p.fret,
     )
     if (anchor) cost += anchor.d === p.d ? -1.5 : 2.7
-    else {
+    // A straight index moves with the wrist. Its additional contacts
+    // do not each require a separate reach from the old fingertip.
+    else if (!b.sharedIndex) {
       const prior = a.pads.find((n) => n.d === p.d)
       if (prior)
         cost +=
@@ -271,6 +278,7 @@ export const planFingerings = (steps: readonly FingeringStep[]) =>
 /** The same, with a pause before every grip that is tried on the hand. */
 export function* fingering(
   steps: readonly FingeringStep[],
+  trebleBarres?: ReadonlySet<number>,
 ): Generator<void, Record<number, Finger>[]> {
   if (!steps.length) return []
   const layers = steps.map((step, i) => {
@@ -287,7 +295,64 @@ export function* fingering(
     // each finger travels only decides between shapes that are about as good.
     const chord = step.frets.filter((f) => f !== null).length > 3
     const travel = chord ? 0.15 : 1
-    return { spec, step, travel, choices: candidates(step, spec), reason: '' }
+    const choices = candidates(step, spec)
+    if (trebleBarres?.has(i)) {
+      // Charge once to flatten the index. A short preparation can
+      // continue to the high E, so it needs no interior curl. Independent
+      // pads compete for space at each additional string on the same fret.
+      for (const grip of choices) {
+        const n = grip.pads.length
+        if (grip.pads.every((p) => p.d === 1)) {
+          grip.sharedIndex = true
+          grip.cost -=
+            indexEffort * (n - 2) + (grip.fingers[1] ? 0 : interiorEffort)
+        } else grip.cost += indexEffort * (n - 1)
+      }
+    }
+    // A small index barre costs effort to form once. When two adjacent
+    // treble notes stay put under a moving lower voice it also frees a
+    // finger for that line. Avoid paying for the same barre on every beat.
+    const stop = step.frets[5]
+    const neighbour = (d: number) => {
+      const next = steps[i + d]
+      return next &&
+        Array.isArray(next.frets) &&
+        next.frets.includes(0) &&
+        next.frets.every((f) => !f) &&
+        (next.instrument ?? 'electric') === kind &&
+        (next.capo ?? 0) === (step.capo ?? 0)
+        ? steps[i + 2 * d]
+        : next
+    }
+    if (
+      stop &&
+      stop > (step.capo ?? 0) &&
+      step.frets[4] === stop &&
+      !step.frets.slice(0, 4).includes(stop) &&
+      [neighbour(-1), neighbour(1)].some(
+        (other) =>
+          other &&
+          (other.instrument ?? 'electric') === kind &&
+          (other.capo ?? 0) === (step.capo ?? 0) &&
+          Array.isArray(other.frets) &&
+          other.frets[5] === stop &&
+          other.frets[4] === stop &&
+          !other.frets.slice(0, 4).includes(stop) &&
+          step.frets
+            .slice(0, 4)
+            .some(
+              (f, j) =>
+                f !== other.frets[j] &&
+                Math.max(f ?? 0, other.frets[j] ?? 0) > stop,
+            ),
+      )
+    ) {
+      for (const grip of choices) {
+        if (grip.fingers[1] === 1 && grip.fingers[2] === 1)
+          grip.cost -= indexEffort + 0.45
+      }
+    }
+    return { spec, step, travel, choices, reason: '' }
   })
   // Do not deform the mesh for every permutation. A rejected candidate
   // cannot occur on any valid path, so discarding it and solving again
@@ -295,7 +360,7 @@ export function* fingering(
   for (;;) {
     for (const [i, layer] of layers.entries()) {
       if (!layer.choices.length)
-        throw new RangeError(
+        throw new UnplayableGrip(
           'Unplayable fingering at step ' +
             i +
             (layer.reason ? ' (' + layer.reason + ')' : ''),

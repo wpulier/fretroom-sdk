@@ -1111,6 +1111,15 @@ main[data-editor] {
   stroke-linecap: round;
   pointer-events: none;
 }
+#tab .palmMute {
+  font: 650 9px DM, system-ui, sans-serif;
+}
+#tab .palmLine {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
 #tab .over {
   font:
     650 11px DM,

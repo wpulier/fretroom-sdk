@@ -89,11 +89,19 @@ export function camera(
     const slant = Math.abs(Math.sin(seen.roll) - Math.sin(roll))
     first.zoom *= 1 - 0.6 * slant
   }
-  if (view === 'fret' && way)
+  if (view === 'fret' && way) {
     target[2] = way(
       time,
       roomFor(width, height, first.zoom, seen.orbit, seen.roll),
     )
+    // Keep the same pan while the hand crosses the neck. The extra room
+    // comes from the lens, so it can't feed back into the pan on a seek.
+    if (way.span) {
+      const widthAtRest =
+        Math.max(172, (81 * width) / height) / (narrow ? 0.8 : 0.62)
+      first.zoom *= widthAtRest / way.span(time, widthAtRest)
+    }
+  }
   if (view === 'front') {
     // From the end of the guitar its body comes close to the lens. Step back from it.
     const near = Math.max(0, Math.sin(seen.orbit[1]) - Math.sin(orbit[1]))
@@ -269,8 +277,61 @@ export function turned(shot, [higher, right]) {
   }
 }
 
+// The camera and palm both start a long reach on the release into
+// open strings. A written zero can also be a muted stroke. Leave the
+// hand in place to damp it even though there is no stopped pitch.
+export function openShift(gap, distance, actions = []) {
+  if (
+    actions.some(
+      (a) =>
+        a.type === 'dead' ||
+        a.type === 'mute' ||
+        (a.type === 'strum' &&
+          Object.values(a.articulations ?? {}).includes('dead')),
+    )
+  )
+    return 0
+  const ramp = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v))
+  // Leave short gaps and reaches within a palm width at their usual pace.
+  return ramp((gap - 540) / 360) * ramp((distance - 86) / 42)
+}
 // How far beyond the middle of the knuckles each finger's fret lies, in every grip here.
 const beside = [0, -24, 18, 30, 48]
+// The pan is eased over more than a second. A position change can take
+// only a fraction of that, especially across the end of a loop. Leave one
+// hand's radius (including perspective) beyond either end of a long move.
+function framing(grips, duration) {
+  const shifts = []
+  let previous = grips.at(-1)
+  for (const grip of grips) {
+    const travel = Math.abs(grip.z - previous.z)
+    previous = grip
+    if (travel <= 120) continue
+    const t = Math.min(1, (travel - 120) / 48)
+    shifts.push({
+      at: grip === grips[0] ? 0 : grip.at - 120,
+      span: travel + 148,
+      amount: t * t * (3 - 2 * t),
+    })
+  }
+  if (!shifts.length) return
+  // Blend toward wider views last. Choosing the larger of two zoom curves
+  // directly would reverse the lens abruptly where those curves meet.
+  shifts.sort((a, b) => a.span - b.span)
+  return (time, width) => {
+    time %= duration
+    for (const shift of shifts) {
+      if (shift.span <= width) continue
+      const delta = Math.abs((time - shift.at) % duration)
+      const away = Math.min(delta, duration - delta)
+      if (away >= 2000) continue
+      // Hold through the release and landing, and ease on either side.
+      const t = Math.min(1, (2000 - away) / 1600)
+      width += (shift.span - width) * shift.amount * t * t * (3 - 2 * t)
+    }
+    return width
+  }
+}
 /**
  * A path along the neck for a camera that watches the fretting hand, in millimetres from
  * the nut. The knuckles may be up to `room` away from where it looks. While they are, it
@@ -281,8 +342,11 @@ const beside = [0, -24, 18, 30, 48]
 export function handPath(cues, duration, scale) {
   let state = { frets: [], fingers: {}, slides: {} }
   const grips = []
-  for (const { at, set } of cues) {
+  let release
+  for (const { at, set, actions = [] } of cues) {
     if (at >= duration) break
+    // As in patchState, changing the frets ends the previous slide.
+    if (set?.frets) state = { frets: [], slides: {}, fingers: {} }
     state = { ...state, ...set }
     const held = state.frets.flatMap((fret, i) => {
       const stopped = state.slides?.[6 - i] ?? fret
@@ -292,13 +356,34 @@ export function handPath(cues, duration, scale) {
         (beside[state.fingers?.[6 - i]] ?? 18)
       )
     })
-    const z = held.reduce((a, b) => a + b, 0) / held.length
     const last = grips.at(-1)
-    if (!held.length || z === last?.z) continue
-    if (last?.at === at) last.z = z
-    else grips.push({ at, z })
+    if (!held.length) {
+      if (last && !release) release = { at, actions }
+      continue
+    }
+    const z = held.reduce((a, b) => a + b, 0) / held.length
+    // With an open passage, follow the movement into the new position
+    // even if no stopped note will sound there for another beat or two.
+    let arrival = at
+    if (last && release) {
+      const gap = at - release.at
+      const early = openShift(gap, Math.abs(last.z - z), release.actions)
+      // A camera gate leads the grip by 240 ms. Place its end just
+      // past the release so the drift straddles the lift and swing.
+      arrival -= early * Math.max(0, gap - 80)
+    }
+    release = undefined
+    if (z === last?.z) continue
+    if (last?.at === arrival) last.z = z
+    else grips.push({ at: arrival, z })
   }
   if (!grips.length) return () => 80
+  // During an open introduction the hand can already be at the first
+  // grip. Centre the 240 ms pan across the loop boundary, favouring the
+  // nut end a little because it is closer to the player-side camera.
+  const across = grips[0].z - grips.at(-1).z
+  if (Math.abs(across) > 120)
+    grips[0].at = Math.min(grips[1].at / 2, 120 + between(across / 4, -60, 60))
   const places = grips.map(({ z }) => z),
     low = Math.min(...places),
     high = Math.max(...places),
@@ -350,14 +435,23 @@ export function handPath(cues, duration, scale) {
   const line = (time) => {
     const past = (time - knots[0].at) % duration
     const t = knots[0].at + (past < 0 ? past + duration : past)
-    const i = knots.findIndex((k) => k.at > t)
-    const a = knots[i - 1],
-      b = knots[i]
+    // Each sample through the easing window needs the segment containing
+    // its own time. A seek can land anywhere in a long piece.
+    let lo = 0,
+      hi = knots.length - 1
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >>> 1
+      if (knots[mid].at <= t) lo = mid
+      else hi = mid
+    }
+    const a = knots[lo],
+      b = knots[hi]
     return a.z + ((b.z - a.z) * (t - a.at)) / (b.at - a.at)
   }
-  return (time, room = 16) => {
+  const path = (time, room = 16) => {
     if (high - low <= 2 * room) return (low + high) / 2
     if (room !== width) pull(room)
+    time %= duration
     // It gathers way and slows down over a second or so.
     const ease = 600
     let sum = 0,
@@ -369,4 +463,6 @@ export function handPath(cues, duration, scale) {
     }
     return sum / all
   }
+  path.span = framing(grips, duration)
+  return path
 }

@@ -30,6 +30,88 @@ const vite = await createServer({
 const { frame, project } = await vite.ssrLoadModule('/src/studio.ts')
 await vite.close()
 
+// The hand can already be over the first grip during an open lead-in.
+// At the loop boundary the same view must also fit the outgoing fingers.
+// Check both directions and the move between them with the actual rig.
+for (const spec of Object.values(specs)) {
+  const grip = (fret) => ({
+    frets: [null, null, null, fret, fret + 1, null],
+    fingers: { 3: 1, 2: 2 },
+  })
+  const bass = { frets: [0, null, null, null, null, null], fingers: {} }
+  const pluck = (at, set, string) => ({
+    at,
+    set,
+    actions: [{ type: 'pluck', string }],
+  })
+  for (const [from, to, lead, gap] of [
+    [2, 10, 0, 1150],
+    [12, 3, 240, 1470],
+    [3, 14, 220, 1030],
+    [16, 1, 180, 1720],
+    [9, 1, 0, 920],
+    [5, 6, 0, 1050],
+  ]) {
+    const duration = 6050 + gap
+    const cues = [
+      ...(lead ? [pluck(0, bass, 6)] : []),
+      pluck(lead, grip(from), 2),
+      pluck(770, bass, 6),
+      pluck(770 + gap, grip(to), 3),
+      { at: duration },
+    ]
+    const path = handPath(cues, duration, spec.scale)
+    const sample = phrase(spec, cues)
+    const moments = [duration - 1, duration - 80]
+    for (let t = 0; t < 1350; t += 50) moments.push(t)
+    const poses = moments.map((t) => {
+      const { o, rows } = sample(t)
+      return [
+        t,
+        Object.values(perform(o, rows, 'fret').fret.report.fingers).flat(),
+      ]
+    })
+    for (const [width, height] of [
+      [375, 420],
+      [735, 600],
+      [1200, 520],
+    ]) {
+      const at = (t, way = path) =>
+        camera(
+          { width, height },
+          { view: 'fret', kind: spec.id, zoom: 1 },
+          way,
+          t,
+        )
+      const name = [spec.id, from, to, width].join(' / ')
+      for (const [t, points] of poses) {
+        const lens = frame({ ...at(t), spec }, width, height)
+        for (const p of points) {
+          const [x] = project(lens, p, width, height)
+          assert.ok(x >= 0 && x <= width, name + ' clipped at ' + t)
+        }
+      }
+      const normal = at(0, null).zoom
+      assert.equal(at(duration - 2500).zoom, normal, name + ' stayed wide')
+      assert.deepEqual(at(0), at(duration), name + ' jumped on repeat')
+      // An overlapping pair of reaches must not snap the zoom back.
+      let last = at(-40).zoom,
+        speed = (last - at(-80).zoom) / 0.04
+      for (let t = 0; t < duration; t += 40) {
+        const zoom = at(t).zoom
+        if (to === from + 1) assert.equal(zoom, normal, name + ' local zoom')
+        const next = (zoom - last) / 0.04
+        assert.ok(Math.abs(next - speed) < 0.12, name + ' zoom jerk at ' + t)
+        speed = next
+        last = zoom
+      }
+    }
+  }
+}
+console.log(
+  'PASS hand framing across open lead-ins, shifts and loop boundaries',
+)
+
 // Home and the Playground let somebody turn the guitar by hand. Whichever way they pull, the
 // floor stays as level as it was, the lens goes where it is pulled, and it never gets
 // behind the player.

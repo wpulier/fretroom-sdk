@@ -75,6 +75,7 @@ export function written(cues, duration, held) {
           grip: grip.index,
           ...(how && { how }),
           ...(a.type === 'dead' && { dead: true }),
+          ...(a.type === 'palmMute' && { palmMute: true }),
         })
       }
     }

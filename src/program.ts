@@ -41,12 +41,15 @@ export type Action = {
   hybrid?: boolean
   direction?: 'up' | 'down'
 } & (
-  | { type: 'pluck' | 'dead' | 'hammer' | 'pull' | 'harmonic'; string: number }
+  | {
+      type: 'pluck' | 'dead' | 'hammer' | 'pull' | 'harmonic' | 'palmMute'
+      string: number
+    }
   | {
       type: 'strum'
       spread?: number
       strings?: number[]
-      /** Sound of individual wires within a continuous sweep. */
+      /** Sound of individual strings within the same continuous stroke. */
       articulations?: Record<number, 'dead' | 'harmonic'>
     }
   | { type: 'mute'; string?: number }
@@ -125,6 +128,8 @@ export type Cue = {
   ease?: 'linear' | 'smooth' | 'in' | 'out'
   at: number
   set?: Patch
+  /** Silent strings under a continuing index barre. No additional pitches. */
+  restIndex?: number[]
   actions?: Action[]
   caption?: string
 }
@@ -460,8 +465,7 @@ export function sounding(st: GuitarState, scale = 647.7) {
         ? '♭' + st.roles[s]
         : undefined
     const role =
-      (nearest === midi ? st.roles[s] : lowered) ??
-      degreeOf(nearest - st.root)
+      (nearest === midi ? st.roles[s] : lowered) ?? degreeOf(nearest - st.root)
     return [
       {
         s,
@@ -539,7 +543,7 @@ export function* timing(
     current = base
   const writes = new Map<number, Patch>()
   const keys = cues.map((cue: Cue) => {
-    object(cue, 'cue', ['at', 'set', 'actions', 'caption', 'ease'])
+    object(cue, 'cue', ['at', 'set', 'actions', 'caption', 'ease', 'restIndex'])
     const { at, set = {}, actions = [], caption } = cue
     valid(caption === undefined || typeof caption === 'string', 'caption')
     valid(Array.isArray(actions), 'actions')
@@ -547,13 +551,50 @@ export function* timing(
     last = at
     writes.set(at, set)
     // Plan the phrase once after all authored constraints are known.
+    const prior = current
     current = applyPatch(current, set, specs, false)
+    let barre: { fret: number; strings: number[] } | undefined
+    if (cue.restIndex !== undefined) {
+      const strings = cue.restIndex
+      valid(
+        set.frets &&
+          Array.isArray(strings) &&
+          strings.length > 0 &&
+          strings.length <= 5 &&
+          new Set(strings).size === strings.length &&
+          strings.every(
+            (s) =>
+              Number.isInteger(s) &&
+              s >= 1 &&
+              s <= 6 &&
+              current.frets[6 - s] === null,
+          ),
+        'index support',
+      )
+      // During a hammer the index can be entirely silent. In that case
+      // it must already be down on these strings at one common fret.
+      const state = actions.some((a) => a.type === 'hammer') ? prior : current
+      const on = state.frets.filter((f, i) => f && state.fingers[6 - i] === 1)
+      const fret = on[0]
+      valid(
+        fret &&
+          fret > current.capo &&
+          on.every((f) => f === fret) &&
+          (state === current ||
+            strings.every(
+              (s) => state.frets[6 - s] === fret && state.fingers[s] === 1,
+            )),
+        'index support',
+      )
+      barre = { fret: fret!, strings: [...strings] }
+    }
     const ease = cue.ease ?? 'linear'
     valid(['smooth', 'linear', 'in', 'out'].includes(ease), 'ease')
     return {
       at,
       ease,
       state: current,
+      ...(barre && { barre }),
       actions: structuredClone(actions),
       caption,
     }

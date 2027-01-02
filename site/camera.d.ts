@@ -1,4 +1,4 @@
-import type { Camera, Cue } from '../src/program'
+import type { Action, Camera, Cue } from '../src/program'
 type Size = { width: number; height: number }
 type Path = (time: number, room?: number) => number
 export function camera(
@@ -16,3 +16,8 @@ export function onTheWay(
   scale: number,
 ): Camera
 export function handPath(cues: Cue[], duration: number, scale: number): Path
+export function openShift(
+  gap: number,
+  distance: number,
+  actions?: Action[],
+): number

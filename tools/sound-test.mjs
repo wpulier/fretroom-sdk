@@ -54,7 +54,9 @@ const server = createServer((request, response) => {
 await new Promise((ready) => server.on('listening', ready))
 
 const browser = await chromium.launch({
-  channel: 'chrome',
+  ...(process.env.CHROME
+    ? { executablePath: process.env.CHROME }
+    : { channel: 'chrome' }),
   args: ['--mute-audio'],
 })
 const failures = []
@@ -91,6 +93,26 @@ try {
     const lead = 0.05
     window.pieces = [...songs.map((s) => s.id), 'scale']
     window.index = index
+    // A warmed recording can be decoded on a different context. Starting
+    // the electric room after the clock starts can swallow the first stroke.
+    window.roomSetup = async (kind, warm) => {
+      const ctx = new OfflineAudioContext(1, 1, rate)
+      const sound = new Sound(index, () => {}, '/public')
+      let rooms = 0
+      const create = ctx.createConvolver.bind(ctx)
+      ctx.createConvolver = () => {
+        rooms++
+        return create()
+      }
+      if (warm)
+        await sound.load(kind, 3, 0, new OfflineAudioContext(1, 1, rate))
+      sound.attach(ctx, ctx.destination)
+      await sound.load(kind, 3, 0)
+      const before = rooms
+      await sound.load(kind, 3, 0)
+      sound.note(kind, 3, 0, -2, lead)
+      return [before, rooms]
+    }
     /** The level around a moment, in decibels. */
     window.level = (x, at, width = 0.02) => {
       const from = Math.max(0, Math.round((at - width / 2) * rate))
@@ -133,6 +155,60 @@ try {
         .cues
     }
   })
+
+  for (const warm of [false, true]) {
+    assert.deepEqual(
+      await page.evaluate((w) => roomSetup('electric', w), warm),
+      [1, 1],
+      'prepare the electric room once before scheduling the first voice',
+    )
+    assert.deepEqual(
+      await page.evaluate((w) => roomSetup('acoustic', w), warm),
+      [0, 0],
+    )
+  }
+
+  // Measure the previous voice before the next onset. A finger loading
+  // another string must leave this one alone.
+  for (const kind of ['acoustic', 'electric']) {
+    const levels = await page.evaluate(async (kind) => {
+      const pluck = (string) => ({
+        type: 'pluck',
+        player: 'index',
+        string,
+        velocity: 0.85,
+      })
+      const test = async (string, miss = false) => {
+        const { x, lead } = await play(
+          kind,
+          [
+            { at: 0, set: { frets: [0, 0, 0, 0, 0, 0] }, actions: [pluck(3)] },
+            {
+              at: 500,
+              ...(miss && {
+                set: { rig: { pick: { fingers: { index: { lift: 7 } } } } },
+              }),
+              actions: string ? [pluck(string)] : [],
+            },
+            { at: 1000 },
+          ],
+          1,
+        )
+        return [0.45, 0.495, 0.535].map((t) => level(x, lead + t, 0.006))
+      }
+      return Promise.all([test(0), test(2), test(3), test(3, true)])
+    }, kind)
+    const [single, other, repeat, miss] = levels
+    assert.deepEqual(miss, single, 'a miss must leave the ringing voice alone')
+    console.log(
+      kind,
+      'pre-attack dB',
+      levels.map((a) => a[1].toFixed(1)),
+    )
+    assert.ok(Math.abs(single[0] - repeat[0]) < 0.05)
+    assert.ok(Math.abs(single[1] - other[1]) < 0.05)
+    assert.ok(single[1] - repeat[1] > 6 && repeat[2] > repeat[1])
+  }
 
   // 1. A note that is written to last until the next one is heard until then.
   const pieces = await page.evaluate(() => pieces)

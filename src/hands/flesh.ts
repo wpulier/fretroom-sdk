@@ -770,19 +770,19 @@ export function askFor(list: ArrayLike<number>, count = list.length) {
   if (!now.partly) return
   const { row, patch } = rows!
   const { opened } = now
-  look(list, count)
+  look(list, 0, count)
   for (let l = 0; l < count; l++) {
     const g = patch[row[list[l]]]
     if (!opened[g]) opened[g] = some
   }
 }
 /** Has these vertices carried, only to see where they are. */
-export function look(list: ArrayLike<number>, length = list.length) {
+export function look(list: ArrayLike<number>, from = 0, to = list.length) {
   if (!now.partly) return
   const { row } = rows!
   const { asked, isAsked, count: first } = now
   let count = first
-  for (let l = 0; l < length; l++) {
+  for (let l = from; l < to; l++) {
     const k = list[l]
     if (isAsked[k]) continue
     asked[count++] = row[k]
@@ -801,12 +801,17 @@ export function search(
 ): number[] {
   const { blocks, middle } = skin
   look(blocks.middle)
-  const maybe: number[] = []
-  for (let b = 0; b < blocks.middle.length; b++)
-    if (may(blocks, b))
-      for (let g = blocks.from[b]; g < blocks.from[b + 1]; g++) maybe.push(g)
-  if (now.partly) look(maybe.map((g) => middle[g]))
-  return maybe.filter((g) => may(skin, g))
+  // The patches of a block are contiguous. Test them in place so a moving
+  // hand never has to copy all candidate indices and centres into lists.
+  const found: number[] = []
+  for (let b = 0; b < blocks.middle.length; b++) {
+    if (!may(blocks, b)) continue
+    const from = blocks.from[b],
+      to = blocks.from[b + 1]
+    if (now.partly) look(middle, from, to)
+    for (let g = from; g < to; g++) if (may(skin, g)) found.push(g)
+  }
+  return found
 }
 /** Which vertices are carried, unless they all are. */
 export const laidSoFar = () => (now.partly ? now.isAsked : undefined)

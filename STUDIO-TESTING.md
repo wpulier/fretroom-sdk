@@ -2,6 +2,12 @@
 
 Use the shipped homepage and the final deployment URL. Run the ordinary-chat trials on every prompt or notation change. Save the exact prompt version, assistant and client version, request, first response, elapsed time to audible music and reason for each failure. Use original exercises and test accounts. Keep personal music and credentials out of test records.
 
+## Performance realism
+
+Version 3.16.36 is an early release for hands-on evaluation. Its four-performance and hardware reviews remain open.
+
+For full realism acceptance, complete the [four-performance review](authoring/realism-review.md) and run `npm run review:evidence -- /path/to/private/completed-review.json` against the frozen builds. The public test suite exercises the checker with synthetic controls. Keep the release on hold until the private comparison, independent reviews, hardware budgets and normal release checks pass.
+
 ## Fresh conversations
 
 Start with the exact one-line clipboard message. Check that the assistant can read the public SKILL.md and returns the Practice Studio link without setup. Repeat with browsing disabled, using **Copy full instructions** or the downloaded guide. Record link access failures separately from failures to play the returned music.

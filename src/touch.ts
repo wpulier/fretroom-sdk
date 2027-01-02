@@ -272,7 +272,14 @@ export function fingerRelease(
   }
 }
 
+// A pitched, damped attack retains the fret and a clear transient. The
+// string modes and the dry voice share the same attenuation time in seconds.
+// Reach of the pinched blade from the outside heel, in millimetres.
+// The same contact point and decay time drive vibration and the voice.
+export const palmDistance = (kind: Kind) => (kind === 'electric' ? 119 : 116)
+export const palmDecay = 0.22
 export function excitation(e: Excitation) {
+  const palm = e.technique === 'palmMute'
   const acoustic = e.kind === 'acoustic'
   const legato = e.technique === 'hammer' || e.technique === 'pull'
   const finger = !!e.player && e.player !== 'pick'
@@ -285,13 +292,33 @@ export function excitation(e: Excitation) {
   const speed = Math.max(0.5, Math.min(1.6, e.speed ?? 1))
   const edge = unit(
     1 -
-      attackDistance(e.kind, e.player, e.distance, e.hybrid) /
+      attackDistance(
+        e.kind,
+        e.player,
+        e.distance ?? (palm ? palmDistance(e.kind) : undefined),
+        e.hybrid,
+      ) /
         ((acoustic ? 645 : 648) * 2 ** (-e.fret / 12)),
   )
   const impact =
     v * (legato ? 0.76 : attackFactor(e.player, e.direction, speed, e.depth))
   const amplitude =
     impact * (muted ? 0.14 + 0.19 * pressure : 0.86 + 0.14 * pressure)
+  // The pad rolls off more gradually on a light stroke. A fast, shallow
+  // blade has less give. The attack changes without delaying the note or
+  // applying release energy a second time to the level.
+  const bite =
+    legato || muted
+      ? 1
+      : finger
+        ? 0.84 + 0.2 * v
+        : Math.min(
+            1.16,
+            Math.max(
+              0.84,
+              1 + 0.16 * (speed - 1) + 0.1 * (1.25 - (e.depth ?? 1.25)),
+            ),
+          )
   const cutoff = muted
     ? 560 + 1100 * pressure
     : Math.min(
@@ -300,15 +327,22 @@ export function excitation(e: Excitation) {
           (legato ? 0.51 : finger ? (e.player === 'thumb' ? 0.39 : 0.61) : 1) *
           (e.direction === 'up' ? 1.09 : 1) *
           (0.46 + 0.54 * v) *
-          Math.sqrt(speed),
+          Math.sqrt(speed) *
+          bite,
       )
+  const naturalDecay =
+    1 / (0.001 + Math.max(0, (e.damping ?? 2.6) - 2.6) * 0.42)
   return {
-    amplitude,
-    cutoff,
-    attack: legato ? 0.007 : (finger ? 0.004 : 0.0015) / (0.65 + v * 0.6),
+    amplitude: palm && !muted ? amplitude * 0.95 : amplitude,
+    cutoff: palm ? Math.min(cutoff, 3200 + 2300 * v) : cutoff,
+    attack: legato
+      ? 0.007
+      : (finger ? 0.004 : 0.0015) / ((0.65 + v * 0.6) * bite),
     decay: muted
       ? 0.019 + 0.016 * pressure
-      : 1 / (0.001 + Math.max(0, (e.damping ?? 2.6) - 2.6) * 0.42),
+      : palm
+        ? Math.min(palmDecay, naturalDecay)
+        : naturalDecay,
     edge,
   }
 }
@@ -330,7 +364,12 @@ export function voiceTone(source: AudioNode, e: Excitation, at: number) {
   filter.Q.value = -3
   const peak = Math.min(ctx.sampleRate * 0.46, cutoff)
   filter.frequency.setValueAtTime(peak, at)
-  filter.frequency.setTargetAtTime(peak * 0.68, at + 0.019, 0.115)
+  const heel = e.technique === 'palmMute' && e.contact !== 'touch'
+  filter.frequency.setTargetAtTime(
+    peak * (heel ? 0.43 : 0.68),
+    at + 0.019,
+    heel ? 0.078 : 0.115,
+  )
   source.connect(filter)
   const ring = e.resonance ?? 0.57
   if (!ring) return filter

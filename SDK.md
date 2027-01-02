@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.15.16.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.15.16.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.16.36.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.16.36.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -90,10 +90,11 @@ const song = {
 }
 ```
 
-- `kind: 'events'` and `kind: 'tab'` take grouped attacks in increasing time order. A pitch is a MIDI number or scientific name such as `F#3`. A group with one to four notes uses individual attacks by default. Use an explicit `stroke` for a sweep. `rest` adds no attack. `mute` ends ringing notes. The song clock uses one timeline even across repeated sections.
+- `kind: 'events'` and `kind: 'tab'` take grouped attacks in increasing time order. A pitch is a MIDI number or scientific name such as `F#3`. A group with one to four notes uses individual attacks by default. Use an explicit `stroke` for a sweep. Swept strings can have individual `dead` and `harmonic` techniques. They share the stroke direction and timing. A hammer, pull or separate picking finger requires its own attack. `rest` adds no attack. `mute` ends ringing notes. The song clock uses one timeline even across repeated sections.
+- For a pitched palm mute, use `technique: 'palmMute'` on a single note in a pick passage. A low-level action takes `{ type: 'palmMute', string: 6 }`. Keep the note separate from sweeps, simultaneous attacks and finger or hybrid playing. The heel settles by the bridge before the blade releases the string, follows closely spaced muted strokes and lifts for an ordinary stroke. The note keeps its fret, pitch and timing. The string and voice decay faster, especially in the upper partials. Use `dead` for the much shorter percussive sound. Explicit hand or blade placement overrides automatic geometry.
 - Supply tuning in MIDI order from low E to high E. String 6 is the lowest string and string 1 is the highest. Fret 0 is open at the capo. Input frets and slide destinations count **from the capo**. Low-level `Cue.set.frets` and markers use physical frets for stopped notes. Specify `instrument`, `tuning`, `capo`, `position` and `style` per passage or section.
 - The default is 100 BPM with eighth notes. One beat defaults to a quarter note. Use `beatUnit` or the meter denominator for another beat unit. Use `subdivision` for inferred note lengths, `beatsPerChord` for a progression, `timebase: 'ms'` for milliseconds, or `onsets` for one exact start per group. An individual note may have its own duration. `player.speed(0.5)` halves the rate without altering the source.
-- Text TAB accepts successive six-line systems, high to low, with aligned bars and optional tuning labels. Simultaneous frets stack in one column. Dashes separate tokens. The default rhythm is an estimate. Edit BPM, subdivision or exact onsets and prepare again. Supported examples include `5h7p5`, `5/8`, a descending backslash slide, `7b9`, `5~` and `x`. Bends need an explicit target up to two semitones. Unsupported notation produces an issue with line and column when available.
+- Text TAB accepts successive six-line systems, high to low, with aligned bars and optional tuning labels. Simultaneous frets stack in one column. Dashes separate tokens. The studio accepts these systems directly in a plain text or .tab file. A system with simultaneous attacks of two to four notes uses fingers throughout that passage, including single notes. Set `style` explicitly for picking or hybrid playing. The default rhythm is an estimate. Edit BPM, subdivision or exact onsets and prepare again. Supported examples include `5h7p5`, `5/8`, a descending backslash slide, `7b9`, `5~` and `x`. Bends need an explicit target up to two semitones. Unsupported notation produces an issue with line and column when available.
 - Scales include major, minor, the seven modes, major and minor pentatonic, blues, harmonic minor, melodic minor and chromatic. Supply `intervals` as increasing semitones starting at zero for a custom scale. A `pins` object can specify positions by zero-based step. Direction can be `up`, `down` or `both`.
 - Chords include triads, power, suspended, diminished, augmented, sixth, seventh, ninth, add9, selected altered dominants and slash basses. The search is bounded. For a specific voicing, pass `{ kind: 'chord', chord: 'Am', frets: [null,0,2,2,1,0] }`. Use a shape or grouped notes for spellings outside this vocabulary.
 - The resolver keeps explicit position and finger constraints. On a conflict, inspect `issues` for a code, event ID, original input, location and suggested alternative when available. For example, E4 and G4 cannot both use string 1 in a single group. The resolver can suggest E4 at string 2 fret 5. Set `correct: true` to allow position corrections and inspect `applied`. A failed preparation leaves the active player alone.
@@ -257,6 +258,8 @@ instrument.program([...cues, { at: 2600 }])
 ```
 
 The planner assigns independent thumb, index, middle and ring strokes to groups of up to four notes. A repeated treble note alternates fingers. Larger groups roll across the strings. An explicit direction or spread requests a brush, and an empty group leaves the strings ringing. Use `planPicking(groups, 'pick')` for alternating flatpicking and pick sweeps. Override individual actions for a specific player's fingering. A finger pluck defaults to up, a thumb or pick to down. Authored directions take priority.
+
+When importing TAB or grouped events, automatic flatpicking alternates from the last stroke played with the pick. A hammer-on, pull-off or a separate finger pluck leaves the next pick direction unchanged. An explicit brush sets the direction for the return. The arm follows the span of sounding strings, including skipped strings between them. Narrow brushes use a shorter return while keeping the written attack times.
 
 ### Hybrid picking
 
@@ -453,6 +456,10 @@ Pass `{temporal: true}` to `createBoards` to accumulate samples across repeated 
 See guitar.d.ts and its linked declarations for the full public contract. Import through the package root or guitar.js. The original SDK source is MIT licensed. Original 3D assets use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [ASSETS.md](ASSETS.md) for suggested attribution and scope. Keep the separate third-party notices for source assets, samples, fonts and included third-party code in credits/index.html.
 
 ### Fingerstyle playback
+
+For a repeated pair on the high strings, the planner weighs a short index barre against independent fingers and checks the grip against the instrument. In an alternating-bass passage the index can stay flat while only one side is picked. The same support can continue through a hammer on a different string. You can still supply explicit fretting fingers in the music.
+
+Generated cues may include `restIndex`, the string numbers under the silent part of a continuing barre. Keep this field when copying a resolved performance. These strings stay null in the written frets and do not create pitches, labels or attacks. An open or lower note in the span requires a different grip.
 
 For a scored pluck, the cue time is the release and the audio onset. A bare thumb begins loading 40 ms earlier. Other free fingers use 31 ms, with 18 ms for hybrid plucks. Leave a lead-in before the first note to show the approach. A note at zero begins at release. These times refer to the score clock, so playing at quarter speed makes the loading phase four times longer on screen.
 

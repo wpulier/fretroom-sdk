@@ -4,6 +4,7 @@ import {
   pluckPlace,
   smooth,
   releaseOffset,
+  drawFraction,
   loadTime,
   type Playing,
   type StringPose,
@@ -393,7 +394,7 @@ export function freeStroke(
   function target(h: Stroke) {
     const row = strings[6 - h.string]
     if (fan && h.age <= 0 && !o.damping?.includes(h))
-      return drawnPoint(o, row, name, h, smooth(1 + h.age / loadTime(h)))
+      return drawnPoint(o, row, name, h, drawFraction(h))
     const p = plantPoint(o, row, name, hybrid, h.crowded, h.type === 'strum')
     p.y -= row.radius
     if (Math.abs(row.pick[2] - p.z) < 0.5) {
@@ -470,7 +471,13 @@ export function freeStroke(
       if (plant)
         p.y += 0.48 * smooth(approach / 9) * (1 - smooth(approach / 44))
     } else {
-      const releaseTime = [30, 24, 27, 30, 33][i]
+      // Keep the escape tangent intact. Once clear, let a taut string
+      // unload the joints faster than a light touch. A miss has no kick.
+      const response =
+        plant && h.release
+          ? smooth((t - 8) / 28) * ((h.missed ? 0 : h.release.intensity) - 0.75)
+          : 0
+      const releaseTime = [30, 24, 27, 30, 33][i] * (1 - 0.12 * response)
       const flex = recoil(t, releaseTime * 1.85)
       p.x +=
         direction(h) *
@@ -479,7 +486,7 @@ export function freeStroke(
         leaving(t, i ? 1.2 : 1.7)
       p.y += (i ? 10 : 7) * force * smooth(t / (2.45 * releaseTime))
       if (i && plant && !hybrid) {
-        p.y += 1.38 * force * flex
+        p.y += 1.38 * force * flex * (1 + 0.42 * response)
       }
       if (plant) {
         // Carry the pad clear on the release tangent, quickly enough to keep the
@@ -505,15 +512,23 @@ export function freeStroke(
       // After a pinch on neighbouring strings the two swing past each other, the
       // thumb on the neck side and the index behind it.
       if (i < 2 && !hybrid && plant) {
-        const pinch = o.strokes?.some(
+        const other = o.strokes?.find(
           (q) =>
             q.player === (i ? 'thumb' : 'index') &&
-            q.string === h.string + (i ? 1 : -1) &&
             Math.abs(q.age - t) < 1,
         )
-        const past = pinch ? smooth(t / 22) * smooth((132 - t) / 61) : 0
-        p.z += (i ? 6 : -4) * past
-        if (!i) p.x -= 5 * past
+        if (other) {
+          const gap = (other.string - h.string) * (i ? 1 : -1)
+          const past = smooth(t / 22) * smooth((132 - t) / 61)
+          if (gap === 1) p.z += (i ? 6 : -4) * past
+          // With one wire between them the digits still curl towards one
+          // another. Ease the thumb's lateral travel as the lanes converge.
+          if (!i && gap > 0) {
+            const brake = smooth((3 - gap) / 2) * past
+            p.x -= 5 * brake
+            p.y += 1.5 * brake
+          }
+        }
       }
       if (returnArc) {
         const go =

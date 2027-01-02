@@ -137,6 +137,7 @@ export function armPose(
   // Where the fretting elbow is heading. It gets as near as the wrist allows. Without it,
   // the elbow hangs where the place of the wrist puts it.
   goal?: T.Vector3,
+  shoulderLift = 0,
 ) {
   const origin = new T.Vector3(...(body.origin ?? shoulderOrigin))
   const axis = shoulderLine
@@ -144,6 +145,23 @@ export function armPose(
   const shoulder = origin.addScaledVector(axis, ((right ? 1 : -1) * width) / 2)
   const high = right || arm ? 0 : T.MathUtils.smoothstep(wrist.z, 300, 375)
   shoulder.addScaledVector(glide, high)
+  // On the standard rig, bring the shoulder line closer to level by
+  // pivoting around the picking shoulder. Keep its width and depth.
+  // The fingers have already settled on the strings. This changes
+  // the direction of the forearm without refitting their grip.
+  if (
+    !right &&
+    shoulderLift &&
+    !arm &&
+    !body.upperArm &&
+    !body.forearm &&
+    !body.shoulderWidth
+  ) {
+    const x = axis.x + shoulderLift * 0.26
+    const z = Math.sqrt(1 - x * x - axis.y * axis.y)
+    shoulder.x += (axis.x - x) * width
+    shoulder.z += (axis.z - z) * width
+  }
   if (right && !arm) {
     // It swings about the other shoulder, so the body keeps its width.
     const other = shoulder.clone().addScaledVector(axis, -width)

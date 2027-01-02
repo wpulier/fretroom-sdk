@@ -249,11 +249,16 @@ export function createTab(app) {
     }
     drawRhythm()
     drawArcs()
+    if (over > 17) drawPalmMutes()
     const played = new Map()
     for (const n of notes) {
       if (n.sweep) continue
       const text = label(n)
       const el = chip(n.at, (n.s - 1) * step, text)
+      if (n.palmMute) {
+        el.setAttribute('data-palm-mute', '')
+        el.append(put('title', {}, 'Palm mute'))
+      }
       if (!played.has(n.at)) played.set(n.at, [])
       played.get(n.at).push(el)
     }
@@ -271,6 +276,37 @@ export function createTab(app) {
           ...(n === picked && { 'data-picked': '' }),
         }),
       )
+  }
+  // One bracket for each run on a line. Keep the fret numbers and
+  // fingering readable even where the player picks very close together.
+  function drawPalmMutes() {
+    let run
+    const finish = () => {
+      if (!run) return
+      const { first, last, top } = run
+      const y = top - 11
+      const x = Math.min(first, page.viewBox.baseVal.width - 12)
+      page.append(put('text', { x, y, class: 'palmMute' }, 'P.M.'))
+      if (last > x + 12)
+        page.append(
+          put('path', {
+            d: `M${last} ${y + 1}v-4H${x + 11}`,
+            class: 'palmLine',
+          }),
+        )
+      run = undefined
+    }
+    for (const note of notes) {
+      if (!note.palmMute) {
+        finish()
+        continue
+      }
+      const { x, top } = place(note.at)
+      if (run && top !== run.top) finish()
+      run ??= { first: x, top }
+      run.last = x
+    }
+    finish()
   }
   // From a note to what a finger makes of it without another stroke: one that is hammered
   // on or pulled off, and a string that is bent or let go.
@@ -393,6 +429,7 @@ export function createTab(app) {
     const end = once ? duration + 1 : duration
     shapes = grips(cues, kind, planFingerings)
     notes = played ? written(cues, end, shapes) : []
+    over = notes.some((n) => n.palmMute) ? 32 : 17
     moves = [
       ...(played ? gestures(cues, end) : []),
       ...muted.map(({ at, string: s }) => ({ at, s, text: 'x' })),

@@ -80,17 +80,26 @@ for (const spec of Object.values(specs)) {
     planFingerings(steps.map((s) => ({ ...s, requireBodyClearance: true }))),
     path,
   )
-  assert.throws(
-    () =>
-      planFingerings([
-        {
-          instrument: spec.id,
-          frets: [12, 14, 14, 13, 12, 12],
-          requireBodyClearance: true,
-        },
-      ]),
-    /body/,
-  )
+  // A full barre with two fingers reaching two frets farther crosses
+  // the heel earlier on the acoustic. Check both the rejected shape and
+  // the actual skinned electric hand where the cutaway makes space.
+  const barre = (f) => ({
+    instrument: spec.id,
+    frets: [f, f + 2, f + 2, f + 1, f, f],
+    requireBodyClearance: true,
+  })
+  assert.throws(() => planFingerings([barre(last)]), /body/)
+  if (spec.id === 'electric') {
+    const step = barre(12)
+    const [fingers] = planFingerings([step])
+    const { o, rows } = phrase(spec, [
+      { at: 0, set: { frets: step.frets, fingers } },
+      { at: 600 },
+    ])(0)
+    hands.update(o, rows)
+    inspect ??= inspectHand(hands, 'left')
+    assert.deepEqual(inspect(parts, [], true), [], 'electric fret 12')
+  }
   assert.deepEqual(path, expected)
   path[0][5] = 4
   assert.deepEqual(
@@ -151,12 +160,19 @@ for (const spec of Object.values(specs)) {
           inspect ??= inspectHand(hands, 'left')
           return inspect(parts)
         })()
-        assert.deepEqual(
-          original.reachWarnings,
-          originalHits.length ? [1] : [],
-          spec.id + ' ' + prompt + ' ' + seed,
-        )
-        if (!originalHits.length) continue
+        // Both major and minor shapes extend two frets past the index.
+        // The SDK reserves half a fret more on the sixth string. This
+        // margin still applies if the posed mesh just clears the binding.
+        const bass = 6 - seed
+        const fret = original.bars[0].events[0].grip.set.frets[seed]
+        const limit = spec.id === 'acoustic' ? (bass === 6 ? 10 : 11) : 15
+        const high = fret > limit
+        const label = spec.id + ' ' + prompt + ' ' + bass
+        assert.deepEqual(original.reachWarnings, high ? [1] : [], label)
+        if (!high) {
+          assert.deepEqual(originalHits, [], label)
+          continue
+        }
         const fitted = arrangeAutomatic(
           { ...cfg, compact: true },
           spec.id,
@@ -169,7 +185,7 @@ for (const spec of Object.values(specs)) {
         check(phrase(spec, fitted.cues), 0, true)
         resolved++
       }
-  assert.equal(resolved, spec.id === 'electric' ? 8 : 9)
+  assert.equal(resolved, spec.id === 'electric' ? 0 : 6)
   for (const c of study.cues) {
     if (c.at >= study.duration) continue
     const { o } = take(c.at)

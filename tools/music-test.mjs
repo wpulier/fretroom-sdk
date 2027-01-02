@@ -55,6 +55,30 @@ for (const instrument of ['acoustic', 'electric']) {
     }
   }
 }
+// A lower finger still holding a note underneath a hammer can stay
+// through its return. Respect an explicit change of finger.
+for (const instrument of ['electric', 'acoustic']) {
+  for (let string = 1; string <= 6; string++) {
+    const play = (finger) =>
+      compile({
+        kind: 'tab',
+        timebase: 'ms',
+        instrument,
+        events: [
+          { fret: 4, finger: 1 },
+          { fret: 6, finger: 4, technique: 'hammer' },
+          { fret: 4, finger, technique: 'pull' },
+          { fret: 4 },
+        ].map((note, i) => ({
+          at: i * 190,
+          duration: 190,
+          notes: [{ ...note, string }],
+        })),
+      }).events.map((e) => e.notes[0].finger)
+    assert.deepEqual(play(), [1, 4, 1, 1])
+    assert.equal(play(2)[2], 2)
+  }
+}
 const bytes = readFileSync('src/hands/assets/hand.bin')
 assert(
   Buffer.from(decodeHand('data:;base64,' + bytes.toString('base64'))).equals(

@@ -13,7 +13,7 @@ import { anatomy, padHeight } from './bind.ts'
 import { type holdPick } from './pick-arch.ts'
 import { closing, released } from './free-hand.ts'
 import { meeting, plantPoint } from './fingerstyle.ts'
-import { type restingDigit } from './picking-stroke.ts'
+import { type restingDigit, palmRest } from './picking-stroke.ts'
 import {
   clearance,
   limitSoft,
@@ -230,6 +230,7 @@ function float(
   extra = 0,
   // How far it tucks in beside the switch.
   tuck = 1,
+  switchClearance = 0,
 ) {
   const { i, o, palm, strings } = digit
   const { base, bend } = joints
@@ -301,7 +302,7 @@ function float(
   lift(() => low, 0.45 + 0.55 * bySwitch(digit))
   if (electric) {
     // Whatever still reaches it goes over the top. Beside it there is room.
-    lift((p) => over(p, lever, air))
+    lift((p) => over(p, lever, air + switchClearance))
     // Curled, the little finger meets the volume knobs with its last joint first. A
     // strum brings the others there too, on its way down.
     const down = i < 4 ? smooth((digit.along ?? 0) / 10) : 0
@@ -323,6 +324,20 @@ function float(
 // A finger in the air still makes way until this long before it lands, in ms.
 const landing = 30
 type Contact = { at: Vec; near: number }
+// MCP, PIP, DIP and spread in degrees when resting on the bridge.
+const restingAngles = [
+  [-10, 48, 23, 0],
+  [-14, 36, 18, 0],
+  [-18, 24, 10, 3],
+]
+
+// The free fingers fold in as the heel takes weight. They do not pull
+// the pick off its string or move the heel along the bridge.
+const folded = [
+  [-5, 65, 31, 0],
+  [-7, 59, 29, 0],
+  [-9, 51, 22, 3],
+]
 // A digit of a hand that holds a pick. The blade decides where the palm is and
 // the authored grip decides the joints, so nothing here moves a knuckle.
 function heldJoints(digit: HeldDigit & { beside?: Contact }): {
@@ -334,7 +349,51 @@ function heldJoints(digit: HeldDigit & { beside?: Contact }): {
 } {
   const { i, grip, palm, cfg, passive, motion, fit = 0 } = digit
   const joints = grip.joints(i, cfg, passive, !!motion)
-  if (i > 1 && !motion) float(digit, joints as Joints<Knuckle>)
+  if (i > 1 && !motion) {
+    const j = joints as Joints<Knuckle>
+    const { o } = digit
+    // Unfold early enough to clear the controls as the wrist descends.
+    // Keep the posture through short gaps and relax after the heel lifts.
+    let relax = 0
+    if (cfg.curl === undefined && cfg.spread === undefined && o.strokes) {
+      for (const s of o.strokes)
+        if (s.type === 'palmMute')
+          relax = Math.max(
+            relax,
+            smooth(1 - Math.max(0, -s.age - 120, s.age - 220) / 155),
+          )
+    }
+    const f = relax * (1 - (o.rig?.plectrum?.openness ?? 0))
+    if (f > 0) {
+      const seated = smooth(((palmRest(o)?.amount ?? 0) - 0.25) / 0.75)
+      const neutral = restingAngles[i - 2].map((a, k) =>
+        T.MathUtils.lerp(a, folded[i - 2][k], seated),
+      )
+      j.base.flex = T.MathUtils.lerp(
+        j.base.flex,
+        (neutral[0] + (passive?.mcp ?? 0)) * degree,
+        f,
+      )
+      j.base.side = T.MathUtils.lerp(
+        j.base.side,
+        -(neutral[3] + (passive?.spread ?? 0)) * degree,
+        f,
+      )
+      j.bend[0] = T.MathUtils.lerp(
+        j.bend[0],
+        (neutral[1] + (passive?.pip ?? 0)) * degree,
+        f,
+      )
+      j.bend[1] = T.MathUtils.lerp(
+        j.bend[1],
+        (neutral[2] + (passive?.dip ?? 0)) * degree,
+        f,
+      )
+    }
+    // Check clearance after folding. The middle joints pass the selector
+    // before the tips, so allow about one finger radius above the lever.
+    float(digit, j, 1, 0, 1, f * 9)
+  }
   if (digit.moved && i < 2) return { joints: pinch(digit, joints) }
   if (i < 2) return { joints: give(digit, joints) }
   if (!motion || cfg.curl) return { joints }

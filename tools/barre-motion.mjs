@@ -11,6 +11,8 @@ import {
   arrange,
   names,
 } from '../examples/performance-lab/scores.js'
+import { wristUse } from './posture-lib.mjs'
+import { faults, measure } from './anatomy-measure.mjs'
 import { obstruction, distance } from '../examples/performance-lab/measure.js'
 const { perform } = await import('../src/hands.ts')
 const hands = new Hands()
@@ -100,3 +102,38 @@ for (const spec of models) {
   }
 }
 hands.dispose()
+
+// A correction applied only after the fingers land can make the wrist
+// lurch even if each held pose looks plausible. Approach from below,
+// then reverse direction. Include the two bass positions and a long shift.
+for (const spec of models) {
+  if (spec.id !== 'acoustic') continue
+  for (const [bass, from, to] of [
+    [6, 'Eb', 'E'],
+    [6, 'Dm', 'Em'],
+    [5, 'Abm', 'Am'],
+    [5, 'Gm', 'Am'],
+    [6, 'G', 'Em'],
+  ]) {
+    const at = phrase(spec, [
+      ...[from, to, from].map((chord, i) => ({
+        at: i * 520,
+        set: voicing(chord, 'barre', bass).set,
+      })),
+      { at: 1560 },
+    ])
+    let previous
+    for (let t = 180; t <= 1100; t += 4) {
+      const { o, rows } = at(t)
+      const { fret } = perform(o, rows, 'fret')
+      const key = from + ' to ' + to + ' at ' + t + ' ms'
+      assert(wristUse(fret) <= 1, key)
+      assert.deepEqual(faults(measure(fret)), [], key)
+      const { wrist } = fret.report
+      // A millimetre per millisecond is a metre per second.
+      if (previous) assert(distance(wrist, previous) <= 4, key + ' wrist')
+      previous = wrist
+    }
+  }
+  console.log('PASS approach and release at the body')
+}
