@@ -156,7 +156,7 @@ controls[1].interpretations[0][0].notes[0].string = 2
 controls[2].interpretations[0][0].duration = 501
 controls[3].interpretations[0][0].notes[0].vibrato = true
 controls[4].estimated.push('tempo')
-assert.deepEqual(audit(controls), {
+assert.deepEqual(await audit(controls), {
   cases: 5,
   parsed: 5,
   resolved: 5,

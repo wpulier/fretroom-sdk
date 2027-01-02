@@ -154,6 +154,7 @@ const pages = [
   'agent.js',
   'ask.js',
     'import-music.js', 'import-worker.js', 'import-source.js',
+    'gp-reader.js', 'score-reader.js', 'reader-licenses.txt',
     'startup.js', 'handoff.js', 'library.js', 'practice-state.js', 'studio.css', 'cloud.js',
   'demos.js',
   'overview.js',

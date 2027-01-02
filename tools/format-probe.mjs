@@ -1,99 +1,252 @@
-// Isolated dependency evaluation on a synthetic exercise. No user files.
-// The readers and their assets stay out of the SDK, studio and starter.
-import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
+// Compare the shipped reader against independently specified values. The
+// three legacy fixtures were written by PyGuitarPro 0.11 with two half notes,
+// string 2 fret 5 and string 1 open, at 90 BPM on a standard six-string.
 import assert from 'node:assert/strict'
-
-if (!process.argv[2])
-  throw Error('Supply the isolated package directory. See STUDIO-TESTING.md.')
-const load = createRequire(resolve(process.argv[2], 'package.json'))
-const { importer, exporter, model, Settings } = load('@coderline/alphatab')
-const midi = load('@tonejs/midi')
-const input = `<?xml version="1.0" encoding="UTF-8"?>
-<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Guitar</part-name><score-instrument id="p1"><instrument-name>Acoustic Guitar</instrument-name></score-instrument><midi-instrument id="p1"><midi-channel>1</midi-channel><midi-program>25</midi-program></midi-instrument></score-part></part-list>
-<part id="P1">
-<measure number="1"><attributes><divisions>4</divisions><time><beats>3</beats><beat-type>4</beat-type></time><clef><sign>TAB</sign><line>5</line></clef><staff-details><staff-lines>6</staff-lines>${['E2', 'A2', 'D3', 'G3', 'B3', 'E4'].map(([pitch, oct], i) => '<staff-tuning line="' + (i + 1) + '"><tuning-step>' + pitch + '</tuning-step><tuning-octave>' + oct + '</tuning-octave></staff-tuning>').join('')}</staff-details></attributes>
-<direction><sound tempo="80"/></direction>
-<note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type><notations><technical><string>2</string><fret>5</fret><fingering>2</fingering></technical></notations></note>
-<note><rest/><duration>8</duration><type>half</type></note></measure>
-<measure number="2"><direction><sound tempo="120"/></direction>
-<note><pitch><step>E</step><octave>4</octave></pitch><duration>12</duration><type>half</type><dot/><notations><technical><string>1</string><fret>0</fret></technical></notations></note></measure>
-</part></score-partwise>`
-const cfg = new Settings()
-cfg.importer.maxDecodingBufferSize = 8000000
-const read = (data) => importer.ScoreLoader.loadScoreFromBytes(data, cfg)
-const xml = read(new TextEncoder().encode(input))
-const bytes = new exporter.Gp7Exporter().export(xml, cfg)
-// One pitch in two different positions. Fretting finger 2 is explicit.
-// The package orders its strings from the bass, unlike MusicXML and Fretroom.
-for (const [format, score] of [
-  ['MusicXML', xml],
-  ['GP7', read(bytes)],
+import { readFileSync } from 'node:fs'
+import { zipSync, unzipSync, strToU8 } from 'fflate'
+import { importer, exporter, Settings, model } from '@coderline/alphatab'
+import { input, bare, mxl, mid, multiple, gp, smf } from './reader-samples.mjs'
+import { readScore } from '../dist/score-reader.js'
+import { resolveMusic } from '../dist/sdk/guitar.js'
+import { checkBudget } from '../site/import-music.js'
+import { audit } from './import-audit.mjs'
+const load = (bytes, choice) =>
+  readScore(bytes, choice, () => import('../dist/gp-reader.js'))
+const read = (text) => load(strToU8(text))
+const compiled = (doc) => {
+  checkBudget(doc.data)
+  const result = resolveMusic(doc.data.music)
+  assert.ok(result.ok, JSON.stringify(result.issues))
+  return result.arrangement
+}
+// Minimal GP6 sector fixture. Include the compressed literal-block encoding.
+const gpif = unzipSync(gp)['Content/score.gpif']
+const sectors = 2 + Math.ceil(gpif.length / 4096)
+const raw = new Uint8Array(4 + sectors * 4096),
+  view = new DataView(raw.buffer)
+raw.set(strToU8('BCFS'))
+view.setUint32(4100, 2, true)
+raw.set(strToU8('score.gpif'), 4104)
+view.setUint32(4240, gpif.length, true)
+for (let i = 2; i < sectors; i++) view.setUint32(4248 + (i - 2) * 4, i, true)
+raw.set(gpif, 8196)
+function compress(bytes) {
+  const out = [
+    ...strToU8('BCFZ'),
+    bytes.length & 255,
+    (bytes.length >> 8) & 255,
+    (bytes.length >> 16) & 255,
+    0,
+  ]
+  let bit = 0,
+    octet = 0
+  const write = (value) => {
+    octet = (octet << 1) | value
+    if (++bit === 8) {
+      out.push(octet)
+      bit = octet = 0
+    }
+  }
+  for (let p = 0; p < bytes.length; p += 3) {
+    const n = Math.min(3, bytes.length - p)
+    write(0)
+    write(n & 1)
+    write(n >> 1)
+    for (let i = 0; i < n; i++)
+      for (let k = 7; k >= 0; k--) write((bytes[p + i] >> k) & 1)
+  }
+  while (bit) write(0)
+  return Uint8Array.from(out)
+}
+for (const source of [
+  strToU8(input),
+  strToU8(bare),
+  mxl,
+  gp,
+  raw,
+  compress(raw),
+  mid,
 ]) {
-  const staff = score.tracks[0].staves[0]
-  assert.deepEqual(staff.tuning, [64, 59, 55, 50, 45, 40])
+  const doc = await load(source)
+  const a = compiled(doc)
+  assert.equal(a.duration, 3750)
   assert.deepEqual(
-    score.masterBars.map((b) => [
-      b.timeSignatureNumerator,
-      b.timeSignatureDenominator,
-      b.tempoAutomations[0].value,
-    ]),
+    a.events.map((e) => [e.at, e.notes[0].midi, e.notes[0].duration]),
     [
-      [3, 4, 80],
-      [3, 4, 120],
-    ],
-  )
-  const beats = staff.bars.flatMap((b) => b.voices[0].beats)
-  assert.deepEqual(
-    beats.map((b) => [b.absolutePlaybackStart, b.playbackDuration]),
-    [
-      [0, 960],
-      [960, 1920],
-      [2880, 2880],
+      [0, 64, 750],
+      [2250, 64, 1500],
     ],
   )
   assert.deepEqual(
-    beats.flatMap((b) =>
-      b.notes.map((n) => [7 - n.string, n.fret, n.realValue]),
-    ),
+    a.timeline.bars.map((b) => [b.at, b.count]),
     [
-      [2, 5, 64],
-      [1, 0, 64],
+      [0, 3],
+      [2250, 3],
     ],
   )
-  assert.equal(beats[0].notes[0].leftHandFinger, model.Fingers.MiddleFinger)
-  console.log('PASS', format, 'position, fingering, meter, tempo and rest')
+  if (source !== mid) {
+    assert.deepEqual(
+      a.events.map((e) => [e.notes[0].string, e.notes[0].fret]),
+      [
+        [2, 5],
+        [1, 0],
+      ],
+    )
+    assert.equal(a.events[0].notes[0].finger, 2)
+  } else assert.deepEqual(doc.info.estimated, ['positions'])
 }
-const m = new midi.Midi()
-m.header.tempos = [
-  { ticks: 0, bpm: 80 },
-  { ticks: 1440, bpm: 120 },
-]
-m.header.timeSignatures = [{ ticks: 0, timeSignature: [3, 4], measures: 0 }]
-m.header.update()
-const t = m.addTrack()
-t.addNote({ midi: 64, ticks: 0, durationTicks: 480, velocity: 1 })
-t.addNote({ midi: 64, ticks: 1440, durationTicks: 1440, velocity: 1 })
-const back = new midi.Midi(m.toArray())
+for (const ext of ['gp3', 'gp4', 'gp5']) {
+  const a = compiled(await load(readFileSync('tools/fixtures/test.' + ext)))
+  assert.equal(a.source.bpm, 90)
+  assert.deepEqual(
+    a.events.map((e) => [e.notes[0].string, e.notes[0].fret]),
+    [
+      [2, 5],
+      [1, 0],
+    ],
+  )
+  assert.ok(Math.abs(a.duration - 8000 / 3) < 0.0001)
+}
+const options = await load(multiple)
 assert.deepEqual(
-  back.tracks[0].notes.map((n) => [n.midi, n.time, n.duration]),
-  [
-    [64, 0, 0.75],
-    [64, 2.25, 1.5],
-  ],
+  options.choices.map((c) => c.id),
+  [1, 0],
 )
-assert.deepEqual(back.header.timeSignatures[0].timeSignature, [3, 4])
-console.log('PASS MIDI timing through a tempo change')
-
-// A part labelled Guitar, even with a six-string TAB clef, can be given
-// keyboard numbering if optional MIDI program information is absent.
-const bare = input.replace(/<score-instrument.*?<\/midi-instrument>/, '')
-const first = read(new TextEncoder().encode(bare)).tracks[0].staves[0].bars[0]
-  .voices[0].beats[0].notes[0]
-if (first.leftHandFinger !== model.Fingers.MiddleFinger) {
-  console.error(
-    'BLOCKED MusicXML guitar without MIDI program. Fretting finger 2 became',
-    model.Fingers[first.leftHandFinger],
-  )
-  process.exitCode = 1
+assert.equal(compiled(await load(multiple, 1)).events.length, 2)
+// Exercise the independent scorer with exact expectations, a deliberately
+// wrong finger and a damaged file. Never include public controls in a holdout.
+for (const [format, bytes] of [
+  ['MusicXML', mxl],
+  ['Guitar Pro', gp],
+]) {
+  const control = {
+    format,
+    sourceBase64: Buffer.from(bytes).toString('base64'),
+    estimated: [],
+    interpretations: [
+      [
+        {
+          at: 0,
+          duration: 750,
+          notes: [{ string: 2, fret: 5, midi: 64, finger: 2 }],
+        },
+        { at: 2250, duration: 1500, notes: [{ string: 1, fret: 0, midi: 64 }] },
+      ],
+    ],
+  }
+  const wrong = structuredClone(control)
+  wrong.interpretations[0][0].notes[0].finger = 1
+  const result = await audit([
+    control,
+    wrong,
+    { ...control, sourceBase64: 'AAAA' },
+  ])
+  assert.equal(result.parsed, 2)
+  assert.equal(result.matched, 1)
+  assert.equal(result.technique, 1)
+  assert.equal(result.explicitMaxErrorMs, 0)
 }
+const marked = importer.ScoreLoader.loadScoreFromBytes(gp, new Settings())
+const beats = marked.tracks[0].staves[0].bars[0].voices[0].beats
+beats[0].pickStroke = model.PickStroke.Up
+for (const doc of [
+  await read(bare.replace('<technical>', '<technical><up-bow/>')),
+  await load(new exporter.Gp7Exporter().export(marked)),
+]) {
+  const [action] = compiled(doc).cues[0].actions
+  assert.equal(action.player, 'pick')
+  assert.equal(action.direction, 'up')
+  assert.deepEqual(action.strings, [2])
+}
+const ringing = importer.ScoreLoader.loadScoreFromBytes(gp, new Settings())
+const start = ringing.tracks[0].staves[0].bars[0].voices[0].beats
+start[0].notes[0].isLetRing = true
+const bass = new model.Note()
+bass.string = 1
+bass.fret = 0
+start[1].addNote(bass)
+const sustained = await load(new exporter.Gp7Exporter().export(ringing))
+assert.equal(compiled(sustained).events[0].notes[0].duration, 2250)
+const pedal = compiled(
+  await load(
+    smf([0, 0xb0, 64, 127, 0, 144, 64, 100, 120, 64, 0, 120, 0xb0, 64, 0]),
+  ),
+)
+assert.equal(pedal.events[0].notes[0].duration, 250)
+const simultaneous = compiled(
+  await load(smf([0, 144, 64, 100, 0, 59, 80, 120, 64, 0, 120, 59, 0])),
+)
+assert.deepEqual(
+  simultaneous.events[0].notes.map((n) => n.duration),
+  [125, 250],
+)
+const repeat = bare
+  .replace(
+    '<measure number="1">',
+    '<measure number="1"><barline><repeat direction="forward"/></barline>',
+  )
+  .replace(
+    '</measure>\n</part>',
+    '<barline><repeat direction="backward"/></barline></measure>\n</part>',
+  )
+assert.equal(compiled(await read(repeat)).duration, 7500)
+const tie = bare
+  .replace(
+    '<duration>4</duration>',
+    '<duration>12</duration><tie type="start"/>',
+  )
+  .replace(/<note><rest.*?<\/note>/, '')
+  .replace(
+    '<string>1</string><fret>0</fret>',
+    '<string>2</string><fret>5</fret>',
+  )
+  .replace(
+    '<type>half</type><dot/>',
+    '<tie type="stop"/><type>half</type><dot/>',
+  )
+const tied = compiled(await read(tie))
+assert.equal(tied.events.length, 1)
+assert.equal(tied.events[0].notes[0].duration, 3750)
+assert.equal(tied.timeline.bars.length, 2)
+await assert.rejects(read(tie.replace('<tie type="start"/>', '')), /tie/)
+await assert.rejects(
+  read(bare.replace('<technical>', '<technical><up-bow/><down-bow/>')),
+  /Conflicting/,
+)
+await assert.rejects(load(mid.slice(0, -1)), /Truncated/)
+await assert.rejects(load(smf([0, 144, 64, 100])), /release/)
+await assert.rejects(
+  load(smf([0, 224, 0, 66, 0, 144, 64, 100, 48, 64, 0])),
+  /Pitch wheel/,
+)
+await assert.rejects(
+  read('<!DOCTYPE score-partwise [<!ENTITY x "test">]><score-partwise/>'),
+  /entities/,
+)
+await assert.rejects(
+  read('<score-partwise><script/></score-partwise>'),
+  /Embedded/,
+)
+await assert.rejects(load(zipSync({ '../score.gpif': gpif })), /Unsafe/)
+await assert.rejects(
+  load(zipSync({ 'Content/score.gpif': new Uint8Array(300000) })),
+  /expansion/,
+)
+await assert.rejects(
+  load(
+    zipSync(
+      Object.fromEntries(
+        Array.from({ length: 129 }, (_, i) => ['file' + i, new Uint8Array(2)]),
+      ),
+    ),
+  ),
+  /directory/,
+)
+await assert.rejects(load(strToU8('BCFZxxxx')), /expansion/)
+const corrupt = mxl.slice()
+const index = Buffer.from(corrupt).indexOf(Buffer.from([80, 75, 1, 2]))
+corrupt[index + 16] ^= 1
+await assert.rejects(load(corrupt), /Damaged/)
+console.log(
+  'PASS GP3–5, GPX sector and compressed containers, GP7, XML, MXL, MIDI, fingering without program metadata, polyphony, tempo, repeats and malformed files',
+)

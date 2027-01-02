@@ -1451,3 +1451,6 @@
 #adjustLengths { grid-column: 1 / -1 }
 #musicAdjust p, #importError { white-space: pre-line; overflow-wrap: anywhere }
 #adjustIssue { color: var(--error, #ae4827) }
+#choosePart:not([hidden]) { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:12px 0 }
+#choosePart label { flex:1; min-width:min(220px,100%) }
+#scorePart { display:block; width:100%; margin-top:5px; text-overflow:ellipsis }

@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { Worker } from 'node:worker_threads'
 import { parseTextTab, resolveMusic } from '../dist/sdk/guitar.js'
 import { importMusic, checkBudget, strictMusic } from '../dist/import-music.js'
 
@@ -41,9 +42,36 @@ function error(actual, reference) {
   return max
 }
 
-export function audit(collection) {
+async function readFileCase({ sourceBase64, choice }) {
+  if (sourceBase64.length > 10666668) return
+  const bytes = Buffer.from(sourceBase64, 'base64')
+  if (bytes.toString('base64') !== sourceBase64) return
+  const reader = new Worker(new URL('./audit-score.mjs', import.meta.url), {
+    workerData: { file: new Blob([bytes]), choice },
+    resourceLimits: { maxOldGenerationSizeMb: 192 },
+    stdout: true,
+    stderr: true,
+  })
+  let timer
+  try {
+    return await new Promise((resolve) => {
+      timer = setTimeout(resolve, 10000)
+      reader.once('message', resolve)
+      reader.once('error', () => resolve())
+      reader.once('exit', () => resolve())
+    })
+  } finally {
+    clearTimeout(timer)
+    await reader.terminate()
+  }
+}
+
+export async function audit(collection) {
   if (!Array.isArray(collection) || !collection.length)
     throw Error('Supply a nonempty collection.')
+  const format = collection[0]?.format ?? 'TAB'
+  if (!['TAB', 'Guitar Pro', 'MusicXML', 'MIDI'].includes(format))
+    throw Error('Unknown evaluation format.')
   const out = {
     cases: collection.length,
     parsed: 0,
@@ -58,7 +86,8 @@ export function audit(collection) {
   }
   for (const [i, c] of collection.entries()) {
     if (
-      typeof c.text !== 'string' ||
+      (c.format ?? 'TAB') !== format ||
+      typeof (format === 'TAB' ? c.text : c.sourceBase64) !== 'string' ||
       !Array.isArray(c.estimated) ||
       !Array.isArray(c.interpretations) ||
       !c.interpretations.length ||
@@ -83,9 +112,12 @@ export function audit(collection) {
     const explicit = !c.estimated.some((k) => k === 'rhythm' || k === 'tempo')
     let events, warnings
     try {
-      const { data, info } = importMusic(c.text, parseTextTab)
+      const { data, info } =
+        format === 'TAB'
+          ? importMusic(c.text, parseTextTab)
+          : await readFileCase(c)
       checkBudget(data)
-      if (info.format !== 'TAB') continue
+      if (info.format !== format) continue
       out.parsed++
       warnings = equal([...info.estimated].sort(), [...c.estimated].sort())
       if (warnings) out.warnings++
@@ -101,7 +133,16 @@ export function audit(collection) {
       const ms = error(events, ref)
       return {
         pitchAndPosition: equal(pitches(events), pitches(ref)),
-        technique: equal(markings(events), markings(ref)),
+        technique:
+          equal(markings(events), markings(ref)) &&
+          notes(ref).every((row, i) => {
+            const actual = [...events[i].notes].sort(byString)
+            return row.every(
+              (n, j) =>
+                (n.finger === undefined || n.finger === actual[j].finger) &&
+                (n.player === undefined || n.player === actual[j].player),
+            )
+          }),
         rhythm: ms <= 0.5,
         ms,
       }
@@ -137,7 +178,8 @@ if (
     `
 import pathlib, sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as archive:
-    for path in ['import-music.js','handoff.js','harmony.js','rhythm.js','sdk/guitar.js']:
+    for path in ['import-music.js','handoff.js','harmony.js','rhythm.js','sdk/guitar.js',
+                 'import-worker.js','score-reader.js','gp-reader.js']:
         if archive.read('Fretroom-lessons/'+path) != pathlib.Path('dist',path).read_bytes():
             raise SystemExit('Reader differs from candidate')
 `,
@@ -150,10 +192,11 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
   } catch {
     throw Error('Could not read the private collection as JSON.')
   }
-  const result = audit(collection)
+  const result = await audit(collection)
   console.log(
     JSON.stringify(
       {
+        format: collection[0]?.format ?? 'TAB',
         collectionHash: digest(bytes),
         frozenCandidate: digest(readFileSync('dist/downloads/' + zip)),
         ...result,
@@ -163,7 +206,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     ),
   )
   if (
-    result.parsed / result.cases < 0.95 ||
+    result.parsed / result.cases <
+      ((collection[0]?.format ?? 'TAB') === 'TAB' ? 0.95 : 1) ||
     result.matched !== result.parsed ||
     result.explicitMaxErrorMs === null
   )

@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.17.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.17.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.18.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.18.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -100,6 +100,12 @@ const song = {
 - The resolver keeps explicit position and finger constraints. On a conflict, inspect `issues` for a code, event ID, original input, location and suggested alternative when available. For example, E4 and G4 cannot both use string 1 in a single group. The resolver can suggest E4 at string 2 fret 5. Set `correct: true` to allow position corrections and inspect `applied`. A failed preparation leaves the active player alone.
 
 ### Imported timing and practice
+
+The studio requests a Web Audio buffer of 24 ms to tolerate a busy foreground. The optional `createGuitar` setting `latencyHint` takes seconds or a browser latency category. Standalone instruments retain the default `interactive` category. The device determines actual latency. Use the audio clock for synchronization.
+
+The studio also opens Guitar Pro (.gp3, .gp4, .gp5, .gpx and GPIF-based .gp), partwise MusicXML (.xml, .musicxml, .mxl) and standard MIDI types 0 and 1 (.mid, .midi). Each import produces one editable guitar part. The browser isolates decoding in a worker, loads the Guitar Pro library only on demand and retains the original locally. MIDI supplies sounding pitches. The player infers their positions. Select a preferred fret in Adjust to guide that choice.
+
+Use a six-string part with playable pitches and explicit timing. For notation with jumps or nested repeats, unfold it before export. Complex articulations such as pre-bends, grace notes and pitch-wheel gestures may require manual entry. Review the result against the source. This is a guitar part importer and does not retain page layout, lyrics, backing audio or the mix as playable tracks.
 
 A passage can include a one-based tempo and meter map such as `changes: [{beat: 5, bpm: 90}, {beat: 9, meter: [3, 4]}]`. Set `beatUnit: 4` when tempo is given in quarter notes. The unit stays fixed within the passage. Use `pickup` for an initial partial bar in beats, `swing: 2/3` for a long-short subdivision and `lengthBeats` for an explicit written end. Millisecond onsets and durations stay literal. Sustain can continue across a section boundary. Repeat occurrences have independent section and playback coordinates. The resolved `arrangement.timeline` contains tempo changes, bar starts, clicks and section ranges. Call `player.practiceClicks(true)` to enable sound on the playback clock. A second argument can display a one-bar count-in before the next play.
 

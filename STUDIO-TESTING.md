@@ -53,18 +53,14 @@ The tests measure audio samples at the browser output, exercise a local assistan
 
 Follow the independent import review in [the performance guide](authoring/realism-review.md#independent-import-acceptance). Keep production on the accepted version until the frozen build passes that review. Publish and verify each approved milestone separately. Preserve the previous archives and revert the candidate commit on top of current main if verification fails.
 
-### Experimental format review
+### Reproducing playback load
 
-Use an isolated directory for dependency evaluation. The probe generates a two-measure exercise and reads no uploaded files.
+Run `npm run test:sync:load` after building. Use the same audio device, Chrome and CPU allocation for baseline and candidate. Two workers run 80 ms out of every 100 ms and the foreground blocks for 24 ms every 150 ms. The ten-minute measurement uses the same synchronization and interruption gates as the unloaded run. It also verifies that foreground work actually ran. Preserve the audio and wall durations, maximum phase error, interruption count and reported device latency. A virtual sink measures scheduling only. Run the separate physical-device and picture timing reviews before approval.
 
-```sh
-probe=$(mktemp -d)
-npm install --prefix "$probe" --ignore-scripts --save-exact @coderline/alphatab@1.10.0 @tonejs/midi@2.0.28
-node tools/format-probe.mjs "$probe"
-```
+### Score readers
 
-The current probe **blocks adoption**. Explicit guitar fingering 2 becomes the index finger when a six-string MusicXML part lacks optional MIDI instrument data. Verify explicit markings against the source before accepting any conversion. GP7 was round-tripped through the same library, so external writers and earlier GP versions still need independent fixtures. The MIDI check covers a tempo change. Actual string, fret and picking choices need separate evidence.
+`npm run test:formats` covers the shipped readers and a guest browser. It runs as part of `test:imports`. The XML fixture deliberately omits the MIDI program in one variant. Read the fretting finger independently of playback instrument metadata. The legacy Guitar Pro fixtures were generated using PyGuitarPro 0.11. The GP7 sample uses alphaTab for both writing and reading. Test additional independent GP6–8 writers and real arrangements privately before sign-off.
 
-The inspected alphaTab distribution declares MPL-2.0. Review notices, source availability and attribution before redistribution. Exclude the font, synth and SoundFonts, which have separate terms. The tested MIDI reader and its two dependencies declare MIT. Preserve their notices if adopted. None of these packages ships with Fretroom.
+File readers run locally in a cancellable worker. Files are limited to 8 MB, ZIP directories to 128 entries and expanded contents to 16 MiB total and 8 MiB per file. Only the selected document and archive manifest are decompressed. The worker also bounds XML structure, MIDI events, repeat expansion and returned score size. The ten-second timeout ends the worker. These limits bound inputs and intermediate representations, not the browser's total heap. Test invalid files, unsupported techniques and cancellation with the prior song loaded.
 
-Keep binary and archive inputs disabled until cumulative expansion, entry count, memory, cancellation and time limits are tested in isolation. A per-entry decoder limit alone cannot bound a whole archive. Require inert document parsing with external resources and entities disabled. Apply these checks before allowing image, PDF or audio recognition to consume input.
+The shipped Guitar Pro module is the unmodified alphaTab core under MPL-2.0. The app uses its import model and supplies its own player. No alphaTab renderer, soundfont or engraving font is used. Read `reader-licenses.txt` in the built studio and starter for terms, source availability and notices for alphaTab, saxes, xmlchars and fflate.

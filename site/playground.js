@@ -681,6 +681,8 @@ guitar = await createGuitar($('stage'), {
   input: 'select',
   openWhenEmpty: true,
   audio: true,
+  // Give the audio device headroom for a busy frame during practice.
+  latencyHint: 0.024,
   loading: 'auto',
   ...(query.has('flat')
     ? { renderer: '2d' }

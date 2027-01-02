@@ -56,7 +56,7 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
             Back to workspace
           </button>
-          <input type="file" id="setFile" accept=".json,.txt,.tab,.md,application/json,text/plain" hidden />
+          <input type="file" id="setFile" accept=".json,.txt,.tab,.md,.gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml,.mxl,.mid,.midi,application/json,text/plain,audio/midi" hidden />
         </div>
         <div id="librarySearch" hidden>
           <input
@@ -701,6 +701,7 @@
         <input id="adjustLengths" spellcheck="false" /></label>
       <label>Capo fret<input type="number" min="0" max="12" id="adjustCapo" /></label>
       <label>Tuning (low to high)<input id="adjustTuning" placeholder="E A D G B E" /></label>
+      <label hidden>Preferred fret<input type="number" id="adjustPosition" min="0" max="22" placeholder="Automatic" /></label>
       <label>Picking<select id="adjustStyle"><option value="">Automatic</option>
         <option value="pick">Pick</option><option value="fingerstyle">Fingerstyle</option><option value="hybrid">Hybrid</option>
       </select></label>
@@ -717,6 +718,10 @@
       <div id="uploadOptions">
         <select id="destination" aria-label="Save to"><option value="new">My Pieces</option><option value="replace">Update this piece</option><option value="variation">Save as new version</option><option value="add">Add to current folder</option></select>
         <p role="alert" id="importError"></p>
+        <div id="choosePart" hidden>
+          <label>Choose a part <select id="scorePart"></select></label>
+          <button id="openPart" class="accent">Open part</button>
+        </div>
         <div class="actions">
           <button hidden id="approvePosition" class="accent">Accept position changes</button>
           <button hidden id="repairMusic">Copy fix request</button>
@@ -725,7 +730,7 @@
         </div>
         <button id="browseMusic" aria-label="Choose file" aria-describedby="uploadFormats">
           <span>Choose file</span> or drop it here
-          <small id="uploadFormats">Fretroom JSON (.json), TAB or chord sheets (.txt, .tab, .md) · Up to 1 MB</small>
+          <small id="uploadFormats">Fretroom JSON, TAB or chord sheets · Up to 1 MB<br />Guitar Pro, MusicXML or MIDI · Up to 8 MB</small>
         </button>
         <p id="timingHint">Include tempo and rhythm if known. You can adjust estimates after opening.</p>
         <label for="reply">Or paste music</label>

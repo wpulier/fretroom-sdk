@@ -30,11 +30,13 @@ export async function sourceFile(key, blob) {
   }
 }
 
-export async function parseUpload(text, signal) {
+export async function parseUpload(text, signal, choice) {
+  if (signal.aborted) throw Error('Import canceled.')
+  const binary = text instanceof Blob
   // Some local browser hosts disable workers. Keep a bounded text-only
   // path for ordinary pieces on these hosts.
   if (typeof Worker !== 'function') {
-    if (text.length > 64000)
+    if (binary || text.length > 64000)
       throw Error(
         'Choose a shorter piece or open this file in a browser with worker support.',
       )
@@ -69,6 +71,6 @@ export async function parseUpload(text, signal) {
         error:
           'Could not start the music reader. Reopen the studio and try again.',
       })
-    worker.postMessage(text)
+    worker.postMessage(binary ? { file: text, choice } : text)
   })
 }
