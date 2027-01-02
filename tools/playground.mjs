@@ -427,9 +427,20 @@ try {
     'button, select, input, #finger *, #fine *',
     (all) =>
       all
-        .filter(
-          (b) => b.offsetWidth && b.getBoundingClientRect().right > innerWidth,
-        )
+        .filter((b) => {
+          if (!b.offsetWidth) return false
+          // The example categories and pattern steps have horizontal
+          // scrolling. Every item must fit after scrolling its own row.
+          const row = b.closest('#pieceRows, #guideSteps')
+          const bounds = row?.getBoundingClientRect()
+          const scroll = row?.scrollLeft
+          if (row && ['auto', 'scroll'].includes(getComputedStyle(row).overflowX))
+            row.scrollLeft += b.getBoundingClientRect().left - bounds.left
+          const { left, right } = b.getBoundingClientRect()
+          if (row) row.scrollLeft = scroll
+          return right > innerWidth || left < 0 ||
+            (row && (left < bounds.left - 0.5 || right > bounds.right + 0.5))
+        })
         .map((b) => b.textContent || b.id),
   )
   assert.deepEqual(cut, [])
