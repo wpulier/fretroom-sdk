@@ -194,3 +194,33 @@ assert.ok(
 console.log(
   'Inferred offbeats, explicit timing, melodic peak and expressive keys passed',
 )
+
+// A bare TAB line can lean into a held landing. Vibrato belongs to the
+// same contact used by the visible fingertip and the sound scheduler.
+function landing(last = {}, instrument = 'electric', duration = 2) {
+  return compile({
+    kind: 'tab', instrument, style: 'pick', bpm: 120,
+    events: [
+      { duration: 0.5, notes: [{ string: 2, fret: 5 }] },
+      { duration: 0.5, notes: [{ string: 2, fret: 5 }] },
+      { duration, notes: [{ string: 2, fret: 8, ...last }] },
+    ],
+  })
+}
+const line = landing()
+assert.deepEqual(line.seq.voices.map((v) => v.at), [0, 250, 500])
+assert.ok(line.seq.voices[1].velocity < line.seq.voices[0].velocity)
+assert.ok(line.seq.voices[2].velocity > line.seq.voices[1].velocity)
+assert.equal(line.seq.sample(600).vibrato[2], undefined)
+assert.equal(line.seq.sample(1200).vibrato[2].depth, 0.26)
+assert.equal(line.a.events[2].notes[0].vibrato, undefined)
+assert.ok(line.seq.sample(1200).bends[2] > 0)
+assert.deepEqual(line.a.cues, landing().a.cues)
+for (const other of [
+  landing({ vibrato: false }), landing({ duration: 1 }), landing({ bend: 1 }),
+  landing({ fret: 0 }), landing({ slideTo: 10 }), landing({}, 'acoustic'),
+  landing({}, 'electric', 0.75),
+]) assert.equal(other.seq.sample(800).vibrato[2], undefined)
+assert.equal(landing({ velocity: 0.37 }).seq.voices[2].velocity, 0.37)
+assert.equal(landing({ vibrato: true }).seq.sample(1200).vibrato[2].depth, 0.37)
+console.log('Repeated notes, delayed lead vibrato and written overrides passed')

@@ -1798,15 +1798,24 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
     if (e.section) cue.caption = e.section
     else if (input.chord) cue.caption = input.chord
     cues.push(cue)
-    const rocked = notes.filter((n) => n.vibrato)
+    // Only a free, single contact may rock automatically. A bass carried
+    // from an earlier event or a planted barre has to stay undisturbed.
+    const inferred =
+      notes.length === 1 &&
+      frets.filter((f) => f !== null).length === 1 &&
+      !rest?.length &&
+      sustain >= 520
+        ? phrasing.get(notes[0])?.vibratoDepth
+        : undefined
+    const rocked = notes.filter((n) => n.vibrato || inferred)
     if (performanceProfile.interpret && rocked.length) {
       const span = Math.min(sustain, ...rocked.map((n) => length(n, e)))
-      const full = e.instrument === 'electric' ? 0.37 : 0.17
+      const full = inferred ?? (e.instrument === 'electric' ? 0.37 : 0.17)
       const wave = (depth: number, hz: number) =>
         Object.fromEntries(rocked.map((n) => [n.string, { depth, hz }]))
       if (span > 180) {
         cues.push({
-          at: at + Math.min(120, span * 0.22),
+          at: at + (inferred ? Math.min(240, span * 0.31) : Math.min(120, span * 0.22)),
           set: { vibrato: wave(full * 0.55, 4.7) },
         })
         cues.push({ at: at + span * 0.56, set: { vibrato: wave(full, 5.35) } })

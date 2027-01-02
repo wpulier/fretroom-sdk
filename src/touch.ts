@@ -363,7 +363,7 @@ export const fades = { struck: 0.009, lifted: 0.03, laid: 0.045, last: 0.28 }
 /** Shape one dry voice in a host-owned AudioContext or OfflineAudioContext.
  * Connect the returned node to the host mix. No destination is opened here.
  */
-export function voiceTone(source: AudioNode, e: Excitation, at: number) {
+export function voiceTone(source: AudioNode, e: Excitation, at: number, pickup = false) {
   const ctx = source.context
   const { cutoff, edge } = excitation(e)
   const filter = ctx.createBiquadFilter()
@@ -377,7 +377,27 @@ export function voiceTone(source: AudioNode, e: Excitation, at: number) {
     at + 0.019,
     heel ? 0.078 : 0.115,
   )
-  source.connect(filter)
+  if (pickup) {
+    // A rake across a stopped string mostly transmits the blade noise.
+    // For fretted notes the leading edge is brighter on the upstroke.
+    // The pad and blade leave the string quickly, so neither colours
+    // the entire sustain like a static tone knob.
+    const transient = ctx.createBiquadFilter()
+    if (e.technique === 'dead') {
+      transient.type = 'highpass'
+      transient.frequency.value = Math.min(1200, Math.max(430, e.hz * 2.2))
+      transient.Q.value = -3
+    } else {
+      const legato = e.technique === 'hammer' || e.technique === 'pull'
+      const blade = e.player === 'pick'
+      const bite = legato ? -7 : blade ? (e.direction === 'up' ? 3 : 0) : -3
+      transient.type = 'highshelf'
+      transient.frequency.value = Math.min(2000, Math.max(700, e.hz * 1.8))
+      transient.gain.setValueAtTime(bite + 9 * (e.velocity - 0.74), at)
+      transient.gain.setTargetAtTime(-1.5, at + 0.014, legato ? 0.08 : 0.035)
+    }
+    source.connect(transient).connect(filter)
+  } else source.connect(filter)
   const ring = e.resonance ?? 0.57
   if (!ring) return filter
   // A short inverted reflection puts notches near multiples of f0 / r.

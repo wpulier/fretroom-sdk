@@ -348,6 +348,29 @@ try {
       }
       // The pitch the player corrects to. Two overtones agree on it or it is wrong.
       const hz = 440 * 2 ** ((entry.sourceMidi + entry.cents / 100 - 69) / 12)
+      // A correct tuning estimate can hide a dying fundamental. Compare
+      // the first six partials of the same recording in three 100 ms windows.
+      const partials = (ms) => {
+        const count = rate / 10
+        return Array.from({ length: 6 }, (_, n) => {
+          let a = 0, b = 0
+          const omega = (2 * Math.PI * hz * (n + 1)) / rate
+          for (let i = 0; i < count; i++) {
+            const value = x[i + ms * (rate / 1000)] *
+              (1 - Math.cos((2 * Math.PI * i) / (count - 1)))
+            a += value * Math.sin(i * omega)
+            b += value * Math.cos(i * omega)
+          }
+          return Math.hypot(a, b)
+        })
+      }
+      let sustain
+      if (entry.file.endsWith('-pickup.mp3')) {
+        const first = partials(35), mid = partials(300), late = partials(830)
+        const loss = (y) => 20 * Math.log10(Math.hypot(...first) / Math.hypot(...y))
+        const weak = (y) => y[0] < Math.max(...y.slice(1))
+        sustain = { mid: loss(mid), late: loss(late), weak: weak(mid), faded: weak(late) }
+      }
       let best = 0
       let off = 0
       for (let c = -60; c <= 60; c += 4) {
@@ -362,11 +385,23 @@ try {
         all += power
         if (n * hz > 1000) high += power
       }
-      out.push({ key, start, off, high: 10 * Math.log10(high / all + 1e-9) })
+      out.push({ key, start, off, high: 10 * Math.log10(high / all + 1e-9), sustain })
     }
     return out
   })
   assert.equal(recordings.length, 522)
+  const pickup = recordings.flatMap((r) => r.sustain ?? [])
+  assert.equal(pickup.length, 138)
+  const percentile = (key, p) =>
+    pickup.map((r) => r[key]).sort((a, b) => a - b)[Math.floor(p * pickup.length)]
+  const weak = pickup.filter((r) => r.weak).length
+  const faded = pickup.filter((r) => r.faded).length
+  console.log('Pickup bank, median decay at 300 and 830 ms in dB, weak fundamentals',
+    percentile('mid', 0.5), percentile('late', 0.5), weak, faded)
+  assert.ok(pickup.every((r) => Number.isFinite(r.mid) && Number.isFinite(r.late)))
+  assert.ok(percentile('mid', 0.5) < 2.5 && percentile('late', 0.95) < 8)
+  assert.ok(percentile('late', 0.05) > 1, 'sustain must still decay')
+  assert.ok(weak <= 3 && faded <= 7, 'an overtone took over the held note')
   const late = recordings.filter((r) => !(r.start < 10))
   const sour = recordings.filter((r) => Math.abs(r.off) > 12)
   const strat = recordings.filter((r) => r.high !== undefined)

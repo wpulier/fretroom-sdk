@@ -102,6 +102,12 @@ assert identical["spectralDistance"] < 0.001 and identical["medianLevelGapDb"] =
 with_rest = frames(np.r_[dry, np.zeros(rate)])
 assert compare(with_rest, with_rest, [])["spectralDistance"] < 0.001
 assert compare(with_rest, frames(np.r_[dry, dry]), [])["spectralDistance"] > 0.35
+held = frames(np.r_[upper, upper])
+active = [dict(at=500, end=1000, s=1)]
+gap = compare(held, frames(np.r_[upper, np.zeros(rate)]), active)["scoreWindows"]
+assert gap["audibleReferenceInGapsMs"] >= 400 and gap["heldDistance"] < 0.001
+cut = compare(held, frames(np.r_[np.zeros(rate), upper]), active)["scoreWindows"]
+assert cut["heldDistance"] > 0.99 and cut["heldLevelGapDb"] > 80
 stereo = np.repeat(dry[:, None], 2, axis=1)
 assert (
     abs(lab["levels"](stereo)["lufs"] - lab["levels"](stereo * 0.5)["lufs"] - 6.02)

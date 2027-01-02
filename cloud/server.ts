@@ -157,7 +157,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
         ? params.protocolVersion
         : versions.at(-1),
       capabilities: { tools: {} },
-      serverInfo: { name: 'fretroom', version: '3.19.0' },
+      serverInfo: { name: 'fretroom', version: '3.20.0' },
     })
   if (call.method === 'ping') return result({})
   if (call.method === 'tools/list') return result({ tools })

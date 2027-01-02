@@ -7,7 +7,7 @@ export const performanceProfile: {
   instrument: 'legacy' | 'samples' | 'physical' | 'hybrid'
 } = { interpret: true, instrument: 'hybrid' }
 
-type Touch = { velocity: number; ring?: number }
+type Touch = { velocity: number; ring?: number; vibratoDepth?: number }
 const plain = (n: ResolvedNote) =>
   (!n.technique || n.technique === 'pluck') &&
   !n.slideTo &&
@@ -88,9 +88,27 @@ export function interpretation(events: ResolvedEvent[]) {
           ? (j - i) / Math.max(1, summit - i)
           : (end - j - 1) / Math.max(1, end - summit - 1)
       const accent = Number.isInteger(e.beat) ? 0.045 : -0.035
+      const prev = j > i ? events[j - 1] : undefined
+      const next = j + 1 < end ? events[j + 1] : undefined
+      const solo = e.notes.length === 1 && !e.input.chord && !e.input.frets
+      const approach = solo && prev?.notes.length === 1 ? prev.notes[0] : undefined
       for (const n of e.notes) {
         const bass = n.string >= 4 && n.midi < 54
-        const base = bass ? 0.71 : n.midi === top ? 0.77 : 0.57
+        const melody = !bass && n.midi === top
+        const base = bass ? 0.71 : melody ? 0.77 : 0.57
+        // A short repeated attack is a response to the preceding stroke.
+        // Give an arriving melody note more weight than its approach,
+        // especially when it lands above a simultaneous bass.
+        const echo = approach?.midi === n.midi && e.duration <= e.beatMs
+        const arrival = approach && Math.abs(n.midi - approach.midi) >= 3
+        const long = !next || e.duration > next.duration * 1.4
+        const emphasis =
+          !melody ? 0
+          : echo ? (Number.isInteger(e.beat) ? -0.035 : -0.105)
+          : !solo && !e.input.stroke ? 0.045
+          : arrival && (long || j === summit) ? 0.065
+          : next && next.duration >= 1.6 * e.duration ? -0.075
+          : 0
         const touch: Touch = {
           velocity:
             n.velocity ??
@@ -99,10 +117,22 @@ export function interpretation(events: ResolvedEvent[]) {
               0.96,
               base +
                 accent +
+                emphasis +
                 build * (bass ? 0.06 : 0.12) -
                 (j === end - 1 && j > i ? 0.055 : 0),
             ),
         }
+        // A fretted landing after a line has space for delayed finger
+        // vibrato. Never override an explicit gesture, even a written false.
+        if (
+          prev && approach && melody && plain(n) && n.vibrato === undefined &&
+          n.fret > 0 && n.string <= 3 && n.duration === undefined &&
+          e.instrument === 'electric' && e.style !== 'fingerstyle' &&
+          (!n.player || n.player === 'pick') && e.duration >= 520 &&
+          j >= i + 2 && (j === summit || !next) &&
+          n.midi !== approach.midi && e.duration >= 1.5 * prev.duration
+        )
+          touch.vibratoDepth = j === summit ? 0.26 : 0.18
         plan.set(n, touch)
         // An explicit onset fixes the attack, not the release. A written
         // note duration wins, even if it equals the event step.

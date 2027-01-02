@@ -26,22 +26,34 @@ function shape(ctx: Context, fn: (x: number) => number) {
 // power stage. The envelope follower draws the supply down under load.
 export function amplifier(ctx: Context, output: AudioNode, room: AudioNode) {
   const input = filter(ctx, 'highpass', 57, -2)
-  const mid = filter(ctx, 'peaking', 520, 0.8, -1.9)
+  const mid = filter(ctx, 'peaking', 520, 0.8, 0.9)
+  // Bias the first stage for even harmonics. Remove its DC component
+  // before the power stage so a sustained chord cannot shift the cone.
   const pre = shape(
     ctx,
-    (x) => (Math.tanh(x * 3.7 + 0.095) - Math.tanh(0.095)) * 0.53,
+    (x) => (Math.tanh(x * 3.6 + 0.38) - Math.tanh(0.38)) * 0.62,
   )
+  // One RC coupling capacitor, 33 Hz. The single pole also avoids
+  // amplifying rounding noise when more voices join an offline render.
+  const k = Math.tan((Math.PI * 33) / ctx.sampleRate)
+  const a = 1 / (1 + k)
+  const coupling = ctx.createIIRFilter([a, -a], [1, (k - 1) * a])
   // Limit high harmonics before the drive stage. Browser oversampling
   // adds a render quantum per shaper and moves the sound behind the hand.
   const pickup = filter(ctx, 'lowpass', 7600, -3)
   const headroom = ctx.createGain()
   const detector = shape(ctx, (x) => -0.38 * (1 - Math.exp(-19 * x * x)))
   const envelope = filter(ctx, 'lowpass', 8, -5)
-  input.connect(pickup).connect(mid).connect(pre).connect(headroom)
+  input
+    .connect(pickup)
+    .connect(mid)
+    .connect(pre)
+    .connect(coupling)
+    .connect(headroom)
   pre.connect(detector).connect(envelope).connect(headroom.gain)
   const power = shape(ctx, (x) => Math.tanh(1.45 * x) * 0.62)
   const cabinet = filter(ctx, 'lowpass', 4620, -2)
-  const cone = filter(ctx, 'peaking', 2350, 1, 2.1)
+  const cone = filter(ctx, 'peaking', 2350, 1, 0.8)
   headroom.connect(power).connect(cone).connect(cabinet)
   cabinet.connect(output)
   cabinet.connect(room)

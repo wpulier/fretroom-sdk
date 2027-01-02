@@ -126,6 +126,27 @@ def compare(a, b, voices):
     summary = window(0, size)
     summary["sharedCoverage"] = round(float(mask.mean()), 3)
     summary["partialCoverage"] = round(float(valid.mean()), 3)
+    # A band continues over a guitar rest. Separate score-time gaps from
+    # missing output *inside* a note. Keep all frames in the original
+    # aggregate, including dropouts. Ignore the 50 ms analysis half-window
+    # either side of attacks and releases for this extra breakdown.
+    if voices:
+        changes = np.zeros(size + 1, dtype=int)
+        for v in voices:
+            lo = min(size, max(0, int(np.ceil(v["at"] / 10))))
+            hi = min(size, max(lo, int(np.ceil(v["end"] / 10))))
+            changes[lo] += 1
+            changes[hi] -= 1
+        playing = np.cumsum(changes[:-1]) > 0
+        nearby = signal.convolve(playing.astype(int), np.ones(11, int), mode="same")
+        inside, gap = nearby == 11, nearby == 0
+        summary["scoreWindows"] = dict(
+            heldFrames=int(inside.sum()),
+            heldDistance=round(float(1 - cosine[inside].mean()), 4) if inside.any() else None,
+            heldLevelGapDb=median(abs(db(x[inside]) - db(y[inside]))),
+            gapFrames=int(gap.sum()),
+            audibleReferenceInGapsMs=10 * int((gap & (x > x.max() * 0.012)).sum()),
+        )
     summary["phrases"] = [window(i, min(size, i + 200)) for i in range(0, size, 200)]
     summary["events"] = []
     for at in sorted(set(n["at"] for n in voices)):
