@@ -43,9 +43,10 @@ def check_models(sdk):
             require(all("uri" not in item for item in doc["buffers"] + doc["images"]),
                     f"External resource in {name}")
             require(set(doc.get("extensionsUsed", [])) <= {"KHR_materials_clearcoat"}, name)
-    for sample in json.loads((sdk / "audio/index.json").read_text()).values():
+    bank = json.loads((sdk / "audio/index.json").read_text())
+    for sample in [item for base in bank.values() for item in [base,*base.get("layers",{}).values()]]:
         name = sample["file"]
-        require(re.fullmatch(r"(?:acoustic|electric)-[1-6]-[0-9]+\.mp3", name), name)
+        require(re.fullmatch(r"(?:acoustic|electric)-[1-6]-[0-9]+(?:-(?:pickup|soft|hard))?\.mp3", name), name)
         require((sdk / "audio" / name).is_file(), "Missing sample")
 
 

@@ -153,7 +153,11 @@ export function neck(cues) {
   const low = used.length ? Math.min(...used) : 1,
     high = used.length ? Math.max(...used) : 4
   return {
-    range: [Math.max(0, low - 1), Math.min(20, Math.max(high + 1, low + 4))],
+    // Limit the padding to the acoustic neck, never the written electric frets.
+    range: [
+      Math.max(0, low - 1),
+      high >= 20 ? high : Math.min(20, Math.max(high + 1, low + 4)),
+    ],
     horizontal: true,
     whole: false,
     target: null,
@@ -191,6 +195,32 @@ function stands({ width, height }, view, scale) {
     light,
   }
 }
+
+const handRadius = 74
+// Keep Fretboard orthographic. The range still describes the frets to draw
+// (also in 2D), so move the target in millimetres, never in whole frets.
+export function trackedNeck(size, view, scale, way, time) {
+  const { width, height } = size
+  if (!width || !height) return view
+  const aspect = width / height
+  const full = stands(size, { ...view, zoom: 1 }, scale).span * aspect
+  // About six frets near the nut, with room across all six strings on
+  // short stages. Keep the original crop when the piece already fits.
+  // At the 0.5× zoom limit even a run to fret 22 must fit in one shot.
+  const rest = Math.max(230, 81 * aspect, full / 2)
+  const widthAtRest = Math.min(full, rest) / view.zoom
+  // Once zoomed out far enough, centre the whole piece at the user's zoom.
+  if (widthAtRest >= full - 0.01) return { ...view, zoom: full / widthAtRest }
+  const room = Math.max(16, 0.45 * widthAtRest - handRadius)
+  const z = way(time, room)
+  const span = way.span?.(time, widthAtRest) ?? widthAtRest
+  return {
+    ...view,
+    target: [0, 0, z],
+    zoom: between(full / span, 0.08, 6),
+  }
+}
+
 /** Where the lens is on its way from one view to another, with `t` from 0 to 1. */
 export function onTheWay(size, before, after, t, scale) {
   const a = stands(size, before, scale),
@@ -312,7 +342,7 @@ function framing(grips, duration) {
     const t = Math.min(1, (travel - 120) / 48)
     shifts.push({
       at: grip === grips[0] ? 0 : grip.at - 120,
-      span: travel + 148,
+      span: travel + 2 * handRadius,
       amount: t * t * (3 - 2 * t),
     })
   }
@@ -341,7 +371,7 @@ function framing(grips, duration) {
  * hand in sight it is the shortest, like a string pulled tight. The notes are known
  * beforehand, so it sets off early and drifts. Round and round it ends where it began.
  */
-export function handPath(cues, duration, scale) {
+export function handPath(cues, duration, scale, { overhead = false } = {}) {
   let state = { frets: [], fingers: {}, slides: {} }
   const grips = []
   let release
@@ -353,6 +383,9 @@ export function handPath(cues, duration, scale) {
     const held = state.frets.flatMap((fret, i) => {
       const stopped = state.slides?.[6 - i] ?? fret
       if (!stopped) return []
+      // From directly above, follow the centre of the fret instead of
+      // estimating where the knuckles sit behind each fingertip.
+      if (overhead) return scale * (1 - 2 ** (-(stopped - 0.5) / 12))
       return (
         scale * (1 - 2 ** (-stopped / 12)) -
         (beside[state.fingers?.[6 - i]] ?? 18)
@@ -363,7 +396,14 @@ export function handPath(cues, duration, scale) {
       if (last && !release) release = { at, actions }
       continue
     }
-    const z = held.reduce((a, b) => a + b, 0) / held.length
+    let z
+    if (overhead) {
+      const far = Math.max(...held)
+      z = (Math.min(...held) + far) / 2
+      // Include the nut in open chords. A distant open bass should
+      // never drag the fretting hand more than a fret off centre.
+      if (state.frets.includes(0)) z = Math.max(z - 36, far / 2)
+    } else z = held.reduce((a, b) => a + b, 0) / held.length
     // With an open passage, follow the movement into the new position
     // even if no stopped note will sound there for another beat or two.
     let arrival = at

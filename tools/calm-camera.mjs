@@ -15,9 +15,8 @@ import {
   progressions,
   scales,
 } from '../examples/songs/practice.js'
-import { steadyHand, angles, camera, neck, onTheWay, reach } from '../site/camera.js'
-// Playground cuts only when a grip leaves the frame. Other SDK clients
-// retain their continuous path and the projection checks below.
+import { steadyHand, angles, camera, neck, onTheWay, reach, trackedNeck } from '../site/camera.js'
+// The angled Fretting hand view cuts only when a grip leaves the frame.
 for (const spec of Object.values(specs)) {
   const cues = [3, 12, 12].map((fret, i) => ({
     at: 1000 * i, set: { frets: [null, null, fret, null, null, null] },
@@ -44,6 +43,43 @@ const vite = await createServer({
 })
 const { frame, project } = await vite.ssrLoadModule('/src/studio.ts')
 await vite.close()
+
+// The overhead camera glides between positions and is repeatable even when
+// a seek, resize or zoom changes the order in which frames are drawn.
+for (const spec of Object.values(specs)) {
+  const duration = 9000
+  const cues = [
+    { at: 0, set: { frets: [3, 2, 0, 0, 0, 3] } },
+    { at: 3000, set: { frets: [null, null, null, 8, 9, null] } },
+    { at: 6000, set: { frets: [null, null, null, null, null, spec.frets] } },
+  ]
+  const view = { ...neck(cues), orbit: null }
+  const path = handPath(cues, duration, spec.scale, { overhead: true })
+  assert.equal(view.range[1], spec.frets)
+  for (const [width, height] of [[740, 480], [390, 154]]) {
+    const lens = (t, zoom = 1) =>
+      trackedNeck({ width, height }, { ...view, zoom }, spec.scale, path, t)
+    assert.deepEqual(lens(0), lens(duration))
+    const start = lens(1000)
+    assert.ok(lens(4000).target[2] > start.target[2] + 50)
+    for (let t = 20; t <= duration; t += 20) {
+      const prev = lens(t - 20), next = lens(t)
+      assert.ok(Math.abs(next.target[2] - prev.target[2]) < 18, 'pan jumped')
+      assert.ok(Math.abs(next.zoom - prev.zoom) < 0.05, 'zoom jumped')
+    }
+    for (const { at, set } of cues) {
+      const cam = frame({ ...lens(at + 1000), spec }, width, height)
+      for (const fret of set.frets) {
+        if (fret === null) continue
+        const [x] = project(cam, spec.frames['1:' + fret].label, width, height)
+        assert.ok(x >= 12 && x <= width - 12, 'cropped fret ' + fret)
+      }
+    }
+    assert.deepEqual(lens(0, 0.5), lens(7000, 0.5))
+    assert.deepEqual(lens(1000), start)
+  }
+}
+console.log('PASS smooth overhead tracking, open chords, high frets and loop seam')
 
 // The hand can already be over the first grip during an open lead-in.
 // At the loop boundary the same view must also fit the outgoing fingers.

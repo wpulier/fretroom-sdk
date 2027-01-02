@@ -22,6 +22,7 @@ const updated = structuredClone(original)
 Object.assign(updated.events[0], {
   duration: 1000 - 2000 / 3,
   declaredRoot: 'C',
+  generated: false,
   sectionId: '0',
   occurrence: 0,
 })

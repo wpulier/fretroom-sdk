@@ -295,7 +295,7 @@ try {
       const gate = new Promise((r) => {
         resume = r
       })
-      await page.route('**/acoustic-6-12.mp3', async (route) => {
+      await page.route('**/acoustic-6-12*.mp3', async (route) => {
         await gate
         await route.continue()
       })

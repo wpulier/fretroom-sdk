@@ -1,5 +1,6 @@
 // Validate a private, independently reviewed record. This verifies completeness
 // and budgets. Authentication of evidence and musical judgement are human work.
+import { audioTemplate, audioProblems } from './audio-evidence.mjs'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -61,6 +62,7 @@ export function template(candidate) {
         'comparedAllBuilds',
         'accepted',
       ]),
+      audio: audioTemplate(),
       liveTiming: blank([
         'rate',
         'hidden',
@@ -181,6 +183,8 @@ export function problems(record, candidate) {
     'fresh independently held performance',
   )
   for (const c of covers) {
+    for (const reason of audioProblems(c, record))
+      issues.push(c.category + ' audio ' + reason)
     const flags = [
       'authorized',
       'exactTakeVerified',

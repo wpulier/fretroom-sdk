@@ -4,7 +4,7 @@
 const timing = (n) => (Number.isFinite(n) ? Math.round(n * 1e7) / 1e7 : n)
 function written(event, other) {
   const { style, notes, ...row } = event
-  for (const key of ['sectionId', 'occurrence', 'declaredRoot']) {
+  for (const key of ['sectionId', 'occurrence', 'declaredRoot', 'generated']) {
     if (!(key in other)) delete row[key]
   }
   for (const key of ['at', 'duration', 'beatMs', 'beat'])

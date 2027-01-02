@@ -49,6 +49,9 @@ export type Action = {
       type: 'strum'
       spread?: number
       strings?: number[]
+      /** Per-string overrides. Stops are milliseconds from the start of the stroke. */
+      velocities?: Record<number, number>
+      stops?: Record<number, number>
       /** Sound of individual strings within the same continuous stroke. */
       articulations?: Record<number, 'dead' | 'harmonic'>
     }
@@ -501,6 +504,7 @@ export function touchAt(
   const actual = contact === 'hover' ? st.capo : fret
   return {
     kind: st.instrument,
+    openPitches: st.tuning.map((n) => n + st.capo),
     string: s,
     fret: actual,
     hz:

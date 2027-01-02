@@ -9,6 +9,8 @@ export type Excitation = {
   string: number
   fret: number
   hz: number
+  remaining?: number
+  openPitches?: readonly number[]
   velocity: number
   technique?: string
   direction?: 'down' | 'up'
@@ -300,8 +302,13 @@ export function excitation(e: Excitation) {
       ) /
         ((acoustic ? 645 : 648) * 2 ** (-e.fret / 12)),
   )
+  const energy = unit(e.remaining ?? 0)
   const impact =
-    v * (legato ? 0.76 : attackFactor(e.player, e.direction, speed, e.depth))
+    v *
+    (legato
+      ? 0.76 + 0.21 * energy
+      : attackFactor(e.player, e.direction, speed, e.depth) *
+        (1 - 0.065 * energy))
   const amplitude =
     impact * (muted ? 0.14 + 0.19 * pressure : 0.86 + 0.14 * pressure)
   // The pad rolls off more gradually on a light stroke. A fast, shallow
@@ -336,7 +343,7 @@ export function excitation(e: Excitation) {
     amplitude: palm && !muted ? amplitude * 0.95 : amplitude,
     cutoff: palm ? Math.min(cutoff, 3200 + 2300 * v) : cutoff,
     attack: legato
-      ? 0.007
+      ? 0.007 - 0.003 * energy
       : (finger ? 0.004 : 0.0015) / ((0.65 + v * 0.6) * bite),
     decay: muted
       ? 0.019 + 0.016 * pressure

@@ -15,7 +15,19 @@ export function onTheWay(
   t: number,
   scale: number,
 ): Camera
-export function handPath(cues: Cue[], duration: number, scale: number): Path
+export function handPath(
+  cues: Cue[],
+  duration: number,
+  scale: number,
+  options?: { overhead?: boolean },
+): Path
+export function trackedNeck(
+  size: Size,
+  view: Camera,
+  scale: number,
+  path: Path,
+  time: number,
+): Camera
 export function openShift(
   gap: number,
   distance: number,

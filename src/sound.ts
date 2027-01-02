@@ -1,8 +1,11 @@
+import { performanceProfile } from './interpret.ts'
+import { amplifier, body, modal } from './resonance.ts'
 import { fades, voiceTone, excitation, type Excitation } from './touch.ts'
 import { cueState, type Exercise, type Spot, type Kind } from './music.ts'
 type Sample = {
   file: string
   midi: number
+  layers?: Record<string, Sample>
   sourceMidi: number
   cents: number
   /** Seconds of hand noise in the file before the string is struck. */
@@ -37,6 +40,9 @@ export class Sound {
     this.filter.Q.value = -3
     this.filter.connect(this.output).connect(destination)
   }
+  private amp?: AudioNode
+  private boards = new Map<string, AudioNode>()
+  private readonly model = performanceProfile.instrument
   private room?: GainNode
   /** An electric guitar alone is as dry as a wire. Its amplifier stands in a small
    * room, which also carries the end of one note over to the next. */
@@ -180,8 +186,32 @@ export class Sound {
       void this.ctx.resume().catch(this.failure)
     }
   }
-  sample(k: Kind, s: number, f: number) {
-    return this.index[[k, s, Math.min(f, 15)].join(':')]
+  private unavailable = new Set<string>()
+  sample(k: Kind, s: number, f: number, velocity = 0.8): Sample {
+    const base = this.index[[k, s, Math.min(f, 15)].join(':')]
+    if (this.model === 'legacy') return base
+    if (this.model === 'physical') {
+      const midi = base.midi + Math.max(0, f - 15)
+      return {
+        midi,
+        sourceMidi: midi,
+        cents: 0,
+        file: 'modal:' + k + ':' + s + ':' + midi,
+      }
+    }
+    if (k === 'electric' && this.model === 'samples') return base
+    const layer =
+      k === 'electric'
+        ? f > 15
+          ? 'pickup' + f
+          : 'pickup'
+        : velocity < 0.62
+          ? 'soft'
+          : velocity >= 0.89
+            ? 'hard'
+            : ''
+    const enhanced = base.layers?.[layer]
+    return enhanced && !this.unavailable.has(enhanced.file) ? enhanced : base
   }
   // Network warming is safe before a gesture.
   private downloads = new Map<string, Promise<ArrayBuffer>>()
@@ -203,7 +233,11 @@ export class Sound {
   }
   warm(k: Kind, s: number, f: number) {
     const file = this.sample(k, s, f).file
-    if (!this.bank.has(file) && !this.pending.has(file))
+    if (
+      this.model !== 'physical' &&
+      !this.bank.has(file) &&
+      !this.pending.has(file)
+    )
       void this.download(file).catch(() => {})
   }
   // Open strings are playable as soon as the sheet appears. Decode these
@@ -220,13 +254,23 @@ export class Sound {
     }
     for (const n of notes) void this.load(k, n.s, n.f, decoder).catch(() => {})
   }
-  async load(k: Kind, s: number, f: number, decoder = this.ctx) {
-    const { file } = this.sample(k, s, f)
+  async load(
+    k: Kind,
+    s: number,
+    f: number,
+    decoder = this.ctx,
+    velocity?: number,
+  ) {
+    const { file, midi } = this.sample(k, s, f, velocity)
     // Build the electric room before the transport takes its start time.
     // A warm sample may have been decoded without the output context.
     if (k === 'electric' && this.ctx && decoder === this.ctx && !this.room)
       this.space()
     if (this.bank.has(file)) return
+    if (this.model === 'physical') {
+      this.bank.set(file, modal(decoder, midi, s, k === 'electric'))
+      return
+    }
     if (!this.pending.has(file))
       this.pending.set(
         file,
@@ -237,7 +281,15 @@ export class Sound {
           this.bank.set(file, b)
         })().finally(() => this.pending.delete(file)),
       )
-    await this.pending.get(file)
+    try {
+      await this.pending.get(file)
+    } catch (error) {
+      if (file === this.index[[k, s, Math.min(f, 15)].join(':')].file)
+        throw error
+      // An older offline cache may only contain the single-layer bank.
+      this.unavailable.add(file)
+      await this.load(k, s, f, decoder, velocity)
+    }
   }
   prepare(k: Kind, notes: Spot[]) {
     this.unlock()
@@ -297,9 +349,13 @@ export class Sound {
     hold = 0,
     input?: Excitation,
   ) {
-    const info = this.sample(k, s, f),
-      buf = this.bank.get(info.file)
+    const chosen = this.sample(k, s, f, scheduled ? velocity : undefined)
+    // Manual audition and direct hosts can have just the base sample warm.
+    const info = this.bank.has(chosen.file) ? chosen : this.sample(k, s, f)
+    const buf = this.bank.get(info.file)
     if (!buf) return
+    const midi =
+      this.index[[k, s, Math.min(f, 15)].join(':')].midi + Math.max(0, f - 15)
     const long =
       scheduled &&
       hold > 0 &&
@@ -311,8 +367,7 @@ export class Sound {
           this.cut(v, when)
     const node = this.ctx.createBufferSource(),
       gain = this.ctx.createGain()
-    const bias =
-      (info.midi + Math.max(f - 15, 0) - info.sourceMidi) * 100 - info.cents
+    const bias = (midi - info.sourceMidi) * 100 - info.cents
     const loop = long ? this.extended(buf) : undefined
     if (loop) {
       node.buffer = loop.buffer
@@ -327,9 +382,10 @@ export class Sound {
       fret: f,
       velocity,
       technique,
-      hz:
-        440 * 2 ** ((info.midi + Math.max(0, f - 15) + detune / 100 - 69) / 12),
+      hz: 440 * 2 ** ((midi + detune / 100 - 69) / 12),
     }
+    if (this.model === 'legacy' || this.model === 'samples')
+      profile.remaining = undefined
     const response = excitation(profile)
     const amp =
       0.39 *
@@ -347,13 +403,31 @@ export class Sound {
     if (technique === 'harmonic') {
       const resonator = this.ctx.createBiquadFilter()
       resonator.type = 'bandpass'
-      resonator.frequency.value =
-        440 * 2 ** ((info.midi + Math.max(0, f - 15) + detune / 100 - 69) / 12)
+      resonator.frequency.value = 440 * 2 ** ((midi + detune / 100 - 69) / 12)
       resonator.Q.value = 6
       last = bus.connect(resonator)
     }
-    last.connect(this.filter!)
-    if (k === 'electric') last.connect(this.space())
+    const modeled = this.model === 'hybrid' || this.model === 'physical'
+    if (
+      modeled &&
+      k === 'electric' &&
+      (this.model === 'physical' || info.file.endsWith('-pickup.mp3'))
+    ) {
+      this.amp ??= amplifier(this.ctx, this.filter!, this.space())
+      last.connect(this.amp)
+    } else if (modeled && k === 'acoustic') {
+      const tuning = input?.openPitches ?? [40, 45, 50, 55, 59, 64]
+      const key = tuning.join(',')
+      let board = this.boards.get(key)
+      if (!board) {
+        board = body(this.ctx, this.filter!, tuning)
+        this.boards.set(key, board)
+      }
+      last.connect(board)
+    } else {
+      last.connect(this.filter!)
+      if (k === 'electric') last.connect(this.space())
+    }
     const v = {
       node,
       bus,
