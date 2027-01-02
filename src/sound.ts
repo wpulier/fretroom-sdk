@@ -150,7 +150,10 @@ export class Sound {
   index: Record<string, Sample>
   failure: () => void
   private assets: string
-  constructor(index: Record<string, Sample>, failure: () => void, assets = '') {
+  private readonly latencyHint: AudioContextLatencyCategory | number
+  constructor(index: Record<string, Sample>, failure: () => void, assets = '',
+    latencyHint: AudioContextLatencyCategory | number = 'interactive') {
+    this.latencyHint = latencyHint
     this.index = index
     this.failure = failure
     this.assets = assets
@@ -160,7 +163,7 @@ export class Sound {
   }
   private primed = false
   private outputContext() {
-    const context = new AudioContext({ latencyHint: 'interactive' })
+    const context = new AudioContext({ latencyHint: this.latencyHint })
     this.attach(context, context.destination)
     return context
   }

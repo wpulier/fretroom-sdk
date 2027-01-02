@@ -52,6 +52,7 @@ export type RevisionRequest = Promise<Revision> & {
   readonly proposedBeat?: number
 }
 export type LessonPlayer = Program & {
+  practiceClicks?(enabled: boolean, count?: (beat: number) => void): void
   /** Reports the accepted musical boundary, cancellation or rejection. */
   onRevision(handler: (result: Revision) => void): () => void
   readonly arrangement: Arrangement
@@ -241,24 +242,30 @@ function invalid(message: string, code = 'EDIT'): MusicIssue[] {
 }
 function verify(a: Arrangement, plan: Score) {
   // A dead stroke still produces an attack. Mutes and rests do not.
-  const heard = new Set(plan.voices.map((v) => v.s + '@' + v.at))
+  // A pitch on the wrong fret or a second hit of the same string must not
+  // satisfy the contract merely because another voice exists at this time.
+  let matched = 0
   let first = 0
   for (let i = 0; i < a.events.length; i++) {
     const e = a.events[i],
       next = a.events[i + 1]?.at ?? a.duration
     while (first < plan.voices.length && plan.voices[first].at < e.at) first++
-    const strummed = new Set<number>()
+    const heard = new Map<number, (typeof plan.voices)[number]>()
     for (
       let j = first;
       j < plan.voices.length && plan.voices[j].at < next;
       j++
     ) {
       const v = plan.voices[j]
-      if (v.type === 'strum') strummed.add(v.s)
+      if (v.at === e.at || v.type === 'strum') heard.set(v.s, v)
     }
     for (const n of e.notes) {
-      if (heard.has(n.string + '@' + e.at)) continue
-      if (strummed.has(n.string)) continue
+      const voice = heard.get(n.string)
+      if (voice && !voice.missed && voice.f === n.fret + e.capo) {
+        matched++
+        heard.delete(n.string)
+        continue
+      }
       return {
         issues: [
           {
@@ -276,6 +283,8 @@ function verify(a: Arrangement, plan: Score) {
       }
     }
   }
+  if (matched !== plan.voices.length)
+    return { issues: invalid('The performance includes an unexpected or duplicate attack.', 'CONTACT') }
   return { plan }
 }
 
@@ -660,6 +669,8 @@ async function prepareTake(
           ev.beatMs = target.beatMs
           ev.beat = target.beat + (at - target.at) / target.beatMs
           ev.section = target.section
+          ev.sectionId = target.sectionId
+          ev.occurrence = target.occurrence
           ev.sourceId = target.sourceId
           if (ev.inferFrom !== undefined) ev.inferFrom = target.inferFrom
           // Keep all untouched choices fixed. A chord change lasts until the
@@ -669,7 +680,7 @@ async function prepareTake(
               const old = events[n]
               if (
                 old.input.chord !== target.input.chord ||
-                old.section !== target.section ||
+                old.sectionId !== target.sectionId ||
                 old.instrument !== target.instrument
               )
                 break
@@ -798,6 +809,7 @@ async function prepareTake(
     const render = renderScore(plan, host, guard)
     const player: LessonPlayer = {
       redraw: raw.redraw,
+      practiceClicks: (enabled, count) => raw.practiceClicks(current.timeline, enabled, count),
       onRevision(fn) {
         guard()
         listeners.add(fn)

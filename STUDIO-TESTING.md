@@ -46,3 +46,21 @@ After `npm run build` run `npm test`, `npm run test:studio`, `npm run test:start
 The studio checks replay [scores from a single fresh Codex sub-agent conversation](tools/chat-replies.json). They include the original link, simpler and harder revisions, a two-section exercise, a three-piece lesson and one changed exercise in that lesson. Replaying these scores is a regression test. It does not count as a new assistant conversation.
 
 The tests measure audio samples at the browser output, exercise a local assistant protocol client and restart the browser. The 2D run also opens a revision in a second tab and verifies playback moves only after pressing Play. Separate account tests check isolated database policies. None of these checks certifies model behavior, real account consent, overnight retention or speakers on another device.
+
+## Music import
+
+`npm run test:imports` checks the editable interpretation and the ordinary upload dialog. The release check also runs `npm run test:song-import` for actual scheduled attacks, visible contacts and reopening. Use `npm run test:sync` for a separate ten-minute browser run. This checks the buffered audio period, score cursor and audio interruptions in a continuous practice loop. It does not certify physical output latency or device frame rates.
+
+Follow the independent import review in [the performance guide](authoring/realism-review.md#independent-import-acceptance). Keep production on the accepted version until the frozen build passes that review. Publish and verify each approved milestone separately. Preserve the previous archives and revert the candidate commit on top of current main if verification fails.
+
+### Reproducing playback load
+
+Run `npm run test:sync:load` after building. Use the same audio device, Chrome and CPU allocation for baseline and candidate. Two workers run 80 ms out of every 100 ms and the foreground blocks for 24 ms every 150 ms. The ten-minute measurement uses the same synchronization and interruption gates as the unloaded run. It also verifies that foreground work actually ran. Preserve the audio and wall durations, maximum phase error, interruption count and reported device latency. A virtual sink measures scheduling only. Run the separate physical-device and picture timing reviews before approval.
+
+### Score readers
+
+`npm run test:formats` covers the shipped readers and a guest browser. It runs as part of `test:imports`. The XML fixture deliberately omits the MIDI program in one variant. Read the fretting finger independently of playback instrument metadata. The legacy Guitar Pro fixtures were generated using PyGuitarPro 0.11. The GP7 sample uses alphaTab for both writing and reading. Test additional independent GP6–8 writers and real arrangements privately before sign-off.
+
+File readers run locally in a cancellable worker. Files are limited to 8 MB, ZIP directories to 128 entries and expanded contents to 16 MiB total and 8 MiB per file. Only the selected document and archive manifest are decompressed. The worker also bounds XML structure, MIDI events, repeat expansion and returned score size. The ten-second timeout ends the worker. These limits bound inputs and intermediate representations, not the browser's total heap. Test invalid files, unsupported techniques and cancellation with the prior song loaded.
+
+The shipped Guitar Pro module is the unmodified alphaTab core under MPL-2.0. The app uses its import model and supplies its own player. No alphaTab renderer, soundfont or engraving font is used. Read `reader-licenses.txt` in the built studio and starter for terms, source availability and notices for alphaTab, saxes, xmlchars and fflate.

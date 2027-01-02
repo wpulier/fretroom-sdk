@@ -1,3 +1,5 @@
+import { practiceClock } from './beat-click.ts'
+import type { Timeline } from './beat-map.ts'
 import { performanceTimeline, type PerformanceTimeline } from './timeline.ts'
 import type { ResolvedEvent } from './authoring.ts'
 import {
@@ -1039,6 +1041,7 @@ export function* scoring(
 }
 export type Score = ReturnType<typeof score>
 export interface MutableProgram extends Program {
+  practiceClicks(t: Timeline | undefined, on: boolean, count?: (beat: number) => void): void
   // For a fixed short practice loop the audio thread can repeat the complete
   // performance even if the GPU delivers no animation frames for several beats.
   redraw(): void
@@ -1209,6 +1212,7 @@ export function transport(
   const { duration } = seq
   // Schedule a fresh start ahead of the audio device's next callback.
   const audioLead = 0.045
+  const click = practiceClock()
   const animate = (advance: () => void) =>
     host.requestFrame?.(advance) ?? requestAnimationFrame(advance)
   let revise: ((next: Score, boundary: number) => void) | undefined
@@ -1243,6 +1247,7 @@ export function transport(
   })
   function cancel() {
     ++generation
+    click.stop()
     clip?.stop()
     clip?.disconnect()
     clip = undefined
@@ -1300,9 +1305,11 @@ export function transport(
     } else seek(ms)
     if (time >= duration) return
     const token = generation
+    const count = click.takeLead()
     const sound = seq.voices.length ? host.sound : undefined
     playing = true
     function finish(last: number) {
+      click.stop()
       stopWatching?.()
       playing = false
       draw(duration, last, true)
@@ -1367,7 +1374,8 @@ export function transport(
         const offset = ((ms - from) / span) * period
         // A one-shot take needs the same lead as the streaming scheduler
         // at score zero. Keep seeks, replacements and loop handoffs immediate.
-        const origin = sound.now + (!repeat && ms === 0 ? audioLead : 0)
+        const origin = click.begin(sound, sound.now + (count || (!repeat && ms === 0) ? audioLead : 0),
+          ms, to, span / period, repeat ? from : false, count)
         source.start(origin, offset)
         clip = source
         buffering = false
@@ -1480,6 +1488,7 @@ export function transport(
       last = begin - 0.0001,
       queued = false
     const end = loop ? loop[1] : duration
+    if (sound) origin = click.begin(sound, origin, begin, end, speed * 1000, loop && loop[0], count)
     // Schedule attacks once. A note may ring across several windows.
     let scheduled = -Infinity,
       nextScheduled = -Infinity,
@@ -1534,6 +1543,7 @@ export function transport(
           if (first.at - at < 65 * speed) {
             loading = true
             const resume = Math.min(at, first.at)
+            click.stop()
             sound.stop()
             buffering = true
             draw(resume, last)
@@ -1658,6 +1668,7 @@ export function transport(
             : undefined
         if (next && next.at < end && next.at < cursor) {
           origin = clock + audioLead - (next.at - begin) / (speed * 1000)
+          click.begin(sound, clock + audioLead, next.at, end, speed * 1000, loop && loop[0])
           cursor = Math.max(begin, last, next.at - 45 * speed)
         }
         // Retain a second of decoded attacks on the audio thread even
@@ -1750,6 +1761,7 @@ export function transport(
     speed = value
   }
   const api: MutableProgram = {
+    practiceClicks: click.toggle,
     get timeline() {
       return seq.timeline()
     },

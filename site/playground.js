@@ -1,3 +1,4 @@
+import { strictMusic } from './import-music.js'
 import { library, preparingGuitar } from './startup.js'
 import { createGuide } from './practice-guide.js'
 import { practice } from './practice-state.js'
@@ -365,10 +366,10 @@ const [firstPiece, firstSlot] = await (async () => {
     toLesson,
     async validatePiece(piece) {
       if (piece.play !== 'music') return
-      const tested = await session.validate(piece)
+      const tested = await session.validate({ ...piece, music: strictMusic(piece.music) })
       if (!tested.ok) {
         const issue = tested.issues[0]
-        throw Error([issue.eventId, issue.message].filter(Boolean).join(' · '))
+        throw Object.assign(Error([issue.eventId, issue.message].filter(Boolean).join(' · ')), { issue })
       }
     },
     keep() {
@@ -688,6 +689,8 @@ guitar = await createGuitar($('stage'), {
   input: 'select',
   openWhenEmpty: true,
   audio: true,
+  // Give the audio device headroom for a busy frame during practice.
+  latencyHint: 0.024,
   loading: 'auto',
   ...(query.has('flat')
     ? { renderer: '2d' }
@@ -814,10 +817,10 @@ const hasShot = () => session.hasCamera || current?.shots
 function directedSource(instrument, picking) {
   const { music, directions, phrases } = state.fields
   const spacing = unmarked(music) && state.spacing
-  if (!instrument && !picking && !spacing) return { music, directions, phrases }
+  if (!instrument && !picking && !spacing) return { music: strictMusic(music), directions, phrases }
   // Only change the playback copy. Keep the score, left-hand fingering,
   // techniques, and the author's original right-hand assignments on disk.
-  const played = structuredClone(music)
+  const played = strictMusic(music)
   if (spacing) played.subdivision = spacing
   const freeHand = (event) => {
     for (const note of event.notes ?? [])
@@ -1109,6 +1112,7 @@ async function load({
       program.seek(Math.max(0, Math.min(place, made.duration - 1)))
     } else if (!program.snapshot().playing) look()
     rehearsal.load(editing)
+    space.showInterpretation?.(key === 'music' && !!slot)
     if (reSpace) {
       const ratio = current.duration / reSpace.duration
       const loop = reSpace.clock.loop && reSpace.clock.loop.map(t => Math.min(current.duration, t * ratio))
@@ -1629,56 +1633,33 @@ $('phrase').onclick = (event) => {
   app.seek(practiceRange()[0])
   if (playing) start(practiceRange()[0])
 }
-let clickTrack,
-  counting = 0,
-  leading = false
+let leading = false
 function cancelCount() {
-  counting++
   if (!leading) return false
   leading = false
+  program.pause()
   label(false)
-  if (current?.directed)
-    caption(session.track.caption(program.snapshot().time) ?? '')
+  if (current?.directed) caption(session.track.caption(program.snapshot().time) ?? '')
   return true
 }
-async function countIn(at) {
-  const ticket = ++counting,
-    target = program
-  const beat =
-    target.arrangement.events.findLast((e) => e.at <= at)?.beatMs ?? 500
-  const step = beat / 1000 / target.snapshot().speed
-  const ctx = (clickTrack ??= new AudioContext())
-  await ctx.resume()
-  if (ticket !== counting) return
-  leading = true
-  label(true)
-  for (let i = 1; i <= 4; i++) {
-    if (ticket !== counting || target !== program || target.snapshot().playing)
-      return
-    caption(String(i))
-    if (audible) {
-      const tone = ctx.createOscillator(),
-        gain = ctx.createGain()
-      tone.frequency.value = i === 1 ? 1100 : 800
-      gain.gain.setValueAtTime(0.08, ctx.currentTime)
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.035)
-      tone.connect(gain).connect(ctx.destination)
-      tone.start()
-      tone.stop(ctx.currentTime + 0.04)
-    }
-    await new Promise((r) => setTimeout(r, step * 1000))
+function countIn(at) {
+  const target = program
+  if (audible) {
+    leading = true
+    target.practiceClicks($('clickBeat').checked, (n) => {
+      if (target !== program) return
+      leading = !!n
+      caption(n ? String(n) : session.track.caption(at) ?? '')
+    })
   }
-  if (ticket === counting) {
-    cancelCount()
-    if (program === target && !target.snapshot().playing) start(at)
-  }
+  start(at)
 }
 $('play').onclick = () => {
   const { playing, time } = program.snapshot()
   if (cancelCount()) return
   if (playing) program.pause()
   else if (current.directed && $('countIn').checked)
-    work(countIn(practiceRange()[0]))
+    countIn(practiceRange()[0])
   else start(current.once && time >= current.duration - 1 ? 0 : time)
 }
 $('strum').onclick = () => guitar.strum('down', 46)

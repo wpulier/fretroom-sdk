@@ -147,7 +147,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.20.1'
+export const version = '3.21.0'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -165,6 +165,8 @@ export type Configuration = {
   reusePose?: boolean
   gpuHands?: boolean
   audio?: boolean
+  /** Web Audio latency category or seconds. Defaults to interactive for live input. */
+  latencyHint?: AudioContextLatencyCategory | number
   /** Auto uses 2D when both GPU backends are unavailable. Explicit webgl2 requires a context. */
   renderer?: 'auto' | 'webgl2' | '2d'
   initial?: Patch
@@ -374,6 +376,7 @@ export async function createGuitar(
         index,
         () => emit({ type: 'error', message: 'Sample playback failed' }),
         url,
+        config.latencyHint,
       )
     : undefined
   let destroyed = false,
@@ -2167,6 +2170,7 @@ export async function createGuitar(
           data,
           () => emit({ type: 'error', message: 'Sample playback failed' }),
           url,
+          config.latencyHint,
         )
       }
     },

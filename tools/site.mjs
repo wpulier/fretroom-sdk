@@ -13,6 +13,7 @@ import {
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { starterFile } from '../site/handoff.js'
+import { build } from 'vite'
 const manifest = JSON.parse(readFileSync('sdk-manifest.json', 'utf8'))
 const bundle = 'fretroom-guitar-' + manifest.version + '.tgz'
 const temp = mkdtempSync('.build-')
@@ -53,6 +54,9 @@ try {
     'base.css',
     'agent.js',
     'ask.js',
+    'import-music.js',
+    'import-worker.js',
+    'import-source.js',
     'startup.js', 'handoff.js', 'library.js', 'practice-state.js', 'guide-layout.js',
     'practice-guide.js', 'guide-analysis.js', 'guide-board.js', 'guide-shapes.js', 'practice-guide.css', 'explore.js', 'studio.css', 'cloud.js',
     'demos.js',
@@ -83,6 +87,35 @@ try {
         .replace('../../site/harmony.js', './harmony.js')
         .replace('../performance-lab/scores.js', './scores.js'),
     )
+  // Reader code is isolated from the player. Leave the MPL module intact and
+  // only load it for Guitar Pro. Its fonts, synth assets and UI are not used.
+  await build({
+    configFile: false,
+    publicDir: false,
+    build: {
+      outDir: temp,
+      emptyOutDir: false,
+      target: 'es2022',
+      lib: {
+        entry: 'site/readers/index.js',
+        formats: ['es'],
+        fileName: () => 'score-reader.js',
+      },
+    },
+  })
+  const alpha = 'node_modules/@coderline/alphatab/'
+  cpSync(alpha + 'dist/alphaTab.core.min.mjs', temp + '/gp-reader.js')
+  const notices = [
+    'Guitar Pro reader · alphaTab 1.10.0 · Unmodified source available at https://github.com/CoderLine/alphaTab/tree/v1.10.0',
+    readFileSync(alpha + 'LICENSE', 'utf8'),
+    'saxes 6.0.0',
+    readFileSync('site/readers/saxes-license.txt', 'utf8'),
+    ...['xmlchars', 'fflate'].flatMap((name) => [
+      name,
+      readFileSync('node_modules/' + name + '/LICENSE', 'utf8'),
+    ]),
+  ]
+  writeFileSync(temp + '/reader-licenses.txt', notices.join('\n\n'))
   // Pages that are part of the Playground now. Links to them still arrive there.
   const moved = readFileSync('site/moved.html', 'utf8')
   for (const page of ['songs', 'editor', 'examples', 'motion'])
@@ -96,14 +129,20 @@ try {
     hash.update(readFileSync(temp + '/' + name))
   const revision = hash.digest('hex').slice(0, 12)
   for (const name of top.filter((n) => n.endsWith('.js'))) {
+    if (name === 'gp-reader.js') continue
     const file = temp + '/' + name
     const code = readFileSync(file, 'utf8')
     writeFileSync(
       file,
-      code.replace(
-        /^((?:(?:(?:import|export) [^\n]*|\}) from | *import\()'\.\/[\w./-]+\.js)'/gm,
-        '$1?v=' + revision + "'",
-      ),
+      code
+        .replace(
+          /'(\.\/(?:import-worker|score-reader|gp-reader)\.js)'/g,
+          "'$1?v=" + revision + "'",
+        )
+        .replace(
+          /^((?:(?:(?:import|export) [^\n]*|\}) from | *import\()'\.\/[\w./-]+\.js)'/gm,
+          '$1?v=' + revision + "'",
+        ),
     )
   }
   for (const name of top.filter((n) => n.endsWith('.html'))) {

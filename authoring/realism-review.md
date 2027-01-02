@@ -1,6 +1,6 @@
 # Fretroom performance review
 
-Version 3.20.1 is a development candidate. Follow the [private listening protocol](audio-review.md) before the visual panel. The independent performance and device reviews remain open. Keep the reference recordings, music, and review notes private.
+Version 3.21.0 is a development candidate. Follow the [private listening protocol](audio-review.md) before the visual panel. The independent performance and device reviews remain open. Keep the reference recordings, music, and review notes private.
 
 **Full realism acceptance requires independent review, device tests and normal release checks on the same build.** Keep the accepted build available. For subsequent releases, complete this review before pushing realism changes to main. Main still publishes automatically. This review is a pre-push procedure for this work and does not change repository permissions, branch rules or the deployment workflow.
 
@@ -125,3 +125,17 @@ npm run review:evidence -- /path/to/private/completed-review.json
 ```
 
 The template records the four local lesson ZIP hashes. Use unique reviewer and performance identifiers. Fill report fields with references to the private evidence. Include the benchmark JSON rows in each device's runs arrays and the uninterrupted two-hour row in endurance. Use separate records for different model, backend and delivery combinations. The evaluator completes the holdout section. Store the approved record with the frozen build. The checker rejects missing records, reused holdouts, weak hand scores, mismatched archives, excessive stalls and regressions. It cannot authenticate a human judgement. Verify the source reports and run normal release checks before any publication.
+
+### Independent import acceptance
+
+Use a separate, private collection of unfamiliar TABs. The independent evaluator freezes the reference notes, positions, timing, techniques, expected warnings and acceptable interpretations before exposing a candidate to the set. Record the collection digest and the frozen candidate archive digest. Keep details inaccessible to developers until that collection is retired. When a failure becomes a regression test, use an authorized minimal reproduction and replace the exposed holdout.
+
+On the evaluator's machine, run `node tools/import-audit.mjs /path/to/private/collection.json` against the frozen build. Supply a JSON array. Each case has `text` (one raw TAB), `estimated` (expected warning names) and `interpretations` (one or more acceptable lists of events). Each event has `at` and `duration` in milliseconds and a list of `notes` with `midi`, `string`, `fret` and any independent duration, technique, slide destination, bend or vibrato. Include explicitly timed cases. Only aggregate counts and digests belong in the evaluation record. A complete match must satisfy a single interpretation across all dimensions. Independently review actual playback, hand movements and warnings in the studio.
+
+Run a separate collection for each supported score format. Replace `text` with `format` (`Guitar Pro`, `MusicXML` or `MIDI`) and `sourceBase64` (the original bytes in standard base64). For multipart cases include the zero-based `choice` ID from the part selector. The expected notes may also specify `finger` and `player`. The evaluator runs the packaged worker with a ten-second limit per file. Keep unsupported inputs in rejection tests and require all cases in the supported score collections to match. Report the messy TAB gate separately.
+
+Record the total case count, successful parses and five separate case counts for pitch and position, rhythm, technique, physical performance and warnings. For each dimension, count a case only when the evaluator finds no error on that dimension. Include failures and unknowns in the report. Record whether explicit positions and instructions survived without unapproved changes, the largest absolute error against supplied timestamps, actual missed and duplicate attacks, and any prior supported fixture that regressed. Check independent voices and release times during and after each measure. A visual defect in a moving or resting hand blocks acceptance.
+
+At least 95% of the messy TAB collection must parse. All opened cases must meet the independent evaluator's predeclared acceptable interpretations on each dimension. An estimated rhythm can pass when the input is genuinely ambiguous, the timing is among those interpretations, and the uncertainty is disclosed.
+
+Run `npm run test:sync` separately and attach the ten-minute output to the record. Check the real device matrix on desktop, iPhone and Android. Select 60 or 30 fps per measured hardware class and cover both classes. Test at least two continuous hours on each physical device. The reviewer must verify timing, visual quality, the original source, score, variations, undo and saved interpretation after reopening. Record the complete reports privately.

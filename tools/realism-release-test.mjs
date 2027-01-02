@@ -19,6 +19,13 @@ Object.assign(ok, {
   failedCasesArchived: 'log',
   noSongOverrides: true,
 })
+Object.assign(ok.imports, {
+  frozenCandidate:id, collectionHash:hash(47), independentReport:'private', unseenUntilFrozen:true,
+  cases:100, parsed:95, pitchAndPosition:95, rhythm:95, technique:95, physical:95, warnings:95,
+  matched:95, resolved:95, explicitCases:40,
+  explicitMaxErrorMs:.5, unapprovedChanges:0, missing:0, duplicates:0, regressions:0,
+  roundTripExact:true, syncReport:'log',
+})
 ok.covers.forEach((c, i) => {
   Object.assign(c.liveTiming, {
     rate: 1,
@@ -123,7 +130,7 @@ for (const d of ok.devices) {
     interruptions: 0,
   }
   Object.assign(d, {
-    device: 'hardware' + target,
+    device: 'hardware' + d.platform,
     physicalPhone: target === 30,
     thermalReport: 'log',
     continuousCamera: true,
@@ -207,6 +214,17 @@ for (const breakIt of [
   (x) => x.devices[0].runs.best.forEach((s) => (s.medianMs *= 0.9)),
   (x) => (x.devices[0].runs.original = []),
   (x) => (x.devices[1].physicalPhone = false),
+  (x) => (x.devices[2].platform = 'iPhone'),
+  (x) => x.devices.pop(),
+  (x) => delete x.imports,
+  (x) => delete x.imports.rhythm,
+  (x) => x.imports.matched--,
+  (x) => x.imports.explicitCases=0,
+  ...['pitchAndPosition','rhythm','technique','physical','warnings'].map(k => x => x.imports[k]--),
+  (x) => x.imports.unapprovedChanges++,
+  (x) => x.imports.explicitMaxErrorMs += .01,
+  (x) => x.imports.parsed--,
+  (x) => (x.imports.unseenUntilFrozen = false),
 ]) {
   const broken = structuredClone(ok)
   breakIt(broken)

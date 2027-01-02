@@ -1,5 +1,6 @@
 import { camera } from '/camera.js'
 import { readReply } from '/handoff.js'
+import { sameWrittenMusic } from '/review-score.mjs'
 const $ = (id) => document.getElementById(id)
 const video = $('video'),
   slider = $('timeline'),
@@ -53,15 +54,7 @@ function updateCamera() {
 // Leave both planners free to choose fingers. Verify that pitches, strings,
 // onset times, articulations, tuning and any explicit instructions still match.
 function compare(a, b) {
-  const written = ({ style, notes, ...event }) => ({
-    ...event,
-    notes: notes.map(({ player, finger, ...note }) => note),
-  })
-  if (
-    a.duration !== b.duration ||
-    JSON.stringify(a.events.map(written)) !==
-      JSON.stringify(b.events.map(written))
-  )
+  if (!sameWrittenMusic(a, b))
     throw Error(
       'The builds resolved different music. Check the exact TAB, positions and timing.',
     )
@@ -116,7 +109,7 @@ function compare(a, b) {
   return a.events.flatMap((e, i) => {
     if (!e.notes.length) return []
     const base = describe(e, left.get(e.at))
-    const next = describe(b.events[i], right.get(e.at))
+    const next = describe(b.events[i], right.get(b.events[i].at))
     return [
       {
         at: e.at,

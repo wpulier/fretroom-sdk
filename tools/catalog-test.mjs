@@ -692,6 +692,10 @@ try {
     assert.ok(await upload.isHidden('#destination'))
     assert.ok(await upload.isHidden('#readMusic'))
     assert.match(await upload.innerText('#uploadFormats'), /\.json.*\.txt.*\.tab.*\.md/)
+    assert.match(await upload.innerText('#uploadFormats'), /1 MB[\s\S]*Guitar Pro, MusicXML or MIDI.*8 MB/)
+    const formats = (await upload.getAttribute('#setFile', 'accept')).split(',')
+    for (const ext of ['json', 'txt', 'tab', 'md', 'gp', 'gp3', 'gp4', 'gp5', 'gpx', 'musicxml', 'xml', 'mxl', 'mid', 'midi'])
+      assert.ok(formats.includes('.' + ext), 'Missing file type .' + ext)
     assert.ok(await upload.locator('#musicDialog').evaluate(d => d.scrollWidth <= d.clientWidth))
     await retry('scan.json', '%PDF-1.4\n', /PDF.*agent chat/)
     await upload.evaluate(() => {

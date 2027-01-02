@@ -28,6 +28,9 @@ npm test
 npm --prefix google test
 npm run test:guide-browser
 npm run test:studio
+node tools/timeline-test.mjs
+npm run test:imports
+npm run test:song-import
 npm run test:catalog
 npm run test:control
 npm run test:starter

@@ -1,6 +1,9 @@
+import { looksMusical, strictMusic, suggestPosition, tuningOf, sheetTiming } from './import-music.js'
+import { chordsIn } from './harmony.js'
+import { parseUpload, sourceFile } from './import-source.js'
 import { createMusicPiece } from './sdk/guitar.js'
 import { copyMessage, invitation, setup } from './ask.js'
-import { isInstructions, readReply, startsTab } from './handoff.js'
+import { isInstructions, startsTab } from './handoff.js'
 import { content, displayName, fromFile, placeholderTitle, toFile, variation } from './lesson-file.js'
 
 const $ = (id) => document.getElementById(id)
@@ -301,12 +304,150 @@ export async function installLibrary(space, app, keep) {
     const id = createGroup(prompt('Folder name'))
     if (id) show('folder:' + id)
   })
+  const parts = music => music.kind === 'song' ? music.sections : [{ music }]
+  space.showInterpretation = active => {
+    const info = active && space.item?.importInfo
+    const message = $('interpretation')
+    message.hidden = !info?.estimated?.length
+    if (message.hidden) return
+    const music = space.item.fields.music
+    const index = Math.max(0, parts(music).findIndex((_, i) => info.bySection?.[i]?.length))
+    const bpm = parts(music)[index].music.bpm ?? music.bpm ?? 100
+    const fields = info.bySection?.[index] ?? info.estimated
+    $('estimate').textContent = (fields.includes('rhythm') ? 'Rhythm estimated' :
+      fields.includes('tempo') ? 'Tempo estimated' :
+      fields.includes('positions') ? 'Fret positions inferred' : 'Tuning estimated') + ' · ' + Math.round(bpm*100)/100 + ' BPM'
+  }
+  $('adjustMusic').onclick = guarded(adjust)
+  function adjust() {
+    const selected = current()
+    if (!selected) return
+    const doc = documentFor(selected)
+    const piece = doc.items.find(x => x.id === selected.id)
+    const { music, importInfo: info } = piece
+    const modal = $('musicAdjust'), issue = $('adjustIssue'), section = $('adjustSection')
+    const fields = parts(music)
+    const describe = input => input.map(n => 'C C# D D# E F F# G G# A A# B'.split(' ')[n%12]).join(' ')
+    const open = [40,45,50,55,59,64]
+    section.replaceChildren(...fields.map((part, i) => new Option(
+      (fields.length > 1 ? (i+1) + '. ' : '') + (part.name || 'Piece'), i)))
+    section.selectedIndex = Math.max(0, fields.findIndex((_, i) => info.bySection?.[i]?.length))
+    section.parentElement.hidden = fields.length === 1
+    const tempo = $('adjustBpm'), capo = $('adjustCapo'), style = $('adjustStyle')
+    const tuning = $('adjustTuning'), rhythm = $('adjustRhythm')
+    const lengths = $('adjustLengths')
+    let prev, part, taps, initialLengths, estimated
+    function load() {
+      issue.textContent = ''
+      taps = []
+      part = fields[+section.value].music
+      prev = { ...music, ...part }
+      estimated = info.bySection?.[section.value] ?? info.estimated
+      $('interpretDetails').textContent = [
+        piece.title, info.artist, info.part, estimated.length && 'Estimated ' + estimated.join(', '),
+        info.decisions?.length && info.decisions.length + ' position changes approved',
+      ].filter(Boolean).join(' · ')
+      tempo.value = prev.bpm ?? 100
+      tempo.disabled = prev.timebase === 'ms'
+      $('tapTempo').hidden = tempo.disabled
+      capo.value = prev.capo ?? 0
+      $('adjustPosition').parentElement.hidden = !estimated.includes('positions')
+      $('adjustPosition').value = prev.position ?? ''
+      tuning.value = describe(prev.tuning ?? open)
+      style.value = prev.style ?? ''
+      rhythm.value = ''
+      rhythm.disabled = !estimated.includes('rhythm') ||
+        !['textTab', 'events'].includes(part.kind) || !!prev.onsets || !!part.lengthBeats
+      rhythm.parentElement.hidden = rhythm.disabled
+      lengths.parentElement.hidden = part.kind !== 'sheet'
+      if (part.kind === 'sheet') {
+        const chords = chordsIn(part.text)
+        const [count, unit] = prev.meter ?? [4,4]
+        $('chordOrder').textContent = chords.map(c => c.split(':')[0]).join(' ')
+        lengths.value = initialLengths = chords.map(c => c.split(':')[1] ?? count*4/unit).join(' ')
+      }
+    }
+    section.onchange = load
+    load()
+    $('tapTempo').onclick = () => {
+      const now = performance.now()
+      if (now - taps.at(-1) > 3000) taps = []
+      taps.push(now)
+      if (taps.length > 6) taps.shift()
+      if (taps.length > 1) tempo.value = Math.round((taps.length-1) * 60000 / (now - taps[0]))
+    }
+    $('originalFile').onclick = async () => {
+      const source = await sourceFile(info.sourceKey)
+      if (!source) { issue.textContent = 'The original is available in the browser used to import it.'; return }
+      const link = element('a')
+      link.href = URL.createObjectURL(source)
+      link.download = source.name || 'original.txt'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+    }
+    $('saveInterpretation').onclick = async () => {
+      const apply = $('saveInterpretation')
+      apply.disabled = true
+      try {
+        const next = strictMusic(music)
+        const p = parts(next)[+section.value].music
+        const changed = []
+        if (tempo.valueAsNumber !== (prev.bpm ?? 100)) {
+          p.bpm = tempo.valueAsNumber
+          changed.push('tempo')
+        }
+        if (capo.valueAsNumber !== (prev.capo ?? 0)) p.capo = capo.valueAsNumber
+        const position = $('adjustPosition')
+        if (estimated.includes('positions') && position.value !== String(prev.position ?? '')) {
+          if (position.value) p.position = position.valueAsNumber
+          else delete p.position
+        }
+        if (style.value !== (prev.style ?? '')) {
+          if (style.value) p.style = style.value
+          else delete p.style
+        }
+        if (tuning.value !== describe(prev.tuning ?? open)) {
+          p.tuning = tuningOf(tuning.value)
+          if (p.kind === 'textTab') p.text = p.text.replace(/^\s*[a-g][#b♯♭]?\s*\|/gim,'|')
+          changed.push('tuning')
+        }
+        if (!rhythm.disabled && rhythm.value) {
+          p.subdivision = rhythm.value === 'triplet' ? 1/3 : rhythm.value
+          if (p.events) for (const event of p.events) {
+            delete event.at
+            delete event.duration
+          }
+          changed.push('rhythm')
+        }
+        if (p.kind === 'sheet' && lengths.value !== initialLengths) {
+          p.text = sheetTiming(p.text, lengths.value)
+          changed.push('rhythm')
+        }
+        if (JSON.stringify(next) === JSON.stringify(music)) return modal.close()
+        const remaining = estimated.filter(k => !changed.includes(k))
+        const bySection = info.bySection && { ...info.bySection, [section.value]: remaining }
+        const revised = { ...piece, music: next, importInfo: {
+          ...info, ...(bySection && { bySection }),
+          estimated: bySection ? [...new Set(Object.values(bySection).flat())] : remaining,
+          editedAt: Date.now(),
+        } }
+        await app.validatePiece(revised)
+        if (!modal.open || current()?.key !== selected.key) return
+        await space.publish({ ...doc, items: doc.items.map(x => x.id === piece.id ? revised : x) }, piece.id)
+        modal.close()
+      } catch (e) { issue.textContent = e.message }
+      finally { apply.disabled = false }
+    }
+    modal.showModal()
+  }
   async function versions(p) {
     const doc = documentFor(p)
     const current = pieceFor(p)
     const earlier = await space.earlier(p.set)
     const list = $('versionsList')
     list.replaceChildren(element('p', p.title + ' · Current version'))
+    if (current.importInfo?.sourceKey && current.music)
+      list.append(button('Original and interpretation', () => { $('versions').close(); adjust() }))
     const seen = new Set([content(current)])
     for (const v of earlier.toReversed()) {
       const item = v.items?.find((x) => x.id === p.id)
@@ -465,7 +606,7 @@ export async function installLibrary(space, app, keep) {
     })
     await space.publish(doc, id)
   })
-  let target, destinationId, fileName, valid, repair, original, pending
+  let target, destinationId, fileName, valid, repair, original, pending, proposed
   const reply = $('reply')
   const destination = $('destination')
   function reset() {
@@ -476,7 +617,10 @@ export async function installLibrary(space, app, keep) {
       $('validMusic').hidden =
       $('exportMusic').hidden =
         true
-    valid = repair = original = undefined
+    valid = repair = original = proposed = undefined
+    $('approvePosition').hidden = true
+    $('choosePart').hidden = true
+    $('openPart').onclick = null
   }
   function open(folderId) {
     if (pending && !pending.direct) return
@@ -550,7 +694,7 @@ export async function installLibrary(space, app, keep) {
       !inBox &&
       !dialog.open &&
       !isInstructions(text) &&
-      !startsTab(text) &&
+      !startsTab(text) && !looksMusical(text) &&
       !/#v\d+=|open in fretroom|"(?:kind|music|items|play|cues)"\s*:/i.test(
         text,
       )
@@ -584,7 +728,8 @@ export async function installLibrary(space, app, keep) {
     fileName = ''
     reset()
   }
-  async function save({ items, name }, direct) {
+  async function save(result, direct) {
+    const { items, name, source, sourceKey } = result
     // A collection needs its own folder. Never replace a single draft with it.
     const collection = items.length > 1 && target?.empty && destination.hidden && !target.explicit
     const mode = direct || collection ? 'new' : destination.value
@@ -648,16 +793,30 @@ export async function installLibrary(space, app, keep) {
                 !archived.includes(x.key),
             )
           : []
-      const existing = matching.find((p) => {
+      const existing = matching.filter((p) => {
         const saved = pieceFor(p)
         return content(saved) === content({ ...saved, ...chosen })
       })
-      if (existing) {
-        await space.openPiece(existing.set, existing.id)
+      // Two different files may resolve to the same notes. Retain both
+      // originals, while an exact re-upload still opens its saved bookmark.
+      let bytes
+      for (const piece of existing) {
+        // A Fretroom link and the same link wrapped in a chat reply are
+        // the same bookmark. Their surrounding text can differ.
+        if (chosen.importInfo && (!result.link || chosen.importInfo.decisions)) {
+          const prior = pieceFor(piece).importInfo
+          if (prior?.format !== chosen.importInfo.format || chosen.importInfo.decisions) continue
+          const saved = await sourceFile(prior.sourceKey)
+          if (!saved || saved.size !== source.size) continue
+          bytes ??= new Uint8Array(await source.arrayBuffer())
+          const previous = new Uint8Array(await saved.arrayBuffer())
+          if (!previous.every((v, i) => v === bytes[i])) continue
+        }
+        await space.openPiece(piece.set, piece.id)
         finishImport()
         return
       }
-      if (matching.length === 1) {
+      if (!existing.length && matching.length === 1) {
         const previous = documentFor(matching[0])
         const choice = $('editChoice')
         $('changeName').textContent =
@@ -688,6 +847,15 @@ export async function installLibrary(space, app, keep) {
         } else doc.items.push(...incoming)
       } else doc.items.push(...incoming)
     }
+    if (keep.cloud && new TextEncoder().encode(JSON.stringify({ name: doc.name, created: doc.created, items: doc.items })).length > 960000)
+      throw Error('Too large to sync. Download a backup or split this collection into smaller pieces.')
+    // Wait until the save target is confirmed. Canceling a revision or
+    // re-opening an identical file must not leave another raw copy behind.
+    if (!result.archived && items.some(x => x.importInfo)) {
+      const saved = await sourceFile(sourceKey, source)
+      result.archived = true
+      if (!saved) toast('Storage unavailable. Download the original from History before closing this tab.')
+    }
     const rev = await space.publish(doc, chosen.id)
     if (updating) {
       // A slow loop can easily last longer than the toast. Keep Undo beside
@@ -711,6 +879,7 @@ export async function installLibrary(space, app, keep) {
   // validation, even if the user immediately opens another file.
   function end(job) {
     if (pending !== job) return
+    job.controller.abort()
     pending = undefined
     $('uploadOptions').hidden = false
     $('uploadProgress').hidden = true
@@ -730,12 +899,13 @@ export async function installLibrary(space, app, keep) {
     $('uploadStep').textContent = 'Opening your music…'
     await save(result, job.direct)
   }
-  async function read({ direct = false, file, subset } = {}) {
+  async function read({ direct = false, file, subset, choice } = {}) {
     if (pending) return
-    const job = pending = { direct }
+    const job = pending = { direct, controller: new AbortController() }
     const canceled = () => job !== pending || (!direct && !dialog.open)
     let text = file ? '' : reply.value
     if (!subset) reset()
+    else $('importError').textContent = ''
     $('readMusic').disabled = true
     try {
       if (!direct) {
@@ -749,21 +919,46 @@ export async function installLibrary(space, app, keep) {
         if (canceled()) return
       }
       if (subset) return await commit(job, subset)
+      let scoreFile
       if (file) {
         fileName = file.name.replace(/\.[^.]+$/, '')
         const attachment = 'For a PDF or photo, copy the instructions below and attach the file in your agent chat.'
         if (/\.(pdf|png|jpe?g|webp|heic|gif)$/i.test(file.name) || /^(application\/pdf|image\/)/.test(file.type))
           throw Error(attachment)
         if (/\.zip$/i.test(file.name)) throw Error('Unzip the folder first, then choose a .json or TAB text file.')
-        if (file.size > 1000000) throw Error('Choose a file up to 1 MB.')
-        if (!file.size) throw Error('This file is empty. Choose a Fretroom JSON or six-line TAB file.')
-        text = await file.text()
+        if (!file.size) throw Error('This file is empty. Choose a score, JSON or TAB file.')
+        const head = await file.slice(0, 256).text()
+        if (canceled()) return
+        if (/\.(gp[345x]?|musicxml|mxl|xml|mid|midi)$/i.test(file.name) ||
+            /^(?:MThd|PK\x03\x04|BCF[ZS]|.FICHIER GUITAR PRO |\s*<(?:\?xml|score-partwise))/.test(head)) {
+          if (file.size > 8000000) throw Error('Choose a score up to 8 MB.')
+          scoreFile = file
+        } else {
+          if (file.size > 1000000) throw Error('Choose a file up to 1 MB.')
+          text = await file.text()
+        }
         if (canceled()) return
         if (text.trimStart().startsWith('%PDF-')) throw Error(attachment)
         if (/^PK\x03\x04|\0|\ufffd/.test(text))
           throw Error('Choose a Fretroom JSON or plain text TAB file.')
       }
-      const data = readReply(text)
+      $('uploadStep').textContent = 'Reading your music…'
+      if (!file && /^\s*<(?:\?xml|score-partwise)/.test(text)) {
+        scoreFile = new Blob([text], { type: 'application/xml' })
+        if (scoreFile.size > 8000000) throw Error('Choose a score up to 8 MB.')
+      }
+      const { data, info, choices } = await parseUpload(scoreFile ?? text, job.controller.signal, choice)
+      if (canceled()) return
+      if (choices) {
+        const field = $('scorePart')
+        field.replaceChildren(...choices.map(p => new Option(p.name, p.id)))
+        $('choosePart').hidden = false
+        $('openPart').onclick = () => read({ file, choice: Number(field.value) })
+        return
+      }
+      $('uploadStep').textContent = 'Checking timing and fingerings…'
+      const sourceKey = crypto.randomUUID()
+      const source = file || new Blob([text], { type: 'text/plain' })
       original = data
       const name = String(data.name || data.title || fileName || 'My music')
       const sectionTitle =
@@ -789,7 +984,7 @@ export async function installLibrary(space, app, keep) {
       ]
       if (!Array.isArray(raw) || !raw.length || raw.length > 200)
         throw Error('Open between 1 and 200 pieces at once.')
-      const items = [],
+      const items = [], changes = [],
         errors = []
       for (const [i, piece] of raw.entries()) {
         try {
@@ -808,15 +1003,37 @@ export async function installLibrary(space, app, keep) {
                 ? piece.id
                 : uid(),
           }
+          delete item.importInfo
           if (item.play === 'music') {
+            item.music = strictMusic(item.music)
             if (item.cues !== undefined)
               throw Error('Choose music or cues, not both.')
             item = { ...item, ...createMusicPiece(item.music, item) }
           }
-          const pieceInPlayer = fromFile(item)
-          if (pieceInPlayer.key === 'unknown') throw Error('Unsupported piece.')
-          await app.validatePiece(item)
+          if (fromFile(item).key === 'unknown') throw Error('Unsupported piece.')
+          const decisions = []
+          while (true) {
+            try {
+              await app.validatePiece(item)
+              break
+            } catch (e) {
+              if (canceled()) return
+              const next = item.music && suggestPosition(item.music, e.issue)
+              if (!next || decisions.length >= 24) throw e
+              decisions.push(next.decision)
+              item.music = next.music
+            }
+          }
           if (canceled()) return
+          if (item.play === 'music') {
+            item.importInfo = { ...info, sourceKey, ...(decisions.length && { decisions }) }
+            for (const d of decisions) {
+              const position = n => 'string ' + (n.string ?? 'auto') + ', fret ' + (n.fret ?? 'auto')
+              changes.push('Piece ' + (i+1) + ' · ' + d.event + ' · note ' + (d.note+1) +
+                ' · ' + position(d.from) + ' → ' + position(d.to))
+            }
+          }
+          const pieceInPlayer = fromFile(item)
           // Save the player's defaults on import, so a later edit to one
           // exercise doesn't rewrite every other exercise in its set.
           items.push(item.play === 'music' ? toFile(pieceInPlayer) : item)
@@ -826,13 +1043,20 @@ export async function installLibrary(space, app, keep) {
           errors.push('Piece ' + (i + 1) + ' · ' + e.message)
         }
       }
+      const result = { items, name, sourceKey, source, link: !file && !scoreFile && /#v\d+=/.test(text) }
+      if (changes.length) {
+        proposed = result
+        $('approvePosition').hidden = false
+        const notice = errors.length ? 'Only the ' + items.length + ' valid pieces will open.\n' : ''
+        throw Error([...errors, notice + 'These positions conflict. Keep the pitches and change the following positions?', ...changes].join('\n'))
+      }
       if (errors.length) {
-        valid = { items, name }
+        valid = result
         $('validMusic').hidden = !items.length
         $('validMusic').textContent = 'Open ' + items.length + ' valid pieces'
         throw Error(errors.join('\n'))
       }
-      await commit(job, { items, name })
+      await commit(job, result)
     } catch (e) {
       if (canceled()) return
       if (!repair && /#v\d+=|\{/.test(text) && !isInstructions(text))
@@ -842,6 +1066,13 @@ export async function installLibrary(space, app, keep) {
     } finally {
       end(job)
     }
+  }
+  $('approvePosition').onclick = () => {
+    if (!proposed || pending) return
+    const subset = proposed
+    for (const piece of subset.items)
+      if (piece.importInfo?.decisions) piece.importInfo.acceptedAt = Date.now()
+    read({ subset })
   }
   $('readMusic').onclick = () => read()
   $('validMusic').onclick = () => read({ subset: valid })

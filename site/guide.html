@@ -242,7 +242,7 @@ if (lesson.ok) {
           The player runs on your computer without sign-in or an internet connection.
           It saves your music in the <code>lessons</code> folder. It doesn’t sync with your account.
           On your computer, download the
-          <a href="downloads/fretroom-lessons-3.20.1.zip" download
+          <a href="downloads/fretroom-lessons-3.21.0.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -262,7 +262,7 @@ if (lesson.ok) {
         <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.20.1.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.21.0.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -320,8 +320,12 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
         </p>
         <h3>Practice with your AI</h3>
         <p>
-          Choose <a href="playground.html#paste">Upload song</a> for Fretroom JSON (.json) or six-line TAB (.txt, .tab, .md).
-          JSON keeps timing. Plain TAB uses even eighth notes at 100 BPM. For a PDF or photo, choose <strong>Copy instructions</strong> and attach the file in your agent chat.
+          Choose <a href="playground.html#paste">Upload song</a> for Fretroom JSON (.json), six-line TAB, chord sheets, Guitar Pro, partwise MusicXML or standard MIDI files.
+          Select a part when the file contains several. MIDI files usually omit fret positions, so the player suggests them. Choose <strong>Adjust</strong> to set a preferred fret.
+          The score readers run in your browser. See the <a href="reader-licenses.txt">reader licenses</a>.
+          Add lines such as <code>BPM: 80</code>, <code>Meter: 3/4</code> or <code>Capo: 2</code> above the music.
+          A <code>Rhythm: q e e q</code> line gives each column a duration. Without timing marks, the player estimates rhythm from bars or uses even eighth notes.
+          Choose <strong>Adjust</strong> to check estimates. History keeps a link to your original upload in the browser that opened it. For a PDF or photo, choose <strong>Copy instructions</strong> and attach the file in your agent chat.
           To ask for a song, choose <strong>Copy for agent</strong>. Paste it into your agent and
           tell it which song to add. A connected agent can fill that version directly. Otherwise copy
           the music block it returns, follow <strong>Paste into this version</strong> in the same browser and confirm the update.
@@ -868,8 +872,8 @@ input.onmidimessage = event =&gt; midi.send(event.data)
 input.onmidimessage = null
 midi.reset()</pre>
         <p>
-          MIDI file parsing, pitch wheels and output to hardware are outside
-          this adapter. For timed pitch changes use bends and slides.
+          Use Upload song for MIDI files. This live input adapter accepts note messages.
+          For timed pitch changes use bends and slides.
         </p>
         <h2 id="boards">Multiple fretboards</h2>
         <p>
@@ -1025,6 +1029,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.21.0</dt><dd>Open guitar parts from Guitar Pro, MusicXML and MIDI files locally. Import TAB tempo, tuning, capo, chord sheets and rhythm. Review estimates and proposed corrections. Practice with meter-aware clicks, count-ins and extra playback buffering for busy frames.</dd>
           <dt>3.20.1</dt><dd>Pitch changes start on the first playable audio sample so fractional start times cannot leave a string behind during a slide.</dd>
           <dt>3.20.0</dt><dd>Slides and bends settle on their destination sooner. Vibrato returns to pitch between swings. Fingerpicked chords keep separate bass, accompaniment and melody levels in the TAB editor.</dd>
           <dt>3.19.0</dt><dd>Electric notes keep a fuller sound as they ring. The player shapes repeated notes and adds gentle vibrato to held lead notes after a run.</dd>

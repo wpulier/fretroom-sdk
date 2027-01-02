@@ -78,6 +78,7 @@ export function toFile(piece) {
   else Object.assign(out, { play: 'song', song: key })
   for (const [from, to] of Object.entries(map))
     if (fields[from] !== undefined) out[to] = fields[from]
+  if (play === 'music' && piece.importInfo) out.importInfo = piece.importInfo
   // Somebody has taken it out, and the notes are all as long.
   if (!out.rhythm) delete out.rhythm
   if (out.tab !== undefined) out.tab = out.tab.split('\n')
@@ -192,6 +193,7 @@ export function fromFile(item) {
     paper: paperOf([show].flat()),
   }
   if (key === 'music') {
+    if (item.importInfo !== undefined) piece.importInfo = take('importInfo')
     piece.style = fields.music?.style ?? piece.style
     piece.kind = fields.music?.instrument ?? piece.kind
   }
@@ -217,7 +219,7 @@ const contents = new WeakMap()
 /** Everything about a piece but its id. The same for the same piece, however it is written. */
 export function content(item) {
   if (!contents.has(item)) {
-    const { id, ...rest } = toFile(fromFile(item))
+    const { id, importInfo, ...rest } = toFile(fromFile(item))
     contents.set(item, JSON.stringify(sorted(rest)))
   }
   return contents.get(item)

@@ -15,9 +15,12 @@ export function practiceEvents(player) {
     })
     timings.set(player, entry)
   }
-  return (entry.events ??= player.arrangement.events.map(
-    ({ at, beat, beatMs, section }) => ({ at, beat, beatMs, section }),
-  ))
+  if (!entry.events) {
+    const { events, timeline } = player.arrangement
+    entry.events = events.map(({ at, beat, beatMs, section, sectionId, occurrence }) => ({ at, beat, beatMs, section, sectionId, occurrence }))
+    entry.timeline = timeline
+  }
+  return entry.events
 }
 
 // Section-local timing is resolved by the player. Keep bar selections musical
@@ -28,9 +31,10 @@ export function boundaries(events, duration, music, fallback = 100) {
     last,
     step
   for (const event of events) {
-    if (event.section === last && step) continue
+    const key = event.sectionId === undefined ? event.section : event.sectionId + '/' + event.occurrence
+    if (key === last && step) continue
     const section = music?.sections?.find(
-      (s) => s.name === event.section,
+      (s, i) => event.sectionId === undefined ? s.name === event.section : String(s.id ?? i) === event.sectionId,
     )?.music
     const [count, unit] = section?.meter ?? music?.meter ?? [4, 4]
     if (step) {
@@ -44,7 +48,7 @@ export function boundaries(events, duration, music, fallback = 100) {
       (event.beatMs * count * (section?.beatUnit ?? music?.beatUnit ?? unit)) /
       unit
     next = (step && last !== undefined ? event.at : 0) + step
-    last = event.section
+    last = key
   }
   if (!step) next = step = 240000 / fallback
   while (next < duration - 0.01 && starts.length < 10000) {
@@ -63,9 +67,7 @@ export function practice(app, space, session, controls) {
     starts = [],
     slot,
     played,
-    previous,
-    beat,
-    metronome
+    previous
   const clock = () => app.program.snapshot()
   // A chat link commonly opens a second studio. Leave the first tab playing
   // while the revision is reviewed. Hand off only when the next player starts.
@@ -90,8 +92,13 @@ export function practice(app, space, session, controls) {
   document.addEventListener('keydown', takeControl, true)
   const events = () =>
     app.current.directed ? practiceEvents(session.player) : []
+  function timeline() {
+    if (!app.current.directed) return
+    events()
+    return timings.get(session.player).timeline
+  }
   function eventAt(time) {
-    const all = events()
+    const all = timeline()?.changes ?? events()
     let low = 0,
       high = all.length
     while (low < high) {
@@ -131,32 +138,6 @@ export function practice(app, space, session, controls) {
     if (c.playing && !played && slot) {
       played = true
       prefs.set('played.' + slot, Date.now())
-    }
-    if (!c.playing) beat = undefined
-    if (
-      c.playing &&
-      $('clickBeat').checked &&
-      metronome &&
-      controls.audible()
-    ) {
-      const event = eventAt(c.time)
-      const n = Math.floor(
-        (event?.beat ?? 1) -
-          1 +
-          ((c.time - (event?.at ?? 0)) * bpm) / 60000,
-      )
-      if (n !== beat) {
-        beat = n
-        const ctx = metronome,
-          osc = ctx.createOscillator(),
-          gain = ctx.createGain()
-        osc.frequency.value = n % 4 ? 780 : 1150
-        gain.gain.setValueAtTime(0.06, ctx.currentTime)
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.035)
-        osc.connect(gain).connect(ctx.destination)
-        osc.start()
-        osc.stop(ctx.currentTime + 0.04)
-      }
     }
   }
   const times = (speed) => points.map((ms) => secs(ms / speed)).join(' – ')
@@ -270,7 +251,9 @@ export function practice(app, space, session, controls) {
       ? 'Temporary · Download to keep'
       : sync && sync !== 'Synced' ? sync : ''
     if (!current.duration) return
-    starts = boundaries(
+    enableClick()
+    const barsOfScore = timeline()?.bars
+    starts = barsOfScore ? [...barsOfScore.map(b => b.at), current.duration] : boundaries(
       events(),
       current.duration,
       state.fields.music,
@@ -362,15 +345,18 @@ export function practice(app, space, session, controls) {
     $('loop').onchange()
   }
   function enableClick() {
-    if ($('clickBeat').checked && window.AudioContext) {
-      metronome ??= new AudioContext()
-      metronome
-        .resume()
-        .catch(() => toast('Press Play to enable the metronome.'))
+    const enabled = $('clickBeat').checked
+    if (app.current?.directed) session.player.practiceClicks?.(enabled)
+    else if (app.program?.practiceClicks) {
+      const [count, unit] = (app.state.fields.meter || '4/4').split('/').map(Number)
+      const step = 60000 / tempo(0) * 4 / unit
+      const clicks = []
+      for (let i = 0; i * step < app.current.duration && i < 100000; i++)
+        clicks.push({ at: i * step, accent: i % count === 0 })
+      app.program.practiceClicks({ clicks, bars: [] }, enabled)
     }
   }
   $('clickBeat').onchange = enableClick
-  $('play').addEventListener('click', enableClick)
   setInterval(() => {
     if (!app.current || app.still) return
     save()

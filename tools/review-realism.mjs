@@ -24,6 +24,7 @@ export function reviewRoom() {
     ['/', 'tools/review-realism.html'],
     ['/__qa-meter.js', 'tools/output-meter.js'],
     ['/viewer.js', 'tools/review-viewer.mjs'],
+    ['/review-score.mjs', 'tools/review-score.mjs'],
     ['/camera.js', 'site/camera.js'],
     ['/handoff.js', 'site/handoff.js'],
   ])
