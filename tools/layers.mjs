@@ -459,12 +459,17 @@ const checks = {
     for (const sel of ['[data-view=neck]', '[data-view=fret]']) {
       const seen = await watch(sel)
       const moved = new Set(seen.map(String)).size
-      assert.ok(moved > 8, `${sel} is a cut, ${moved} pictures`)
+      assert.equal(moved, 1, `${sel} must cut immediately`)
     }
+    await p.click('[data-view=neck]')
+    await p.focus('#stage')
+    await p.keyboard.press('+')
+    const { orbit, roll, horizontal, target } = await p.evaluate(() => player.camera())
+    assert.deepEqual([orbit, roll, horizontal, target], [null, 0, true, null])
     await p.choose('shape')
     const seen = await watch('#chord')
     assert.ok(
-      new Set(seen.map(String)).size > 8,
+      new Set(seen.map(String)).size === 1,
       'from one diagram to the next is a cut',
     )
     return p

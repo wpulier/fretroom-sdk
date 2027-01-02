@@ -135,6 +135,7 @@ export const techniques = {
   Legato: 'Hammer-on and pull-off',
   Fret: 'Press and release',
   Pick: 'Alternate picking',
+  Anchor: 'G to C · Keep one finger',
 }
 // Strings in eighth notes, the tempo, and the frets from the low E string.
 export const patterns = {
@@ -473,6 +474,10 @@ function pickingPattern(
       return own.length ? [{ ...cue, actions: own }] : []
     })
   if (!cues.length) throw Error('Give the thumb at least one note.')
+  groups.forEach((g, i) => {
+    if (!g.strings) cues.push({ at: Math.round((i + .5) * tick), rest: true })
+  })
+  cues.sort((a,b) => a.at - b.at)
   return [
     {
       at: 0,
@@ -552,8 +557,7 @@ function written({ tab, bpm, each, rhythm, meter, ring, style, kind }) {
     cuts.add(at)
   }
   const { cues, duration } = made.arrangement
-  const bar = quarters(meter)
-  const end = Math.round(Math.ceil(beats / bar - 1e-6) * bar * beat)
+  const end = Math.round(beats * beat)
   const plain = cues
     .filter((c) => c.at < duration)
     .map(({ at, set, ...cue }) => {
@@ -561,6 +565,14 @@ function written({ tab, bpm, each, rhythm, meter, ring, style, kind }) {
       return { at: Math.round(at), ...cue, ...(set && { set: rest }) }
     })
   const list = replay(letGo(plain, events, letDown, beat), style)
+  for (const mark of written ?? []) {
+    if (!mark.mark.startsWith('r')) continue
+    const at = Math.round(mark.at * beat)
+    const cue = list.find(c => c.at === at)
+    if (cue) cue.rest = true
+    else list.push({ at, rest: true })
+  }
+  list.sort((a,b) => a.at - b.at)
   // Before the first note the hand is ready for it.
   if (!list[0].set) list[0] = { ...list[0], set: list.find((c) => c.set).set }
   if (ring)
@@ -662,7 +674,7 @@ function barOf(key, { bpm, meter }) {
 export const build = async (key, set) => ({
   ...(await make(key, set)),
   bar: barOf(key, set),
-  tempo: songOf(key)?.bpm ?? (needs(key).includes('bpm') ? set.bpm : undefined),
+  tempo: key === 'technique.Anchor' ? 80 : songOf(key)?.bpm ?? (needs(key).includes('bpm') ? set.bpm : undefined),
 })
 async function make(key, set) {
   const { style, kind: instrument, bpm } = set
@@ -688,6 +700,20 @@ async function make(key, set) {
     if (style === song.style) return { ...song, value: song.cues }
     // What is said about a song is about the way it was written for.
     return { ...song, about: undefined, value: replay(song.cues, style) }
+  }
+  if (key === 'technique.Anchor') {
+    const bpm = 80, tick = 30000 / bpm
+    const grips = [
+      { frets:[null,null,null,4,3,3], fingers:{3:2,2:1,1:1}, root:'G' },
+      { frets:[null,null,null,5,5,3], fingers:{3:2,2:3,1:1}, root:'C' },
+    ]
+    const value = [3,2,1,2,3,2,1,2].map((string,i) => ({
+      at: i*tick, ...(i % 4 === 0 && { set:grips[i/4], caption:grips[i/4].root }),
+      actions:[{ type:'pluck', string }],
+    }))
+    value.push({ at:8*tick })
+    return { title, value:replay(value,style), duration:8*tick, tempo:bpm,
+      about:'Keep the index on the first string as the other fingers move.' }
   }
   if (key.startsWith('technique.')) {
     const clip = (await clips).find((c) => c.name === key.split('.')[1])

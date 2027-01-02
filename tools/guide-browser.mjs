@@ -1,0 +1,197 @@
+import assert from 'node:assert/strict'
+import { preview } from 'vite'
+import { chromium } from 'playwright'
+import { settled } from './on-page.mjs'
+import { readFile } from 'node:fs/promises'
+
+const server = await preview({
+  configFile: false,
+  publicDir: false,
+  preview: { host: '127.0.0.1', port: 0 },
+})
+const url =
+  'http://127.0.0.1:' +
+  server.httpServer.address().port +
+  '/playground.html?flat=1'
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME,
+  channel: process.env.CHROME ? undefined : 'chrome',
+  args: ['--mute-audio', '--disable-webgl'],
+})
+const errors = []
+try {
+  const p = await browser.newPage({
+    viewport: { width: 1366, height: 870 },
+    hasTouch: true,
+  })
+  p.on('pageerror', (e) => {
+    console.error(e)
+    errors.push(e.message)
+  })
+  p.setDefaultTimeout(15000)
+  const open = async (query) => {
+    await p.goto(url + query)
+    await settled(p)
+  }
+  const anchor = '&program=motion&clip=Anchor&way=fingerstyle'
+  const clock = () => p.evaluate(() => player.clock())
+  const click = (selector) => p.locator(selector).click()
+  const option = (label) =>
+    p.locator('#studyOptions').getByText(label, { exact: true }).click()
+  const mode = (name) => click('#studyModes [value="' + name + '"]')
+  const step = (n) => p.locator('[data-step="' + n + '"]')
+  const exportLesson = async () => {
+    const file = p.waitForEvent('download')
+    await click('#guideDownload')
+    return JSON.parse(await readFile(await (await file).path(), 'utf8'))
+      .items[0]
+  }
+  await open(anchor)
+  await step(2).press('Enter')
+  const before = await clock()
+  assert.equal(before.time, 750)
+  assert.match(await p.innerText('#guideMove'), /Beat 3.*Index/)
+  assert.match(await p.innerText('#guideNext'), /2.*fret 3/)
+  assert.equal(
+    await p.locator('#guideBoard .attack[data-cell="1-3"] .hold').count(),
+    1,
+  )
+  await click('#expandGuide')
+  await p.selectOption('#guideLabel', 'notes')
+  assert.equal(await p.textContent('#guideBoard .attack text'), 'G')
+  await click('#expandGuide')
+  await click('#learn')
+  await option('Next step')
+  assert.equal((await clock()).time, 750)
+  await mode('explain')
+  assert.match(await p.innerText('#studyNote'), /5 of C/)
+  await mode('practice')
+  await option('Half speed')
+  assert.deepEqual((await clock()).loop, [375, 1875])
+  assert.equal((await clock()).speed, 0.5)
+  await option('No hints')
+  assert.ok(await p.isHidden('#guideContent'))
+  await option('Next landing')
+  assert.ok(await p.isVisible('#guideNext'))
+  assert.ok(await p.isHidden('#guideNow'))
+  await option('Full guide')
+  await mode('explore')
+  await option('+2 frets')
+  await p.waitForFunction(() =>
+    document
+      .querySelector('#studyNote')
+      .textContent.includes('Temporary preview'),
+  )
+  assert.equal(
+    await p.evaluate(
+      () => player.timeline().at(750).current.contacts[5].display,
+    ),
+    5,
+  )
+  assert.equal(
+    await p.textContent('#previewTab [data-at="750"]'),
+    '5\n─\n─\n─\n─\n─',
+  )
+  assert.ok(await p.isHidden('#onPaper'))
+  await click('#endStudy')
+  assert.ok(await p.isHidden('#previewTab'))
+  assert.deepEqual(await clock(), before)
+  assert.equal(
+    await p.evaluate(
+      () => player.timeline().at(750).current.contacts[5].display,
+    ),
+    3,
+  )
+  await click('#guideSettings')
+  const pin = '[data-name="chord"][value="pin"]'
+  await click(pin)
+  assert.equal((await exportLesson()).guides, undefined)
+  await p.check('#includeGuides')
+  assert.equal((await exportLesson()).guides.chord, 'pin')
+  await p.keyboard.press('Escape')
+  await open('&play=pattern&style=travis')
+  await p.evaluate(() => player.seek(1467))
+  assert.match(await p.innerText('#guideNow'), /Thumb 6.*Middle 2/i)
+  await click('#guideSettings')
+  assert.equal(await p.getAttribute(pin, 'aria-pressed'), 'false')
+  await p.keyboard.press('Escape')
+  await open(anchor)
+  await click('#guideSettings')
+  assert.equal(await p.getAttribute(pin, 'aria-pressed'), 'true')
+  await p.keyboard.press('Escape')
+  for (const width of [1114, 768, 390, 320]) {
+    await p.setViewportSize({ width, height: 844 })
+    await step(4).tap()
+    assert.equal((await clock()).time, 1500)
+    assert.equal(
+      await p.locator('#guideBoard .attack[data-cell="3-5"]').count(),
+      1,
+    )
+    assert.ok(
+      await p.evaluate(() => {
+        const bounds = (id) =>
+          document.getElementById(id).getBoundingClientRect()
+        return (
+          bounds('guideNext').right <= innerWidth + 1 &&
+          bounds('coach').bottom <= bounds('practiceRow').top + 1
+        )
+      }),
+      'Phone layout at ' + width,
+    )
+    await click('#closeGuide')
+    await click('#openGuide')
+    assert.equal((await clock()).time, 1500)
+  }
+  await p.setViewportSize({ width: 1366, height: 870 })
+  await open('')
+  const music = {
+    kind: 'tab',
+    bpm: 80,
+    events: [2, 3, 4, 5].map((fret) => ({ notes: [{ string: 1, fret }] })),
+  }
+  await p
+    .locator('#setFile')
+    .setInputFiles({
+      name: 'unmarked.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ music })),
+    })
+  await p.waitForFunction(() => player.state.key === 'music')
+  await settled(p)
+  await step(2).click()
+  assert.equal((await clock()).time, 750)
+  await p.selectOption('#each', 'quarter')
+  await settled(p)
+  assert.equal((await clock()).time, 1500)
+  assert.equal(
+    await p.evaluate(
+      () => player.timeline().at(player.time()).current.contacts[5].display,
+    ),
+    4,
+  )
+  await click('#learn')
+  await mode('explore')
+  await option('+2 frets')
+  await p.waitForFunction(() =>
+    document
+      .querySelector('#studyNote')
+      .textContent.includes('Temporary preview'),
+  )
+  await p.selectOption('#each', 'eighth')
+  await settled(p)
+  assert.ok(await p.isHidden('#study'))
+  assert.ok(await p.isHidden('#previewTab'))
+  assert.equal(
+    await p.evaluate(
+      () => player.timeline().at(750).current.contacts[5].display,
+    ),
+    4,
+  )
+  assert.deepEqual(errors, [])
+  console.log(
+    'PASS guide, phone and keyboard, lessons, restoration, layout privacy and practice rhythm',
+  )
+} finally {
+  await browser.close()
+  await server.close()
+}

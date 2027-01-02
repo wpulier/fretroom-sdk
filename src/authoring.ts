@@ -132,6 +132,7 @@ export type ResolvedEvent = {
   beatMs: number
   /** One-based onset in accumulated song beats. */
   beat: number
+  declaredRoot?: string
   generated: boolean
   input: LessonEvent
   notes: ResolvedNote[]
@@ -1077,6 +1078,7 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
           duration: length,
           beatMs,
           beat: beat + (at - offset) / beatMs,
+          ...(p.root && { declaredRoot: p.root }),
           generated: given === undefined && e.duration === undefined,
           notes: [],
           input: structuredClone(e),

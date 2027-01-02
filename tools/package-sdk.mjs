@@ -53,7 +53,7 @@ for (const f of readdirSync('sdk').filter((f) => f.endsWith('.d.ts'))) {
       'guitar',
       'instrument',
       'boards',
-      'session', 'authoring',
+      'session', 'authoring', 'timeline',
       'live',
       'board-types',
       'midi',

@@ -26,6 +26,7 @@ python3 -B google/test/releases.py
 npm run build
 npm test
 npm --prefix google test
+npm run test:guide-browser
 npm run test:studio
 npm run test:catalog
 npm run test:control

@@ -1,3 +1,5 @@
+import { performanceTimeline, type PerformanceTimeline } from './timeline.ts'
+import type { ResolvedEvent } from './authoring.ts'
 import {
   loadTime,
   isPlayer,
@@ -56,6 +58,7 @@ export type ClockState = {
   caption: string
 }
 export interface Program {
+  readonly timeline: PerformanceTimeline
   readonly duration: number
   seek(ms: number): void
   /** Resolves after startup. Use onEnd for a natural finish. */
@@ -117,9 +120,11 @@ export function* scoring(
   specs: Record<Kind, Spec>,
   probe?: Probe,
   reuseDynamics = false,
+  sourceEvents?: readonly ResolvedEvent[],
 ) {
   const seq = yield* timing(base, cues, specs)
   const events: { at: number; s: number; voice?: Attack }[] = []
+  const groups = new Map<number, Attack[]>()
   const stops: { at: number; strings: number[] }[] = []
   let prev = base
   let duration = seq.duration
@@ -275,6 +280,8 @@ export function* scoring(
           articulation,
           skip: a.type === 'hammer' ? 0.043 : a.type === 'pull' ? 0.022 : 0,
         }
+        if (!groups.has(at)) groups.set(at, [])
+        groups.get(at)!.push(voice)
         events.push({ at: start, s, voice })
       }
     }
@@ -924,6 +931,21 @@ export function* scoring(
   )
     ? Math.min(400, voices.find((v) => !v.missed)?.at ?? 0)
     : 0
+  // A pressed note can outlive the physical release for up to 200 ms.
+  // Index changes by string for both the audio scheduler and the timeline.
+  const releases = Array.from({ length: 6 }, (_, i) =>
+    changes.flatMap((move) => {
+      if (!move.moving[i]) return []
+      const leaves = move.start + (move.land - move.start) * 0.18
+      return [{ at: move.key.at, start: move.start, stop: Math.min(move.key.at, leaves + 200) }]
+    }),
+  )
+  function releaseAt(s: number, from: number, to: number) {
+    const line = releases[6 - s]
+    const move = line[after(line, from)]
+    if (move && move.start < to) return Math.max(from, move.stop)
+  }
+  let index: PerformanceTimeline | undefined
   const captions = seq.keys.filter((k) => k.caption !== undefined)
   const caption = (ms: number) =>
     captions[after(captions, ms) - 1]?.caption ?? ''
@@ -935,17 +957,8 @@ export function* scoring(
     },
     gestures,
     tail,
-    /** When a string that is let go for the next grip falls silent. The hand
-     * leaves early to be there in time, but the note is written to last. It rings
-     * until the next grip sounds, or for a moment if the way there is long. */
-    releaseAt(s: number, from: number, to: number) {
-      const move = changes.find(
-        (c) => c.key.at > from && c.start < to && c.moving[6 - s],
-      )
-      if (!move) return undefined
-      const leaves = move.start + (move.land - move.start) * 0.18
-      return Math.max(from, Math.min(move.key.at, leaves + 200))
-    },
+    releaseAt,
+    timeline: () => (index ??= performanceTimeline(seq.keys, groups, duration, releaseAt, sourceEvents)),
     duration,
     voices: voices.filter((v) => v.end > v.at && !v.missed),
     caption,
@@ -1095,6 +1108,8 @@ export function transport(
     sound?: Sound
     progressive?: boolean
     slowFrames?(): boolean
+    /** Give slow initial draws time to settle before the first refill. */
+    warmupMs?(): number
     requestFrame?(advance: () => void): number
     largeBuffer?: boolean
     owns?(): boolean
@@ -1341,7 +1356,7 @@ export function transport(
     }
     // A slow renderer may block the first animation callback for seconds.
     // Decode the entire first scheduling window before starting the clock.
-    const minimum = slow ? 6000 : 1000
+    const minimum = slow ? 6000 : (host.warmupMs?.() ?? 1000)
     if (sound) {
       try {
         sound.unlock()
@@ -1534,7 +1549,7 @@ export function transport(
         // Retain a second of decoded attacks on the audio thread even
         // late in a long performance. Grow the window on slow displays.
         ahead = Math.min(
-          slow || host.slowFrames?.() ? 12000 : 2000,
+          slow || host.slowFrames?.() ? 12000 : Math.max(2000, minimum),
           Math.max(minimum, 3 * frameMs, ahead * 0.99),
         )
       }
@@ -1621,6 +1636,7 @@ export function transport(
     speed = value
   }
   const api: MutableProgram = {
+    get timeline() { return seq.timeline() },
     duration,
     redraw() {
       host.guard()

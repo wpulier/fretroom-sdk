@@ -466,3 +466,65 @@ export function handPath(cues, duration, scale) {
   path.span = framing(grips, duration)
   return path
 }
+
+// A fixed shot covers the longest consecutive run of grips that fits the
+// lens. Build a new cut list only when the available room changes. The
+// position is independent of the order in which frames are requested.
+export function steadyHand(cues, duration, scale) {
+  const positions = []
+  let frets = [], fingers = {}, slides = {}, release
+  for (const { at, set = {}, actions } of cues) {
+    if (at >= duration) break
+    if (set.frets) {
+      frets = set.frets
+      fingers = slides = {}
+    }
+    fingers = set.fingers ?? fingers
+    slides = set.slides ?? slides
+    const centers = frets.flatMap((f, i) => {
+      const fret = slides[6 - i] ?? f
+      return fret ? [scale * (1 - 2 ** (-fret / 12)) -
+        (beside[fingers[6 - i]] ?? 18)] : []
+    })
+    const prev = positions.at(-1)
+    if (!centers.length) {
+      if (prev) release ??= { at, actions }
+      continue
+    }
+    const z = centers.reduce((a, b) => a + b) / centers.length
+    // Centre the cut in the movement, including a shift during open bass.
+    const gap = release ? at - release.at : 0
+    const early = release ? openShift(gap, Math.abs(z - prev.z), release.actions) : 0
+    const start = prev ? Math.max(prev.at, at - 240 - early * Math.max(0, gap - 240)) : 0
+    release = undefined
+    if (prev?.z !== z) positions.push({ at, start, z })
+  }
+  if (!positions.length) return () => 80
+  let room, shots
+  return (time, radius) => {
+    if (room !== radius) {
+      room = radius
+      shots = []
+      for (let i = 0; i < positions.length;) {
+        const first = positions[i++]
+        let low = first.z, high = low
+        while (i < positions.length) {
+          const { z } = positions[i]
+          if (Math.max(high, z) - Math.min(low, z) > 2 * room) break
+          low = Math.min(low, z)
+          high = Math.max(high, z)
+          i++
+        }
+        shots.push({ at: shots.length ? first.start + Math.min(120, (first.at - first.start) / 2) : 0,
+          z: (low + high) / 2 })
+      }
+    }
+    let lo = 0, hi = shots.length
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >>> 1
+      if (shots[mid].at <= time) lo = mid
+      else hi = mid
+    }
+    return shots[lo].z
+  }
+}

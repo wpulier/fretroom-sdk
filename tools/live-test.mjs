@@ -7,8 +7,9 @@ const server = await preview({
   preview: { host: '127.0.0.1', port: 0 },
 })
 const browser = await chromium.launch({
-  channel: 'chrome',
-  args: ['--mute-audio', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+  executablePath: process.env.CHROME,
+  channel: process.env.CHROME ? undefined : "chrome",
+  args: process.env.SOFTWARE_GL ? ["--mute-audio","--enable-unsafe-swiftshader","--disable-features=WebGPU"] : ["--mute-audio", '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
 })
 // Notes every long stretch of work, less the time the browser itself takes to open
 // the sound output. That blocks an empty page just as long.
@@ -88,6 +89,7 @@ try {
     const page = await browser.newPage({
       viewport: { width: 1100, height: 740 },
     })
+    if (process.env.SOFTWARE_GL) page.setDefaultTimeout(180_000)
     const errors = [],
       requests = []
     page.on('pageerror', (e) => errors.push(e.message))

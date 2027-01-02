@@ -24,7 +24,7 @@ PARTS = r"intro|verse|pre-?chorus|chorus|refrain|bridge|solo|outro"
 HEADING = re.compile(rf"\s*((?:{PARTS})\b[^:]{{0,12}}):?\s*", re.IGNORECASE)
 SHAPE = "Write six frets from the low E string, like x32010."
 # What only the page writes.
-HIDDEN = ("id", "variationOf", "play", "view", "layers", "labels")
+HIDDEN = ("id", "variationOf", "play", "view", "layers", "guides", "labels")
 
 
 def said(value):
@@ -463,7 +463,7 @@ class Check:
     def value(self, play, field, value):
         """What a single field can be."""
         allowed = self.known["values"].get(f"{field}.{play}", self.known["values"].get(field))
-        kinds = {"thumb": bool, "ring": bool, "layers": dict, "shapes": dict, "fingers": list}
+        kinds = {"thumb": bool, "ring": bool, "layers": dict, "guides": dict, "shapes": dict, "fingers": list}
         if field in ("title", "id", "variationOf"):
             if not isinstance(value, str):
                 yield f"“{field}” has to be text."
@@ -478,6 +478,10 @@ class Check:
             if not isinstance(value, kinds[field]):
                 what = {bool: "true or false", dict: "an object", list: "a list"}
                 yield f"“{field}” has to be {what[kinds[field]]}."
+            elif field == "guides":
+                for key in self.known["guides"]:
+                    if key in value and value[key] not in ("auto", "pin", "hide"):
+                        yield f"Use auto, pin or hide for guides.{key}."
             elif field == "shapes":
                 for name, shape in value.items():
                     if not frets_of(shape):

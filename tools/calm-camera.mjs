@@ -1,4 +1,4 @@
-// The camera of the Playground that watches the fretting hand. It stands still for as
+// The continuous camera used by SDK clients that watches the fretting hand. It stands still for as
 // long as the hand has room in the picture, so somebody who has zoomed out far enough to
 // see all of a piece sees a guitar at rest. Where the hand would leave the picture, the
 // camera drifts, no further than it must and never in a jerk.
@@ -15,7 +15,22 @@ import {
   progressions,
   scales,
 } from '../examples/songs/practice.js'
-import { angles, camera, neck, onTheWay, reach } from '../site/camera.js'
+import { steadyHand, angles, camera, neck, onTheWay, reach } from '../site/camera.js'
+// Playground cuts only when a grip leaves the frame. Other SDK clients
+// retain their continuous path and the projection checks below.
+for (const spec of Object.values(specs)) {
+  const cues = [3, 12, 12].map((fret, i) => ({
+    at: 1000 * i, set: { frets: [null, null, fret, null, null, null] },
+  }))
+  const path = steadyHand(cues, 3000, spec.scale)
+  for (const room of [150, 40, 150, 40]) {
+    const frames = Array.from({ length: 300 }, (_, i) => path(i * 10, room))
+    assert.equal(frames.filter((z, i) => i && z !== frames[i - 1]).length, room > 100 ? 0 : 1)
+    for (const i of [110, 5, 200, 98]) assert.equal(path(i * 10, room), frames[i])
+    for (const [i, f] of [[0, 3], [100, 12]])
+      assert.ok(Math.abs(frames[i] - (spec.scale * (1 - 2 ** (-f / 12)) - 18)) <= room)
+  }
+}
 const { perform } = await import('../src/hands.ts')
 const { planFingerings } = await import('../src/fingering.ts')
 const { planPicking } = await import('../src/touch.ts')

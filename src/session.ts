@@ -770,6 +770,11 @@ export function createPerformanceSession(
     capabilities: performanceCapabilities,
     validate,
     apply,
+    // A newer studio load can still be validating while the previous one
+    // waits for an onset. Only the newest request may take the transport.
+    cancelPending() {
+      serial++
+    },
     exportPiece(id?: string, title?: string): MusicPiece {
       const source = current().source
       const { music, directions, phrases } = source

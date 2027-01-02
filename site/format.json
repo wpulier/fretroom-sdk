@@ -15,8 +15,10 @@
     "fingers",
     "view",
     "layers",
+    "guides",
     "labels"
   ],
+  "guides": ["placement", "next", "picking", "rhythm", "phrase", "chord", "scale", "notes", "intervals"],
   "plays": {
     "music": {
       "needs": ["music"],
@@ -95,7 +97,7 @@
     "type.scale": ["major", "minor", "major pentatonic", "minor pentatonic"],
     "type.arpeggio": ["major", "minor", "maj7", "7", "m7"],
     "pattern": ["Travis", "Ballad", "Country", "Roll"],
-    "technique": ["Bend", "Slide", "Legato", "Fret", "Pick"],
+    "technique": ["Bend", "Slide", "Legato", "Fret", "Pick", "Anchor"],
     "song": [
       "moonrise",
       "whiskey",

@@ -420,7 +420,7 @@ export function createWriter(app) {
     const { meter } = tab
     let next
     try {
-      next = readTab({ tab: text, meter })
+      next = readTab({ tab: text, meter, each: app.state.fields.each })
     } catch {}
     if (!next?.notes.length) {
       fault = {
@@ -469,7 +469,17 @@ export function createWriter(app) {
         mine = tab && place === slot && (now === sent || now === before)
       open = true
       $('writer').hidden = false
-      if (mine) return
+      if (mine) {
+        if (tab.practice && !fields.rhythm) {
+          const next = readTab(fields)
+          if (next.practice !== tab.practice && next.notes.length) {
+            here.at = Math.round(here.at * next.practice / tab.practice)
+            tab = next
+            lay()
+          }
+        }
+        return
+      }
       ;[place, sent, before] = [slot, now, undefined]
       tab = readTab(fields)
       per = perBeat(tab)
