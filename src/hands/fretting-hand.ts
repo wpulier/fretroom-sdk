@@ -1765,6 +1765,8 @@ type Hand = {
   // what the palm, wrist and forearm themselves put up with.
   asked: Asked[]
   strain: number
+  // The index needs to clear a ringing wire under a stretched grip.
+  arched: boolean
   // It plays a line of single notes.
   line: boolean
 }
@@ -2129,6 +2131,7 @@ function settleHand(
     lacks: lacking(outside(o), palm),
     asked,
     strain,
+    arched: needs.some((n) => n.press.get(1)?.arch),
     line: !!line,
   }
 }
@@ -2525,8 +2528,12 @@ function handFor(o: Playing, hold: Turn, round: number): Hand {
   if (all.some((spots) => !spots.length)) return hand
   // A millimetre is worth as much as a little discomfort. A radian around the neck is
   // about 25 mm.
+  // Moving the thumb in a long stretch also pulls the index away from
+  // its clearance angle. Prefer a common support across the change,
+  // without excluding any spot a neighbouring grip may need.
+  const weight = way.some((h) => h.arched) ? 8 : 4
   const far = (a: Spot, b: Spot) =>
-    4 * Math.hypot(a.along - b.along, 25 * (a.around - b.around))
+    weight * Math.hypot(a.along - b.along, 25 * (a.around - b.around))
   // What the way up to each spot of one hand costs at least, from the hands on one side.
   const upTo = (list: Spot[][]) =>
     list.reduce<number[] | undefined>((sums, spots, n) => {
