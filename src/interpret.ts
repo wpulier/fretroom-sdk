@@ -92,10 +92,29 @@ export function interpretation(events: ResolvedEvent[]) {
       const next = j + 1 < end ? events[j + 1] : undefined
       const solo = e.notes.length === 1 && !e.input.chord && !e.input.frets
       const approach = solo && prev?.notes.length === 1 ? prev.notes[0] : undefined
+      // In a broken chord the inner strings are accompaniment even
+      // when they are the only attack in their column. Require a nearby
+      // bass and a separate higher voice in the same short picking figure.
+      let inner = false
+      if (solo && (e.style === 'fingerstyle' || e.style === 'hybrid')) {
+        const note = e.notes[0]
+        if (note.string > 1 && note.string <= 4 && plain(note) && e.duration <= e.beatMs) {
+          let low = false, upper = false
+          for (let k = Math.max(i, j - 3); k < Math.min(end, j + 4); k++) {
+            const other = events[k]
+            if (Math.abs(other.at - e.at) > 1.5 * e.beatMs || other.style !== e.style) continue
+            for (const x of other.notes) {
+              if (x.string >= 4 && x.midi < 54 && x.string > note.string) low = true
+              if (x.string < note.string && x.midi >= note.midi + 4) upper = true
+            }
+          }
+          inner = low && upper
+        }
+      }
       for (const n of e.notes) {
         const bass = n.string >= 4 && n.midi < 54
-        const melody = !bass && n.midi === top
-        const base = bass ? 0.71 : melody ? 0.77 : 0.57
+        const melody = !bass && !inner && n.midi === top
+        const base = bass ? 0.71 : melody ? 0.77 : inner ? 0.61 : 0.57
         // A short repeated attack is a response to the preceding stroke.
         // Give an arriving melody note more weight than its approach,
         // especially when it lands above a simultaneous bass.

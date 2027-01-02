@@ -699,7 +699,7 @@ export function* timing(
             : b.ease === 'out'
               ? u * (2 - u)
               : u
-      return { a: a.state, b: b.state, t }
+      return { a: a.state, b: b.state, t, patch: writes.get(b.at) }
     }
   }
   const strings = Array.from({ length: 6 }, (_, i) => {
@@ -717,43 +717,59 @@ export function* timing(
       )
     return { bend: curve('bends'), slide: curve('slides'), segment }
   })
-  // What a vibrato does from each key on. It begins at rest wherever that is, goes on
-  // where it was when it gets wider or quicker, and dies away when it ends.
+  // One pressure cycle belongs to the fretting contact. Phase survives
+  // changes in width and rate, and seeking samples that same cycle.
   type Rock = {
     at: number
+    contact: { start: number; end: number }
     phase: number
     hz: number
     from: number
     to: number
   }
-  const fade = 120
-  // How far the finger swings goes with the root of how far the pitch does.
   const swing = ({ at, from, to }: Rock, ms: number) =>
-    from + (to - from) * smooth((ms - at) / fade)
+    from + (to - from) * smooth((ms - at) / 120)
   const phase = (r: Rock, ms: number) => r.phase + ((ms - r.at) / 1000) * r.hz
   const rocks = strings.map(({ segment }, j) => {
     let now: Rock | undefined
-    return keys.map(({ at, state }, i) => {
-      const v = state.vibrato[6 - j],
-        to = v ? Math.sqrt(v.depth) : 0
-      if (!i || segment(state, keys[i - 1].state)) now = undefined
-      if (now && !swing(now, at) && !now.to) now = undefined
-      if (now ? to === now.to && (!v || v.hz === now.hz) : !v) return now
+    return keys.map(({ at, state, actions }, i) => {
+      const s = 6 - j
+      const v = state.vibrato[s]
+      if (now && (
+        !v || segment(state, keys[i - 1].state) ||
+        actions.some(a => a.type === 'strum' ? !a.strings || a.strings.includes(s) : a.string === s)
+      )) {
+        now.contact.end = at
+        now = undefined
+      }
+      if (!v) return undefined
+      const to = Math.sqrt(v.depth)
+      if (now && to === now.to && v.hz === now.hz) return now
       return (now = {
         at,
+        contact: now?.contact ?? { start: at, end: last },
         phase: now ? phase(now, at) : 0,
-        hz: v?.hz ?? now!.hz,
+        hz: v.hz,
         from: now ? swing(now, at) : 0,
         to,
       })
     })
   })
-  // The pitch rises and falls evenly but for the turn at rest, which a finger takes
-  // softly.
-  const turn = 0.1
-  const rocked = (r: Rock, ms: number) => {
+  // A lateral rock can only sharpen a resting string. Return to the
+  // fret between excursions, saving the widest peaks for later cycles.
+  // At an already bent target the finger can relax and pull back up.
+  const rocked = (r: Rock, ms: number, bend: number) => {
+    const { start, end } = r.contact
+    if (ms >= end) return 0
+    const span = end - start
+    const grow = smooth((ms - start) / Math.min(450, span * 0.64))
+    const release = smooth((end - ms) / Math.min(92, span * 0.25))
     const u = (1 - Math.cos(2 * Math.PI * phase(r, ms))) / 2
-    return (swing(r, ms) ** 2 * (1 + turn) * u * u) / (u + turn)
+    const depth = swing(r, ms) ** 2
+    // Cross smoothly through a written release into a straight note.
+    const relax = smooth(bend / Math.max(0.01, depth))
+    const width = (1 - relax) * depth - relax * Math.min(depth, bend)
+    return width * (0.32 + 0.68 * grow) * release * u ** 2.45
   }
   const cameraTracks = (
     ['zoom', 'light', 'orbit', 'target', 'roll'] as const
@@ -794,7 +810,10 @@ export function* timing(
         ['bends', bend, bends, 0],
         ['slides', slide, slides, f],
       ] as const) {
-        const { a: from, b: to, t } = source(step, ms)
+        const { a: from, b: to, t, patch } = source(step, ms)
+        // A fresh grip resets the curve at its attack. Do not glide
+        // backwards into a repeated fret unless a return was written.
+        if (patch?.frets && !patch[key]) continue
         if (segment(from, to) || !(s in from[key] || s in to[key])) continue
         const x = from[key][s] ?? rest
         output[s] = x + ((to[key][s] ?? rest) - x) * t
@@ -834,7 +853,7 @@ export function* timing(
       const r = rock[step],
         s = 6 - j
       if (!r || !value.frets[j]) return
-      const by = rocked(r, ms)
+      const by = rocked(r, ms, value.bends[s] ?? 0)
       if (!by) return
       bends ??= { ...value.bends }
       bends[s] = Math.min(2, (bends[s] ?? 0) + by)

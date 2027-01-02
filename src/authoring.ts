@@ -1773,33 +1773,53 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
       sustain >= 520
         ? phrasing.get(notes[0])?.vibratoDepth
         : undefined
+    // A longer written hold gives the destination more time to ring.
+    // Budget actual travel by fret distance and bend width. Reserve time
+    // on either side, including for short notes within a longer event.
+    const moving = notes.filter(n => n.slideTo || n.bend)
+    let arrival = 0
+    if (moving.length) {
+      const span = Math.min(sustain, ...moving.map(n => length(n, e)))
+      if (performanceProfile.interpret) {
+        const start = Math.min(140, span * 0.16)
+        const travel = Math.max(...moving.map(n => Math.max(
+          n.bend ? 95 + 45 * n.bend : 0,
+          n.slideTo ? 70 + 18 * Math.abs(n.slideTo - n.fret) : 0,
+        )))
+        const rest: Patch = {}
+        if (Object.keys(slides).length)
+          rest.slides = Object.fromEntries(moving.filter(n => n.slideTo)
+            .map(n => [n.string, n.fret + e.capo]))
+        if (Object.keys(bends).length)
+          rest.bends = Object.fromEntries(moving.filter(n => n.bend).map(n => [n.string, 0]))
+        cues.push({ at: at + start, set: rest })
+        arrival = start + Math.min(span * 0.34, travel)
+      } else arrival = span * 0.8
+      cues.push({ at: at + arrival, set: { slides, bends }, ease: 'smooth' })
+    }
     const rocked = notes.filter((n) => n.vibrato || inferred)
     if (performanceProfile.interpret && rocked.length) {
       const span = Math.min(sustain, ...rocked.map((n) => length(n, e)))
       const full = inferred ?? (e.instrument === 'electric' ? 0.37 : 0.17)
-      const wave = (depth: number, hz: number) =>
-        Object.fromEntries(rocked.map((n) => [n.string, { depth, hz }]))
-      if (span > 180) {
+      const wave = (amount: number, hz: number) =>
+        Object.fromEntries(rocked.map((n) => [
+          n.string,
+          { depth: (n.bend ? Math.min(0.16, full) : full) * amount, hz },
+        ]))
+      if (arrival && span > arrival) {
+        // The hand needs to find the target before it can rock there.
+        const hold = span - arrival
+        cues.push({
+          at: at + arrival + Math.min(55, hold * 0.14),
+          set: { vibrato: wave(1, 5.2) },
+        })
+      } else if (!arrival && span > 180) {
         cues.push({
           at: at + (inferred ? Math.min(240, span * 0.31) : Math.min(120, span * 0.22)),
-          set: { vibrato: wave(full * 0.55, 4.7) },
+          set: { vibrato: wave(0.55, 4.7) },
         })
-        cues.push({ at: at + span * 0.56, set: { vibrato: wave(full, 5.35) } })
-      } else set.vibrato = wave(full, 5)
-    }
-    if (Object.keys(slides).length || Object.keys(bends).length) {
-      cues.push({
-        at:
-          at +
-          sustain *
-            (performanceProfile.interpret
-              ? Object.keys(bends).length
-                ? 0.51
-                : 0.68
-              : 0.8),
-        set: { slides, bends },
-        ease: 'smooth',
-      })
+        cues.push({ at: at + span * 0.56, set: { vibrato: wave(1, 5.35) } })
+      } else set.vibrato = wave(1, 5)
     }
     if (stroke && at + e.duration < next) {
       const actions: Action[] = attacks
