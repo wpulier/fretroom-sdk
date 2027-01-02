@@ -4,30 +4,7 @@ Run these checks on the branch build with a guitarist before deciding whether to
 
 ## First play with the sheet folded
 
-On the built site, open Examples → Techniques → G to C or use `playground.html?program=motion&clip=Anchor&way=fingerstyle&view=neck`. The same route works in the local player. To prepare an equivalent second exercise, import this lesson using Upload song. Try the pair yourself before inviting a learner, then choose two passages they have never practised.
-
-```json
-{
-  "name": "Keep one finger",
-  "items": [
-    { "id": "first", "title": "G to C", "play": "technique", "technique": "Anchor", "way": "fingers", "view": "neck" },
-    {
-      "id": "second", "title": "A to D", "play": "cues", "way": "fingers", "view": "neck",
-      "cues": [
-        { "at": 0, "caption": "A", "set": { "frets": [null,null,null,6,5,5], "fingers": { "1": 1, "2": 1, "3": 2 } }, "actions": [{ "type": "pluck", "string": 3, "player": "index" }] },
-        { "at": 375, "actions": [{ "type": "pluck", "string": 2, "player": "middle" }] },
-        { "at": 750, "actions": [{ "type": "pluck", "string": 1, "player": "ring" }] },
-        { "at": 1125, "actions": [{ "type": "pluck", "string": 2, "player": "middle" }] },
-        { "at": 1500, "caption": "D", "set": { "frets": [null,null,null,7,7,5], "fingers": { "1": 1, "2": 3, "3": 2 } }, "actions": [{ "type": "pluck", "string": 3, "player": "index" }] },
-        { "at": 1875, "actions": [{ "type": "pluck", "string": 2, "player": "middle" }] },
-        { "at": 2250, "actions": [{ "type": "pluck", "string": 1, "player": "ring" }] },
-        { "at": 2625, "actions": [{ "type": "pluck", "string": 2, "player": "middle" }] },
-        { "at": 3000 }
-      ]
-    }
-  ]
-}
-```
+On the built site, open Examples → Techniques → G to C or use `playground.html?program=motion&clip=Anchor&way=fingerstyle&view=neck`. The same route works in the local player. Download [the pair of trial passages](examples/practice-trials.json) and use **Upload song** to open them together. Try both yourself before inviting a learner. Choose passages the learner has never practised.
 
 1. Alternate which passage and layout each player sees first. Close the guide for the TAB condition. In the other condition, show the guide and fold TAB. Allow the player to reopen it. Keep the camera, hands, 30 seconds of preparation and four repetitions the same.
 2. Start both at 50% speed (40 BPM). Repeat at the same comfortable playing tempo, up to 80 BPM. Count the changes reached on time, wrong frets or strings, stops, and returns to TAB. Record the first step that caused trouble.
@@ -63,3 +40,9 @@ Run `npm run benchmark:guides` after building. This run used the 2D player in he
 | All pinned | 753 | 16.7 | 56.6 | 13 | 3 | 0 |
 
 These are single runs in the order shown. The first page can pay for more startup work. Repeat on the target device before drawing conclusions about preparation time. A second 2D run with Mesa software compositing averaged 21–22 frames/s across the three layouts, also with zero audio interruptions. Neither run measures a learner's ability to follow the guide.
+
+### Graphics checks before release
+
+The camera suite checked 840 pictures from 24 pieces without a framing fault. WebGL 2 testing in Chromium with Mesa software rendering also covered grip changes, finger occlusion, hand fades and light stability.
+
+Both builds exceeded the 350 ms startup limit from `npm run test:live`. We started the bare player three times per build and measured the longest main-thread pause each time. Even in the best run, the pause lasted 1,342 ms on main at `4c64bd3` and 1,639 ms on the test branch at `05cbc49`. Chromium spent over a second waiting on WebGL shader compilation in several runs. Other tests shared the CPU during this comparison. Repeat the live and complete browser suites on an accelerated device before release.
