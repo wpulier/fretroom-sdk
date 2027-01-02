@@ -89,6 +89,7 @@ try {
   // when two planes of vibration cancel. Exercise every returning attack
   // on a fresh score clock, through the shared amplifier and room.
   const deviations = []
+  const poles = []
   for (let string = 1; string <= 6; string++) {
     const events = Array.from({ length: 69 }, (_, i) => ({
       duration: 1.2,
@@ -101,19 +102,39 @@ try {
     assert.equal(report.voices.length, events.length)
     assert.equal(new Set(report.voices.map((v) => v.sample)).size, 69)
     assert.ok(output.every((y) => Number.isFinite(y) && Math.abs(y) < 1))
+    const peaks = [], levels = []
     for (const [i, voice] of report.voices.entries()) {
       const fret = Math.floor(i / 3)
       const midi = [0, 64, 59, 55, 50, 45, 40][string] + fret
       assert.equal(voice.sample, 'electric-' + string + '-' + fret + '-' +
         ['pickup', 'middle', 'bridge'][i % 3] + '.mp3')
       assert.ok(Math.abs(voice.at - i * 720) < 0.001)
+      // Measure the first third of a second after amplification. Use
+      // both channels so a wide room cannot masquerade as a quiet pick.
+      const start = Math.round(voice.at * 48) * 2
+      let peak = 0, square = 0
+      for (const x of output.subarray(start, start + 32000)) {
+        peak = Math.max(peak, Math.abs(x))
+        square += x * x
+      }
+      peaks.push(20 * Math.log10(peak))
+      levels.push(10 * Math.log10(square / 32000))
       for (const ms of [145, 320, 530]) {
         const error = Math.abs(pitchError(output, voice.at + ms, 440 * 2 ** ((midi - 69) / 12)))
         deviations.push(error)
         assert.ok(error < 12, voice.sample + ' at ' + ms + ' ms drifts ' + error.toFixed(2) + ' cents')
       }
     }
+    const median = (a) => a.sort((x, y) => x - y)[Math.floor(a.length / 2)]
+    poles.push({ peak: median(peaks), rms: median(levels) })
+    assert.ok(peaks.at(-8) - peaks[7] > 3, 'Flattened contacts on string ' + string)
   }
+  const peaks = poles.map((p) => p.peak)
+  const spread = Math.max(...peaks) - Math.min(...peaks)
+  const weight = poles[5].rms - poles[0].rms
+  console.log('Electric median peak spread and low E body advantage in dB',
+    spread.toFixed(2), weight.toFixed(2))
+  assert.ok(spread < 2 && weight > 1 && weight < 5)
   deviations.sort((a, b) => a - b)
   console.log('All electric positions and alternate strikes,', deviations.length,
     'windows, median/p95/worst cents', [0.5, 0.95, 1].map((p) =>

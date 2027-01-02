@@ -20,6 +20,12 @@ type Sample = {
   lead?: number
 }
 const isPickup = (file: string) => /-(pickup|middle|bridge)\.mp3$/.test(file)
+// Pole balance, indexed by string. The bank is mastered by RMS, but the
+// plain strings have much sharper pick transients. Trim each pole once,
+// before the shared amplifier, so equal strokes give comparable peaks.
+// Keep the larger sustained energy of the wound strings and the variation
+// between frets and takes. See the full-bank sweep in intonation-test.
+const poleGain = [0, -1.5, -0.8, 0, 0.45, 2.3, 3.3].map((db) => 10 ** (db / 20))
 type Voice = {
   bus: GainNode
   gain: GainNode
@@ -439,9 +445,11 @@ export class Sound {
     if (this.model === 'legacy' || this.model === 'samples')
       profile.remaining = undefined
     const response = excitation(profile)
+    const pickup = this.model === 'hybrid' && isPickup(info.file)
     const amp =
       0.39 *
       response.amplitude *
+      (pickup ? poleGain[s] : 1) *
       Math.exp(-age / response.decay) *
       (loop ? Math.exp(-Math.max(0, into - loop.begin) / loop.decay) : 1)
     const attack = age ? 0.012 : response.attack
@@ -449,7 +457,6 @@ export class Sound {
     gain.gain.linearRampToValueAtTime(amp, when + attack)
     const bus = this.ctx.createGain()
     bus.gain.value = scheduled && this.covered.has(s) ? 0 : 1
-    const pickup = this.model === 'hybrid' && isPickup(info.file)
     let inputNode: AudioNode = node
     if (
       this.model === 'hybrid' &&
