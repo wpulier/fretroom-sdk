@@ -4,6 +4,39 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { monitorOutput } from './lesson-metrics.mjs'
 import { once } from 'node:events'
+import { sameWrittenMusic } from './review-score.mjs'
+
+const original = {
+  duration: 1000 / 3,
+  events: [
+    {
+      at: 0,
+      duration: 1000 / 3,
+      notes: [{ string: 2, fret: 5, midi: 64 }],
+      input: { notes: [{ finger: 2 }] },
+      root: 'C',
+    },
+  ],
+}
+const updated = structuredClone(original)
+Object.assign(updated.events[0], {
+  duration: 1000 - 2000 / 3,
+  declaredRoot: 'C',
+  sectionId: '0',
+  occurrence: 0,
+})
+assert.ok(sameWrittenMusic(original, updated))
+for (const change of [
+  (e) => (e.duration += 0.001),
+  (e) => (e.at += 0.001),
+  (e) => e.notes[0].fret++,
+  (e) => e.input.notes[0].finger++,
+  (e) => (e.notes[0].technique = 'dead'),
+]) {
+  const changed = structuredClone(updated)
+  change(changed.events[0])
+  assert.ok(!sameWrittenMusic(original, changed))
+}
 const server = reviewRoom().listen(0, '127.0.0.1')
 await once(server, 'listening')
 const url = 'http://127.0.0.1:' + server.address().port
