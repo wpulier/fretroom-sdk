@@ -48,14 +48,17 @@ try {
   }
   // A playable extension is validated off the main thread and must never
   // appear as another attack, even if it arrives after a seek.
-  const shapes = p.waitForEvent('worker', w => w.url().includes('guide-shapes.js'))
+  const shapes = p.waitForEvent('worker', (w) =>
+    w.url().includes('guide-shapes.js'),
+  )
   await open(anchor)
   await shapes
   await step(2).press('Enter')
   const before = await clock()
   assert.equal(before.time, 750)
   assert.match(await p.innerText('#guideMove'), /Beat 3.*Index/)
-  assert.match(await p.innerText('#guideNext'), /2.*fret 3/)
+  assert.match(await p.innerText('#guideNext'), /Pluck\s+Middle 2.*fret 3/i)
+  assert.match(await p.innerText('#guideNow'), /Pluck\s+Ring 1.*fret 3/i)
   assert.equal(
     await p.locator('#guideBoard .attack[data-cell="1-3"] .hold').count(),
     1,
@@ -123,7 +126,7 @@ try {
   await p.keyboard.press('Escape')
   await open('&play=pattern&style=travis')
   await p.evaluate(() => player.seek(1467))
-  assert.match(await p.innerText('#guideNow'), /Thumb 6.*Middle 2/i)
+  assert.match(await p.innerText('#guideNow'), /Together\s+Thumb 6.*Middle 2/i)
   await click('#guideSettings')
   assert.equal(await p.getAttribute(pin, 'aria-pressed'), 'false')
   await p.keyboard.press('Escape')

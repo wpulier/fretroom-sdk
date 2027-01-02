@@ -36,6 +36,14 @@ const technique = {
   dead: 'Mute',
   palmMute: 'Palm mute',
 }
+function cueHeading(when, action, picking) {
+  if (!action?.strikes.length || action.rest) return when
+  if (action.strikes.some((hit) => hit.stroke)) return when + ' · Strum'
+  if (action.strikes.every((hit) => ['hammer', 'pull'].includes(hit.type)))
+    return when + ' · Fret hand'
+  if (!picking) return when
+  return when + (action.strikes.length > 1 ? ' · Together' : ' · Pluck')
+}
 function actionName(a, picking = true, compact = false) {
   if (a.rest) return 'Rest'
   if (!a.strikes.length)
@@ -422,6 +430,16 @@ export function createGuide(app, space, controls) {
     $('guideNow').hidden =
       hint === 'landing' || !(view.placement || view.picking || view.rhythm)
     $('guideNext').hidden = !view.next || !source.duration
+    $('guideNow').firstElementChild.textContent = cueHeading(
+      'Now',
+      lead ? undefined : a,
+      view.picking,
+    )
+    $('guideNext').firstElementChild.textContent = cueHeading(
+      'Next',
+      next,
+      view.picking,
+    )
     $('guideNow').lastElementChild.textContent = lead
       ? 'Get ready'
       : actionName(a, view.picking)
