@@ -229,7 +229,6 @@ export async function studio(root = '.') {
             const finished = new Promise((done) => player.onEnd(done))
             await player.play(start)
             await finished
-            await new Promise((done) => setTimeout(done, 2050))
             if (!scheduled.length)
               throw Error('No scheduled attacks in live capture')
             const expected = seq.voices.filter((v) => v.end > start)
@@ -238,6 +237,15 @@ export async function studio(root = '.') {
                 Math.max(0, expected[0].at - start) / speed / 1000) *
                 48000,
             )
+            // A wall-clock sleep can end before the audio thread delivers
+            // the complete tail under load. Wait for the actual last block.
+            const deadline = performance.now() + 10000
+            while (
+              (chunks.at(-1)?.[0] ?? -1) < origin + frames &&
+              performance.now() < deadline
+            )
+              await new Promise((done) => setTimeout(done, 10))
+            if (!chunks.length) throw Error('No audio quanta delivered')
             live = {
               expected: expected.length,
               scheduled: scheduled.map((v, i) => ({
@@ -268,6 +276,7 @@ export async function studio(root = '.') {
               leadFrames += channels[0].length
             }
             live.prerollCorrectionFrames = frame - chunks[0][0]
+            live.missingStartFrames = Math.max(0, frame - origin)
             let previousDelta = 0
             for (const [when, channels] of chunks) {
               const offset = frame - origin
@@ -289,11 +298,8 @@ export async function studio(root = '.') {
                   Math.max(0, offset),
                 )
             }
-            if (
-              chunks[0][0] > origin ||
-              frame < origin + frames ||
-              previousDelta !== 0
-            )
+            live.missingEndFrames = Math.max(0, origin + frames - frame)
+            if (live.missingStartFrames || live.missingEndFrames || previousDelta !== 0)
               live.gaps++
             await ctx.close()
           } else {

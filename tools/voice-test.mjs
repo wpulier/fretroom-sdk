@@ -98,6 +98,12 @@ for (const instrument of ['acoustic', 'electric']) {
   assert.deepEqual(timed(), [[91, 608], [391, 608]])
   assert.deepEqual(timed(300), [[91, 391], [391, 608]])
   assert.deepEqual(timed(undefined, 430), [[91, 391], [430, 647]])
+  const chord = {
+    duration: 1,
+    notes: [1, 2, 3].map((string) => ({ string, fret: 2 })),
+  }
+  assert.equal(end(event(6, undefined, 2), chord), 500)
+  assert.equal(end(event(6, 2, 2), chord), 1000)
   const swept = compile(
     song(
       section({

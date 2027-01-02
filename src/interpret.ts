@@ -131,6 +131,9 @@ export function interpretation(events: ResolvedEvent[]) {
             next.capo !== e.capo ||
             next.tuning.some((v, l) => v !== e.tuning[l]) ||
             !next.notes.length ||
+            // A full treble chord can roll the index into a silent barre.
+            // Carry the bass into that grip only for a written hold.
+            next.notes.length >= 3 ||
             next.input.stroke ||
             next.input.chord ||
             next.input.frets ||
