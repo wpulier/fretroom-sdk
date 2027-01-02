@@ -91,13 +91,43 @@ export function replay(cues, way) {
   const next = new Map(
     beats.map((cue, i) => {
       const was = cue.actions.filter(struck)
-      const actions = plan[i].map((a) => {
-        const old = was.find((b) => b.string && b.string === a.string)
-        return {
-          ...a,
-          ...(old?.duration && { duration: old.duration }),
-          ...(old?.type === 'dead' && { type: 'dead' }),
+      // The plan assigns picking fingers and direction. Retain the touch
+      // and damping of each string, even across a pinch / sweep change.
+      const strings = new Map()
+      for (const hit of was) {
+        for (const s of hit.strings ?? [hit.string]) {
+          strings.set(s, {
+            velocity: hit.velocities?.[s] ?? hit.velocity,
+            stop: hit.stops?.[s] ?? (hit.type === 'strum' ? undefined : hit.duration),
+            articulation: hit.articulations?.[s] ?? (hit.type === 'dead' ? 'dead' : undefined),
+          })
         }
+      }
+      const actions = plan[i].map((a) => {
+        if (a.type !== 'strum') {
+          const note = strings.get(a.string)
+          return {
+            ...a,
+            velocity: note.velocity ?? a.velocity,
+            ...(note.stop && { duration: note.stop }),
+            ...(note.articulation && { type: note.articulation }),
+          }
+        }
+        const stroke = { ...a }
+        const prior = was.find(hit => hit.type === 'strum')
+        if (prior?.duration) stroke.duration = prior.duration
+        for (const s of a.strings) {
+          const { velocity, stop, articulation } = strings.get(s)
+          if (velocity !== undefined) (stroke.velocities ??= {})[s] = velocity
+          if (stop !== undefined) {
+            ;(stroke.stops ??= {})[s] = stop
+            // An explicitly short note must still fit within the sweep.
+            const j = a.strings.indexOf(s)
+            if (j) stroke.spread = Math.min(stroke.spread, stop * 0.9 / j)
+          }
+          if (articulation) (stroke.articulations ??= {})[s] = articulation
+        }
+        return stroke
       })
       return [
         cue,
@@ -539,8 +569,14 @@ function written({ tab, bpm, each, rhythm, meter, ring, style, kind }) {
       beatUnit: 4,
       bpm,
       instrument: kind,
-      style: apart ? 'fingerstyle' : 'pick',
-      events: ring ? ringing(events, beats, cuts) : events,
+      // Choose the grip and attack together. Forcing a pick here turned
+      // an ordinary fingerstyle pinch into a brush even after replay.
+      style: apart ? 'fingerstyle' : style,
+      events: ring ? ringing(events, beats, cuts) : events.map(e => ({
+        ...e,
+        // The editor's ring switch also controls inferred bass sustain.
+        notes: e.notes.map(n => n.string >= 4 ? { ...n, duration: e.duration } : n),
+      })),
     })
     if (made.ok) break
     const [issue] = made.issues,
@@ -594,30 +630,33 @@ function written({ tab, bpm, each, rhythm, meter, ring, style, kind }) {
     }),
   }
 }
-// The SDK bends until just before the next note. A bend that is let down again gets there
-// halfway, and back in the rest of the time.
+// A written release adds a return to the resolved bend. Keep its attack
+// and arrival time, then hold the pitch before relaxing the string.
 function letGo(cues, events, notes, beat) {
   if (!notes.size) return cues
   const out = [...cues]
   for (const { at, duration, notes: struck } of events)
     for (const { string, location } of struck) {
       if (!notes.has(location.line + ':' + location.column)) continue
-      const start = Math.round(at * beat),
-        length = duration * beat
-      const i = out.findIndex((c) => c.at > start && c.set?.bends?.[string])
-      const { bends, ...set } = out[i].set
-      out.splice(
-        i,
-        1,
-        { ...out[i], at: Math.round(start + length * 0.4) },
-        {
-          ...out[i],
-          at: Math.round(start + length * 0.85),
-          set: { ...set, bends: { ...bends, [string]: 0 } },
-        },
-      )
+      const start = Math.round(at * beat)
+      const length = duration * beat
+      const target = cues.find(c =>
+        c.at > start && c.at < start + length && c.set?.bends?.[string])
+      if (!target) continue
+      const end = Math.round(start + length * 0.85)
+      const release = Math.round(end - Math.min(165, length * 0.24))
+      for (const time of [release, end]) {
+        if (time <= target.at) continue
+        const i = out.findIndex(c => c.at === time)
+        const cue = i < 0 ? { at: time, ease: 'smooth' } : out[i]
+        const bends = { ...target.set.bends, ...cue.set?.bends }
+        if (time === end) bends[string] = 0
+        const next = { ...cue, set: { ...cue.set, bends } }
+        if (i < 0) out.push(next)
+        else out[i] = next
+      }
     }
-  return out
+  return out.sort((a, b) => a.at - b.at)
 }
 
 /* --------------------------------------------------------------- techniques */

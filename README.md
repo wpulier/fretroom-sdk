@@ -1,6 +1,6 @@
 # Fretroom Guitar SDK
 
-[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy guitar guide**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.20.0](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.20.0.tgz)
+[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy guitar guide**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.21.0](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.21.0.tgz)
 
 Turn chords, note events and timed gestures into a playable guitar in a browser. Drive an acoustic or electric instrument, position fingers, bend and pick strings, overlay intervals and respond to taps or MIDI messages. The SDK provides rendering and playback. Your app decides what to teach, what to score and when to advance.
 
@@ -40,7 +40,7 @@ Run `npm run test:guides`, `npm run test:guide-browser` and `npm run benchmark:g
 
 ## Optional live editing
 
-The downloaded player runs on your computer without sign-in. [Download the player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.20.0.zip), verify [SHA256SUMS](SHA256SUMS), extract it and run `python3 start.py` in Fretroom-lessons. It needs Python 3.9 or newer. Open the printed address and leave the tab open. The local player stores scores in `lessons/`. To bring over a web piece, download it and open the file in the local player.
+The downloaded player runs on your computer without sign-in. [Download the player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.21.0.zip), verify [SHA256SUMS](SHA256SUMS), extract it and run `python3 start.py` in Fretroom-lessons. It needs Python 3.9 or newer. Open the printed address and leave the tab open. The local player stores scores in `lessons/`. To bring over a web piece, download it and open the file in the local player.
 
 Use the [assistant connection guide](starter/lessons/README.md#connected-assistants). For a new piece, `save_music` needs only `music`. The player chooses fingers, timing, sound and motion and returns the saved location, revision and piece link. Send the existing set, piece ID and current revision to change the same music during playback. The same score can benefit from future player updates.
 
@@ -86,11 +86,11 @@ Try [songs, chords, structured events, pasted TAB and live edits](SDK.md#from-a-
 
 ## Start with JavaScript
 
-Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.20.0.tgz), then extract it into your web root.
+Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.21.0.tgz), then extract it into your web root.
 
 ```sh
 mkdir -p public/sdk
-tar -xzf fretroom-guitar-3.20.0.tgz --strip-components=1 -C public/sdk
+tar -xzf fretroom-guitar-3.21.0.tgz --strip-components=1 -C public/sdk
 ```
 
 Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`. Open [the local demo](http://127.0.0.1:8000/).
@@ -113,7 +113,7 @@ Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127
 </script>
 ```
 
-TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.20.0.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
+TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.21.0.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
 
 ## Explore
 

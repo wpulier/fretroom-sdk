@@ -188,9 +188,8 @@ const bent = compile({
 assert.equal(bent.seq.voices.length, 1)
 assert.equal(bent.seq.timeline().actions.length, 1)
 assert.equal(bent.seq.timeline().actions[0].strikes[0].path.at(-1).bend, 1)
-assert.ok(
-  bent.seq.sample(800).vibrato[2].depth > bent.seq.sample(250).vibrato[2].depth,
-)
+assert.equal(bent.seq.sample(250).vibrato[2], undefined)
+assert.ok(bent.seq.sample(800).vibrato[2].depth > 0)
 console.log(
   'Inferred offbeats, explicit timing, melodic peak and expressive keys passed',
 )
@@ -224,3 +223,57 @@ for (const other of [
 assert.equal(landing({ velocity: 0.37 }).seq.voices[2].velocity, 0.37)
 assert.equal(landing({ vibrato: true }).seq.sample(1200).vibrato[2].depth, 0.37)
 console.log('Repeated notes, delayed lead vibrato and written overrides passed')
+
+// Holding the arrival longer must not stretch the travel across the neck.
+function gesture(note, duration = 2, repeat = false, capo = 0) {
+  const attack = { string: 2, fret: 5 }
+  return compile({
+    kind: 'tab', instrument: 'electric', style: 'pick', bpm: 120, capo,
+    events: [
+      { duration, notes: [{ ...attack, ...note }] },
+      ...(repeat ? [{ duration: 1, notes: [attack] }] : []),
+    ],
+  }).seq
+}
+for (const duration of [1, 2, 4]) {
+  for (const slideTo of [1, 9]) {
+    const seq = gesture({ slideTo }, duration, true, 2)
+    const fret = (at) => seq.sample(at).slides[2] ?? seq.sample(at).frets[4]
+    assert.equal(fret(50), 7, 'let the pick speak before travelling')
+    assert.equal(fret(300), slideTo + 2, 'arrive before the sustain')
+    assert.equal(fret(500 * duration - 1), slideTo + 2, 'no glide back before a restrike')
+    assert.equal(fret(500 * duration), 7)
+    assert.deepEqual(seq.voices.map(v => v.at), [0, 500 * duration])
+  }
+}
+for (const bend of [0.5, 1, 2]) {
+  const seq = gesture({ bend, vibrato: true })
+  const pitch = (at) => seq.sample(at).bends[2] ?? 0
+  assert.equal(pitch(70), 0)
+  const held = Array.from({ length: 480 }, (_, j) => pitch(500 + j))
+  assert.ok(Math.max(...held) <= bend && Math.max(...held) >= bend - 0.005)
+  assert.ok(Math.min(...held) < bend - 0.08 && Math.min(...held) >= bend - 0.2)
+  assert.ok(Math.abs(pitch(999) - bend) < 0.01)
+  const still = gesture({ bend }, 2, true)
+  assert.equal(still.sample(990).bends[2], bend)
+}
+const short = gesture({ slideTo: 8, duration: 0.4 })
+assert.equal(short.sample(170).slides[2], 8)
+const high = Array.from({ length: 640 }, (_, j) => line.seq.sample(850 + j).bends[2] ?? 0)
+assert.ok(Math.max(...high) > 0.22, 'keep audible vibrato')
+assert.ok(high.reduce((a,b) => a+b) / high.length < 0.095, 'return to the fret between peaks')
+assert.deepEqual(gesture({ slideTo: 9, vibrato: true }).voices.map(v => v.at), [0])
+console.log('Pitch destinations, bent vibrato, short notes, capo and restrikes passed')
+
+// A rolling accompaniment keeps the treble line distinct across columns.
+const roll = (start, velocity) => compile({
+  kind: 'tab', bpm: 120, instrument: 'acoustic', style: 'fingerstyle',
+  events: [start, 3, 1, 3, start].map((string, i) => ({
+    duration: 0.5, notes: [{ string, fret: 0, velocity: i === 1 ? velocity : undefined }],
+  })),
+}).seq.voices.map(v => v.velocity)
+const levels = roll(6)
+assert.ok(levels[0] > levels[1] && levels[2] > levels[3] + 0.13)
+assert.ok(roll(2)[1] > levels[1] + 0.1, 'leave a treble melody alone')
+assert.equal(roll(6, 0.93)[1], 0.93)
+console.log('Bass, broken chord, melody balance and touch overrides passed')

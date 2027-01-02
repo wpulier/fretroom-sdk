@@ -1,6 +1,6 @@
 {
   "name": "fretroom-sdk",
-  "version": "3.20.0",
+  "version": "3.21.0",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -78,7 +78,7 @@
     "test:songs": "node --no-warnings --experimental-strip-types tools/songs-test.mjs && node --no-warnings --experimental-strip-types tools/song-fingers.mjs",
     "review:audio": "node tools/review-audio.mjs",
     "test:audio-quality": "node tools/voice-test.mjs && node tools/audio-quality.mjs && python3 tools/audio-controls.py && npm run -s test:realism",
-    "test:sound": "node --no-warnings tools/sound-test.mjs",
+    "test:sound": "node --no-warnings tools/sound-test.mjs && node tools/pitch-test.mjs",
     "test:playground": "node tools/playground.mjs",
     "test:layers": "node tools/layers.mjs",
     "test:labels": "node --no-warnings --experimental-strip-types tools/label-seats.mjs && node tools/label-music.mjs",

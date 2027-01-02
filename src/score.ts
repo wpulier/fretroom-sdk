@@ -1120,8 +1120,16 @@ export function scheduleAudio(
       (_, i) =>
         n.bias + pitchAt(start + ((end - start - 0.00001) * i) / (steps - 1)),
     )
-    if (curve.some((x) => x !== curve[0]))
-      n.node.detune.setValueCurveAtTime(curve, time, duration)
+    if (curve.some((x) => x !== curve[0])) {
+      // A buffer source starts on the first sample at or after its onset.
+      // Chromium can discard a k-rate curve starting in the preceding
+      // render quantum, even a fraction of a sample before that boundary.
+      // Match the first sample, ignoring sub-microframe arithmetic noise.
+      // Keep the original attack, release and musical clock untouched.
+      const rate = n.node.context.sampleRate
+      const first = Math.ceil(time * rate - 1e-6) / rate
+      n.node.detune.setValueCurveAtTime(curve, first, duration)
+    }
     // A pressure release absorbs the string energy. Never re-open the
     // same voice on the next grip. Leave explicitly sustained open basses.
     const carry =

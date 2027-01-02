@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 globalThis.fetch = async (url) => new Response(await readFile(new URL(url)))
 const { marks, plainTab, quarters, ringing, timed } =
   await import('../dist/rhythm.js')
-const { build, cuesOf } = await import('../dist/pieces.js')
+const { build, cuesOf, replay } = await import('../dist/pieces.js')
 const { countAt, perBeat, put, readTab, slots, writeTab } =
   await import('../dist/grid.js')
 const { parseTextTab } = await import('../dist/sdk/guitar.js')
@@ -388,6 +388,36 @@ check('a note that ends when it slides, bends or is struck again', () => {
     [1, 1, 2, 1],
   )
 })
+check('the TAB editor plays a pinch with independent fingers and a sweep with a pick', async () => {
+  const pinch = ['e|0--|', 'B|---|', 'G|0--|', 'D|---|', 'A|---|', 'E|0--|']
+  for (const [style, players] of [
+    ['fingerstyle', ['thumb', 'index', 'ring']],
+    ['hybrid', ['pick', 'middle', 'ring']],
+  ]) {
+    const hits = struck(await tab(pinch, { style }))[0].actions
+    assert.deepEqual(hits.map(a => a.player), players)
+    assert.ok(hits[2].velocity > hits[0].velocity && hits[0].velocity > hits[1].velocity)
+  }
+  const pick = struck(await tab(pinch, { style: 'pick' }))[0].actions
+  assert.equal(pick.length, 1)
+  assert.equal(pick[0].type, 'strum')
+  assert.ok(pick[0].velocities[1] > pick[0].velocities[3])
+})
+check('changing picking style preserves individual string levels and stops', () => {
+  const input = [{ at: 0, actions: [
+    { type: 'pluck', string: 6, velocity: 0.48, duration: 1200 },
+    { type: 'pluck', string: 3, velocity: 0.29, duration: 250 },
+    { type: 'pluck', string: 1, velocity: 0.91, duration: 500 },
+  ] }]
+  for (const way of ['fingerstyle', 'hybrid'])
+    assert.deepEqual(replay(input, way)[0].actions.map(a => a.velocity), [0.48, 0.29, 0.91])
+  const sweep = replay(input, 'pick')[0].actions[0]
+  assert.deepEqual(sweep.velocities, { 6: 0.48, 3: 0.29, 1: 0.91 })
+  assert.deepEqual(sweep.stops, { 6: 1200, 3: 250, 1: 500 })
+  assert.deepEqual(replay([{ at: 0, actions: [sweep] }], 'pick')[0].actions[0].velocities,
+    sweep.velocities)
+})
+
 check('a bend that is let down again', async () => {
   const lick = ['e|-------------|', 'B|--8b10r8--5--|']
   for (const s of 'GDAE') lick.push(s + '|' + '-'.repeat(13) + '|')
@@ -395,7 +425,10 @@ check('a bend that is let down again', async () => {
   const bends = cuesOf(made.value)
     .cues.filter((c) => c.at < 1000 && c.set?.bends)
     .map((c) => c.set.bends[2] ?? 0)
-  assert.deepEqual(bends, [2, 0])
+  assert.deepEqual(bends, [0, 2, 2, 0])
+  const moves = cuesOf(made.value).cues.filter(c => c.at < 1000 && c.set?.bends)
+  assert.ok(moves[1].at < 400 && moves[2].at - moves[1].at > 200)
+  assert.ok(moves[3].at - moves[2].at <= 166)
 })
 
 const shown = (list) => list.map(({ name, at, beats }) => [name, at, beats])

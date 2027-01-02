@@ -307,7 +307,7 @@ try {
     if (swell > 3) failures.push(name + ' swells while it is held')
   }
 
-  // 4. Every recording starts at once. The electric ones are in tune and have overtones.
+  // 4. Measure onset and intonation in both banks, including every velocity layer.
   const recordings = await page.evaluate(async () => {
     const rate = 24000
     const out = []
@@ -318,6 +318,10 @@ try {
         v,
       ]),
     ])
+    const window = Float64Array.from(
+      { length: rate / 2 },
+      (_, i) => 0.5 - 0.5 * Math.cos((4 * Math.PI * i) / rate),
+    )
     for (const [key, entry] of samples) {
       const electric = key.startsWith('electric')
       const context = new OfflineAudioContext(1, 1, rate)
@@ -330,21 +334,17 @@ try {
         (x.findIndex((v) => Math.abs(v) > 0.1 * peak) / rate -
           (entry.lead ?? 0)) *
         1000
-      if (!electric) {
-        out.push({ key, start, off: 0 })
-        continue
-      }
       // Strength of one frequency over half a second, after the pick has gone.
       const at = (hz) => {
-        let re = 0
-        let im = 0
-        for (let i = 0; i < rate / 2; i++) {
-          const w = 0.5 - 0.5 * Math.cos((4 * Math.PI * i) / rate)
-          const p = (2 * Math.PI * hz * i) / rate
-          re += x[i + 1200] * w * Math.cos(p)
-          im += x[i + 1200] * w * Math.sin(p)
+        // Goertzel recurrence for the same Hann-weighted DFT bin.
+        const c = 2 * Math.cos((2 * Math.PI * hz) / rate)
+        let a = 0, b = 0
+        for (let i = 0; i < window.length; i++) {
+          const y = window[i] * x[i + 1200] + c * a - b
+          b = a
+          a = y
         }
-        return Math.hypot(re, im)
+        return Math.sqrt(Math.max(0, a * a + b * b - c * a * b))
       }
       // The pitch the player corrects to. Two overtones agree on it or it is wrong.
       const hz = 440 * 2 ** ((entry.sourceMidi + entry.cents / 100 - 69) / 12)
@@ -378,6 +378,11 @@ try {
         const strength = at(f) + at(2 * f) + at(3 * f)
         if (strength > best) [best, off] = [strength, c]
       }
+      if (!Number.isFinite(best) || best <= 0) throw Error('No measurable pitch for ' + key)
+      if (!electric) {
+        out.push({ key, start, off })
+        continue
+      }
       let all = 0
       let high = 0
       for (let n = 1; n * hz < 4000; n++) {
@@ -390,6 +395,8 @@ try {
     return out
   })
   assert.equal(recordings.length, 522)
+  assert.equal(recordings.filter(r => r.key.startsWith('acoustic:')).length, 288)
+  assert.ok(recordings.every(r => Number.isFinite(r.off)))
   const pickup = recordings.flatMap((r) => r.sustain ?? [])
   assert.equal(pickup.length, 138)
   const percentile = (key, p) =>
