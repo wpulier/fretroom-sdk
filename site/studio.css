@@ -863,7 +863,7 @@
   z-index: 4;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 #lessonStart button {
   padding: 0 10px;
@@ -871,13 +871,6 @@
   border: none;
   font-size: 13px;
   font-weight: 600;
-}
-#lessonStart #copyForAgent {
-  min-width: 112px;
-  background: var(--soft);
-}
-#lessonStart #copyForAgent:hover {
-  background: #e9ebee;
 }
 .strip:has(#lessonStart:not([hidden])) {
   flex-wrap: wrap;
@@ -892,9 +885,6 @@
   gap: 6px 10px;
   padding-bottom: 4px;
 }
-#lessonStart:has(#fillLesson:not([hidden])) {
-  gap: 8px;
-}
 #lessonStart #fillLesson {
   background: var(--ink);
   color: white;
@@ -902,11 +892,11 @@
 #lessonStart #fillLesson:hover {
   background: #373a40;
 }
-#lessonStart #fillLesson:not([hidden]) + #copyForAgent {
+#lessonStart #copyForAgent {
   background: white;
   border: 1px solid var(--rule);
 }
-#lessonStart #fillLesson:not([hidden]) + #copyForAgent:hover {
+#lessonStart #copyForAgent:hover {
   background: var(--soft);
 }
 #fillLesson::before, #browseMusic span::before, #copyForAgent::before {
@@ -936,10 +926,10 @@
   #emptyLabel {
     display: none;
   }
-  #lessonStart:has(#fillLesson:not([hidden])) {
+  #lessonStart {
     width: 100%;
   }
-  #lessonStart:has(#fillLesson:not([hidden])) button {
+  #lessonStart button {
     flex: 1;
     gap: 5px;
   }
@@ -1035,7 +1025,9 @@
   }
 }
 #emptyCatalog {
-  padding: 20px 8px;
+  display: grid;
+  gap: 6px;
+  padding: 12px 8px;
   font-size: 14px;
   line-height: 1.55;
   text-wrap: pretty;
@@ -1044,13 +1036,11 @@
   margin-top: 8px;
 }
 #emptyCatalog button {
-  display: inline;
-  min-height: 0;
-  padding: 0;
-  border: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  color: #21594d;
+  flex: 1;
+}
+#emptyCatalog button:first-child {
+  color: white;
+  background: var(--ink);
 }
 #searchPieces {
   font:
@@ -1251,6 +1241,19 @@
   white-space: normal;
   overflow-wrap: anywhere;
   letter-spacing: -0.012em;
+}
+#pieceRows .catalogRow [data-empty] {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+#pieceRows .catalogRow [data-empty]::after {
+  content: attr(data-empty);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: normal;
+}
+#pieceRows .catalogRow [aria-current='true'][data-empty]::after {
+  color: #d5d7db;
 }
 .folderBody .catalogRow,
 .folderBody .piece {

@@ -1,7 +1,7 @@
 {
   "name": "@fretroom/guitar",
   "type": "module",
-  "version": "3.16.37",
+  "version": "3.16.38",
   "private": true,
   "main": "./guitar.js",
   "types": "./guitar.d.ts",

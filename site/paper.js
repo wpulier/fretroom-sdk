@@ -2,6 +2,7 @@
 // whichever somebody wants to read, and follows what is played.
 import { different, follows, harmony, pretty, readSheet } from './harmony.js'
 import { mapOf, viewOf } from './pieces.js'
+import { blankFrets, needsSong } from './lesson-file.js'
 
 const $ = (id) => document.getElementById(id)
 const make = (tag, props = {}, ...inside) => {
@@ -215,8 +216,11 @@ export function createPaper(app, tab, writer, pane) {
         (!mapped && list.length > few.length))
     if (!on.tab) tab.close()
     tab.names = mapped ? [] : list
-    const blank = mine && current.input === 'fret' && !view &&
-      cues[0].set?.frets?.every((f) => f === null)
+    // Keep both starting actions together, even on an older saved version
+    // or while trying a grip on a free fretboard. A loaded score owns the strip.
+    const starting = mine && needsSong(state)
+    const blank = starting && !view && blankFrets(cues[0].set?.frets)
+    $('lessonStart').hidden = !starting
     // Keep layout decisions local. Searching the entire room for an
     // empty TAB also reruns whenever an unrelated guitar label moves.
     paper.closest('.room').toggleAttribute('data-blank-tab', !!blank)

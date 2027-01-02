@@ -255,19 +255,38 @@ export function named(items, versions = []) {
   })
 }
 
-// A blank lesson is a playable empty fretboard, with a stable bookmark.
-// Once notes are entered it must never be treated as an empty destination.
+// A grip can be tried on a free fretboard before a song is loaded. Use
+// the same decision for the current player and every row in My Pieces.
+export const needsSong = (piece) =>
+  piece.key === 'board.free' && !piece.notes && !piece.sheet
+
+// Empty fretboards have been saved both as six null frets and as a pose
+// with display settings. Older files and versions may have no draft flag.
+export const blankFrets = (frets) =>
+  Array.isArray(frets) && frets.length === 6 && frets.every((f) => f === null)
+
+export function emptyTab(piece) {
+  if (piece?.play !== 'notes' || piece.music || piece.notes || piece.sheet || piece.tab)
+    return false
+  if (piece.frets !== undefined && !blankFrets(piece.frets)) return false
+  if (piece.cues !== undefined) {
+    const pose = piece.cues
+    return blankFrets(pose?.frets) && !pose.actions && !pose.events
+  }
+  return true
+}
+
+// Untargeted agent saves require an explicit draft. Displaying a blank TAB
+// alone does not give an agent permission to replace an older saved file.
 export function emptyLesson(piece) {
-  return piece?.draft === true && piece.play === 'notes' &&
-    !piece.cues && !piece.music && !piece.notes && !piece.sheet &&
-    Array.isArray(piece.frets) && piece.frets.length === 6 &&
-    piece.frets.every((f) => f === null)
+  return piece?.draft === true && emptyTab(piece) &&
+    (blankFrets(piece.frets) || blankFrets(piece.cues?.frets))
 }
 
 // Generated draft names give way to the incoming score title. Once filled,
 // even a piece called Untitled is ordinary saved music.
 export function placeholderTitle(piece) {
-  return emptyLesson(piece) && /^(?:Untitled(?: \d+)?|Lesson \d+)$/.test(piece.title)
+  return emptyTab(piece) && /^(?:Untitled(?: \d+)?|Lesson \d+)$/.test(piece.title)
 }
 
 // Older files may contain a sync placeholder as their title. Keep the

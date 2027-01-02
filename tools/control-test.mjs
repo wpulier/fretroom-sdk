@@ -632,7 +632,9 @@ try {
   assert.equal((await cli('rename', { set, pieceId, rev: draft.rev, name: 'Stale' })).ok, false)
   assert.equal(await page.innerText('#title'), 'First steps')
   const music = { kind: 'scale', root: 'D', family: 'major', bpm: 60 }
-  await page.click('#pieceRows .addVersion')
+  assert.ok(await page.isHidden('#pieceRows .addVersion'))
+  await page.click('#choose')
+  await page.locator('#titles').getByText('Add version', { exact: true }).click()
   await page.fill('#pieceRows .rename', 'Second take')
   await page.keyboard.press('Enter')
   // Copy immediately, then open the original before the agent responds.

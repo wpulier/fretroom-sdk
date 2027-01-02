@@ -123,7 +123,7 @@ try {
   assert.equal(await page.locator('header #library, header #newPiece, #tabs').count(), 0)
   assert.equal(await page.locator('header #examples').count(), 0)
   assert.ok(await page.isVisible('#libraryFoot #examples'))
-  assert.equal(await page.innerText('#newPiece'), 'New file')
+  assert.equal(await page.innerText('#newPiece'), 'New song')
   assert.ok(await page.isVisible('#list #newPiece'))
   assert.ok(await search.isHidden())
   for (const width of [320, 375, 430, 720, 1280]) {
@@ -330,10 +330,16 @@ try {
       window.agentSelection = ''
       navigator.clipboard.writeText = async (text) => { window.agentSelection = text }
     })
-    await page.click('#copyForAgent')
+    if (await page.isVisible('#emptyTab')) await page.click('#copyForAgent')
+    else {
+      assert.ok(await page.isHidden('#lessonStart'))
+      await page.click('#choose')
+      await page.locator('#titles').getByText('Copy for agent', { exact: true }).click()
+    }
     await page.waitForFunction(() => window.agentSelection)
-    await page.locator('#copyForAgent:not([aria-busy])').waitFor()
-    assert.equal(await page.innerText('#copyForAgent'), 'Copied')
+    await page.locator('#copyForAgent:not([aria-busy])').waitFor({ state: 'attached' })
+    if (await page.isVisible('#emptyTab')) assert.equal(await page.innerText('#copyForAgent'), 'Copied')
+    else assert.match(await page.innerText('#toast'), /Copied/)
     assert.equal(await page.innerText('#toast button'), 'Paste reply')
     const copied = await page.evaluate(() => window.agentSelection)
     assert.match(copied, /Work only on the selected file or version/)
@@ -360,7 +366,9 @@ try {
   assert.doesNotMatch(await page.innerText('#pieceRows'), /undefined|null|false|\b(sets|collections|More|Edit|Add lesson)\b/i)
   const bookmark = page.url()
   await shot('file')
-  await addVersion.click()
+  assert.ok(await page.isHidden('#pieceRows .addVersion'))
+  await page.click('#choose')
+  await page.locator('#titles').getByText('Add version', { exact: true }).click()
   assert.equal(await page.inputValue('#pieceRows .rename'), 'Version 1')
   await saveName('Evening scale')
   await title('Evening scale')
@@ -546,7 +554,9 @@ try {
   await touch.tap('#emptyTab button:last-child')
   await touch.waitForFunction(() => /string 6, open/.test(document.querySelector('#caption').innerText))
   assert.ok(await touch.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  await touch.tap('.addVersion')
+  assert.ok(await touch.isHidden('.addVersion'))
+  await touch.tap('#choose')
+  await touch.locator('#titles').getByText('Add version', { exact: true }).tap()
   await touch.keyboard.press('Enter')
   await settled(touch)
   const versionUrl = touch.url()
@@ -749,6 +759,69 @@ try {
     assert.equal((await library())[0].items[0].music.text, tab)
     await upload.close()
     console.log('PASS upload, conversion guidance, retries, cancellation, TAB drop and clean new drafts')
+  }
+  // Older files can have null frets with no draft marker, or store them
+  // inside a pose. Both used to show the blank staff with only one action.
+  {
+    const set = 'file-12345678-1234-4123-8123-123456789012'
+    const frets = Array(6).fill(null)
+    const original = { id: 'root', title: 'Untitled 2', play: 'notes', frets, draft: true }
+    const first = { id: 'one', title: 'Version 1', variationOf: original.id, play: 'notes', frets }
+    const second = {
+      id: 'two', title: 'Version 2', variationOf: original.id, play: 'notes',
+      cues: { labels: 'note', frets, camera: { range: [0, 5], orbit: null } },
+    }
+    const doc = { id: set, name: original.title, rev: '1', items: [original, first, second] }
+    await page.evaluate(data => localStorage.setItem('fretroom.lessons', JSON.stringify([data])), doc)
+    const address = '?lesson=' + set + '&item=two'
+    const states = async (blank) => {
+      for (const id of ['emptyTab', 'fillLesson', 'copyForAgent'])
+        assert.equal(await page.isVisible('#' + id), blank, id + ' on ' + await selected.innerText())
+      assert.equal(await selected.getAttribute('data-empty'), blank ? 'No TAB' : null)
+      assert.equal(await page.isVisible('#pieceRows .addVersion'), !blank)
+    }
+    await go(address)
+    await states(true)
+    assert.equal((await copySelection()).pieceId, second.id)
+    await page.click('#fillLesson')
+    assert.ok(await page.isHidden('#destination'))
+    assert.equal(await page.inputValue('#destination'), 'replace')
+    await page.locator('#setFile').setInputFiles({
+      name: 'exercise.json', mimeType: 'application/json',
+      buffer: Buffer.from('{"kind":"scale","root":"D","family":"major"}'),
+    })
+    await page.locator('#musicDialog').waitFor({ state: 'hidden' })
+    await settled(page)
+    await states(false)
+    assert.equal(page.url(), studio + address)
+    assert.equal(await selected.innerText(), 'Version 2')
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('fretroom.lessons')))
+    assert.equal(saved.length, 1)
+    assert.equal(saved[0].items.length, 3)
+    const [base, sibling, loaded] = saved[0].items
+    assert.equal(base.id, original.id)
+    assert.deepEqual(base.frets, frets)
+    assert.equal(sibling.id, first.id)
+    assert.deepEqual(sibling.frets, frets)
+    assert.equal(loaded.id, second.id)
+    assert.equal(loaded.variationOf, original.id)
+    assert.equal(loaded.music.kind, 'scale')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.reload()
+    await settled(page)
+    await states(false)
+    await page.click('#pieceRows [data-piece="one"]')
+    await title('Version 1')
+    await states(true)
+    await page.reload()
+    await settled(page)
+    await states(true)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.click('#pieceRows [data-piece="two"]')
+    await title('Version 2')
+    await states(false)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    console.log('PASS legacy blank versions share both actions, fill in place and reopen independently')
   }
   // Long titles above a bookmarked version still leave it in view.
   await page.setViewportSize({ width: 375, height: 800 })

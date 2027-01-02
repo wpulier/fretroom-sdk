@@ -1,6 +1,6 @@
 // The sidebar can browse My Pieces or Examples independently from playback.
 import { catalog, own, rowOf, titleOf } from './pieces.js'
-import { content, displayName, emptyLesson, fromFile, named, placeholderTitle, toFile, variation, versionTitle } from './lesson-file.js'
+import { content, displayName, emptyLesson, emptyTab, fromFile, named, needsSong, placeholderTitle, toFile, variation, versionTitle } from './lesson-file.js'
 import { catchUp } from './keep.js'
 import { invitation } from './ask.js'
 import { installLibrary, copyText } from './library.js'
@@ -679,6 +679,9 @@ export async function createSpace(keep, app) {
     }
     return trigger
   }
+  // A manually placed grip still has no song. Keep the starting controls
+  // available, but only an entirely empty grip can be filled in place.
+  const blankRow = (x) => needsSong(x) && emptyTab(toFile(x))
   function catalogRow(l, x, label, selected, nested = false, folder) {
     const title = nameOf(x)
     const issue = trouble(l, x)
@@ -698,6 +701,11 @@ export async function createSpace(keep, app) {
       news.has(placeOf(l, x)) && make('i', { className: 'dot', title: 'New' }),
       issue && make('small', {}, issue),
     )
+    if (!issue && !l.broken && needsSong(x)) {
+      button.dataset.empty = 'No TAB'
+      button.ariaLabel = label
+      button.ariaDescription = 'No TAB'
+    }
     button.classList.toggle('fault', !!issue)
     const row = make('div', { className: 'catalogRow' }, button)
     if (!l.broken) {
@@ -724,7 +732,7 @@ export async function createSpace(keep, app) {
     })
     group.append(catalogRow(l, root, title, selected(root), false, folder))
     const parts = hits ?? children
-    const canAdd = active && !l.broken && !active.raw && !search.value.trim()
+    const canAdd = active && !l.broken && !active.raw && !needsSong(active) && !search.value.trim()
     if (parts.length || canAdd) {
       const branch = make('div', { className: 'branches', role: 'group', ariaLabel: title })
       const prefix = title + ' · '
@@ -872,6 +880,10 @@ export async function createSpace(keep, app) {
         'div',
         { id: 'emptyCatalog' },
         make('button', { onclick: () => api.importMusic() }, 'Upload song'),
+        make('button', { onclick: () => {
+          show(newFile(true).id)
+          api.askAboutPiece()
+        } }, 'Copy for agent'),
         keep.place.temporary &&
           make('p', {}, 'Download your work before closing this tab.'),
       ),
@@ -1231,7 +1243,7 @@ export async function createSpace(keep, app) {
     const draft = filling
     let x
     if (draft) {
-      if (item() !== draft || !emptyLesson(toFile(draft))) return ask()
+      if (item() !== draft || !blankRow(draft)) return ask()
       app.keep()
       x = { ...pieceOf(entry), id: draft.id }
       if (draft.rest?.variationOf) x.rest = { ...x.rest, variationOf: draft.rest.variationOf }
@@ -1334,8 +1346,6 @@ export async function createSpace(keep, app) {
     $('examplesTitle').hidden = view !== 'examples'
     $('libraryFoot').hidden = view === 'examples'
     $('newPiece').hidden = view === 'examples'
-    $('lessonStart').hidden = !item() || !!lesson()?.broken
-    $('fillLesson').hidden = !item() || !emptyLesson(toFile(item()))
     $('libraryTools').hidden = !$('librarySearch').hidden
     $('startSearch').hidden = view !== 'library' || !lessons.length
     $('library').hidden = view === 'library'
@@ -1559,10 +1569,15 @@ export async function createSpace(keep, app) {
         ...(item() ? [last(pencil, 'Rename this', renameItem)] : []),
         ...(item() && !l.broken
           ? [
-              ...(emptyLesson(toFile(item()))
-                ? [row('Write TAB or pick an example', () => startLesson('choose'))]
-                : [row('Upload song', () => api.importMusic())]),
-              row('Copy for agent', api.askAboutPiece),
+              ...(blankRow(item())
+                ? [
+                    row('Write TAB or pick an example', () => startLesson('choose')),
+                    row('Add version', () => newVersion(l, item())),
+                  ]
+                : [
+                    row('Upload song', () => api.importMusic()),
+                    row('Copy for agent', api.askAboutPiece),
+                  ]),
               row('History', api.showHistory),
               last(plus, 'Save a copy', () => {
                 app.keep()
@@ -1759,7 +1774,7 @@ export async function createSpace(keep, app) {
             family: x.fields.music.family,
             bpm: x.fields.music.bpm,
           } }),
-          ...(emptyLesson(toFile(x)) && { empty: true }),
+          ...(blankRow(x) && { empty: true }),
           ...(x.rest?.variationOf && { variationOf: x.rest.variationOf }),
         })),
       }))
@@ -1861,8 +1876,8 @@ export async function createSpace(keep, app) {
       const was = written(x)
       Object.assign(x, piece)
       if (written(x) === was || (starter === l && emptyLesson(toFile(x)))) return
-      if (x.rest?.draft && !emptyLesson(toFile(x))) delete x.rest.draft
-      else if (x.key === 'board.free' && emptyLesson({ ...toFile(x), draft: true }))
+      if (x.rest?.draft && !blankRow(x)) delete x.rest.draft
+      else if (blankRow(x) && x.rest?.draft !== false)
         x.rest = { ...x.rest, draft: true }
       save(l)
       if (l.id === open) side()

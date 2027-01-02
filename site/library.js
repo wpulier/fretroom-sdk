@@ -378,6 +378,7 @@ export async function installLibrary(space, app, keep) {
           fileName,
           versionName: parent ? p.title : undefined,
           pieceId: p?.id,
+          ...(p?.empty && { empty: true }),
           rev: doc?.rev,
           practice: app.selection(),
         },

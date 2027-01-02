@@ -10,7 +10,7 @@ import { join } from 'node:path'
 // The page asks for its clips over the web, and here they are files.
 globalThis.fetch = async (url) => new Response(await readFile(new URL(url)))
 const page = await import('../dist/pieces.js')
-const { content, emptyLesson, fromFile, named, toFile, variation, versionTitle } =
+const { content, emptyLesson, emptyTab, fromFile, named, toFile, variation, versionTitle } =
   await import('../dist/lesson-file.js')
 const { arpeggios, scales } = await import('../dist/practice.js')
 const { roots } = await import('../dist/scores.js')
@@ -75,6 +75,22 @@ check('only an untouched blank lesson is an automatic save target', () => {
     { draft: false }, { frets: [] }, { frets: [0, null, null, null, null, null] },
     { notes: 'Keep me' }, { cues: {} }, { sheet: ['Keep me'] },
   ]) assert.ok(!emptyLesson({ ...blank, ...change }))
+})
+
+check('older blank TABs can be filled explicitly without making them automatic save targets', () => {
+  const frets = Array(6).fill(null)
+  for (const pose of [{ frets }, { cues: { frets, camera: { range: [0, 5] } } }]) {
+    const item = toFile(fromFile({ play: 'notes', ...pose, variationOf: 'root' }))
+    assert.ok(emptyTab(item))
+    assert.ok(!emptyLesson(item))
+    assert.ok(emptyLesson({ ...item, draft: true }))
+    assert.ok(!emptyTab({ ...item, notes: 'Keep this' }))
+    assert.ok(!emptyTab({ ...item, sheet: ['Verse'] }))
+    assert.ok(!emptyTab({ ...item, music: { kind: 'scale' } }))
+  }
+  for (const cues of [[], {}, { frets: [0, null, null, null, null, null] },
+    { frets, actions: [{ type: 'pluck', string: 1 }] }])
+    assert.ok(!emptyTab({ play: 'notes', cues }))
 })
 
 check('older numbered versions keep their saved titles and numbering', () => {

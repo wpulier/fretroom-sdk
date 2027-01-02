@@ -1,5 +1,5 @@
 // The local bridge and authorized account clients share one set of controls.
-import { emptyLesson, placeholderTitle, variation } from './lesson-file.js'
+import { emptyLesson, emptyTab, placeholderTitle, variation } from './lesson-file.js'
 import {
   createMusicPiece,
   editPerformance,
@@ -232,7 +232,7 @@ export function connectControl({
         pieceId === undefined
           ? undefined
           : doc?.items.find((p) => p.id === pieceId)
-      const draft = emptyLesson(old)
+      const draft = emptyTab(old)
       if (pieceId !== undefined && (!set || !rev || (!draft && old?.play !== 'music')))
         throw Error(
           'To replace music, supply the saved set, pieceId and latest rev.',

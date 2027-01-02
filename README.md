@@ -1,6 +1,6 @@
 # Fretroom Guitar SDK
 
-[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy guitar guide**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.16.37](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.16.37.tgz)
+[**Fretroom SDK**](https://wpulier.github.io/fretroom-sdk/) · [**Copy guitar guide**](https://wpulier.github.io/fretroom-sdk/#agent) · [Docs](https://wpulier.github.io/fretroom-sdk/guide.html) · [Download v3.16.38](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.16.38.tgz)
 
 Turn chords, note events and timed gestures into a playable guitar in a browser. Drive an acoustic or electric instrument, position fingers, bend and pick strings, overlay intervals and respond to taps or MIDI messages. The SDK provides rendering and playback. Your app decides what to teach, what to score and when to advance.
 
@@ -20,7 +20,7 @@ The [SDK page](https://wpulier.github.io/fretroom-sdk/#agent) also offers a [gui
 
 The studio opens your last version or a blank **Untitled** file. Tap a fret to place a finger, drag a dot to move it, and tap it again to lift it. Choose a finger or leave it on Auto. Release away from the neck or press Escape to cancel a drag.
 
-Choose **New file** and type a name. Drag across the guitar or the empty TAB to strum without recording. Tap a TAB line for one open string. **Copy for agent** copies the current file or version. Paste it into your chat and describe what you want to play or change. **Add version** makes an editable copy under the original. Click the selected name or press F2 to rename it. **Upload song** accepts a reply or file. Open the title menu to write TAB or pick an example. **Examples** is at the bottom left. Choose **Back to workspace** to return to your open file or version. Use the three-dot menu on a row to rename or delete it.
+Choose **New song** and type a name. A **No TAB** row is ready for a song. Drag across the guitar or the empty TAB to strum without recording. Tap a TAB line for one open string. On an empty TAB choose **Copy for agent**. For a song you already opened, find it in the title menu. Paste it into your chat and describe what you want to play or change. **Add version** makes an editable copy under the original. Click the selected name or press F2 to rename it. **Upload song** accepts a reply or file. Open the title menu to write TAB or pick an example. **Examples** is at the bottom left. Choose **Back to workspace** to return to your open file or version. Use the three-dot menu on a row to rename or delete it.
 
 Type a tempo in **BPM** or use **−** and **+**. To play a 60 BPM piece at half speed, enter 30. Choose **Notes**, **Intervals**, **Fingers** or **All** beside the tempo to label the fretboard. Choose **None** to hide the labels. The written music stays unchanged.
 
@@ -32,7 +32,7 @@ Signed-out web music is stored in this browser on this site. Clearing site data 
 
 ## Optional live editing
 
-The downloaded player runs on your computer without sign-in. [Download the player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.16.37.zip), verify [SHA256SUMS](SHA256SUMS), extract it and run `python3 start.py` in Fretroom-lessons. It needs Python 3.9 or newer. Open the printed address and leave the tab open. The local player stores scores in `lessons/`. To bring over a web piece, download it and open the file in the local player.
+The downloaded player runs on your computer without sign-in. [Download the player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.16.38.zip), verify [SHA256SUMS](SHA256SUMS), extract it and run `python3 start.py` in Fretroom-lessons. It needs Python 3.9 or newer. Open the printed address and leave the tab open. The local player stores scores in `lessons/`. To bring over a web piece, download it and open the file in the local player.
 
 Use the [assistant connection guide](starter/lessons/README.md#connected-assistants). For a new piece, `save_music` needs only `music`. The player chooses fingers, timing, sound and motion and returns the saved location, revision and piece link. Send the existing set, piece ID and current revision to change the same music during playback. The same score can benefit from future player updates.
 
@@ -78,11 +78,11 @@ Try [songs, chords, structured events, pasted TAB and live edits](SDK.md#from-a-
 
 ## Start with JavaScript
 
-Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.16.37.tgz), then extract it into your web root.
+Download the [SDK archive](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-guitar-3.16.38.tgz), then extract it into your web root.
 
 ```sh
 mkdir -p public/sdk
-tar -xzf fretroom-guitar-3.16.37.tgz --strip-components=1 -C public/sdk
+tar -xzf fretroom-guitar-3.16.38.tgz --strip-components=1 -C public/sdk
 ```
 
 Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`. Open [the local demo](http://127.0.0.1:8000/).
@@ -105,7 +105,7 @@ Save this as `public/index.html` and run `python3 -m http.server 8000 --bind 127
 </script>
 ```
 
-TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.16.37.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
+TypeScript projects can install the archive locally with `npm install ./fretroom-guitar-3.16.38.tgz`. See the [integration notes](SDK.md) for asset paths, events, MIDI and cleanup. The package includes its own type declarations. It is distributed here as a tarball.
 
 ## Explore
 
