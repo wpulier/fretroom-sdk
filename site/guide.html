@@ -242,7 +242,7 @@ if (lesson.ok) {
           The player runs on your computer without sign-in or an internet connection.
           It saves your music in the <code>lessons</code> folder. It doesn’t sync with your account.
           On your computer, download the
-          <a href="downloads/fretroom-lessons-3.16.36.zip" download
+          <a href="downloads/fretroom-lessons-3.16.37.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -253,7 +253,7 @@ if (lesson.ok) {
           On Windows, use <code>py start.py</code>. You need Python 3.9 or newer.
           Open the address printed in the terminal. Leave the terminal open as you practice.
           To bring music with you, download the file from the piece title menu before going offline.
-          In the downloaded player, choose <strong>Add music</strong> and open the file.
+          In the downloaded player, choose <strong>Upload song</strong> and open the file.
           <code>lessons/README.md</code> says how a set is
           written. For an app of your own, start from the small one in
           <code>example/</code>, which the same address shows at
@@ -262,7 +262,7 @@ if (lesson.ok) {
         <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.16.36.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.16.37.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -320,7 +320,9 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
         </p>
         <h3>Practice with your AI</h3>
         <p>
-          On the home page choose <strong>Copy new version for agent</strong>. Paste it into your agent and
+          Choose <a href="playground.html#paste">Upload song</a> for Fretroom JSON (.json) or six-line TAB (.txt, .tab, .md).
+          JSON keeps timing. Plain TAB uses even eighth notes at 100 BPM. For a PDF or photo, choose <strong>Copy instructions</strong> and attach the file in your agent chat.
+          To ask for a song, choose <strong>Copy for agent</strong>. Paste it into your agent and
           tell it which song to add. A connected agent can fill that version directly. Otherwise copy
           the music block it returns, follow <strong>Paste into this version</strong> in the same browser and confirm the update.
           You can also <a href="playground.html#paste">paste a reply or open a music file</a>.
@@ -342,8 +344,8 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           Tap a fret to place a finger. Leave <strong>Finger</strong> on Auto or pick a finger before tapping.
           Drag a dot to another string or fret. Release away from the neck or press Escape to cancel. Tap the dot again to lift it.
           Drag across the guitar or the blank TAB to strum without recording. Tap a TAB line to hear one open string.
-          Use <strong>Add music</strong> to pick an example or write TAB.
-          <strong>Copy version for agent</strong> copies the selected version. Paste it into your agent and tell it which song to add.
+          Open the title menu to write TAB or pick an example.
+          <strong>Copy for agent</strong> copies the selected version. Paste it into your agent and tell it which song to add.
           Click the selected name or press F2 to rename it.
           Choose <strong>Add version</strong> to make an editable copy under the original.
           Hover over a file or version and open its three-dot menu to rename or delete it. On touchscreens, tap the dots directly.
@@ -1020,6 +1022,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.16.37</dt><dd>Upload a song from a blank TAB, paste a reply or copy instructions for an agent. The studio shows file types and progress and uses the song title for unnamed drafts.</dd>
           <dt>3.16.36</dt><dd>The fretting hand prepares shifts earlier, can hold an index barre through a changing bass line and supports bends with nearby fingers. The picking hand follows the width of each strum and recovers between plucks. Palm-muted notes now show a P.M. mark in the TAB.</dd>
           <dt>3.15.16</dt><dd>Paste or open six-line TAB and choose Pick, Hybrid or Fingers. A technique change keeps your score, playback position and Undo history.</dd>
           <dt>3.15.15</dt><dd>Open your last version, drag fingers to a specific string and fret, and copy a version for your agent to fill.</dd>

@@ -207,7 +207,8 @@ try {
   assert.doesNotMatch(homeHTML, /id="localSetup"|>Local<|Work locally/)
   assert.match(homeHTML, /id="connect"[^>]*><\/button>/)
   await page.goto(origin + '/')
-  await button('Copy new version for agent').waitFor()
+  await button('Upload song').waitFor()
+  await button('Copy for agent').waitFor()
   const navSignIn = page.locator('.welcomeNav').getByRole('button', { name: 'Sign in' })
   await navSignIn.waitFor()
   assert.equal(await page.isVisible('.googleButton'), false)
@@ -242,6 +243,18 @@ try {
   assert.ok(await page.isVisible('#startChat'))
   assert.equal(await page.evaluate(() => !!window.player), false)
   assert.deepEqual(requests, [])
+  {
+    const guest = await session(false)
+    const upload = await guest.newPage()
+    await upload.goto(origin + '/')
+    await upload.click('#startUpload')
+    await upload.locator('#musicDialog[open] #browseMusic').waitFor()
+    assert.ok(await upload.isHidden('#destination'))
+    assert.equal(await upload.evaluate(() => localStorage.getItem('fretroom.lessons')), null)
+    await upload.keyboard.press('Escape')
+    await upload.locator('#emptyTab').waitFor()
+    await guest.close()
+  }
   for (const denied of [false, true]) {
     const guest = await session(false)
     const copyPage = await guest.newPage()
@@ -266,7 +279,19 @@ try {
     assert.equal(query.get('lesson'), version.set)
     assert.equal(query.get('item'), version.pieceId)
     assert.equal(await copyPage.innerText('#title'), 'Untitled')
-    if (!denied) assert.match(await copyPage.innerText('#toast'), /which song to add/)
+    if (!denied) {
+      assert.match(await copyPage.innerText('#toast'), /which song to add/)
+      const again = await guest.newPage()
+      await again.goto(origin + '/')
+      await again.evaluate(() => {
+        navigator.clipboard.writeText = async (text) => { window.copied = text }
+      })
+      await again.click('#startChat')
+      await settled(again)
+      const repeated = JSON.parse((await again.evaluate(() => window.copied)).split('My selected piece ').at(-1))
+      assert.equal(repeated.pieceId, version.pieceId)
+      assert.equal(await again.evaluate(() => JSON.parse(localStorage.getItem('fretroom.lessons')).length), 1)
+    }
     await guest.close()
   }
   await enterGuest(page)
@@ -565,7 +590,7 @@ try {
   await settled(page)
   assert.equal(page.url(), studio + '?lesson=' + legacy + '&item=check')
   assert.ok(await page.isVisible('#list[data-mode=library] #newPiece'))
-  assert.equal(await page.innerText('#pieceRows [aria-current=true]'), 'Untitled')
+  assert.equal(await page.innerText('#pieceRows [aria-current=true]'), 'Saved music')
   console.log(
     'PASS single-piece sets from earlier sign-ins retain their bookmarks under My Pieces',
   )
@@ -579,7 +604,7 @@ try {
   )
   await page.reload()
   await settled(page)
-  assert.equal(await page.innerText('#title'), 'Untitled')
+  assert.equal(await page.innerText('#title'), 'Saved music')
   assert.doesNotMatch(await page.innerText('#list'), /sync check|\bmore\b/i)
   assert.equal(await page.innerText('#list .addVersion'), 'Add version')
   await onlyRequest()
@@ -621,7 +646,7 @@ try {
   await page.reload()
   await settled(page)
   assert.deepEqual((await page.locator('#pieceRows .label').allTextContents()).sort(),
-    ['In the studio', 'Untitled', 'Warmup'])
+    ['In the studio', 'Saved music', 'Warmup'])
   assert.equal(await local(), 'Warmup')
   console.log('PASS signed-in version and file deletion persist separately and preserve other files')
   await button('Account').click()
@@ -666,7 +691,7 @@ try {
   assert.equal(await page.isVisible('#access'), false)
   assert.deepEqual(
     (await page.locator('#pieceRows .label').allTextContents()).sort(),
-    ['In the studio', 'Untitled', 'Warmup'],
+    ['In the studio', 'Saved music', 'Warmup'],
   )
   assert.equal(await page.locator('dialog[open]').count(), 0)
   if (process.env.TEST_STORAGE === 'fixture') {

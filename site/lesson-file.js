@@ -264,10 +264,16 @@ export function emptyLesson(piece) {
     piece.frets.every((f) => f === null)
 }
 
+// Generated draft names give way to the incoming score title. Once filled,
+// even a piece called Untitled is ordinary saved music.
+export function placeholderTitle(piece) {
+  return emptyLesson(piece) && /^(?:Untitled(?: \d+)?|Lesson \d+)$/.test(piece.title)
+}
+
 // Older files may contain a sync placeholder as their title. Keep the
 // original in storage and backups, including when the file is only viewed.
 export const displayName = (name) =>
-  String(name).replace(/\bsync[\s_-]+check\b/gi, 'Untitled')
+  String(name).replace(/\bsync[\s_-]+check\b/gi, 'Saved music')
 
 // Give older automatically numbered versions the same display name as new ones.
 // The saved title remains available to file and bookmark operations.

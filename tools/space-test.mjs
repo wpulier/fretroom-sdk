@@ -105,11 +105,16 @@ async function open(
   await on.settled(page)
   // The panel that asks what to add. In an empty lesson it is there already.
   const more = async (what) => {
-    if (await page.isHidden('#adder'))
-      await page.click(await page.isVisible('#fillLesson') ? '#fillLesson' : '#list .more')
+    if (await page.isHidden('#adder')) {
+      if (await page.isVisible('#fillLesson')) {
+        await page.click('#choose')
+        await page.getByText('Write TAB or pick an example', { exact: true }).click()
+      } else await page.click('#list .more')
+    }
     if (what) await page.click(`#adder [data-add=${what}]`)
   }
   return Object.assign(page, {
+    openAdder: more,
     settled: () => on.settled(page),
     choose: (id, how) => on.choose(page, id, how),
     title: () => page.textContent('#title'),
@@ -1468,7 +1473,7 @@ const checks = {
   async 'a copy for the agent, on the website'() {
     const p = await open()
     await p.savedFolder('Blues')
-    await p.click('#fillLesson')
+    await p.openAdder()
     await p.click('#adder [data-add=agent]')
     assert.equal(await p.inputValue('#adder textarea'), '')
     await p.click('#adder .back')
@@ -1827,7 +1832,7 @@ const checks = {
     // The name is not finished with Enter here, but by going on.
     await p.click('#newPiece')
     await p.keyboard.type('Blues')
-    await p.click('#fillLesson')
+    await p.openAdder()
     await p.click('#adder [data-add=examples]')
     const examples = p.locator('#adder [data-category] button')
     assert.ok(await examples.first().isVisible(), 'The click was lost')
@@ -2258,7 +2263,7 @@ const checks = {
       await p.click('#library')
       assert.ok(await p.isVisible('#newPiece'))
       await p.lesson('A lesson with a rather long name')
-      await p.click('#fillLesson')
+      await p.openAdder()
       assert.ok((await wide()) <= 0, `with a lesson at ${width}`)
       // What goes first is asked in full sight.
       const asks = await p.box('#adder')

@@ -100,13 +100,17 @@
   border-radius: 9px;
   font-size: 15px;
 }
-.homeActions :is(#openGuest, #setupPlayer) {
+.homeActions :is(#startChat, #setupPlayer) {
   margin-top: 10px;
   border-color: #d7d6d1;
 }
 #guestInfo {
   margin: 0;
-  padding-block: 12px;
+  padding-block: 8px;
+}
+#guestInfo button {
+  min-height: 36px;
+  margin-inline: 3px;
 }
 #offline p:first-of-type {
   text-align: left;
@@ -144,7 +148,7 @@
   text-wrap: pretty;
 }
 .welcomeContent:has(#learn:not([hidden])) #connectionInfo {
-  min-height: 4.5em;
+  min-height: 3em;
 }
 .welcomeScreen #account .accountActions {
   display: grid;
@@ -236,7 +240,7 @@
 @media (max-width: 760px) {
   #connection.welcomeScreen[open] {
     grid-template-columns: 1fr;
-    grid-template-rows: 62px min(27svh, 240px) minmax(min-content, 1fr) 62px;
+    grid-template-rows: 62px minmax(0, min(27svh, 240px)) minmax(min-content, 1fr) 62px;
   }
   .welcomeScreen::before {
     grid-area: 2 / 1;
@@ -256,7 +260,7 @@
   .welcomeContent {
     grid-area: 3 / 1;
     width: min(380px, 100% - 48px);
-    padding-block: 32px 16px;
+    padding-block: 24px 12px;
   }
   .welcomeContent #connectionInfo {
     margin: 14px 0 26px;

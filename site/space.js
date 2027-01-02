@@ -1,6 +1,6 @@
 // The sidebar can browse My Pieces or Examples independently from playback.
 import { catalog, own, rowOf, titleOf } from './pieces.js'
-import { content, displayName, emptyLesson, fromFile, named, toFile, variation, versionTitle } from './lesson-file.js'
+import { content, displayName, emptyLesson, fromFile, named, placeholderTitle, toFile, variation, versionTitle } from './lesson-file.js'
 import { catchUp } from './keep.js'
 import { invitation } from './ask.js'
 import { installLibrary, copyText } from './library.js'
@@ -32,7 +32,10 @@ const short = () => Math.random().toString(36).slice(2, 8)
 // Older files sometimes include a step number in the title.
 export function nameOf(item) {
   const title = String(item.title ?? '').replace(/^\d+[.)]\s+/, '') || titleOf(item)
-  return displayName(item.rest?.variationOf ? versionTitle(title) : title)
+  // Earlier imports kept the automatic draft name even after filling it.
+  // Distinguish those scores from blank files without changing saved titles.
+  const label = item.key === 'music' ? title.replace(/^Untitled(?= \d+$|$)/, 'Saved music') : title
+  return displayName(item.rest?.variationOf ? versionTitle(label) : label)
 }
 
 /* --------------------------------------------------------------- the files */
@@ -868,8 +871,7 @@ export async function createSpace(keep, app) {
       make(
         'div',
         { id: 'emptyCatalog' },
-        make('p', {}, 'Start a new file or ',
-          make('button', { onclick: () => api.importMusic() }, 'paste a reply'), '.'),
+        make('button', { onclick: () => api.importMusic() }, 'Upload song'),
         keep.place.temporary &&
           make('p', {}, 'Download your work before closing this tab.'),
       ),
@@ -983,7 +985,13 @@ export async function createSpace(keep, app) {
     return create([draft], title, id)
   }
   $('newPiece').onclick = () => {
-    const l = starter ?? newFile()
+    // A first edit can still be waiting for its save. Only reuse a draft
+    // if it is still empty after capturing what is on the fretboard.
+    app.keep()
+    const l = [starter, lesson()].find((file) =>
+      singleFile(file) && !file.broken && file.items.length === 1 &&
+      placeholderTitle(toFile(file.items[0])),
+    ) ?? newFile()
     const draft = l.items[0]
     if (l === starter) save(l, 0)
     show(l.id)
@@ -1227,7 +1235,7 @@ export async function createSpace(keep, app) {
       app.keep()
       x = { ...pieceOf(entry), id: draft.id }
       if (draft.rest?.variationOf) x.rest = { ...x.rest, variationOf: draft.rest.variationOf }
-      if (!/^Lesson \d+$/.test(draft.title)) x.title = draft.title
+      if (!placeholderTitle(toFile(draft))) x.title = draft.title
       l.items[l.items.indexOf(draft)] = x
       adding = undefined
       save(l, 0)
@@ -1252,7 +1260,7 @@ export async function createSpace(keep, app) {
     filling = item()
     ask(what)
   }
-  $('fillLesson').onclick = () => startLesson('choose')
+  $('fillLesson').onclick = () => api.importMusic()
   function ask(what) {
     adding = what
     question()
@@ -1551,7 +1559,10 @@ export async function createSpace(keep, app) {
         ...(item() ? [last(pencil, 'Rename this', renameItem)] : []),
         ...(item() && !l.broken
           ? [
-              row('Copy version for agent', api.askAboutPiece),
+              ...(emptyLesson(toFile(item()))
+                ? [row('Write TAB or pick an example', () => startLesson('choose'))]
+                : [row('Upload song', () => api.importMusic())]),
+              row('Copy for agent', api.askAboutPiece),
               row('History', api.showHistory),
               last(plus, 'Save a copy', () => {
                 app.keep()
@@ -1673,7 +1684,10 @@ export async function createSpace(keep, app) {
       let l = lesson(query.get('lesson'))
       let selected = query.get('item')
       const home = !location.hash || ['#my-music', '#my-pieces'].includes(location.hash)
-      if (!link && home && !query.has('lesson') && !query.has('item') && !keep.place.importing) {
+      if (!link && !query.has('lesson') && !query.has('item') && !keep.place.importing &&
+        (keep.place.openUpload || (location.hash === '#paste' && !lessons.length))) {
+        l = newFile(true)
+      } else if (!link && home && !query.has('lesson') && !query.has('item') && !keep.place.importing) {
         const last = keep.prefs.get('lastPiece')
         let newest = -1
         for (const doc of lessons) {

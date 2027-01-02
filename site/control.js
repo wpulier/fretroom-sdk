@@ -1,5 +1,5 @@
 // The local bridge and authorized account clients share one set of controls.
-import { emptyLesson, variation } from './lesson-file.js'
+import { emptyLesson, placeholderTitle, variation } from './lesson-file.js'
 import {
   createMusicPiece,
   editPerformance,
@@ -242,7 +242,7 @@ export function connectControl({
         ...(draft && old.variationOf && { variationOf: old.variationOf }),
         ...createMusicPiece(music, {
           id: pieceId,
-          title: title ?? (draft && /^Lesson \d+$/.test(old.title) ? undefined : old?.title),
+          title: title ?? (placeholderTitle(old) ? undefined : old?.title),
         }),
       }
       if (parent) item = variation(doc.items, parent, item, title)

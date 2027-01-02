@@ -103,6 +103,7 @@ export function isInstructions(input) {
   const text = input.trim()
   return (
     text.startsWith('Fill this Fretroom version with the song I request.') ||
+    text.startsWith('Convert the guitar TAB or score I attach into Fretroom JSON.') ||
     text.startsWith(intro) ||
     /^https?:\/\/\S+\/SKILL\.md$/i.test(text) ||
     (text.includes('Be my guitar teacher. Fretroom is already built') &&
@@ -231,7 +232,7 @@ export function instructions({
       url +
       '#connect) or [Reconnect](' +
       url +
-      '#reconnect) for a lost connection. Explain what needs access in one sentence and wait. Respect Not now. Verify capabilities before claiming access, then resume the original request. Use list to find saved music and inspect the intended piece before editing. Never assume the last piece is the target. If no tools are available, keep using playable links. For existing music, ask the user to choose “Copy version for agent” and paste the result. Do not claim a save or sync you cannot verify.',
+      '#reconnect) for a lost connection. Explain what needs access in one sentence and wait. Respect Not now. Verify capabilities before claiming access, then resume the original request. Use list to find saved music and inspect the intended piece before editing. Never assume the last piece is the target. If no tools are available, keep using playable links. For existing music, ask the user to choose “Copy for agent” and paste the result. Do not claim a save or sync you cannot verify.',
     '## When I ask for music',
     'When I ask for music, demonstrate it immediately. Prefer comfortable positions, 60 BPM and a short repeatable exercise for beginners. Respect requested rhythm, fingering and techniques. Explain limitations honestly.',
     'In a connected studio, use list to find files, versions and folders by name. New files appear as standalone music. Use the file or version’s pieceId to rename or fill it. Use the current lesson only when it is the intended target. Disambiguate repeated titles by folder. Use the selected lesson’s own set, pieceId and rev even when it is linked from another folder. For a rename, call rename with name, set and latest rev. Include pieceId for a lesson, omit it for a folder. Keep IDs fixed and refresh list after each change. Use title for a new lesson and folderName only to create a new folder. To append a lesson, use the existing folder’s set. To fill an empty lesson, pass its set, pieceId and rev. Translate the request into playable notation and preserve any parts the user did not ask to change.',

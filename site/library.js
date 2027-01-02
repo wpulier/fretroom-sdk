@@ -1,7 +1,7 @@
 import { createMusicPiece } from './sdk/guitar.js'
 import { copyMessage, invitation, setup } from './ask.js'
 import { isInstructions, readReply, startsTab } from './handoff.js'
-import { content, displayName, emptyLesson, fromFile, toFile, variation } from './lesson-file.js'
+import { content, displayName, fromFile, placeholderTitle, toFile, variation } from './lesson-file.js'
 
 const $ = (id) => document.getElementById(id)
 const uid = () => 'p-' + crypto.getRandomValues(new Uint32Array(3)).join('-')
@@ -395,7 +395,11 @@ export async function installLibrary(space, app, keep) {
         return
       }
       open()
-      if (p) $('destination').value = 'replace'
+      if (p && target) {
+        target.explicit = true
+        destination.value = 'replace'
+      }
+      reply.focus()
     })
   }
   const copy = $('copyForAgent')
@@ -460,9 +464,13 @@ export async function installLibrary(space, app, keep) {
     })
     await space.publish(doc, id)
   })
-  let target, destinationId, fileName, valid, repair, original
+  let target, destinationId, fileName, valid, repair, original, pending
+  const reply = $('reply')
+  const destination = $('destination')
   function reset() {
     $('importError').textContent = ''
+    $('conversionStatus').textContent = ''
+    $('readMusic').hidden = !reply.value.trim()
     $('repairMusic').hidden =
       $('validMusic').hidden =
       $('exportMusic').hidden =
@@ -470,30 +478,46 @@ export async function installLibrary(space, app, keep) {
     valid = repair = original = undefined
   }
   function open(folderId) {
+    if (pending && !pending.direct) return
     destinationId = folderId ?? space.lesson?.id
     const p = current()
+    if (!pending && (p?.key !== target?.key || folderId || !dialog.open)) {
+      reply.value = ''
+      fileName = ''
+      reset()
+    }
     target = p && { ...p, rev: documentFor(p).rev, snapshot: content(pieceFor(p)) }
-    $('destination').querySelector('[value=replace]').disabled = !target
-    $('destination').querySelector('[value=variation]').disabled = !target
-    const add = $('destination').querySelector('[value=add]')
+    destination.querySelector('[value=replace]').disabled = !target
+    destination.querySelector('[value=variation]').disabled = !target
+    const add = destination.querySelector('[value=add]')
     add.disabled = !destinationId || space.isStandalone(destinationId)
     add.textContent = add.disabled ? 'Add to folder' : 'Add to ' + displayName(space.read(destinationId).name)
-    const draft = target && emptyLesson(pieceFor(target))
-    $('destination').querySelector('[value=replace]').textContent =
-      draft ? 'Fill ' + target.title : 'Update this piece'
-    $('destination').value = folderId ? 'add' : draft ? 'replace' : 'new'
+    destination.value = folderId ? 'add' : target?.empty ? 'replace' : 'new'
+    destination.hidden = !folderId && (target?.empty || (!target && add.disabled))
     if (!dialog.open) dialog.showModal()
-    $('reply').focus()
-    $('reply').select()
+    $('browseMusic').focus()
   }
   const error = (e) => {
     if (!dialog.open) open()
     $('importError').textContent = e.message
+    dialog.scrollTop = 0
     $('repairMusic').hidden = !repair
     $('exportMusic').hidden = !original
   }
   space.importMusic = open
   $('browseMusic').onclick = () => $('setFile').click()
+  $('copyConversion').onclick = guarded(async () => {
+    const ok = await copyMessage([
+      'Convert the guitar TAB or score I attach into Fretroom JSON. If no file is attached, ask for it first.',
+      'Use only my attachment. Preserve the written strings, frets, rhythm and tempo. Ask me about unclear or missing details.',
+      'Return a single .json file or fenced JSON block in this format, replacing the example with my music.',
+      '{"title":"Song title","music":{"kind":"events","bpm":80,"events":[{"notes":[{"string":1,"fret":2}],"duration":1}]}}',
+      'String 1 is high E, string 6 is low E. Durations are in beats. Use {"rest":true,"duration":1} for a one-beat rest.',
+    ].join('\n'))
+    $('conversionStatus').textContent = ok
+      ? 'Copied. Paste into your agent chat with your file, then open the JSON here.'
+      : 'Paste the instructions into your agent chat with your file.'
+  })
   function clipboardMusic(data) {
     const plain = data.getData('text/plain')
     if (/#v\d+=|\{/.test(plain)) return plain
@@ -509,12 +533,12 @@ export async function installLibrary(space, app, keep) {
     return links.length ? links.join('\n') : plain
   }
   document.addEventListener('paste', (event) => {
-    if (event.defaultPrevented || !event.clipboardData) return
+    if (pending || event.defaultPrevented || !event.clipboardData) return
     const box = $('reply')
     const inBox = event.target === box
     if (
       !inBox &&
-      (document.querySelector('dialog[open]') ||
+      (document.querySelector('dialog[open]:not(#musicDialog)') ||
         event.target.isContentEditable ||
         event.target.closest('textarea, input, select, [role=textbox]'))
     )
@@ -523,6 +547,7 @@ export async function installLibrary(space, app, keep) {
     if (inBox && text === event.clipboardData.getData('text/plain')) return
     if (
       !inBox &&
+      !dialog.open &&
       !isInstructions(text) &&
       !startsTab(text) &&
       !/#v\d+=|open in fretroom|"(?:kind|music|items|play|cues)"\s*:/i.test(
@@ -531,13 +556,14 @@ export async function installLibrary(space, app, keep) {
     )
       return
     event.preventDefault()
-    // Pasting on the stage is a shortcut to the same review step. Nothing is
-    // saved until Import music is pressed.
-    if (!inBox) open()
-    box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end')
+    // A paste anywhere in the upload dialog is reviewed before saving.
+    if (!dialog.open) open()
+    if (inBox) box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end')
+    else box.value = text
+    box.focus()
     box.dispatchEvent(new Event('input'))
   })
-  $('reply').oninput = () => {
+  reply.oninput = () => {
     fileName = ''
     reset()
   }
@@ -558,13 +584,11 @@ export async function installLibrary(space, app, keep) {
     reset()
   }
   async function save({ items, name }, direct) {
-    const mode = direct ? 'new' : $('destination').value
+    // A collection needs its own folder. Never replace a single draft with it.
+    const collection = items.length > 1 && target?.empty && destination.hidden && !target.explicit
+    const mode = direct || collection ? 'new' : destination.value
     let updating = mode === 'replace'
     const targeted = updating || mode === 'variation'
-    // Saving the initial preview turns it into a real draft. Remember
-    // which title was a placeholder before finishSave changes that state.
-    const placeholder =
-      space.preview && target?.empty && /^Untitled(?: \d+)?$/.test(target.title)
     // The user can paste immediately after naming a new lesson. Its first
     // save may finish while the dialog is open. Only accept the same draft.
     if (targeted && target?.empty) await space.finishSave(target.set)
@@ -602,7 +626,7 @@ export async function installLibrary(space, app, keep) {
     }
     if (mode === 'variation') saveVariation(target)
     else if (mode === 'replace') {
-      if (!placeholder && emptyLesson(pieceFor(target)) && !/^Lesson \d+$/.test(target.title))
+      if (target.empty && !placeholderTitle(pieceFor(target)))
         chosen.title = target.title
       if (target.variationOf) chosen.variationOf = target.variationOf
       chosen.id = target.id
@@ -678,15 +702,67 @@ export async function installLibrary(space, app, keep) {
         await space.restorePrior()
         toast('Previous version restored.')
       })
-      toast('Music updated.')
+      toast(target?.empty ? 'Song opened.' : 'Music updated.')
     }
     finishImport()
   }
-  async function read(direct = false) {
-    reset()
+  // Keep files out of the text editor. A closed dialog invalidates its
+  // validation, even if the user immediately opens another file.
+  function end(job) {
+    if (pending !== job) return
+    pending = undefined
+    $('uploadOptions').hidden = false
+    $('uploadProgress').hidden = true
+    $('closeUpload').disabled = false
+    $('readMusic').disabled = false
+    $('readMusic').hidden = !reply.value.trim()
+  }
+  dialog.addEventListener('cancel', (event) => {
+    if (pending?.saving) event.preventDefault()
+  })
+  dialog.addEventListener('close', () => {
+    if (pending && !dialog.open && !pending.saving && !pending.direct) end(pending)
+  })
+  async function commit(job, result) {
+    job.saving = true
+    $('closeUpload').disabled = true
+    $('uploadStep').textContent = 'Opening your music…'
+    await save(result, job.direct)
+  }
+  async function read({ direct = false, file, subset } = {}) {
+    if (pending) return
+    const job = pending = { direct }
+    const canceled = () => job !== pending || (!direct && !dialog.open)
+    let text = file ? '' : reply.value
+    if (!subset) reset()
     $('readMusic').disabled = true
     try {
-      const data = readReply($('reply').value)
+      if (!direct) {
+        $('uploadName').textContent = file?.name || fileName || 'Preparing your music'
+        $('uploadStep').textContent = 'Checking notes, timing and fingerings…'
+        $('uploadOptions').hidden = true
+        $('uploadProgress').hidden = false
+        dialog.scrollTop = 0
+        // Paint before the synchronous score parser and fingering planner run.
+        await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+        if (canceled()) return
+      }
+      if (subset) return await commit(job, subset)
+      if (file) {
+        fileName = file.name.replace(/\.[^.]+$/, '')
+        const attachment = 'For a PDF or photo, copy the instructions below and attach the file in your agent chat.'
+        if (/\.(pdf|png|jpe?g|webp|heic|gif)$/i.test(file.name) || /^(application\/pdf|image\/)/.test(file.type))
+          throw Error(attachment)
+        if (/\.zip$/i.test(file.name)) throw Error('Unzip the folder first, then choose a .json or TAB text file.')
+        if (file.size > 1000000) throw Error('Choose a file up to 1 MB.')
+        if (!file.size) throw Error('This file is empty. Choose a Fretroom JSON or six-line TAB file.')
+        text = await file.text()
+        if (canceled()) return
+        if (text.trimStart().startsWith('%PDF-')) throw Error(attachment)
+        if (/^PK\x03\x04|\0|\ufffd/.test(text))
+          throw Error('Choose a Fretroom JSON or plain text TAB file.')
+      }
+      const data = readReply(text)
       original = data
       const name = String(data.name || data.title || fileName || 'My music')
       const sectionTitle =
@@ -707,7 +783,7 @@ export async function installLibrary(space, app, keep) {
                 title: data.title || fileName || sectionTitle || undefined,
               }
             : data.music
-              ? { play: 'music', ...data }
+              ? { play: 'music', ...(fileName && { title: fileName }), ...data }
               : data,
       ]
       if (!Array.isArray(raw) || !raw.length || raw.length > 200)
@@ -739,10 +815,12 @@ export async function installLibrary(space, app, keep) {
           const pieceInPlayer = fromFile(item)
           if (pieceInPlayer.key === 'unknown') throw Error('Unsupported piece.')
           await app.validatePiece(item)
+          if (canceled()) return
           // Save the player's defaults on import, so a later edit to one
           // exercise doesn't rewrite every other exercise in its set.
           items.push(item.play === 'music' ? toFile(pieceInPlayer) : item)
         } catch (e) {
+          if (canceled()) return
           repair ??= piece
           errors.push('Piece ' + (i + 1) + ' · ' + e.message)
         }
@@ -753,41 +831,43 @@ export async function installLibrary(space, app, keep) {
         $('validMusic').textContent = 'Open ' + items.length + ' valid pieces'
         throw Error(errors.join('\n'))
       }
-      await save({ items, name }, direct)
+      await commit(job, { items, name })
     } catch (e) {
-      if (
-        !repair &&
-        /#v\d+=|\{/.test($('reply').value) &&
-        !isInstructions($('reply').value)
-      )
-        repair = $('reply').value.slice(0, 16000)
+      if (canceled()) return
+      if (!repair && /#v\d+=|\{/.test(text) && !isInstructions(text))
+        repair = text.slice(0, 16000)
       error(e)
-      $('reply').select()
+      if (!file && !subset) reply.select()
     } finally {
-      $('readMusic').disabled = false
+      end(job)
     }
   }
   $('readMusic').onclick = () => read()
-  $('validMusic').onclick = () => save(valid, false).catch(error)
-  async function file(input) {
-    if (!input) return
+  $('validMusic').onclick = () => read({ subset: valid })
+  function upload(files) {
+    if (pending || !files.length) return
     if (!dialog.open) open()
-    reset()
-    if (input.size > 1000000) return error(Error('Choose a file up to 1 MB.'))
-    fileName = input.name.replace(/\.[^.]+$/, '')
-    $('reply').value = await input.text()
-    await read()
+    if (files.length !== 1) {
+      reset()
+      return error(Error('Choose one file at a time.'))
+    }
+    read({ file: files[0] })
   }
   $('setFile').onchange = () => {
-    file($('setFile').files[0]).catch(error)
+    upload($('setFile').files)
     $('setFile').value = ''
   }
   for (const name of ['dragover', 'drop'])
     document.addEventListener(name, (e) => {
       if (!e.dataTransfer.types.includes('Files')) return
       e.preventDefault()
-      if (name === 'drop') file(e.dataTransfer.files[0]).catch(error)
+      if (document.querySelector('dialog[open]:not(#musicDialog)')) return
+      dialog.toggleAttribute('data-drag', name === 'dragover' && dialog.open)
+      if (name === 'drop') upload(e.dataTransfer.files)
     })
+  dialog.addEventListener('dragleave', (e) => {
+    if (!dialog.contains(e.relatedTarget)) dialog.removeAttribute('data-drag')
+  })
   resume()
   const accountRoute = keep.place.onStudio?.(space)
   const receive = async () => {
@@ -804,13 +884,17 @@ export async function installLibrary(space, app, keep) {
       if (!p || p.set !== query.get('lesson') || p.id !== query.get('item'))
         return toast('Open the copied version in its original browser to paste this song.')
       open()
-      $('destination').value = 'replace'
+      target.explicit = true
+      destination.value = 'replace'
+      reply.focus()
       return
     }
-    $('reply').value = hash
-    await read(true)
+    fileName = ''
+    reply.value = hash
+    await read({ direct: true })
   }
   addEventListener('hashchange', receive)
   await receive()
+  if (keep.place.openUpload) open()
   if (keep.place.copiedVersion && current()) showCopied(current(), current().title)
 }

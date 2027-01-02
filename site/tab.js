@@ -429,6 +429,13 @@ export function createTab(app) {
     const end = once ? duration + 1 : duration
     shapes = grips(cues, kind, planFingerings)
     notes = played ? written(cues, end, shapes) : []
+    // An empty draft doesn't run the TAB layout pass. Release the previous
+    // score and its hit targets as soon as we leave it.
+    if (!played && page.childElementCount) {
+      page.replaceChildren()
+      beats = []
+      plan = on = undefined
+    }
     over = notes.some((n) => n.palmMute) ? 32 : 17
     moves = [
       ...(played ? gestures(cues, end) : []),

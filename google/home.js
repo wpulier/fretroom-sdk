@@ -14,9 +14,9 @@ export function welcome(dialog, keep) {
   home.className = 'homeActions'
   home.innerHTML = `
     <div id="learn">
-      <button class="accent" id="startChat">Copy new version for agent</button>
-      <button id="openGuest">Continue as guest</button>
-      <p id="guestInfo">Saved in this browser. <button id="sync">Sign in to sync</button></p>
+      <button class="accent" id="startUpload">Upload song</button>
+      <button id="startChat">Copy for agent</button>
+      <p id="guestInfo"><button id="openGuest">Continue as guest</button> · <button id="sync">Sign in to sync</button></p>
     </div>
     <div id="offline" hidden>
       <a class="button accent" id="downloadPlayer" download>Download player (.zip)</a>
@@ -56,7 +56,7 @@ export function welcome(dialog, keep) {
     back.hidden = learn
     if (learn) {
       title.textContent = 'What do you want to play?'
-      info.textContent = 'Copy a blank version, paste it into your agent and tell it which song to add.'
+      info.textContent = 'Open Fretroom JSON or six-line TAB, or copy a prompt to ask your agent for a song.'
     } else if (login) {
       title.textContent = 'Sign in or sign up'
       info.textContent = 'Save your music and practice settings across devices. You choose which guest files to bring over.'
@@ -66,20 +66,31 @@ export function welcome(dialog, keep) {
     }
     if (dialog.open) title.focus()
   }
-  // A home-page copy always starts a fresh guest file. Never put the
-  // contents of somebody's last project on the clipboard implicitly.
+  find('#startUpload').onclick = () => {
+    place.openUpload = true
+    dialog.close()
+  }
+  // A repeat copy can target the same unchanged, blank guest file. Always
+  // construct an empty payload here. Never copy a prior project from storage.
   copy.onclick = async () => {
     copy.disabled = true
     try {
-      const names = new Set((await keep.list()).map((file) => file.name))
+      const files = await keep.list()
+      const saved = keep.prefs.get('agentDraft')
+      const previous = saved && files.find((file) =>
+        file.id === saved.set && file.rev === saved.rev && file.items?.length === 1 &&
+        file.items[0].id === saved.id && file.items[0].draft === true)
+      const names = new Set(files.map((file) => file.name))
       let title = 'Untitled'
       for (let n = 2; names.has(title); n++) title = 'Untitled ' + n
-      const set = 'file-' + crypto.randomUUID()
+      if (previous) title = previous.name
+      const set = previous?.id ?? 'file-' + crypto.randomUUID()
       const piece = {
-        id: 'item-' + crypto.randomUUID(), title, draft: true, play: 'notes',
+        id: previous?.items[0].id ?? 'item-' + crypto.randomUUID(), title, draft: true, play: 'notes',
         frets: Array(6).fill(null),
       }
-      const { rev } = await keep.put({ id: set, name: title, created: Date.now(), items: [piece] }, true)
+      const { rev } = previous ?? await keep.put({ id: set, name: title, created: Date.now(), items: [piece] }, true)
+      keep.prefs.set('agentDraft', { set, id: piece.id, rev })
       const ok = await copyMessage(invitation({
         url, piece, target: { set, fileName: title, pieceId: piece.id, rev },
       }))

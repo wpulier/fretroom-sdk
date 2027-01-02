@@ -232,6 +232,7 @@ try {
   await page.keyboard.press('Control+v')
   await page.locator('#musicDialog[open]').waitFor()
   await click('readMusic')
+  await page.locator('#importError:not(:empty)').waitFor()
   assert.match(await page.innerText('#importError'), /instructions for your AI/)
   assert.equal(await page.isVisible('#repairMusic'), false)
   await page.keyboard.press('Escape')

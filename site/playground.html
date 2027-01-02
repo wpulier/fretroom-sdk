@@ -410,7 +410,7 @@
             title="Drag to give the sheet more room, or less"
           ></div>
           <div id="parts" role="group" aria-label="Under the guitar"></div>
-          <span id="emptyLabel" hidden>TAB <span>Ask your agent to add a song here.</span></span>
+          <span id="emptyLabel" hidden>TAB</span>
           <div id="numbers">
             <label class="tick"
               ><input id="numbered" type="checkbox" /> Finger numbers</label
@@ -420,8 +420,8 @@
             </button>
           </div>
           <div id="lessonStart" hidden>
-            <button id="fillLesson" aria-haspopup="dialog">Add music</button>
-            <button id="copyForAgent" title="Copy this version so your agent can fill in the song">Copy version for agent</button>
+            <button id="fillLesson" aria-haspopup="dialog">Upload song</button>
+            <button id="copyForAgent" title="Paste into your agent and ask for a song or an edit">Copy for agent</button>
           </div>
           <div class="tools">
             <button id="editTab" hidden>Edit TAB</button>
@@ -684,18 +684,29 @@
       </div>
     </dialog>
     <dialog id="musicDialog" class="studioDialog" aria-labelledby="musicHeading">
-      <form method="dialog"><h2 id="musicHeading">Import music</h2><button aria-label="Close">✕</button></form>
-      <p>Paste a reply, music link or six-line TAB, or drop a music file here. Plain TAB plays in even eighth notes at 100 BPM. Use a timed score for other rhythms.</p>
-      <textarea id="reply" rows="6" aria-label="Music from chat" placeholder="Your music link or reply" spellcheck="false"></textarea>
-      <div class="actions">
-        <select id="destination" aria-label="Save to"><option value="new">My Pieces</option><option value="replace">Update this piece</option><option value="variation">Save as new version</option><option value="add">Add to current folder</option></select>
-        <button id="readMusic" class="accent">Import music</button><button id="browseMusic">Choose file</button>
+      <form method="dialog"><h2 id="musicHeading">Upload song</h2><button id="closeUpload" aria-label="Close">✕</button></form>
+      <div id="uploadProgress" role="status" hidden>
+        <strong id="uploadName"></strong>
+        <span id="uploadStep"></span>
       </div>
-      <p role="alert" id="importError"></p>
-      <div class="actions">
-        <button hidden id="repairMusic">Copy fix request</button>
-        <button hidden id="validMusic"></button>
-        <button hidden id="exportMusic">Download backup</button>
+      <div id="uploadOptions">
+        <select id="destination" aria-label="Save to"><option value="new">My Pieces</option><option value="replace">Update this piece</option><option value="variation">Save as new version</option><option value="add">Add to current folder</option></select>
+        <p role="alert" id="importError"></p>
+        <div class="actions">
+          <button hidden id="repairMusic">Copy fix request</button>
+          <button hidden id="validMusic"></button>
+          <button hidden id="exportMusic">Download backup</button>
+        </div>
+        <button id="browseMusic" aria-label="Choose file" aria-describedby="uploadFormats">
+          <span>Choose file</span> or drop it here
+          <small id="uploadFormats">Fretroom JSON (.json) or six‑line TAB (.txt, .tab, .md) · Up to 1 MB</small>
+        </button>
+        <p id="timingHint">JSON keeps timing. Plain TAB uses even eighth notes at 100 BPM.</p>
+        <label for="reply">Or paste music</label>
+        <textarea id="reply" rows="2" placeholder="Paste TAB, Fretroom JSON, an agent reply or a music link" spellcheck="false"></textarea>
+        <button id="readMusic" class="accent" hidden>Open song</button>
+        <p id="pdfHint">PDF or photo? Attach it in your agent chat. <button id="copyConversion">Copy instructions</button></p>
+        <span id="conversionStatus" role="status"></span>
       </div>
     </dialog>
     <dialog id="access" class="studioDialog" aria-labelledby="accessTitle">
