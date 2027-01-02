@@ -477,10 +477,9 @@ async function playground() {
   await p.click('#tools')
   await p.click('#json')
   await reads('C', 'C', 'E', 'E', 'G')
-  const neck = await p.locator('#stage').boundingBox()
   const before = await p.inputValue('#cues')
   assert.match(before, /\[null, 3, 2, 0, 1, 0\]/)
-  await p.mouse.click(neck.x + neck.width * 0.62, neck.y + neck.height * 0.5)
+  await on.tapFret(p, 3, 2)
   await p.waitForFunction(
     (before) => document.querySelector('#cues').value !== before,
     before,

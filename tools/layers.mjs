@@ -600,20 +600,19 @@ const checks = {
   async 'the cues of a diagram follow it'() {
     const p = await open('program=free')
     await p.click('#tools')
-    const box = await p.locator('#stage').boundingBox()
-    const tap = async (x) => {
+    const tap = async (fret) => {
       const before = await p.inputValue('#cues')
-      await p.mouse.click(box.x + box.width * x, box.y + box.height * 0.6)
+      await on.tapFret(p, 3, fret)
       await p.waitForFunction(
         (before) => document.querySelector('#cues').value !== before,
         before,
       )
     }
-    await tap(0.62)
+    await tap(2)
     await p.click('#kinds [aria-pressed=false]')
     await p.settled()
-    await tap(0.35)
-    await tap(0.62)
+    await tap(0)
+    await tap(2)
     return p
   },
   async 'the guitar and camera selectors above the practice controls'() {

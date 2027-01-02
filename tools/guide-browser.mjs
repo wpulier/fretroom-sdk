@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { preview } from 'vite'
 import { chromium } from 'playwright'
-import { settled } from './on-page.mjs'
+import { settled, tapFret } from './on-page.mjs'
 import { readFile } from 'node:fs/promises'
 
 const server = await preview({
@@ -208,6 +208,13 @@ try {
     ),
     4,
   )
+  await p.setViewportSize({ width: 1380, height: 920 })
+  await open('&program=free&view=neck')
+  await click('#tools')
+  await click('#json')
+  await tapFret(p, 3, 2)
+  assert.equal(await p.locator('#guideBoard [data-cell="3-2"]').count(), 1)
+  assert.equal(JSON.parse(await p.inputValue('#cues')).frets[3], 2)
   assert.deepEqual(errors, [])
   console.log(
     'PASS guide, phone and keyboard, lessons, restoration, layout privacy and practice rhythm',

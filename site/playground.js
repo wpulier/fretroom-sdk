@@ -1993,6 +1993,14 @@ function taps() {
     const { root, roles } = cast[0].set
     guitar.set({ root, roles })
   }
+  // Direct fret edits already changed the guitar. Publish that same pose
+  // to the guide without reloading the piece or resetting the camera.
+  if (still() && current.input === 'fret') {
+    program = guitar.program(cast, (clock, seen) => ({
+      camera: lens(clock.time, seen.camera),
+    }))
+    coach.regrip()
+  }
   editor.write(value, false)
   paper.write()
   keep()

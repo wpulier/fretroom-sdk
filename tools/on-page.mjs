@@ -1,6 +1,21 @@
 // What the checks of the Playground do on its page.
 import { catalog } from '../dist/pieces.js'
 
+// A fraction of the stage can hit a different (or unreachable) string
+// after a camera cut or when the practice guide changes the viewport.
+export async function tapFret(page, string, fret) {
+  const [x, y] = await page.evaluate(([s, f]) => {
+    const [x, y] = player.fretPoint(s, f)
+    const stage = document.querySelector('#stage').getBoundingClientRect()
+    return [stage.left + x, stage.top + y]
+  }, [string, fret])
+  await page.mouse.click(x, y)
+  await page.waitForFunction(([s, f]) =>
+    player.timeline().at(0).current?.contacts[6 - s].display === f,
+    [string, fret],
+  )
+}
+
 /** Waits until the piece that was asked for is on the stage. */
 export const settled = (page) =>
   page.waitForFunction(

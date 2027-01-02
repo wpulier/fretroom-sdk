@@ -788,6 +788,12 @@ export function createGuide(app, space, controls) {
   }
   return {
     bind,
+    regrip() {
+      index()
+      // Keep the tap coordinates fixed while entering a new grip.
+      if (coach.hidden) display = { ...display, closed: true }
+      visible()
+    },
     render,
     select,
     refresh,

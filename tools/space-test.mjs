@@ -2051,7 +2051,8 @@ const checks = {
     await p.settled()
     await p.click('#keep')
     await p.click('#lessons button >> text=Mine')
-    await p.until(async () => (await p.kept())[0]?.items.length, 'not kept')
+    // The named draft already has one blank row while its save is pending.
+    await p.until(async () => (await p.kept())[0]?.items[0]?.play === 'scale', 'scale not saved')
     const [{ items }] = await p.kept()
     const { play, root, type, way, guitar } = items[0]
     assert.deepEqual(
