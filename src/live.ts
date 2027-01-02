@@ -631,7 +631,9 @@ async function prepareTake(
             now && snapshot.playing
               ? Math.max(
                   raw.cursor() + 65 * snapshot.speed,
-                  target.at <= start ? target.at + sweep + 1 : 0,
+                  // A retry may be editing a future attack. Pulling it
+                  // forward would overlap the preceding grip and its bass.
+                  target.at <= start ? target.at + sweep + 1 : target.at,
                 )
               : target.at
           if (at >= limit) continue

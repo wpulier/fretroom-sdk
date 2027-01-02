@@ -468,13 +468,25 @@ const checks = {
       const seen = await watch(sel)
       const moved = new Set(seen.map(String)).size
       assert.equal(moved, 1, `${sel} must cut immediately`)
+      assert.equal(await p.isVisible('#trackHand'), sel === '[data-view=neck]')
     }
     await p.click('[data-view=neck]')
     await p.focus('#stage')
     await p.keyboard.press('+')
     const { orbit, roll, horizontal, target } = await p.evaluate(() => player.camera())
-    assert.deepEqual([orbit, roll, horizontal, target], [null, 0, true, null])
+    assert.deepEqual([orbit, roll, horizontal, target.slice(0, 2)], [null, 0, true, [0, 0]])
+    await p.evaluate(() => player.seek(9000))
+    const tracked = await p.evaluate(() => player.camera())
+    assert.notEqual(tracked.target[2], target[2])
+    await p.uncheck('#trackHand')
+    const fixed = await p.evaluate(() => player.camera())
+    assert.equal(fixed.target, null)
+    await p.evaluate(() => player.seek(0))
+    assert.deepEqual(await p.evaluate(() => player.camera()), fixed)
+    await p.check('#trackHand')
+    assert.deepEqual(await p.evaluate(() => player.camera().target), target)
     await p.choose('shape')
+    assert.ok(await p.isHidden('#trackHand'))
     const seen = await watch('#chord')
     assert.ok(
       new Set(seen.map(String)).size === 1,

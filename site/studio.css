@@ -628,6 +628,37 @@
     text-transform: capitalize;
   }
 }
+/* Keep a named loop clear of the tracking switch on a split screen. */
+@container room (700px <= width < 940px) {
+  #practiceRow:has(#tracking:not([hidden])) {
+    padding-inline: 8px;
+  }
+  #practiceRow:has(#tracking:not([hidden])) #showLayers {
+    width: 36px;
+    padding: 0;
+  }
+  #practiceRow:has(#tracking:not([hidden])) #showLayers > :not(:first-child) {
+    display: none;
+  }
+}
+@container room (width < 530px) {
+  .displaySettings:has(#tracking:not([hidden])):has(#shine:not([hidden])) {
+    display: contents;
+  }
+  #tracking {
+    margin-left: auto;
+  }
+  .displaySettings:has(#tracking:not([hidden])) :is(#shine, #named) {
+    order: 1;
+  }
+  .displaySettings:has(#tracking:not([hidden])) #shine {
+    /* Start a line for the label controls, with space for Octaves. */
+    flex-basis: calc(100% - 110px);
+  }
+  .displaySettings:has(#tracking:not([hidden])) #named {
+    margin-left: auto;
+  }
+}
 @media (max-width: 880px) {
   .space {
     padding-inline: 4px;

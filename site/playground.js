@@ -10,7 +10,9 @@ import {
 import { songs } from './songs.js'
 import { roots } from './scores.js'
 import { choicesOf, withChoices } from './fingering.js'
-import { camera as cameraAt, steadyHand, reach, scoreCamera } from './camera.js'
+import {
+  camera as cameraAt, handPath, reach, scoreCamera, steadyHand, trackedNeck,
+} from './camera.js'
 import { layers, shown, toggled, wear } from './layers.js'
 import { turning, fretting, strumming, playTab } from './turning.js'
 import { roomToSpare } from './workspace.js'
@@ -414,7 +416,13 @@ let guitar,
   bench = {}
 // The SDK already fits the neck to the available width. Applying the aspect
 // ratio again when the guide opens shrinks labels twice and moves the nut.
-const seenFrom = (looks, ...rest) => cameraAt(size(), looks, ...rest)
+const seenFrom = (looks, way, time) => cameraAt(size(), looks, way.fret, time)
+const trackHand = $('trackHand')
+trackHand.checked = space.prefs.get('camera.trackHand', true) !== false
+trackHand.onchange = () => {
+  space.prefs.set('camera.trackHand', trackHand.checked)
+  look()
+}
 const size = () => ({
   width: $('stage').clientWidth,
   height: $('stage').clientHeight,
@@ -436,9 +444,16 @@ function lens(time, seen = cast?.[0].set.camera, made = current, way = path) {
   if (!cued(made) && state.view !== 'neck') return seenFrom(state, way, time)
   const view = plain(made, seen),
     [higher, right] = state.turn
-  if (state.view === 'neck')
-    return { ...view, orbit: null, target: null, horizontal: true, roll: 0,
-      whole: false, autoFit: false, zoom: Math.max(.08, Math.min(6, (view.zoom ?? 1) * state.zoom)) }
+  if (state.view === 'neck') {
+    const overhead = {
+      ...view, orbit: null, target: null, horizontal: true, roll: 0,
+      whole: false, autoFit: false,
+      zoom: Math.max(0.08, Math.min(6, (view.zoom ?? 1) * state.zoom)),
+    }
+    return trackHand.checked && !cued(made) && way.neck
+      ? trackedNeck(size(), overhead, scale[state.kind], way.neck, time)
+      : overhead
+  }
   if (!higher && !right && state.zoom === 1) return view
   const [round, along] = view.orbit ?? [0, 0]
   return {
@@ -534,14 +549,18 @@ function follow({ cues, duration, input }, kind) {
   if (
     input !== 'fret' &&
     cues.some((c) => c.set?.frets?.some((f) => f !== null))
-  )
-    return steadyHand(cues, duration || 1, scale[kind])
+  ) {
+    return {
+      fret: steadyHand(cues, duration || 1, scale[kind]),
+      neck: duration && handPath(cues, duration, scale[kind], { overhead: true }),
+    }
+  }
   const [low, high] =
     input === 'fret'
       ? gripRange(cues)
       : (cues[0].set?.camera?.range ?? board.range)
   const middle = scale[kind] * (1 - 2 ** (-(low + high - 1) / 24))
-  return () => middle
+  return { fret: () => middle }
 }
 
 /* ------------------------------------------------------------ how it is played */
@@ -1246,6 +1265,8 @@ function showView(time) {
       ? undefined
       : state.view
   const group = $('views')
+  const hideTracking = view !== 'neck' || directed || !current || !path?.neck || cued(current)
+  if ($('tracking').hidden !== hideTracking) $('tracking').hidden = hideTracking
   if (group.dataset.active === (view ?? '')) return
   group.dataset.active = view ?? ''
   press(group, (b) => b.dataset.view === view)

@@ -124,6 +124,23 @@ async function lesson() {
   const { ok, issues } = await change
   assert.ok(ok, 'called off by a sound that came late: ' + issues[0]?.message)
 }
+// Even an immediate edit of a future grip must leave the ringing step
+// before it intact. The same path is used if a current edit misses its slot.
+{
+  const { player, until, arrive, answer } = await lesson()
+  arrive()
+  answer()
+  await until(600)
+  const before = player.arrangement.events
+  const target = before.find((event) => event.at === 1000)
+  const change = await player.edit(target.id, { chord: 'Am' }, { when: 'now' })
+  assert.ok(change.ok, JSON.stringify(change.issues))
+  assert.equal(change.at, target.at)
+  assert.deepEqual(
+    player.arrangement.events.map(({ at, duration }) => [at, duration]),
+    before.map(({ at, duration }) => [at, duration]),
+  )
+}
 // The player's own hand on the transport still calls it off.
 for (const act of ['pause', 'seek', 'play']) {
   const { player, until, arrive, answer } = await lesson()
