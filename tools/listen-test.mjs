@@ -23,7 +23,14 @@ try {
   assert.equal(await page.textContent('#play'), 'Play')
   const report = JSON.parse(readFileSync(join(root, 'analysis.json')))
   const tracks = page.locator('#tracks button')
-  const count = 2 + Number(!!report.takes.Commercial) + Number(!!report.takes.Programmed)
+  const trials = ['Samples', 'Physical', 'Learned'].filter(
+    (key) => report.takes[key],
+  )
+  const count =
+    2 +
+    Number(!!report.takes.Commercial) +
+    Number(!!report.takes.Programmed) +
+    trials.length
   assert.equal(await tracks.count(), count)
   assert.equal(report.anchor, 'Reference')
   assert.ok(report.comparisons.D)
@@ -42,6 +49,10 @@ try {
       () => document.querySelector('#seek').valueAsNumber > 0,
     ),
   )
+  for (let i = 2; i < count; i++) {
+    await tracks.nth(i).click()
+    assert.equal(await tracks.nth(i).getAttribute('aria-pressed'), 'true')
+  }
   await page.click('#play')
   if (report.comparisons.D.timing.length) {
     await page.click('#timing button')
@@ -83,10 +94,20 @@ try {
     document.querySelector('#export').click()
     return paper
   })
-  const result = ballot(mock, report)
-  assert.ok(['candidate', 'human'].includes(result.preference))
-  assert.equal(result.human.tone, 5)
-  assert.equal(result.repeat.tone, 5)
+  if (trials.length) {
+    // Exploratory auditions cannot be submitted as release evidence.
+    const { order, ratings } = JSON.parse(mock)
+    for (const key of trials) {
+      assert.equal(order.filter((k) => k === key).length, 1)
+      assert.equal(ratings[order.indexOf(key)].Tone, 5)
+    }
+    assert.throws(() => ballot(mock, report), /Missing comparison/)
+  } else {
+    const result = ballot(mock, report)
+    assert.ok(['candidate', 'human'].includes(result.preference))
+    assert.equal(result.human.tone, 5)
+    assert.equal(result.repeat.tone, 5)
+  }
   await page.setViewportSize({ width: 390, height: 844 })
   assert.ok(
     await page.evaluate(
