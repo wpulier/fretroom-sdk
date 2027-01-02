@@ -72,6 +72,7 @@ export type Press = {
   cover: number
   // Strings on the way to it that have to ring, where the finger passes them.
   ringing?: { x: number; y: number }[]
+  arch?: number
 }
 // The back of the neck is half an ellipse under the board. Its radius grows
 // toward the body, as in the Blender loft.
@@ -517,6 +518,12 @@ export function frettingPalm(
               over(k.copy(root).add(chord).distanceTo(f.path[3]) - 3, 1)) /
               2,
           )
+        // A long diagonal stretch can leave the side of the pad on a
+        // ringing string even though the bones clear it.
+        // Ask only the index for clearance. Forcing the far finger
+        // upright as well can roll the index underneath the palm.
+        if (f.i === 1 && g.arch)
+          must((w * g.arch * over(tip.y + 0.4, 0.04)) / 0.03)
         const lean = -tip.x
         const drop = -tip.y
         // Two strings fit under the last segment, so the finger can still arch
@@ -1884,12 +1891,21 @@ function needOf(o: Playing, grip: Shape, round: number, middle?: number): Need {
   for (const note of grip.kept ?? [])
     contact.set(digits[Number(note.finger)], stayingOn(o, note))
   const press = presses(still, contact)
-  for (const g of press.values())
+  // Only two independent pads reaching past an open wire need this
+  // constraint. A barre must stay flat.
+  const pair = [...press.values()].sort((a, b) => a.at.x - b.at.x)
+  const arch =
+    pair.length === 2 && !pair.some((p) => p.flat) && grip.open?.length
+      ? smooth((pair[0].at.z - pair[1].at.z - 70) / 25)
+      : 0
+  for (const g of press.values()) {
     g.ringing = heard(o, grip).flatMap((s) => {
       const { nut, saddle } = spec.paths[6 - s]
       const [x, y] = mix(nut, saddle, g.at.z / saddle[2])
       return x > g.at.x + 4 ? [{ x, y }] : []
     })
+    if (arch && g.ringing.length) g.arch = arch
+  }
   const space = round
     ? 0
     : 1 - closeToBody(spec, still.motions!, grip.fingers, capo ?? 0)

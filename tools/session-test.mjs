@@ -10,7 +10,43 @@ import {
 } from '../sdk/guitar.js'
 import { specs } from './hand-fixture.mjs'
 const { initial } = await import('../src/program.ts')
-const { checkPerformance } = await import('../src/live.ts')
+const { checkPerformance, prepareMusic } = await import('../src/live.ts')
+
+// The fallback is a planning default, never an edit. A failed second
+// attempt must leave the original diagnosis available to the author.
+{
+  const note = { string: 4, fret: 0 }
+  const tab = { kind: 'tab', events: [{ notes: [note] }] }
+  async function attempts(input, code = 'CONTACT') {
+    const styles = []
+    const first = { ok: false, issues: [{ code, eventId: 'first' }] }
+    const snapshot = structuredClone(input)
+    const result = await prepareMusic({
+      base: initial(),
+      plan: async ([source, defaults]) => {
+        assert.deepEqual(source, snapshot)
+        styles.push(defaults.style)
+        return styles.length === 1 ? first : { ok: false, issues: [] }
+      },
+    }, input)
+    assert.deepEqual(input, snapshot)
+    assert.deepEqual(result, first)
+    return styles
+  }
+  assert.deepEqual(await attempts(tab), [undefined, 'fingerstyle'])
+  assert.deepEqual(await attempts(tab, 'INVALID_INPUT'), [undefined])
+  for (const input of [
+    { ...tab, kind: 'events' },
+    { ...tab, style: 'pick' },
+    { ...tab, style: 'fingerstyle' },
+    { ...tab, style: 'hybrid' },
+    { ...tab, events: [{ notes: [note], stroke: 'up' }] },
+    { ...tab, events: [{ notes: [note], spreadMs: 0 }] },
+    { ...tab, events: [{ notes: [{ ...note, player: 'ring' }] }] },
+  ])
+    assert.deepEqual(await attempts(input), [undefined])
+  console.log('PASS TAB contact retry respects written picking and reports failed contacts')
+}
 const source = JSON.parse(readFileSync('examples/session-study.json')).items[0]
 const changed = editPerformance(source, [
   { section: 'shape', event: 'third', occurrence: 2, patch: { notes: [65] } },
@@ -198,6 +234,66 @@ const instrument = {
     }
   },
 }
+// A slow draw makes a paused seek expensive. Exercise both a one-shot
+// take and a loop beyond the short-loop buffer limit at practice speed.
+for (const loop of [false, [0, 40000], [500, 20000]]) {
+  const calls = []
+  let clock
+  const session = createPerformanceSession({
+    ...instrument,
+    audioState: () => 'running',
+    async prepare(input) {
+      const { arrangement } = resolveMusic(input)
+      return {
+        ok: true,
+        player: {
+          arrangement,
+          duration: arrangement.duration,
+          snapshot: () => clock,
+          restore(c) {
+            calls.push('restore')
+            clock = c
+          },
+          handoffTime: () => 15120,
+          resumeLoop: (a, b, at, rate) => calls.push([[a, b], at, rate]),
+          resumeTake: (at, rate) => calls.push([false, at, rate]),
+          pause: () => calls.push('pause'),
+          play: () => calls.push('play'),
+          destroy() {},
+        },
+      }
+    },
+  })
+  const tab = {
+    kind: 'tab', timebase: 'ms', instrument: 'electric', style: 'pick',
+    events: [
+      { at: 0, duration: 15100, notes: [{ string: 3, fret: 0 }] },
+      { at: 15100, duration: 24900, notes: [{ string: 4, fret: 0 }] },
+    ],
+  }
+  assert.ok((await session.apply(tab, 'open')).ok)
+  clock = { loop, playing: true, time: 15000, caption: '', speed: 0.8 }
+  calls.length = 0
+  // The audio clock has crossed the onset at 15100. The current picture
+  // still shows the earlier note. Changing hands must not wait for a paint.
+  const paint = setTimeout(() => { clock.time = 15200 }, 0)
+  try {
+    assert.ok((await session.apply({ ...tab, style: 'hybrid' })).ok)
+    assert.equal(clock.time, 15000)
+  } finally {
+    clearTimeout(paint)
+  }
+  const buffered = loop && loop[1] === 20000
+  assert.deepEqual(calls, [[loop, buffered ? 15000 : 15120, 0.8]])
+  if (!buffered) {
+    calls.length = 0
+    clock.time = 15200
+    assert.ok((await session.apply({ ...tab, instrument: 'acoustic' })).ok)
+    assert.deepEqual(calls, ['pause', 'restore', 'play'])
+  }
+  session.destroy()
+}
+console.log('PASS picking handoff keeps the audio clock, practice speed and loop')
 const session = createPerformanceSession(instrument)
 assert.ok((await session.validate(source)).ok)
 assert.ok((await session.apply(source)).ok)

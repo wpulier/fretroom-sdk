@@ -170,10 +170,54 @@ try {
   assert.equal(await page.getByText('Copy for AI', { exact: true }).count(), 0)
   assert.equal(await page.innerText('#connect'), 'Browser')
   assert.ok(await page.isVisible('#kinds'))
+  // The library and editor can leave a narrow stage on a wide desktop.
+  // Measure the real controls without making the renderer resize its canvas.
+  const covered = await page.evaluate(() => {
+    const scene = document.createElement('div')
+    scene.className = 'scene'
+    scene.style.cssText = 'position:fixed;visibility:hidden;top:0;left:0'
+    const over = document.querySelector('.scene .over').cloneNode(true)
+    const views = over.querySelector('#views')
+    views.hidden = false
+    scene.append(over)
+    document.body.append(scene)
+    try {
+      return [500, 540, 580, 620, 660, 700].filter((width) => {
+        scene.style.width = width + 'px'
+        const kind = over.querySelector('#kinds').getBoundingClientRect()
+        const camera = views.getBoundingClientRect()
+        return camera.top !== kind.top || camera.height > kind.height ||
+          camera.right > scene.getBoundingClientRect().right
+      })
+    } finally {
+      scene.remove()
+    }
+  })
+  assert.deepEqual(covered, [], 'camera controls cover the hands')
   const guitar = async (kind) => {
+    // State can switch instruments before WebGL presents even one frame
+    // of the new guitar. A cached score must still report that it is loading.
+    const changed = await page.evaluate((next) => {
+      if (player.instrument() === next || document.querySelector('#views').hidden)
+        return false
+      const ctx = document.querySelector('#stage canvas').getContext('2d')
+      const draw = ctx.drawImage
+      window.presented = false
+      ctx.drawImage = function (...args) {
+        const result = draw.apply(this, args)
+        if (player.instrument() === next) {
+          window.presented = true
+          delete this.drawImage
+        }
+        return result
+      }
+      return true
+    }, kind)
     await page.click('[data-kind="' + kind + '"]')
     await page.waitForFunction((kind) => player.instrument() === kind, kind)
     await settled(page)
+    if (changed)
+      assert.ok(await page.evaluate(() => window.presented), 'Still showing the previous guitar')
   }
   await guitar('electric')
   if (!process.env.FLAT) {
@@ -211,7 +255,19 @@ try {
   assert.equal(await page.locator('#mode').count(), 0)
   assert.equal(await page.evaluate(() => player.instrument()), 'electric')
   const initial = (await music())[0].items[0]
+  // A long TAB can contain thousands of SVG elements. Ticking the fine
+  // counter must not replace its children and invalidate the score.
+  const counter = await page.evaluateHandle(
+    () => document.querySelector('#millis').firstChild,
+  )
   await page.evaluate(() => player.seek(2000))
+  assert.equal(await page.textContent('#millis'), '2000 ms')
+  assert.ok(
+    await counter.evaluate(
+      (text) => text === document.querySelector('#millis').firstChild,
+    ),
+  )
+  await counter.dispose()
   await guitar('acoustic')
   assert.ok(Math.abs((await page.evaluate(() => player.time())) - 2000) < 2)
   assert.deepEqual((await music())[0].items, [initial])

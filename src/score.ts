@@ -36,6 +36,7 @@ export type Attack = {
   room?: number
   crowded?: boolean
   sweep?: Stroke['sweep']
+  articulation?: Stroke['articulation']
   type: string
   recording?: number
   speed?: number
@@ -170,6 +171,23 @@ export function* scoring(
         new Set(strings).size !== strings.length
       )
         throw RangeError('Invalid string pattern')
+      for (const s of strings)
+        if (!order.includes(s)) throw RangeError('Invalid action string')
+      if (a.type === 'strum' && a.articulations !== undefined) {
+        const map = a.articulations
+        if (
+          !map ||
+          typeof map !== 'object' ||
+          Array.isArray(map) ||
+          Object.entries(map).some(
+            ([s, value]) =>
+              !/^[1-6]$/.test(s) ||
+              !strings.includes(+s) ||
+              (value !== 'dead' && value !== 'harmonic'),
+          )
+        )
+          throw RangeError('Invalid strum articulation')
+      }
       if (a.type === 'mute') stops.push({ at, strings })
       const size = strings.filter((s) => state.frets[6 - s] !== null).length
       const strokeTime = (i: number) =>
@@ -179,7 +197,6 @@ export function* scoring(
       const sweepDuration = size > 1 ? strokeTime(size - 1) : 0
       let count = 0
       for (const s of strings) {
-        if (!order.includes(s)) throw RangeError('Invalid action string')
         if (a.type === 'mute') {
           events.push({ at, s })
           continue
@@ -203,8 +220,10 @@ export function* scoring(
               : strokeTime(count) - strokeTime(count - 1)
         const speed = interval ? Math.sqrt(22 / Math.max(6, interval)) : 1
         count++
+        const articulation =
+          a.type === 'strum' ? a.articulations?.[s] : undefined
         const limit =
-          a.type === 'dead'
+          (articulation ?? a.type) === 'dead'
             ? start + Math.min(a.duration ?? 75, 120)
             : a.duration
               ? start + a.duration
@@ -240,6 +259,7 @@ export function* scoring(
               ? { finger: prev.fingers[s] ?? 1, fret: prev.frets[6 - s]! }
               : undefined,
           type: a.type,
+          articulation,
           skip: a.type === 'hammer' ? 0.043 : a.type === 'pull' ? 0.022 : 0,
         }
         events.push({ at: start, s, voice })
@@ -273,7 +293,12 @@ export function* scoring(
         )
         voice.missed = voice.release.energy === 0
       }
-      const atContact = touchAt(st, s, voice.velocity, voice.type)
+      const atContact = touchAt(
+        st,
+        s,
+        voice.velocity,
+        voice.articulation ?? voice.type,
+      )
       if (atContact.contact === 'hover') voice.recording = st.capo
       voice.end = Math.min(voice.end, duration)
       ends.set(voice, voice.end)
@@ -585,7 +610,13 @@ export function* scoring(
     loop: ClockState['loop'] = false,
   ): Pick<
     Playing,
-    'strokes' | 'transition' | 'damping' | 'palm' | 'arm' | 'legato' | 'places'
+    | 'strokes'
+    | 'transition'
+    | 'damping'
+    | 'palm'
+    | 'arm'
+    | 'legato'
+    | 'places'
   > {
     const plan = palmAt(time)
     const damping = plants.flatMap(({ at, string, player, lead, release }) => {
@@ -613,6 +644,7 @@ export function* scoring(
       strokes.push({
         string: v.s,
         type: v.type,
+        articulation: v.articulation,
         velocity: v.velocity,
         release: v.release,
         sweep: v.sweep,
@@ -808,7 +840,8 @@ export function* scoring(
   if (pressureTrack)
     for (const v of voices) {
       const contactAt = (t: number) =>
-        touchAt(seq.sample(t), v.s, v.velocity, v.type).contact
+        touchAt(seq.sample(t), v.s, v.velocity, v.articulation ?? v.type)
+          .contact
       const initial = contactAt(v.at)
       if (initial !== 'pressed' && initial !== 'hover') continue
       let left = v.at
@@ -834,14 +867,16 @@ export function* scoring(
         if (key.at >= v.end) break
       }
     }
-  // On a repeated picking pattern the final stroke can still be ringing
-  // as the thumb prepares the first one. Only carry unbounded plucks on
-  // a single unchanged grip. Mutes, explicit lengths and edits win.
+  // A repeated pattern can begin between beats. Let its final stroke
+  // ring up to the first attack on the next pass. Only carry unbounded
+  // strokes on one grip. Mutes, articulations and explicit lengths win.
   const tail = cues.every(
     (cue, i) =>
       (!i || !cue.set) &&
       (cue.actions ?? []).every(
-        (a) => a.type === 'pluck' && a.duration === undefined,
+        (a) =>
+          (a.type === 'pluck' || (a.type === 'strum' && !a.articulations)) &&
+          a.duration === undefined,
       ),
   )
     ? Math.min(400, voices.find((v) => !v.missed)?.at ?? 0)
@@ -879,7 +914,14 @@ export interface MutableProgram extends Program {
   // performance even if the GPU delivers no animation frames for several beats.
   redraw(): void
   resumeLoop(from: number, to: number, at: number, rate: number): Promise<void>
-  loopBuffer?: (from: number, to: number, speed: number) => Promise<AudioBuffer>
+  resumeTake(at: number, rate: number): Promise<void>
+  handoffTime(): number
+  loopBuffer?: (
+    from: number,
+    to: number,
+    speed: number,
+    repeat?: boolean,
+  ) => Promise<AudioBuffer>
   replace(next: Score, boundary: number): void
   cursor(): number
   /** Counts the changes of transport that call off an edit. */
@@ -912,7 +954,7 @@ export function scheduleAudio(
       start > v.at ? seq.sample(v.at) : startState,
       v.s,
       intensity,
-      v.type,
+      v.articulation ?? v.type,
       v.direction,
       v.player,
       v.speed,
@@ -935,7 +977,7 @@ export function scheduleAudio(
       pitchAt(start),
       intensity,
       true,
-      v.type,
+      v.articulation ?? v.type,
       duration,
       touch,
     )
@@ -960,15 +1002,42 @@ export function scheduleAudio(
         : 0
     const off =
       time + (Math.min(end, lifted ?? end) - start) / (1000 * speed) + carry
-    const struck =
-      (lifted ?? end) === v.end &&
-      seq.voices.some((w) => w !== v && w.s === v.s && w.at === v.end)
+    // Only an actual restrike can pre-damp a ringing string. Look at the
+    // verified voices, not rehearsal strokes or the last displayed pose.
+    // An attack beyond this playback range may not be heard at all.
+    let next: Attack | undefined
+    if ((lifted ?? end) === v.end && end < to) {
+      for (let i = after(seq.voices, end, true); i < seq.voices.length; i++) {
+        const w = seq.voices[i]
+        if (w.at !== end) break
+        if (w.s === v.s) {
+          next = w
+          break
+        }
+      }
+    }
+    // A pad absorbs the old vibration while loading. Leave time for the
+    // attack of a very short note, including after seeking into its tail.
+    const plant =
+      next?.release && next.type === 'pluck' && lifted === undefined
+        ? Math.min(
+            loadTime({
+              string: v.s,
+              age: 0,
+              type: next.type,
+              player: next.player,
+              hybrid: next.hybrid,
+            }) /
+              (speed * 1000),
+            Math.max(0, (off - time - 0.016) * 0.4),
+          )
+        : 0
     const ends = !loop && end === seq.duration && lifted === undefined
     bank.damp(
       n,
-      off,
-      struck
-        ? fades.struck
+      off - plant,
+      next
+        ? Math.max(fades.struck, plant / 3)
         : ends
           ? fades.last
           : v.f > startState.capo
@@ -982,6 +1051,9 @@ export function transport(
   host: {
     sound?: Sound
     progressive?: boolean
+    slowFrames?(): boolean
+    requestFrame?(advance: () => void): number
+    largeBuffer?: boolean
     owns?(): boolean
     claim(cancel: () => void): void
     guard(): void
@@ -996,6 +1068,10 @@ export function transport(
   },
 ): MutableProgram {
   const { duration } = seq
+  // Schedule a fresh start ahead of the audio device's next callback.
+  const audioLead = 0.045
+  const animate = (advance: () => void) =>
+    host.requestFrame?.(advance) ?? requestAnimationFrame(advance)
   let revise: ((next: Score, boundary: number) => void) | undefined
   let cursor = () => time
   let time = 0,
@@ -1017,6 +1093,7 @@ export function transport(
   let background: ReturnType<typeof setTimeout> | undefined
   let stopWatching: (() => void) | undefined
   const position = () => (clip || (playing && hidden()) ? cursor() : time)
+  let transfer = position
   const snapshot = (): ClockState => ({
     time: position(),
     speed,
@@ -1033,6 +1110,7 @@ export function transport(
     buffering = false
     revise = undefined
     cursor = () => time
+    transfer = position
     playing = false
     cancelAnimationFrame(frame)
     clearTimeout(background)
@@ -1085,41 +1163,103 @@ export function transport(
     const token = generation
     const sound = seq.voices.length ? host.sound : undefined
     playing = true
+    function finish(last: number) {
+      stopWatching?.()
+      playing = false
+      draw(duration, last, true)
+      if (token !== generation) return
+      for (const fn of [...ends]) {
+        try {
+          fn()
+        } catch (error) {
+          console.error(error)
+        }
+      }
+    }
+    // A severely delayed renderer cannot reliably feed the streaming
+    // scheduler. Bound the output at 48 kHz stereo float, the number
+    // of attacks and the number of decoded recordings independently.
+    // Keep the small budget for loops and unknown memory capacity.
+    const slow = !!host.slowFrames?.()
+    const large = !loop && host.largeBuffer
+    const fits = large
+      ? 8 * Math.ceil((48 * duration) / speed) <= 64 * 1024 ** 2 &&
+        seq.voices.length <= 1024
+      : duration / speed <= 45000 && seq.voices.length <= 512
+    const bufferedTake =
+      api.loopBuffer &&
+      slow &&
+      fits &&
+      new Set(
+        seq.voices.map((v) => [v.kind, v.s, v.recording ?? v.f].join(':')),
+      ).size <= (large ? 64 : 24)
     if (
       sound &&
-      loop &&
       api.loopBuffer &&
-      (loop[1] - loop[0]) / speed <= 30000
+      (bufferedTake || (loop && (loop[1] - loop[0]) / speed <= 30000))
     ) {
-      const [from, to] = loop
+      const repeat = !!loop
+      const [from, to] = loop || [0, duration]
       const span = to - from
       buffering = true
       try {
         sound.unlock()
         const [buffer] = await Promise.all([
-          api.loopBuffer(from, to, speed),
+          api.loopBuffer(from, to, speed, repeat),
           sound.ctx.state === 'running' ? undefined : sound.ctx.resume(),
+          host.ready?.(),
         ])
         if (token !== generation) return
         const source = sound.ctx.createBufferSource()
         source.buffer = buffer
-        source.loop = true
+        source.loop = repeat
         source.connect(sound.output!)
-        const origin = sound.now
-        const offset = ((ms - from) / span) * buffer.duration
+        // A pickup can start after beat zero. Play the initial rest once.
+        // On later passes the previous grip rings into that interval. Only
+        // the loop region counts toward the score period, to the sample.
+        let period = buffer.duration
+        if (repeat && seq.tail && from === 0 && to === duration) {
+          const extra = Math.floor(
+            (seq.tail * buffer.sampleRate) / (1000 * speed),
+          )
+          source.loopStart = extra / buffer.sampleRate
+          period = (buffer.length - extra) / buffer.sampleRate
+        }
+        const offset = ((ms - from) / span) * period
+        // A one-shot take needs the same lead as the streaming scheduler
+        // at score zero. Keep seeks, replacements and loop handoffs immediate.
+        const origin = sound.now + (!repeat && ms === 0 ? audioLead : 0)
         source.start(origin, offset)
         clip = source
         buffering = false
         // Follow the exact buffer duration (including sample rounding).
-        const phase = () =>
-          (Math.max(0, sound.now - origin) + offset) / buffer.duration
-        cursor = () => from + (phase() % 1) * span
+        const elapsed = () => sound.now - origin
+        const phase = () => (Math.max(0, elapsed()) + offset) / period
+        cursor = () =>
+          from + (repeat ? phase() % 1 : Math.min(1, phase())) * span
         let pass = 0,
           last = ms - 0.0001
+        function complete() {
+          if (token !== generation || clip !== source) return
+          cancelAnimationFrame(frame)
+          source.onended = null
+          source.disconnect()
+          clip = undefined
+          cursor = () => time
+          finish(last)
+        }
+        if (!repeat) source.onended = complete
         function followLoop() {
-          if (token !== generation) return
+          if (token !== generation || clip !== source) return
           if (hidden()) return
+          // The cursor is clamped to zero during the lead. Deliver the
+          // first attack only when the buffer starts, even after a stall.
+          if (elapsed() < 0) {
+            frame = animate(followLoop)
+            return
+          }
           const lap = Math.floor(phase())
+          if (!repeat && lap >= 1) return complete()
           if (lap !== pass) {
             last = from - 0.0001
             pass = lap
@@ -1127,7 +1267,7 @@ export function transport(
           const at = cursor()
           draw(at, last)
           last = at
-          if (token === generation) frame = requestAnimationFrame(followLoop)
+          if (token === generation) frame = animate(followLoop)
         }
         if (typeof document !== 'undefined') {
           const changed = () => {
@@ -1142,8 +1282,13 @@ export function transport(
         return
       } catch (error) {
         if (token !== generation) return
-        cancel()
-        throw error
+        if (!large || clip) {
+          cancel()
+          throw error
+        }
+        // A browser may refuse a large allocation despite the device hint.
+        // Nothing has played yet. Fall through to the streaming scheduler.
+        buffering = false
       }
     }
     const ready = host.ready?.()
@@ -1151,18 +1296,21 @@ export function transport(
       await ready
       if (token !== generation) return
     }
+    // A slow renderer may block the first animation callback for seconds.
+    // Decode the entire first scheduling window before starting the clock.
+    const minimum = slow ? 6000 : 1000
     if (sound) {
       try {
         sound.unlock()
         await Promise.all([
           ready,
-          sound.ctx.resume(),
+          handoff && sound.ctx.state === 'running' ? undefined : sound.ctx.resume(),
           ...seq.voices
             .filter(
               (v) =>
                 !host.progressive ||
-                (v.at < time + 1000 * speed && v.end > time) ||
-                (loop && v.at < loop[0] + 1000 * speed && v.end > loop[0]),
+                (v.at < time + minimum * speed && v.end > time) ||
+                (loop && v.at < loop[0] + minimum * speed && v.end > loop[0]),
             )
             .map((v) => sound.load(v.kind, v.s, v.recording ?? v.f)),
         ])
@@ -1177,7 +1325,9 @@ export function transport(
     }
     const now = () => (sound ? sound.now : performance.now() / 1000)
     let begin = time,
-      origin = now() + (sound ? 0.045 : 0),
+      // The existing clock is already running during a handoff. Adding
+      // the fresh-start lead here would lose time on every change of hand.
+      origin = now() + (sound && !handoff ? audioLead : 0),
       last = begin - 0.0001,
       queued = false
     const end = loop ? loop[1] : duration
@@ -1185,30 +1335,28 @@ export function transport(
     let scheduled = -Infinity,
       nextScheduled = -Infinity,
       loading = false
+    // Keep the first part of the score on the audio thread while the renderer
+    // warms up. Later edits can still cancel future voices at their boundary.
+    let ahead = minimum
     const windowMs = () =>
       host.progressive
-        ? Math.max((hidden() ? 2000 : 280) * speed, 100)
+        ? Math.max((hidden() ? Math.max(2000, ahead) : ahead) * speed, 100)
         : Infinity
     function fill(at: number) {
       if (!sound || loading || scheduled >= end) return true
       let until = Math.min(end, at + windowMs())
       if (until <= scheduled) return true
       if (host.progressive) {
+        const preload = Math.min(
+          end,
+          at + Math.max(hidden() ? 5000 : 2200, 2 * ahead) * speed,
+        )
         const upcoming = seq.voices
           .slice(
             after(seq.voices, scheduled, true),
-            after(
-              seq.voices,
-              Math.min(end, at + (hidden() ? 5000 : 2200) * speed),
-              true,
-            ),
+            after(seq.voices, preload, true),
           )
-          .filter(
-            (v) =>
-              v.end > begin &&
-              v.at >= scheduled &&
-              v.at < Math.min(end, at + (hidden() ? 5000 : 2200) * speed),
-          )
+          .filter((v) => v.end > begin && v.at >= scheduled && v.at < preload)
         const missing = upcoming.filter(
           (v) =>
             !sound.bank.has(sound.sample(v.kind, v.s, v.recording ?? v.f).file),
@@ -1262,6 +1410,19 @@ export function transport(
       playing && !buffering
         ? Math.min(end, begin + Math.max(0, now() - origin) * speed * 1000)
         : time
+    // A switch can arrive between frames. Follow sounds already on the
+    // audio thread, but never skip the first attack still waiting to be
+    // scheduled, even if a draw lasted longer than the scheduling window.
+    transfer = () => {
+      const at = cursor()
+      if (queued && loop && at >= end) {
+        const over = begin + (now() - origin) * speed * 1000 - end
+        return Math.min(loop[0] + over, nextScheduled)
+      }
+      if (!sound || scheduled >= at) return at
+      const next = seq.voices[after(seq.voices, scheduled, true)]
+      return next ? Math.min(at, next.at) : at
+    }
     resuming = false
     revise = (next, boundary) => {
       if (loading) throw Error('Waiting for samples')
@@ -1306,12 +1467,35 @@ export function transport(
     }
     function tick() {
       if (token !== generation) return
-      const stopAt = origin + (end - begin) / (speed * 1000)
-      if (now() < origin) {
+      const clock = now()
+      if (clock < origin) {
         scheduleTick()
         return
       }
-      let cursor = begin + Math.max(0, now() - origin) * speed * 1000
+      let cursor = begin + (clock - origin) * speed * 1000
+      if (sound && host.progressive && !queued && scheduled < end) {
+        // A frame can arrive after the entire scheduled window. Starting
+        // overdue sources in the past bunches them together. Waiting at the
+        // first *missing sample* instead would silently drop decoded attacks
+        // before it. Resume on the first unscheduled attack, keeping its chord
+        // and all subsequent intervals intact. Written rests can pass freely.
+        const frameMs = (cursor - last) / speed
+        const next =
+          scheduled < cursor
+            ? seq.voices[after(seq.voices, scheduled, true)]
+            : undefined
+        if (next && next.at < end && next.at < cursor) {
+          origin = clock + audioLead - (next.at - begin) / (speed * 1000)
+          cursor = Math.max(begin, last, next.at - 45 * speed)
+        }
+        // Retain a second of decoded attacks on the audio thread even
+        // late in a long performance. Grow the window on slow displays.
+        ahead = Math.min(
+          slow || host.slowFrames?.() ? 12000 : 2000,
+          Math.max(minimum, 3 * frameMs, ahead * 0.99),
+        )
+      }
+      const stopAt = origin + (end - begin) / (speed * 1000)
       if (!fill(cursor)) return
       if (
         loop &&
@@ -1335,18 +1519,7 @@ export function transport(
       }
       if (cursor >= end) {
         if (!loop) {
-          stopWatching?.()
-          playing = false
-          draw(end, last, true)
-          if (token !== generation) return
-          for (const fn of [...ends]) {
-            try {
-              fn()
-            } catch (error) {
-              console.error(error)
-            }
-          }
-          return
+          return finish(last)
         }
         // Deliver the end of the last interval even if the display was
         // suspended over a release. Loop ranges are half-open.
@@ -1373,7 +1546,7 @@ export function transport(
     }
     function scheduleTick() {
       if (hidden()) background = setTimeout(tick, 120)
-      else frame = requestAnimationFrame(tick)
+      else frame = animate(tick)
     }
     if (sound && typeof document !== 'undefined') {
       const changed = () => {
@@ -1416,6 +1589,13 @@ export function transport(
       setSpeed(rate)
       return play(at, false, true)
     },
+    resumeTake(at, rate) {
+      host.guard()
+      if (!inRange(at, 0, duration)) throw RangeError('Invalid cursor')
+      setSpeed(rate)
+      setLoop(false)
+      return play(at, false, true)
+    },
     get generation() {
       return generation - resumed
     },
@@ -1423,6 +1603,7 @@ export function transport(
       return playing && (buffering || resuming)
     },
     cursor: () => cursor(),
+    handoffTime: () => transfer(),
     replace(next, boundary) {
       host.guard()
       if (next.duration !== duration)
@@ -1473,7 +1654,7 @@ export function transport(
         cancelAnimationFrame(frame)
         playing = !media.paused && !media.ended
         draw(media.currentTime * 1000 - offset)
-        if (playing) frame = requestAnimationFrame(sync)
+        if (playing) frame = animate(sync)
       }
       const events = [
         'playing',

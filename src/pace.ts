@@ -19,6 +19,9 @@ export class Pace {
   private count = 0
   private time = 0
   private late = 0
+  private blocked = 0
+  private blockedTime = 0
+  private stalled = 0
   // How many good rounds until more pixels are tried, and how many have passed.
   private patience = 5
   private good = 0
@@ -33,20 +36,53 @@ export class Pace {
   /** Pictures that are not drawn, or wait for a program, say nothing about speed. */
   forget() {
     this.count = this.time = this.late = 0
+    this.blocked = this.blockedTime = this.stalled = 0
   }
   /** A picture begins. Our own work on the one before it took `work` ms. */
-  picture(now: number, work: number) {
+  picture(now: number, work: number, copy = 0, fading = false) {
     const gap = now - this.prior
     this.prior = now
-    if (gap > 250) return this.forget()
+    // A blend still pays for both shadow modes. Keep the trial open and
+    // measure the new mode only once the blend is complete.
+    if (fading) return this.forget()
+    // The canvas copy can wait for the GPU. Its time is included in work,
+    // so a frame spent mostly in that call can look CPU-bound. Exclude idle
+    // time and require sustained waits before shortening the sampling round.
+    const waiting =
+      copy > refresh / 2 &&
+      copy >= work / 2 &&
+      gap >= copy &&
+      gap < work + Math.min(250, Math.max(1.25 * refresh, copy))
+    if (gap > 250 && !waiting) return this.forget()
     this.count++
     this.time += gap
     // The processor alone would have missed the refresh, or come one later.
     const ours = work > 0.9 * refresh && gap < work + 1.25 * refresh
-    if (gap > 1.3 * refresh && !ours) this.late++
-    if (this.count < some) return
-    const took = this.time / this.count,
-      slow = this.late > few
+    const late = gap > 1.3 * refresh
+    if (late && (!ours || waiting)) this.late++
+    if (late && waiting) {
+      this.blocked++
+      this.blockedTime += gap
+    } else this.blocked = this.blockedTime = 0
+    // Six consecutive copies can take more than ten seconds on a fallback
+    // renderer. After two whole seconds spent inside consecutive copies,
+    // try the next existing level. A single cold draw isn't enough.
+    this.stalled = waiting && copy >= 1000 ? this.stalled + 1 : 0
+    const stalled = this.stalled >= 2
+    if (
+      !stalled &&
+      this.count < some &&
+      (this.blocked < 6 || this.blockedTime < some * refresh)
+    )
+      return
+    // Compare the recent run of blocked frames, without dilution by faster
+    // frames before the slowdown. Shorter copies only help if the actual
+    // intervals between frames improve.
+    const took =
+        stalled || this.blocked > few
+          ? this.blockedTime / this.blocked
+          : this.time / this.count,
+      slow = stalled || this.late > few
     this.forget()
     if (slow) this.lower(took)
     else this.keep()

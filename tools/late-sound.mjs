@@ -16,7 +16,15 @@ const settle = () => new Promise((r) => setTimeout(r, 0))
 
 /** Plays three notes. The recording of the last one takes until `arrive`. The
  * page draws only at `frames`, in milliseconds. */
-async function play(frames, late, arrive) {
+async function play(
+  frames,
+  late,
+  arrive,
+  audio = [],
+  rest = 0,
+  duration = 0,
+  slow = false,
+) {
   now = 0
   next = undefined
   const pluck = (at, string) => ({ at, actions: [{ type: 'pluck', string }] })
@@ -26,7 +34,12 @@ async function play(frames, late, arrive) {
       { instrument: 'acoustic', frets: [0, 0, 0, 0, 0, 0] },
       specs,
     ),
-    [pluck(0, 1), pluck(950, 2), pluck(1100, 6), { at: 1700 }],
+    [
+      pluck(0, 1),
+      pluck(rest + 950, 2),
+      pluck(rest + 1100, 6),
+      { at: duration || rest + 1700 },
+    ],
     specs,
   )
   const bank = new Map()
@@ -36,6 +49,7 @@ async function play(frames, late, arrive) {
     waited = []
   const song = transport(seq, {
     progressive: true,
+    slowFrames: () => slow,
     sound: {
       bank,
       get now() {
@@ -51,7 +65,9 @@ async function play(frames, late, arrive) {
         if (s === late) await gate
         bank.set('string ' + s, true)
       },
-      note() {},
+      note(kind, s, fret, view, when, offset) {
+        if (offset === 0) audio.push({ s, when, called: now / 1000 })
+      },
     },
     claim: (cancel) => cancel(),
     guard() {},
@@ -93,4 +109,56 @@ for (const [from, to] of [
   assert.deepEqual(hits, [1, 2, 6], `still from ${from} to ${to} ms`)
   assert.ok(!waited.includes(6), 'struck before it could sound')
 }
-console.log('PASS a late sound holds its string')
+// A slow frame crosses both a ready attack outside the scheduled horizon
+// and a later sample still decoding. A visible hit must also reach Web Audio.
+for (const late of [6, undefined]) {
+  const audio = []
+  const stalled = [...every(0, 400, 16), ...every(2500, 5000, 16)]
+  const { hits, waited } = await play(stalled, late, 3000, audio, 1000)
+  assert.deepEqual(hits, [1, 2, 6])
+  assert.deepEqual(waited, [])
+  assert.deepEqual(
+    audio.map((n) => n.s),
+    hits,
+  )
+  assert.ok(
+    audio.every((n) => n.when >= n.called),
+    'scheduled a pluck in the past',
+  )
+  assert.ok(
+    audio[2].when - audio[1].when >= 0.1499,
+    'collapsed two plucks together',
+  )
+}
+console.log(
+  'PASS a late sound holds its string and preserves intervening attacks',
+)
+// After several seconds at normal cadence the main thread can miss a frame
+// while editing. Decoded notes must retain their absolute position in time.
+{
+  const audio = []
+  const blocked = [...every(0, 4000, 16), ...every(4560, 6200, 16)]
+  const { hits } = await play(blocked, undefined, 0, audio, 3400)
+  assert.deepEqual(hits, [1, 2, 6])
+  assert.deepEqual(
+    audio.map((n) => Math.round(1000 * (n.when - audio[0].when))),
+    [0, 4350, 4500],
+    'a blocked frame shifted the remaining score',
+  )
+}
+
+// Long imports still need protection after the renderer has warmed up.
+// In a software renderer several seconds can pass between foreground draws.
+for (const slow of [false, true]) {
+  const audio = []
+  const frames = slow
+    ? [3500, 7000, 10500]
+    : [...every(0, 4000, 16), ...every(4560, 6200, 16)]
+  const { hits } = await play(frames, undefined, 0, audio, 3400, 90000, slow)
+  assert.deepEqual(hits, [1, 2, 6])
+  assert.deepEqual(
+    audio.map((n) => Math.round(1000 * (n.when - audio[0].when))),
+    [0, 4350, 4500],
+    'a slow draw stretched a long score',
+  )
+}

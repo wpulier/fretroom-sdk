@@ -1,6 +1,6 @@
 {
   "name": "fretroom-sdk",
-  "version": "3.15.15",
+  "version": "3.15.16",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -23,10 +23,10 @@
     "export:video": "node tools/export-performance.mjs",
     "benchmark:session": "node tools/session-bench.mjs",
     "benchmark": "node tools/benchmark.mjs",
-    "test:pace": "node --no-warnings --experimental-strip-types tools/pace-test.mjs",
+    "test:pace": "node --no-warnings --experimental-strip-types tools/pace-test.mjs && node tools/shadow-motion.mjs",
     "grips": "node --no-warnings --experimental-strip-types tools/known-grips.mjs --write",
     "test:grips": "node --no-warnings --experimental-strip-types tools/known-grips.mjs",
-    "test:late-sound": "node --no-warnings --experimental-strip-types tools/late-sound.mjs",
+    "test:late-sound": "node --no-warnings --experimental-strip-types tools/late-sound.mjs && node tools/slow-render-audio.mjs && node tools/tab-contact.mjs",
     "test:late-edit": "node --no-warnings --experimental-strip-types tools/late-edit.mjs",
     "test:music": "node tools/music-test.mjs",
     "test:live": "node tools/live-test.mjs",
@@ -92,7 +92,7 @@
     "test:touch": "node tools/touch-check.mjs",
     "test:contact": "node --experimental-strip-types tools/contact-check.mjs",
     "test:catalog": "node tools/catalog-test.mjs",
-    "test:studio": "node tools/studio-test.mjs"
+    "test:studio": "node tools/studio-test.mjs && node tools/loop-continuity.mjs && node tools/silent-plant.mjs && node tools/tab-spacing.mjs && node tools/tab-picking.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

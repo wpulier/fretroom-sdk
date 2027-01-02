@@ -233,7 +233,7 @@ export function neckLight(spec: Spec, root: T.Group) {
       fretting.dispose()
       picking.dispose()
     },
-    direction(offset: T.Vector3, performing = false, mapped = true) {
+    direction(offset: T.Vector3, performing = false, mapped = 1) {
       calm.value = performing ? 0.3 : 1
       player.value = performing ? 1 : 0
       if (performing) room.value.set(2.1, 1.88, 1.6)

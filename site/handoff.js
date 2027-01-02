@@ -110,6 +110,10 @@ export function isInstructions(input) {
   )
 }
 
+// Recognize the start of a plain TAB file without scanning prose for score
+// fragments. The SDK validates every row, tuning, alignment and articulation.
+export const startsTab = (input) => /^\s*(?:[A-Ga-g][#b♯♭]?)?[ \t]*\|/.test(input)
+
 export function readReply(input) {
   if (new Blob([input]).size > 1000000) problem('Choose music up to 1 MB.')
   const text = input.trim()
@@ -118,10 +122,11 @@ export function readReply(input) {
       'These are the instructions for your AI. Paste them into chat, ask for music, then bring its reply back here.',
     )
   const blocks = [
-    ...text.matchAll(/\x60{3}(?:json|txt)?\s*\n([\s\S]*?)\x60{3}/gi),
+    ...text.matchAll(/\x60{3}(?:json|txt|tab)?\s*\n([\s\S]*?)\x60{3}/gi),
   ]
   if (blocks.length > 1) problem('Paste just one music block at a time.')
   const score = blocks[0]?.[1].trim() ?? text
+  if (startsTab(score)) return { kind: 'textTab', text: score }
   // Some chat clients copy both a rendered link and its Markdown equivalent.
   // Keep '+' literal (simultaneous notes), including in escaped URLs.
   if (!score.startsWith('{')) {

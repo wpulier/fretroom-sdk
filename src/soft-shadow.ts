@@ -404,9 +404,13 @@ export function underHand(
   if (!known.has(lift))
     known.set(
       lift,
-      Fn(([shadow]: [T.Node<'float'>]) =>
-        mix(bounce, vec3(1), float(shadow).min(lamp)),
-      ) as unknown as typeof mat.receivedShadowNode,
+      Fn(([shadow]: [T.Node<'float'>]) => {
+        // The shadow map and projected hand already have complementary
+        // weights. Add their occlusions. Taking the darker of the two
+        // loses half the shade midway through a change of quality.
+        const lit = float(shadow).sub(lamp.oneMinus()).clamp(0, 1)
+        return mix(bounce, vec3(1), lit)
+      }) as unknown as typeof mat.receivedShadowNode,
     )
   mat.receivedShadowNode = known.get(lift)!
 }

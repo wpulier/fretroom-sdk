@@ -1,6 +1,25 @@
 const $ = (id) => document.getElementById(id)
 const secs = (ms) => (ms / 1000).toFixed(2) + 's'
 
+// The public arrangement is a defensive copy of the entire performance.
+// Read it once per score, even with the metronome and tempo display running.
+// Undo can return to an earlier player, and a live player can be revised
+// without changing its identity.
+const timings = new WeakMap()
+export function practiceEvents(player) {
+  let entry = timings.get(player)
+  if (!entry) {
+    entry = {}
+    player.onRevision?.(() => {
+      entry.events = undefined
+    })
+    timings.set(player, entry)
+  }
+  return (entry.events ??= player.arrangement.events.map(
+    ({ at, beat, beatMs, section }) => ({ at, beat, beatMs, section }),
+  ))
+}
+
 // Section-local timing is resolved by the player. Keep bar selections musical
 // even when a revision changes the tempo or an earlier section's length.
 export function boundaries(events, duration, music, fallback = 100) {
@@ -70,7 +89,7 @@ export function practice(app, space, session, controls) {
   document.addEventListener('pointerdown', takeControl, true)
   document.addEventListener('keydown', takeControl, true)
   const events = () =>
-    app.current.directed ? session.player.arrangement.events : []
+    app.current.directed ? practiceEvents(session.player) : []
   function eventAt(time) {
     const all = events()
     let low = 0,
@@ -246,7 +265,6 @@ export function practice(app, space, session, controls) {
     $('welcome').hidden = current.key !== 'board.empty' || !!space.lesson
     $('practiceRow').hidden = current.key === 'board.empty'
     document.querySelector('.beatOptions').hidden = !current.duration
-    $('undoMusic').hidden = true
     const sync = space.syncState?.()
     $('savedWhere').textContent = slot && space.temporary
       ? 'Temporary · Download to keep'

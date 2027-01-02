@@ -4,8 +4,7 @@ import { planFingerings } from './sdk/guitar.js'
 import { gestures, grips, refinger, written } from './fingering.js'
 
 const $ = (id) => document.getElementById(id)
-const over = 17, // Room for the names of the chords.
-  inset = 13, // From a bar line to the first note.
+const inset = 13, // From a bar line to the first note.
   stems = 20, // Room for the rhythm under the strings.
   finger = 13
 // From the first string down.
@@ -34,6 +33,7 @@ const put = (tag, attributes, text) => {
 export function createTab(app) {
   const page = $('tab')
   let step = 10, // From string to string, in pixels at 100%.
+    over = 17, // Room for chord names and any picking instructions.
     notes = [],
     moves = [],
     marks = [],
@@ -90,7 +90,10 @@ export function createTab(app) {
         // Balance the lines on phones so a short tail doesn't get a row of
         // its own. Keep at least the space needed by the fastest notes.
         const minPace = Math.min(pace, Math.max(0.05, spacing))
-        const lines = Math.max(1, Math.ceil((duration * minPace) / (width - inset)))
+        const lines = Math.max(
+          1,
+          Math.ceil((duration * minPace) / (width - inset)),
+        )
         return { bar: duration / lines, wide: Math.min(width, most), across: 1 }
       }
       const all = Math.min(duration, (width - inset) / pace)
@@ -106,15 +109,63 @@ export function createTab(app) {
   const under = () => (rhythm.length ? stems : 0)
   const high = () =>
     over + 5 * step + under() + (rows ? 7 + rows * finger : 0) + 11
+  const label = (n) => n.text ?? (n.dead ? 'x' : (n.how ?? '') + n.fret)
+  const radius = (text) => 1.5 + step * 0.34 * text.length
+  // Leave room for hammers and grace notes on a dense line. Every symbol
+  // at the same instant stays in one column. Playback, tapping, fingering
+  // and the cursor all use the same mapping. Musical time never changes.
+  function columns() {
+    const lines = new Map()
+    for (const n of [...notes, ...moves]) {
+      if (n.sweep || n.shake) continue
+      const { line, x } = place(n.at)
+      if (!lines.has(line)) lines.set(line, new Map())
+      const row = lines.get(line)
+      const width = radius(label(n)) + 1
+      row.set(n.at, {
+        at: n.at,
+        x,
+        width: Math.max(width, row.get(n.at)?.width ?? 0),
+      })
+    }
+    const layout = new Map()
+    for (const [line, values] of lines) {
+      const row = [...values.values()].sort((a, b) => a.at - b.at)
+      // First reserve the right edge, then make space on the left.
+      let right = plan.wide - 2
+      for (let i = row.length - 1; i >= 0; i--) {
+        const c = row[i]
+        c.max = right - c.width
+        right = c.max - c.width
+      }
+      if (right < 0) return
+      let left = 0
+      for (const c of row) {
+        c.center = Math.min(c.max, Math.max(left + c.width, c.x))
+        left = c.center + c.width
+      }
+      if (row.some((c) => c.center !== c.x)) layout.set(line, row)
+    }
+    return layout
+  }
   function place(at) {
     const { bar, wide, across } = plan,
       n = Math.floor((at + 0.5) / bar),
       line = Math.floor(n / across)
-    return {
-      line,
-      x: (n % across) * wide + inset + ((at - n * bar) / bar) * (wide - inset),
-      top: line * high() + over,
+    let x =
+      (n % across) * wide + inset + ((at - n * bar) / bar) * (wide - inset)
+    const row = plan.columns?.get(line)
+    if (row) {
+      const j = row.findIndex((c) => c.at >= at)
+      const a = row[j < 0 ? row.length - 1 : j - 1]
+      const b = row[j]
+      const from = a?.at ?? line * bar
+      const to = b?.at ?? (line + 1) * bar
+      const start = a?.center ?? Math.min(inset, b.center)
+      const end = b?.center ?? wide
+      x = to <= from ? end : start + ((at - from) / (to - from)) * (end - start)
     }
+    return { line, x, top: line * high() + over }
   }
   /** Writes it down again, for this much room. */
   function lay() {
@@ -124,6 +175,13 @@ export function createTab(app) {
     plan = on = undefined
     if (!notes.length || width < 40) return
     plan = arrange(width - 2)
+    if (app.current.directed && !app.current.bar) {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        plan.columns = columns()
+        if (plan.columns) break
+        plan.bar *= 0.8
+      }
+    }
     const { duration } = app.current,
       { bar, wide, across, count } = plan,
       bars = count ?? Math.ceil((duration - 1) / bar)
@@ -160,19 +218,21 @@ export function createTab(app) {
         )
       if (count && first)
         page.append(
-          put('text', { x: 0, y: top - 6, class: 'number' }, first + 1),
+          put('text', { x: 0, y: top - over + 11, class: 'number' }, first + 1),
         )
     }
     for (const { at, name } of names) {
       const { x, top } = place(at)
-      page.append(put('text', { x: x - 4, y: top - 7, class: 'over' }, name))
+      page.append(
+        put('text', { x: x - 4, y: top - over + 10, class: 'over' }, name),
+      )
     }
     // Behind the numbers, so that the one that is played can be read.
     plan.cursor = put('path', { d: `M0 -6v${5 * step + 12}`, class: 'cursor' })
     page.append(plan.cursor)
     const chip = (at, y, text, props = {}) => {
       const { x, top } = place(at),
-        half = 1.5 + step * 0.34 * text.length,
+        half = radius(text),
         g = put('g', props)
       g.append(
         put('rect', {
@@ -192,7 +252,7 @@ export function createTab(app) {
     const played = new Map()
     for (const n of notes) {
       if (n.sweep) continue
-      const text = n.dead ? 'x' : (n.how ?? '') + n.fret
+      const text = label(n)
       const el = chip(n.at, (n.s - 1) * step, text)
       if (!played.has(n.at)) played.set(n.at, [])
       played.get(n.at).push(el)
@@ -574,7 +634,10 @@ export function createTab(app) {
     get wide() {
       const { usual, most, count } = measure(),
         least = (usual * count + 2) * zoom
-      return { least, most: app.current.bar ? least * loose : (most + 2) * zoom }
+      return {
+        least,
+        most: app.current.bar ? least * loose : (most + 2) * zoom,
+      }
     },
     /** How high one line is on the page. */
     get line() {

@@ -70,11 +70,19 @@ try {
   page.on('console', (msg) => {
     if (msg.type() === 'error') console.log(msg.text().slice(0, 200))
   })
+  // The player is published before the local EventSource opens. A command
+  // sent in that interval has no receiver after a navigation.
+  const ready = () =>
+    page.waitForFunction(
+      () =>
+        !!window.player &&
+        document.querySelector('#connectionInfo').textContent.startsWith('Local player ready.'),
+      null,
+      { timeout: process.env.SOFTWARE_GL ? 180000 : 90000 },
+    )
   const open = async () => {
     await page.goto(page.url().startsWith(url) ? page.url() : url)
-    await page.waitForFunction(() => !!window.player, null, {
-      timeout: process.env.SOFTWARE_GL ? 180000 : 90000,
-    })
+    await ready()
     for (let i = 0; i < 10; i++) if ((await cli('capabilities')).ok) return
     throw Error('No controller')
   }
@@ -383,7 +391,7 @@ try {
   // A connected assistant supplies only the score. No inspect, validation,
   // transport, player, or camera instructions are necessary.
   await page.goto(url)
-  await page.waitForFunction(() => !!window.player)
+  await ready()
   const song = {
     kind: 'song',
     bpm: 120,
@@ -492,7 +500,7 @@ try {
   assert.deepEqual(stored().items[0].music, firstPiece.music)
   assert.equal(new URL(savedScore.url).pathname, new URL(url).pathname)
   assert.equal((await page.goto(savedScore.url)).status(), 200)
-  await page.waitForFunction(() => !!window.player)
+  await ready()
   assert.equal((await inspect()).pieceId, savedScore.pieceId)
   console.log(
     'PASS music-only MCP save, automatic sections, sheets, revision checks and reopen',
@@ -595,8 +603,9 @@ try {
     await page.evaluate(() => player.seek(10123))
     await page.goto('about:blank')
     await page.goto(piece.url)
-    await page.waitForFunction(() => !!window.player)
+    await ready()
     const resumed = await inspect()
+    assert.ok(resumed.ok, JSON.stringify(resumed))
     assert.equal(resumed.clock.playing, false)
     assert.deepEqual(resumed.clock.loop, [8000, 16000])
     assert.equal(resumed.clock.speed, 0.6)

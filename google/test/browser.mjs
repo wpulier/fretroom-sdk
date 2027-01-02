@@ -522,8 +522,11 @@ try {
   )
   console.log('PASS authorized assistant adds a variation to the correct row')
   assert.notEqual(variation.pieceId, saved.pieceId)
-  await fresh.goto(studio)
+  // The studio can resume the original from a synced bookmark. Clicking
+  // the current title starts a rename, so start from a different file.
+  await fresh.goto(cloudPiece)
   await settled(fresh)
+  assert.equal(await fresh.innerText('#title'), 'Warmup')
   await fresh
     .locator('#pieceRows .musicName', { hasText: 'In the studio' })
     .click()

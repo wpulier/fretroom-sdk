@@ -1,6 +1,6 @@
 import { createMusicPiece } from './sdk/guitar.js'
 import { copyMessage, invitation, setup } from './ask.js'
-import { isInstructions, readReply } from './handoff.js'
+import { isInstructions, readReply, startsTab } from './handoff.js'
 import { content, displayName, emptyLesson, fromFile, toFile, variation } from './lesson-file.js'
 
 const $ = (id) => document.getElementById(id)
@@ -524,6 +524,7 @@ export async function installLibrary(space, app, keep) {
     if (
       !inBox &&
       !isInstructions(text) &&
+      !startsTab(text) &&
       !/#v\d+=|open in fretroom|"(?:kind|music|items|play|cues)"\s*:/i.test(
         text,
       )
@@ -560,6 +561,10 @@ export async function installLibrary(space, app, keep) {
     const mode = direct ? 'new' : $('destination').value
     let updating = mode === 'replace'
     const targeted = updating || mode === 'variation'
+    // Saving the initial preview turns it into a real draft. Remember
+    // which title was a placeholder before finishSave changes that state.
+    const placeholder =
+      space.preview && target?.empty && /^Untitled(?: \d+)?$/.test(target.title)
     // The user can paste immediately after naming a new lesson. Its first
     // save may finish while the dialog is open. Only accept the same draft.
     if (targeted && target?.empty) await space.finishSave(target.set)
@@ -597,7 +602,7 @@ export async function installLibrary(space, app, keep) {
     }
     if (mode === 'variation') saveVariation(target)
     else if (mode === 'replace') {
-      if (emptyLesson(pieceFor(target)) && !/^Lesson \d+$/.test(target.title))
+      if (!placeholder && emptyLesson(pieceFor(target)) && !/^Lesson \d+$/.test(target.title))
         chosen.title = target.title
       if (target.variationOf) chosen.variationOf = target.variationOf
       chosen.id = target.id

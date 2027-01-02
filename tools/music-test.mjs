@@ -11,6 +11,50 @@ function compile(input) {
   assert(r.ok, JSON.stringify(r.issues))
   return r.arrangement
 }
+// A fretting-hand ornament is not part of a simultaneous pick stroke.
+for (const style of ['pick', 'fingerstyle', 'hybrid']) {
+  const bass = { string: 5, fret: 0 }
+  const top = { string: 2, fret: 1 }
+  const hammer = { ...top, fret: 3, technique: 'hammer' }
+  const pull = { ...top, technique: 'pull' }
+  const a = compile({
+    kind: 'tab', style, bpm: 92,
+    events: [
+      { notes: [top] },
+      { notes: [hammer, bass] },
+      { notes: [pull, bass, { string: 4, fret: 0 }] },
+    ],
+  })
+  const [, second, third] = a.cues
+  assert.equal(second.actions.find(x => x.type === 'hammer').player, undefined)
+  assert.equal(third.actions.find(x => x.type === 'pull').player, undefined)
+  assert.equal(second.actions.find(x => x.string === 5).player,
+    style === 'fingerstyle' ? 'thumb' : 'pick')
+  if (style === 'pick') {
+    assert.equal(second.actions.find(x => x.string === 5).direction, 'up')
+    assert.deepEqual(third.actions.find(x => x.type === 'strum').strings, [5, 4])
+  }
+}
+// Allow the thumb time to plant again on fast repeated bass notes.
+for (const instrument of ['acoustic', 'electric']) {
+  for (const string of [4, 5, 6]) {
+    const repeat = (gap, player) => compile({
+      kind: 'tab', style: 'fingerstyle', timebase: 'ms', instrument,
+      events: Array.from({ length: 4 }, (_, i) => ({
+        at: i * gap, duration: gap, notes: [{ string, fret: 0, player }],
+      })),
+    })
+    const players = a => a.events.map(e => e.notes[0].player)
+    assert.deepEqual(players(repeat(170)), Array(4).fill('thumb'))
+    assert.deepEqual(players(repeat(62, 'thumb')), Array(4).fill('thumb'))
+    for (const gap of [58, 72]) {
+      const a = repeat(gap)
+      assert.deepEqual(players(a), ['thumb', 'index', 'thumb', 'index'])
+      const seq = score({ ...initial(), instrument }, a.cues, specs, pluckContacts)
+      assert.equal(seq.voices.length, 4, [instrument, string, gap].join(' '))
+    }
+  }
+}
 const bytes = readFileSync('src/hands/assets/hand.bin')
 assert(
   Buffer.from(decodeHand('data:;base64,' + bytes.toString('base64'))).equals(
@@ -33,6 +77,44 @@ const text = [
   'E|-------------|',
 ].join('\n')
 const tab = { kind: 'textTab', text, bpm: 80 }
+// One continuous hand must play both the pinch and the intervening notes.
+// No player, fingering or picking direction was supplied in this TAB.
+const pinch = {
+  kind: 'textTab',
+  text: [
+    'e|--2---0-|',
+    'B|----3---|',
+    'G|0-------|',
+    'D|--------|',
+    'A|------0-|',
+    'E|--0-----|',
+  ].join('\n'),
+}
+for (const instrument of ['acoustic', 'electric']) {
+  const input = { ...pinch, instrument }
+  const hand = compile(input)
+  assert.ok(
+    hand.events
+      .flatMap((e) => e.notes)
+      .every((n) => n.player && n.player !== 'pick'),
+  )
+  assert.deepEqual(hand.source, input)
+  const picked = compile({ ...input, style: 'pick' })
+  assert.ok(
+    picked.cues.some((c) =>
+      c.actions?.some((a) => a.type === 'strum' && a.player === 'pick'),
+    ),
+  )
+  assert.ok(
+    compile({ ...tab, instrument }).events.every(
+      (e) => e.notes[0].player === 'pick',
+    ),
+  )
+  assert.deepEqual(
+    hand.events.map((e) => e.at),
+    picked.events.map((e) => e.at),
+  )
+}
 const route = [
   [4, 7],
   [3, 5],
@@ -41,6 +123,73 @@ const route = [
   [2, 8],
   [1, 5],
 ]
+// A rake is one continuous stroke, including strings that make only a click.
+// Pick motion and per-string damping must survive in both directions.
+for (const instrument of ['electric', 'acoustic']) {
+  const input = {
+    kind: 'tab',
+    instrument,
+    style: 'pick',
+    events: [
+      {
+        stroke: 'down',
+        notes: [6, 5, 4, 3, 2, 1].map((string) => ({
+          string,
+          fret: 0,
+          technique: 'dead',
+        })),
+      },
+      {
+        stroke: 'up',
+        notes: [
+          { string: 4, fret: 0, technique: 'dead' },
+          { string: 2, fret: 12, technique: 'harmonic' },
+          { string: 1, fret: 0 },
+        ],
+      },
+    ],
+  }
+  const a = compile(input)
+  assert.deepEqual(a.source, input)
+  const plan = score({ ...initial(), instrument }, a.cues, specs, pluckContacts)
+  assert.deepEqual(
+    plan.voices.map((v) => v.s),
+    [6, 5, 4, 3, 2, 1, 1, 2, 4],
+  )
+  assert.ok(
+    plan.voices.every((v) => v.type === 'strum' && v.sweep && !v.missed),
+  )
+  assert.deepEqual(
+    plan.voices.map((v) => v.articulation),
+    [...Array(6).fill('dead'), undefined, 'harmonic', 'dead'],
+  )
+  for (const v of plan.voices.filter((v) => v.articulation === 'dead'))
+    assert.ok(v.end > v.at && v.end - v.at <= 120)
+  for (const articulations of [
+    { 1: 'pull' },
+    { 7: 'dead' },
+    { 3: 'dead' },
+    [],
+  ]) {
+    assert.throws(
+      () =>
+        score(
+          { ...initial(), instrument },
+          [
+            {
+              at: 0,
+              actions: [{ type: 'strum', strings: [1, 2], articulations }],
+            },
+            { at: 400 },
+          ],
+          specs,
+        ),
+      /Invalid strum articulation/,
+    )
+  }
+  input.events[1].notes[0].player = 'thumb'
+  assert.equal(resolveMusic(input).ok, false)
+}
 for (const instrument of ['acoustic', 'electric']) {
   for (const input of [
     scale,
@@ -240,6 +389,37 @@ assert.deepEqual(
     .map((c) => c.actions[0].direction),
   ['down', 'up'],
 )
+// Only the blade changes sides. Legato and a free finger can both
+// sound notes while the pick is waiting for the return stroke.
+for (const instrument of ['electric', 'acoustic']) {
+  for (const technique of ['hammer', 'pull']) {
+    const start = technique === 'hammer' ? 0 : 2
+    const pair = [{ string: 3, fret: 0 }, { string: 2, fret: 0 }]
+    const passage = compile({
+      kind: 'events',
+      instrument,
+      style: 'pick',
+      events: [
+        { notes: [{ string: 3, fret: start }] },
+        { notes: [{ string: 3, fret: 2 - start, technique }] },
+        { notes: pair },
+        { notes: [{ string: 1, fret: 0, player: 'middle' }] },
+        { notes: pair },
+        { notes: pair, stroke: 'down' },
+        { notes: [{ string: 3, fret: 0 }] },
+      ],
+    })
+    const blade = passage.cues
+      .flatMap((cue) => cue.actions ?? [])
+      .filter((action) => action.player === 'pick')
+    assert.deepEqual(
+      blade.map((a) => a.direction),
+      ['down', 'up', 'down', 'down', 'up'],
+    )
+    assert.deepEqual(blade[1].strings, [2, 3])
+    assert.deepEqual(blade[2].strings, [3, 2])
+  }
+}
 console.log(
   'Authoring tests passed including both instruments, TAB, timing, chords, scales and sections.',
 )

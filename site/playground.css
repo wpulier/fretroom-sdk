@@ -79,7 +79,7 @@ main {
   grid-template-columns: var(--list-now) minmax(0, 1fr);
   --side: clamp(360px, 30vw, 460px);
 }
-main:has(#editor:not([hidden])) {
+main[data-editor] {
   grid-template-columns: var(--list-now) minmax(0, 1fr) var(--side);
 }
 #list {
@@ -593,8 +593,7 @@ main:has(#editor:not([hidden])) {
 }
 /* Something else stands there in its place, and somebody writes one thing at a time. */
 .room:not([data-fault]) .strip:not([data-view='tab']) #editTab,
-.room:has(#onTab[data-writing])
-  .strip[data-view='tab']
+.strip[data-writing][data-view='tab']
   :is(#addNote, #numbers) {
   display: none;
 }
@@ -630,6 +629,7 @@ main:has(#editor:not([hidden])) {
 /* The guitar */
 .scene {
   position: relative;
+  container-type: inline-size;
   /* The same for every view, so that the switches under it stay where they are. */
   height: min(56vh, 104vw);
   min-height: 330px;
@@ -861,6 +861,16 @@ main:has(#editor:not([hidden])) {
 }
 #views button span {
   white-space: pre;
+}
+/* Opening the library narrows the stage independently of the viewport.
+   Keep the switches above the strings on a short, split screen. */
+@container (max-width: 660px) {
+  .scene #views button span {
+    display: none;
+  }
+  .scene .over .group button {
+    padding-inline: 6px;
+  }
 }
 
 /* Controls shared by the sheet, playback and guitar. */
@@ -1755,10 +1765,6 @@ main:has(#editor:not([hidden])) {
   margin-left: auto;
   color: var(--muted);
 }
-/* It is on the picture already. */
-.room:has(#caption:not([hidden])) #spoken {
-  display: none;
-}
 #fine label,
 .tick {
   display: flex;
@@ -1917,11 +1923,11 @@ dd {
 
 /* Guitar and code first. The list is one click away. */
 @media (min-width: 901px) and (max-width: 1240px) {
-  main:has(#editor:not([hidden])) {
+  main[data-editor] {
     grid-template-columns: 0 minmax(0, 1fr) var(--side);
   }
-  main:has(#editor:not([hidden])) :is(#list, #listEdge),
-  body:has(#editor:not([hidden])) #fold {
+  main[data-editor] :is(#list, #listEdge),
+  body:has(> main[data-editor]) #fold {
     display: none;
   }
 }
@@ -2059,7 +2065,7 @@ dd {
   :root {
     --usual: 200px;
   }
-  main:has(#editor:not([hidden])) {
+  main[data-editor] {
     grid-template-columns: var(--list-now) minmax(0, 1fr);
   }
   #editor {
@@ -2120,7 +2126,7 @@ dd {
 /* On a phone the categories stand in a row over the guitar, and unfold under it. */
 @media (max-width: 700px) {
   main,
-  main:has(#editor:not([hidden])) {
+  main[data-editor] {
     display: flex;
     flex-direction: column;
   }
@@ -2292,7 +2298,7 @@ dd {
   }
 }
 @media (min-width: 701px) and (max-width: 900px) and (min-height: 481px) {
-  main:has(#editor:not([hidden])) {
+  main[data-editor] {
     grid-template-rows: minmax(0, 1fr) minmax(0, 42%);
   }
   #editor {

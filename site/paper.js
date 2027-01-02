@@ -217,6 +217,9 @@ export function createPaper(app, tab, writer, pane) {
     tab.names = mapped ? [] : list
     const blank = mine && current.input === 'fret' && !view &&
       cues[0].set?.frets?.every((f) => f === null)
+    // Keep layout decisions local. Searching the entire room for an
+    // empty TAB also reruns whenever an unrelated guitar label moves.
+    paper.closest('.room').toggleAttribute('data-blank-tab', !!blank)
     $('emptyTab').hidden = $('emptyLabel').hidden = !blank
     body.hidden = blank
     for (const [id, el] of Object.entries(sections)) el.hidden = !on[id]

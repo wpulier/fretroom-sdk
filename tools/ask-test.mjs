@@ -2,15 +2,51 @@ import assert from 'node:assert/strict'
 import { invitation, setup } from '../site/ask.js'
 import { instructions, parseLink, readReply, starterFile, startAt, studio } from '../site/handoff.js'
 import { resolveMusic } from '../sdk/guitar.js'
-import { boundaries } from '../site/practice-state.js'
+import { boundaries, practiceEvents } from '../site/practice-state.js'
+
+// The clock must see a live tempo edit and an undo without cloning a
+// full arrangement on every animation frame.
+{
+  let reads = 0, revise, beatMs = 500
+  const player = {
+    get arrangement() {
+      reads++
+      return { events: [{ at: 0, beat: 1, beatMs, section: 'Start' }] }
+    },
+    onRevision(handler) {
+      assert.equal(revise, undefined)
+      revise = handler
+    },
+  }
+  for (let n = 0; n < 5000; n++)
+    assert.equal(practiceEvents(player)[0].beatMs, 500)
+  assert.equal(reads, 1)
+  beatMs = 400
+  revise()
+  assert.deepEqual(boundaries(practiceEvents(player), 3200), [0, 1600, 3200])
+  const other = { arrangement: { events: [{ at: 0, beatMs: 750 }] } }
+  assert.equal(practiceEvents(other)[0].beatMs, 750)
+  assert.equal(practiceEvents(player)[0].beatMs, 400)
+  assert.equal(reads, 2)
+}
 const offer = {
-  version: '3.15.15',
+  version: '3.15.16',
   zip: 'https://example.test/player.zip',
   sha256: 'digest',
 }
 const short = invitation(offer)
 const plain = instructions(offer)
 const guide = starterFile()
+// Import a file as the six strings the player received. Leave all technique
+// and timing decisions to the same SDK as a typed textTab score.
+const plainTab = ['e|0-2-|', 'B|----|', 'G|----|', 'D|----|', 'A|----|', 'E|0---|'].join('\r\n')
+const tabInput = { kind: 'textTab', text: plainTab }
+assert.deepEqual(readReply(plainTab), tabInput)
+assert.deepEqual(readReply('\x60\x60\x60tab\n' + plainTab + '\n\x60\x60\x60'), tabInput)
+assert.equal(resolveMusic(readReply(plainTab + '\n\n' + plainTab)).arrangement.events.length, 4)
+assert.equal(resolveMusic(readReply(plainTab.replace('2-', '?-'))).ok, false)
+assert.equal(resolveMusic(readReply(plainTab.split('\r\n').slice(1).join('\n'))).ok, false)
+assert.throws(() => readReply('Some notes\n' + plainTab))
 assert.equal(
   short,
   'Teach me guitar with Fretroom. Read https://fretroom-b4428cdf.firebaseapp.com/SKILL.md',

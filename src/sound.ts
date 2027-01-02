@@ -219,6 +219,10 @@ export class Sound {
   }
   async load(k: Kind, s: number, f: number, decoder = this.ctx) {
     const { file } = this.sample(k, s, f)
+    // Build the electric room before the transport takes its start time.
+    // A warm sample may have been decoded without the output context.
+    if (k === 'electric' && this.ctx && decoder === this.ctx && !this.room)
+      this.space()
     if (this.bank.has(file)) return
     if (!this.pending.has(file))
       this.pending.set(

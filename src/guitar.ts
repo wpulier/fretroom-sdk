@@ -1,4 +1,10 @@
-import { prepareMusic, type Audition, type PrepareResult } from './live.ts'
+import {
+  cachePlayback,
+  renderScore,
+  prepareMusic,
+  type Audition,
+  type PrepareResult,
+} from './live.ts'
 import { resolveMusic, type MusicInput, type MusicResult } from './authoring.ts'
 import type { Score, MutableProgram } from './score.ts'
 import { nextPicture } from './ahead.ts'
@@ -140,7 +146,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.15.15'
+export const version = '3.15.16'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -320,7 +326,7 @@ export async function createGuitar(
   let posedStrokes: Stroke[] = []
   let travel: Pick<
     Playing,
-    'transition' | 'palm' | 'arm' | 'legato' | 'places' | 'shutter'
+    'transition' | 'palm' | 'arm' | 'legato' | 'places' | 'damping' | 'shutter'
   > = {}
   const dynamics = new Map<number, Omit<Stroke, 'age' | 'string'>>()
   const held = new Map<
@@ -541,22 +547,26 @@ export async function createGuitar(
     s: number,
     f: number,
     bend = 0,
+    width = canvas.clientWidth,
+    height = canvas.clientHeight,
   ) {
     const lo = spec().frames[s + ':' + Math.floor(f)].label,
       hi = spec().frames[s + ':' + Math.ceil(f)].label
     const point = lo.map((n, i) => n + (hi[i] - n) * (f % 1)) as Point
     point[0] += offsetForBend(spec(), s, f, bend, state.physics, state.capo)
-    return project(cam, point, canvas.clientWidth, canvas.clientHeight) as [
-      number,
-      number,
-    ]
+    return project(cam, point, width, height) as [number, number]
   }
   const off = (layer: string) => state.hiddenLayers.includes(layer)
   /** Everybody who gets a label, and where it goes. */
-  function labelled(o: ReturnType<typeof opts>, cam: ReturnType<typeof frame>) {
+  function labelled(
+    o: ReturnType<typeof opts>,
+    cam: ReturnType<typeof frame>,
+    width: number,
+    height: number,
+  ) {
     const sit = (s: number, fret: number, bend = 0) => {
       const on = (s: number, bend: number) => (f: number) =>
-        coords(cam, s, Math.max(0, Math.min(spec().frets, f)), bend)
+        coords(cam, s, Math.max(0, Math.min(spec().frets, f)), bend, width, height)
       const next = on(s === 6 ? 5 : s + 1, 0)
       return seat(on(s, bend), next, s, fret, state.capo)
     }
@@ -726,15 +736,23 @@ export async function createGuitar(
     })
   }
   let painted = ''
-  function draw(t: number) {
+  // On some renderers even copying the finished image can outlast the
+  // streaming audio window. Count consecutive slow foreground draws only.
+  let slowDraws = 0
+  function draw(
+    t: number,
+    width = canvas.clientWidth,
+    height = canvas.clientHeight,
+  ) {
     raf = 0
     pictures++
     unseen = false
     const o = opts()
     for (const [s, start] of waves) if (t - start > 1080) waves.delete(s)
-    const width = canvas.clientWidth,
-      height = canvas.clientHeight
-    const about = width && height ? labelled(o, frame(o, width, height)) : null
+    // Project the whole frame using one measurement. Reading layout again
+    // after writing each SVG label can force a reflow for every finger.
+    const about =
+      width && height ? labelled(o, frame(o, width, height), width, height) : null
     const inside3d = !!engine.renderer && state.labelStyle !== 'flat'
     let drawn: ReturnType<typeof engine.draw>
     try {
@@ -760,13 +778,17 @@ export async function createGuitar(
             }),
           through: state.labelStyle === 'through',
         })
-      drawn = coming() ? undefined : engine.draw(canvas, o)
+      const before = performance.now()
+      drawn = coming() ? undefined : engine.draw(canvas, o, false, width, height)
+      if (drawn && engine.renderer && !document.hidden) {
+        slowDraws = performance.now() - before > 280 ? slowDraws + 1 : 0
+      }
     } catch (error) {
       // There will be no picture to wait for.
       release()
       throw error
     }
-    if (!engine.renderer || !canvas.clientWidth || !canvas.clientHeight)
+    if (!engine.renderer || !width || !height)
       release()
     else if (drawn && watching.size && engine.shows(o))
       release(!pending.has(state.instrument))
@@ -775,18 +797,20 @@ export async function createGuitar(
     if (drawn && waves.size) schedule()
     // Labels and markers follow the state at once, as a tap on the neck does, even
     // while parts of the picture are still being made.
-    const cam = drawn ?? frame(o, canvas.clientWidth, canvas.clientHeight)
+    const cam = drawn ?? frame(o, width, height)
     const key = JSON.stringify([state, canvas.width, canvas.height])
     if (key === painted) return
     painted = key
     overlay.replaceChildren()
     if (state.camera.orbit && Math.cos(state.camera.orbit[0]) <= 0) return
-    const { place, take } = labels(canvas.clientWidth, canvas.clientHeight)
+    const { place, take } = labels(width, height)
     const hidden = (layer: string) => state.hiddenLayers.includes(layer)
-    const xy = (a: Address) => coords(cam, a.string, a.fret)
+    const screen = (s: number, f: number, bend = 0) =>
+      coords(cam, s, f, bend, width, height)
+    const xy = (a: Address) => screen(a.string, a.fret)
     const strips: Parameters<typeof beside>[4] = []
-    const start = coords(cam, 1, o.range[0]),
-      end = coords(cam, 6, o.range[0])
+    const start = screen(1, o.range[0]),
+      end = screen(6, o.range[0])
     const r = Math.max(
       10,
       Math.min(20, Math.hypot(start[0] - end[0], start[1] - end[1]) * 0.085),
@@ -861,11 +885,7 @@ export async function createGuitar(
       own?: Seat,
       more: string[] = [],
     ) => {
-      const inside =
-        p[0] >= 0 &&
-        p[0] <= canvas.clientWidth &&
-        p[1] >= 0 &&
-        p[1] <= canvas.clientHeight
+      const inside = p[0] >= 0 && p[0] <= width && p[1] >= 0 && p[1] <= height
       if (own && !inside) return
       const point = own
         ? take(own.x, own.y, own.r)
@@ -917,8 +937,8 @@ export async function createGuitar(
           .join(', '),
       })
       if (index !== undefined) group.setAttribute('data-marker', String(index))
-      const height = own && Math.min(2 * r, Math.max(12, own.apart - 1)),
-        size = height && Math.min(10.5, height * 0.82)
+      const stripHeight = own && Math.min(2 * r, Math.max(12, own.apart - 1)),
+        size = stripHeight && Math.min(10.5, stripHeight * 0.82)
       // The disc is in the picture itself, and this is where to tap it.
       if (own && inside3d) {
         group.append(svg('circle', { cx, cy, r, fill: 'transparent' }))
@@ -930,7 +950,7 @@ export async function createGuitar(
       let strip: ReturnType<typeof beside>
       while (own && said.length && !strip) {
         const width = r + 10 + said.join(' · ').length * size! * 0.56
-        strip = beside(own, width, height!, taken, strips)
+        strip = beside(own, width, stripHeight!, taken, strips)
         if (!strip) said.pop()
       }
       if (strip) {
@@ -948,7 +968,7 @@ export async function createGuitar(
         })
         words.textContent = said.join(' · ')
         group.append(
-          svg('rect', { ...box, rx: height! / 2, fill: 'white' }),
+          svg('rect', { ...box, rx: stripHeight! / 2, fill: 'white' }),
           words,
         )
       }
@@ -998,7 +1018,7 @@ export async function createGuitar(
       overlay.append(group)
     }
     for (const n of named) {
-      const at = coords(cam, n.s, n.actual, state.bends[n.s]),
+      const at = screen(n.s, n.actual, state.bends[n.s]),
         own = seats.get(n)!,
         finger = state.fingers[n.s]
       // All in one badge where that is large, or the rest beside it on the string.
@@ -1081,7 +1101,7 @@ export async function createGuitar(
     }
     for (const m of marked) {
       const n = followed(m)
-      let point = n ? coords(cam, n.s, n.actual, state.bends[n.s]) : xy(m)
+      let point = n ? screen(n.s, n.actual, state.bends[n.s]) : xy(m)
       if (magnify) {
         overlay.append(
           svg('path', {
@@ -1106,10 +1126,10 @@ export async function createGuitar(
     }
     for (const c of state.callouts) {
       if (hidden(c.layer ?? 'callouts')) continue
-      const p = partPoint(c.part, c.offset, cam)
+      const p = partPoint(c.part, c.offset, cam, width, height)
       if (!p) continue
       const w = Math.min(
-        canvas.clientWidth - 4,
+        width - 4,
         Math.max(54, 14 + c.text.length * 7.5),
       )
       const pos = place(p[0], p[1], Math.max(w / 2, 16))
@@ -1554,6 +1574,8 @@ export async function createGuitar(
     id: string,
     offset: Point = [0, 0, 0],
     cam = camera(),
+    width = canvas.clientWidth,
+    height = canvas.clientHeight,
   ): [number, number] | null {
     if (id.startsWith('string.')) {
       const s = Number(id.split('.')[1]),
@@ -1570,17 +1592,11 @@ export async function createGuitar(
         state.physics,
         state.capo,
       )
-      return project(cam, p, canvas.clientWidth, canvas.clientHeight) as [
-        number,
-        number,
-      ]
+      return project(cam, p, width, height) as [number, number]
     }
     const p = engine.attachment(id, offset)
     if (!p) return null
-    return project(cam, p, canvas.clientWidth, canvas.clientHeight) as [
-      number,
-      number,
-    ]
+    return project(cam, p, width, height) as [number, number]
   }
   function locate(x: number, y: number): Address | null {
     const cam = camera()
@@ -1695,8 +1711,42 @@ export async function createGuitar(
     if ((automatic || decorate) && sound)
       for (const v of seq.voices)
         if (v.at < 1000) sound.warm(v.kind, v.s, v.recording ?? v.f)
+    let advancing = false
     const player = transport(seq, {
+      // The transport used to queue the guitar for the next frame while
+      // publishing the new TAB position immediately. Paint the latest state
+      // in this frame, after the score and all its listeners have run.
+      requestFrame(advance) {
+        const id = requestAnimationFrame((t) => {
+          // Measure before listeners move the TAB cursor and scrubber.
+          // Reading the canvas after those writes forces a layout per frame.
+          const width = canvas.clientWidth,
+            height = canvas.clientHeight
+          advancing = true
+          try {
+            advance()
+          } finally {
+            advancing = false
+          }
+          if (raf && owner === player && !destroyed && !document.hidden) {
+            cancelAnimationFrame(raf)
+            draw(t, width, height)
+          }
+        })
+        // On startup a resize or a seek may have queued a paint first.
+        // Keep that paint if play is cancelled, but let the clock go first.
+        if (raf && !advancing) {
+          cancelAnimationFrame(raf)
+          raf = 0
+          schedule()
+        }
+        return id
+      },
       progressive: automatic || !!decorate,
+      slowFrames: () => slowDraws >= 2,
+      largeBuffer:
+        typeof navigator !== 'undefined' &&
+        ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 0) >= 4,
       get sound() {
         return sound
       },
@@ -1714,11 +1764,11 @@ export async function createGuitar(
         waves.clear()
         const gestures = seq.gestures(clock.time, clock.loop)
         posedStrokes = gestures.strokes ?? []
-        const { transition, palm, arm, legato, places } = gestures
+        const { transition, palm, arm, legato, places, damping } = gestures
         // A still picture is sharp.
         const shutter =
           clock.playing && !clock.buffering ? clock.speed * picture : 0
-        travel = { transition, palm, arm, legato, places, shutter }
+        travel = { transition, palm, arm, legato, places, damping, shutter }
         // A live visual override must not change pre-scheduled musical events.
         if (decorate) next = decorate(next)
         if (direct) {
@@ -1781,6 +1831,17 @@ export async function createGuitar(
         emit({ type: 'time', clock })
       },
     })
+    // Fixed practice patterns run through the cue API. Give short repeats
+    // the same audio-thread loop as the editable lesson player. Live music
+    // installs its own cache according to the session's bufferLoops option.
+    if (automatic && !decorate && typeof OfflineAudioContext !== 'undefined') {
+      const render = renderScore(
+        seq,
+        { assets: url, sound: () => sound },
+        guard,
+      )
+      cachePlayback(player, seq, render)
+    }
     return player
   }
   // Reuse the already cached SDK module in a same-origin worker. A

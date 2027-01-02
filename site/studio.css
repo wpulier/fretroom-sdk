@@ -776,7 +776,7 @@
   flex-wrap: wrap;
   row-gap: 2px;
 }
-.room:has(#emptyTab:not([hidden])) :is(#choices > :not(#rehearsal), .playSettings, .displaySettings),
+.room[data-blank-tab] :is(#choices > :not(#rehearsal), .playSettings, .displaySettings),
 .strip:has(#emptyLabel:not([hidden])) :is(#parts, #numbers, .tools) {
   display: none;
 }
@@ -895,10 +895,10 @@
 }
 @media (max-width: 700px) {
   /* Keep the empty score and its actions together below the guitar. */
-  .room:has(#emptyTab:not([hidden])) > :is(.strip, #paper) {
+  .room[data-blank-tab] > :is(.strip, #paper) {
     order: 0;
   }
-  .room:has(#emptyTab:not([hidden])) .scene:not([data-flat='true']) {
+  .room[data-blank-tab] .scene:not([data-flat='true']) {
     height: clamp(272px, 42svh, 375px);
     min-height: 272px;
   }

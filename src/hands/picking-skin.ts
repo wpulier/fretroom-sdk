@@ -137,6 +137,7 @@ export function deformPicking(
   // against adjacent vibrating strings in the same frame. Do not force a
   // contact on the target or alter a manually posed finger.
   const targetWire = new Int8Array(17)
+  const nearest = new Float64Array(digits.length)
   for (const h of [...(o.strokes ?? []), ...(o.damping ?? [])]) {
     const finger = h.player ?? o.rig?.plectrum?.player
     if (
@@ -147,11 +148,21 @@ export function deformPicking(
       Math.abs(h.age) > 55
     )
       continue
-    const b = 4 + 3 * digits.indexOf(finger)
+    const digit = digits.indexOf(finger)
+    const b = 4 + 3 * digit
     const cfg = o.rig?.pick?.fingers?.[finger]
     if (cfg?.target || cfg?.joints || cfg?.offset) continue
-    if (!targetWire[b] || Math.abs(h.age) < 8)
+    // A recovering brush can still be in the clearance window when the
+    // pad plants for its next pluck. Give that draw its own wire, or the
+    // neighbouring-string constraint will lift the pad off the new note.
+    // Keep a stroke at breakaway ahead of any overlapping preparation.
+    const age = Math.abs(h.age)
+    const draw = h.type === 'pluck' && h.age < 0 && h.age >= -loadTime(h)
+    const distance = age < 8 ? age : draw ? 8 : Infinity
+    if (!targetWire[b] || distance < nearest[digit]) {
+      nearest[digit] = distance
       targetWire[b - 1] = targetWire[b] = h.string
+    }
   }
   // From the middle of that wire to the pad on it.
   const out = digits.map((name, i) =>

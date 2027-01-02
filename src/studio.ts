@@ -92,6 +92,7 @@ const unheard = ({ blurs, components }: Rig) =>
     )
     .map(([, { mesh }]) => mesh)
 const PI = Math.PI
+const shadowFrames = 12
 // The neck draws the shadows of its own frets and strings by itself while hands
 // play. The other parts lie flush with a surface, inside the body or behind it,
 // or they are the slots of screws and the ridges of knobs.
@@ -109,6 +110,33 @@ function proud(g: T.BufferGeometry) {
     p.setXYZ(i, ...at.toArray())
   }
   p.needsUpdate = true
+}
+// The back strip has a bevel only hundredths of a millimetre wide. When
+// viewed edge on, triangles spanning its full length can write incorrect
+// depth through the soundboard. Repeat the straight extrusion in shorter
+// spans at load time, keeping both end caps and the original normals.
+function divideTrim(g: T.BufferGeometry) {
+  const { position, normal } = g.attributes
+  const index = g.getIndex()!
+  const vertices: number[] = [],
+    normals: number[] = []
+  for (let i = 0; i < index.count; i += 3) {
+    const face = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
+    const z = face.map((j) => position.getZ(j))
+    const start = Math.min(...z),
+      length = Math.max(...z) - start
+    const spans = Math.max(1, Math.ceil(length / 0.016))
+    for (let part = 0; part < spans; part++) {
+      for (const j of face) {
+        const along = start + (part * length + position.getZ(j) - start) / spans
+        vertices.push(position.getX(j), position.getY(j), along)
+        normals.push(normal.getX(j), normal.getY(j), normal.getZ(j))
+      }
+    }
+  }
+  g.setIndex(null)
+  g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
 }
 // Whether a part stays in a picture without some of its layers. What ties the strings to
 // the wood needs both, and the nut is also the first line of a bare diagram.
@@ -233,7 +261,9 @@ export class Studio {
   private pace = new Pace()
   // How long our own work on the last picture took.
   private spent = 0
+  private copyTime = 0
   private shadows = true
+  private mapSteps = shadowFrames
   // Whether anything has moved since the shadow map was drawn, and where the
   // lamp stood then.
   private moved = true
@@ -317,6 +347,7 @@ export class Studio {
         seen.add(id)
         const mesh = node as T.Mesh
         if (id.startsWith('edge.')) proud(mesh.geometry)
+        if (id === 'back.seam') divideTrim(mesh.geometry)
         mesh.material = finish.material(
           id,
           mesh.material as T.MeshStandardMaterial,
@@ -392,9 +423,9 @@ export class Studio {
     this.active!.illumination.direction(
       key.position.clone().sub(focus),
       performing,
-      this.shadows,
+      this.mapSteps / shadowFrames,
     )
-    key.shadow.intensity = spec ? 0.78 : 0.92
+    key.shadow.intensity = (spec ? 0.78 : 0.92) * (this.mapSteps / shadowFrames)
     key.target.position.copy(focus)
     // The light looks down past the picking arm, which lies on its right.
     Object.assign(key.shadow.camera, {
@@ -405,7 +436,13 @@ export class Studio {
       far: spec ? 2350 : 890,
     })
     key.shadow.camera.updateProjectionMatrix()
-    const lamp = [...key.position, ...focus, span, this.shadows].join()
+    const lamp = [
+      ...key.position,
+      ...focus,
+      span,
+      this.shadows,
+      this.mapSteps < shadowFrames,
+    ].join()
     if (lamp !== this.lamp) this.moved = true
     this.lamp = lamp
     key.shadow.normalBias = spec ? Math.max(0.145, span * 0.0014) : 0.3
@@ -583,7 +620,9 @@ export class Studio {
         this.scene.environmentRotation.y = PI / 2
       })
     if (this.background && !this.temporal)
-      this.ahead = pipelinesAhead(gpu, this.scene)
+      this.ahead = pipelinesAhead(gpu, this.scene, () => {
+        this.moved = true
+      })
     // Loading a guitar is mostly waiting, which is time enough for this.
     if (opening && this.background) {
       if (opening.hands && opening.hands !== 'off') {
@@ -717,7 +756,7 @@ export class Studio {
   /** How the hands are held, which is found out once and remembered. */
   private *holds(o: FrameOptions) {
     for (const hold of o.hands === 'pick' ? [] : between(o))
-      for (let done = false; !done;)
+      for (let done = false; !done; )
         yield () => {
           done = settle(o, hold)
         }
@@ -1293,7 +1332,14 @@ export class Studio {
       this.setPose(o, poseKey?.slice(poseKey.indexOf(',')))
       this.lastPoseKey = poseKey
       this.moved = true
-    } else this.setLights(o)
+    } else {
+      const previous = this.lamp
+      this.setLights(o)
+      // A quality change can switch to projected hand shadows mid-hold.
+      // Populate the new lighting grid even when the pose is cached.
+      if (previous !== this.lamp && this.hands?.visible)
+        this.active!.illumination.hands(this.posed?.frame, o.rig?.opacity)
+    }
     this.label(o)
   }
   private prepared(o: FrameOptions, cam: Cam) {
@@ -1344,17 +1390,33 @@ export class Studio {
     if (!this.busy) this.later(o, cam)
     return true
   }
-  draw(canvas: HTMLCanvasElement, o: FrameOptions, cache = false) {
-    const w = canvas.clientWidth,
-      h = canvas.clientHeight
+  draw(
+    canvas: HTMLCanvasElement,
+    o: FrameOptions,
+    cache = false,
+    w = canvas.clientWidth,
+    h = canvas.clientHeight,
+  ) {
     if (!w || !h) return
     const cam = frame(o, w, h)
     const gpu = this.renderer
     const adapt = gpu && !cache && this.adaptive
     const start = performance.now()
     if (adapt) {
-      this.pace.picture(start, this.spent)
-      this.shadows = this.pace.level < 2
+      this.pace.picture(
+        start,
+        this.spent,
+        this.copyTime,
+        this.mapSteps > 0 && this.mapSteps < shadowFrames,
+      )
+      this.copyTime = 0
+      // Change the shadow representation gradually. The projected grid is
+      // populated from the first mixed frame, including on a stationary hold.
+      this.mapSteps = Math.min(
+        shadowFrames,
+        Math.max(0, this.mapSteps + (this.pace.level < 2 ? 1 : -1)),
+      )
+      this.shadows = this.mapSteps > 0
     }
     const scale = cache
       ? Math.max(2, Math.min(3, devicePixelRatio))
@@ -1463,7 +1525,9 @@ export class Studio {
         ctx.globalCompositeOperation = 'lighter'
         this.awake()
       }
+      const beforeCopy = performance.now()
       ctx.drawImage(gpu.domElement, 0, 0)
+      if (adapt) this.copyTime = performance.now() - beforeCopy
       ctx.globalAlpha = 1
       ctx.globalCompositeOperation = 'source-over'
       this.afterRender(gpu)

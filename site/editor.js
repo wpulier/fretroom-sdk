@@ -119,6 +119,7 @@ export function createEditor(app) {
   }
   for (const id of tabs) $(id).onclick = () => panel(id)
   function show(on) {
+    $('editor').closest('main').toggleAttribute('data-editor', on)
     $('editor').hidden = $('fine').hidden = !on
     $('tools').setAttribute('aria-expanded', String(on))
     if (!on) return app.fullSpeed()

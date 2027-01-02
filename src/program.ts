@@ -46,6 +46,8 @@ export type Action = {
       type: 'strum'
       spread?: number
       strings?: number[]
+      /** Sound of individual wires within a continuous sweep. */
+      articulations?: Record<number, 'dead' | 'harmonic'>
     }
   | { type: 'mute'; string?: number }
 )

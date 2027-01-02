@@ -56,7 +56,7 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
             Back to workspace
           </button>
-          <input type="file" id="setFile" accept=".json,.txt,.md,application/json,text/plain" hidden />
+          <input type="file" id="setFile" accept=".json,.txt,.tab,.md,application/json,text/plain" hidden />
         </div>
         <div id="librarySearch" hidden>
           <input
@@ -236,13 +236,13 @@
             <div class="group" role="group" aria-label="View" id="views">
               <button data-view="neck" disabled>Fretboard</button>
               <button data-view="front" disabled>Front</button>
-              <button data-view="own" disabled>
+              <button data-view="own" aria-label="Player’s view" disabled>
                 Player<span>’s view</span>
               </button>
-              <button data-view="fret" disabled>
+              <button data-view="fret" aria-label="Fretting hand" disabled>
                 Fretting<span> hand</span>
               </button>
-              <button data-view="pick" disabled>
+              <button data-view="pick" aria-label="Picking hand" disabled>
                 Picking<span> hand</span>
               </button>
             </div>
@@ -685,7 +685,7 @@
     </dialog>
     <dialog id="musicDialog" class="studioDialog" aria-labelledby="musicHeading">
       <form method="dialog"><h2 id="musicHeading">Import music</h2><button aria-label="Close">✕</button></form>
-      <p>Paste your chat reply, copy the link address or drop a music file here.</p>
+      <p>Paste a reply, music link or six-line TAB, or drop a music file here. Plain TAB plays in even eighth notes at 100 BPM. Use a timed score for other rhythms.</p>
       <textarea id="reply" rows="6" aria-label="Music from chat" placeholder="Your music link or reply" spellcheck="false"></textarea>
       <div class="actions">
         <select id="destination" aria-label="Save to"><option value="new">My Pieces</option><option value="replace">Update this piece</option><option value="variation">Save as new version</option><option value="add">Add to current folder</option></select>

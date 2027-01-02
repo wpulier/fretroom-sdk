@@ -9,7 +9,7 @@ import {
 import { handPath, songs } from './songs.js'
 import { roots } from './scores.js'
 import { choicesOf, withChoices } from './fingering.js'
-import { camera as cameraAt, neck, onTheWay, reach } from './camera.js'
+import { camera as cameraAt, onTheWay, reach, scoreCamera } from './camera.js'
 import { layers, shown, toggled, wear } from './layers.js'
 import { turning, fretting, strumming, playTab } from './turning.js'
 import { roomToSpare } from './workspace.js'
@@ -110,6 +110,9 @@ const start_ = ({ key, fields, sheet, style, kind, view, value }) => ({
 let writing = false,
   heard
 function take(piece, slot) {
+  // Undo belongs to the saved revision. Changing the hand or instrument
+  // rebuilds playback without taking a new revision.
+  $('undoMusic').hidden = true
   clearTimeout(soon.tab)
   delete soon.tab
   heard = undefined
@@ -125,6 +128,8 @@ function take(piece, slot) {
   state.tempo = piece.tempo
   state.given = piece.fields ?? {}
   state.style = piece.style
+  state.authoredStyle = piece.style
+  state.pickingChoice = undefined
   // The instrument is a listening preference. Leave the authored score intact.
   state.authoredKind = piece.kind
   const preferred =
@@ -175,7 +180,7 @@ function capture() {
   const { key, style, kind, sheet, notes, shapes } = state
   return {
     key,
-    style,
+    style: key === 'music' ? state.authoredStyle : style,
     kind: key === 'music' ? state.authoredKind : kind,
     sheet:
       key === 'music' && state.fields.music?.kind === 'sheet'
@@ -283,6 +288,7 @@ function fields(key) {
   // The TAB rolls by, or it is written, in the same place.
   const here = key === 'tab' && writing
   $('onTab').toggleAttribute('data-writing', here)
+  document.querySelector('.strip').toggleAttribute('data-writing', here)
   if (here) writer?.show(state.fields, state.slot)
   else writer?.hide()
   $('editTab').hidden = key !== 'tab'
@@ -360,11 +366,15 @@ const [firstPiece, firstSlot] = await (async () => {
       rehearsal?.save()
       paper?.leave()
       untried()
+      // Different TAB examples both have no lesson slot.
       const editing =
-        current?.directed && piece.key === 'music' && slot === current.slot
-      const { pace, led } = state
+        current?.directed &&
+        piece.key === 'music' &&
+        slot !== undefined &&
+        slot === current.slot
+      const { pace, led, pickingChoice } = state
       take(piece, slot)
-      if (editing) Object.assign(state, { pace, led })
+      if (editing) Object.assign(state, { pace, led, pickingChoice })
       if (!guitar) return
       named()
       marked()
@@ -407,12 +417,12 @@ const size = () => ({
 const cued = (made) =>
   made.board
     ? state.view === 'neck'
-    : !state.led && made.cues.some((c) => c.set?.camera)
+    : !state.led && scoreCamera(made.cues).cued
 // Where a piece is seen from until somebody looks from somewhere else. Whatever they
 // switch on or off, the camera stays there.
 const natural = (made) => flat ? 'neck' : (made.view ?? 'front')
 const plain = (made, seen) => ({
-  ...(cued(made) ? seen : neck(made.cues)),
+  ...(cued(made) ? seen : scoreCamera(made.cues).neck),
   ...bench,
 })
 function aim(time, seen = cast?.[0].set.camera, made = current, way = path) {
@@ -483,7 +493,7 @@ const board = {
 }
 // A saved grip may supply just the six frets. Include the open strings
 // when choosing its initial frame, then keep that frame as the user taps.
-const gripRange = (cues) => cues[0].set?.camera?.range ?? neck(cues).range
+const gripRange = (cues) => cues[0].set?.camera?.range ?? scoreCamera(cues).neck.range
 let factory = {
   hands: 'off',
   labels: 'interval',
@@ -520,7 +530,7 @@ function dress(made, kind, way, { switched, words } = worn) {
       ...(made.board
         ? board
         : state.view === 'neck'
-          ? neck(made.cues)
+          ? scoreCamera(made.cues).neck
           : seenFrom(state, way, 0)),
       ...(made.input === 'fret' && { range: gripRange(made.cues) }),
       ...set.camera,
@@ -553,12 +563,47 @@ function follow({ cues, duration, input }, kind) {
 
 /* ------------------------------------------------------------ how it is played */
 
+const tabPassage = (music) => ['tab', 'textTab', 'events'].includes(music?.kind)
+const playingTab = () => {
+  const { music } = state.fields
+  return state.key === 'music' && (tabPassage(music) ||
+    (music?.kind === 'song' && music.sections.every(s => tabPassage(s.music))))
+}
+
+// Only one arrangement should take over the transport at a time. Remember
+// the last click, including a return to the hand that's still on screen.
+let pickingChange
+async function changePicking(id) {
+  if (pending) return
+  if (pickingChange?.request === latest) {
+    pickingChange.next = id
+    return
+  }
+  if (loading || state.style === id) return
+  const job = load({ keep: true, picking: id })
+  const change = { request: latest }
+  pickingChange = change
+  try {
+    await job
+  } catch (error) {
+    if (change.request === latest) {
+      listed()
+      space.toast(error.message)
+    }
+  } finally {
+    if (pickingChange === change) pickingChange = undefined
+  }
+  // A new piece or edit supersedes the pending choice as well as the load.
+  if (change.request === latest && change.next) return changePicking(change.next)
+}
+
 for (const [id, name] of Object.entries(ways)) {
   const b = document.createElement('button')
   b.type = 'button'
   b.dataset.way = id
   b.textContent = name
   b.onclick = () => {
+    if (current?.directed && playingTab()) return work(changePicking(id))
     if (state.style === id) return
     state.style = id
     if (!state.slot) chosenWay = id
@@ -759,16 +804,27 @@ const session = createPerformanceSession(guitar, {
   },
 })
 const hasShot = () => session.hasCamera || current?.shots
-function directedSource(instrument = state.guitarChoice) {
+function directedSource(instrument, picking) {
   const { music, directions, phrases } = state.fields
-  if (!instrument) return { music, directions, phrases }
-  const played = { ...music, instrument }
-  if (music.kind === 'song') {
-    played.sections = music.sections.map((section) => ({
-      ...section,
-      music: { ...section.music, instrument },
-    }))
+  if (!instrument && !picking) return { music, directions, phrases }
+  // Only change the playback copy. Keep the score, left-hand fingering,
+  // techniques, and the author's original right-hand assignments on disk.
+  const played = structuredClone(music)
+  const freeHand = (event) => {
+    for (const note of event.notes ?? [])
+      if (note && typeof note === 'object') delete note.player
   }
+  const parts = played.kind === 'song' ? played.sections : [{ music: played }]
+  for (const part of parts) {
+    if (instrument) part.music.instrument = instrument
+    if (!picking || picking === (part.music.style ?? music.style)) continue
+    part.music.style = picking
+    part.music.events?.forEach(freeHand)
+    for (const repeat of Object.values(part.variations ?? {}))
+      Object.values(repeat).forEach(freeHand)
+  }
+  if (instrument) played.instrument = instrument
+  if (picking) played.style = picking
   return { music: played, directions, phrases }
 }
 /** Draws the picture anew, after somebody has moved something. */
@@ -860,6 +916,7 @@ let latest = 0,
 async function load({
   keep: same = false,
   fresh = false,
+  picking = state.pickingChoice,
   value,
   fingers,
   own,
@@ -883,6 +940,7 @@ async function load({
     key === 'music' &&
     value === undefined &&
     current?.directed &&
+    (!fresh || slot !== undefined) &&
     current.slot === slot
   cancelCount()
   if (!editing) program?.pause()
@@ -904,12 +962,19 @@ async function load({
       const bpm = (fresh && state.value && state.tempo) || state.fields.bpm
       let arrangement
       if (key === 'music') {
-        let source = directedSource()
+        if (!playingTab()) picking = undefined
+        let source = directedSource(state.guitarChoice, picking)
         let tested = await session.validate(source)
         if (request !== latest) return false
+        if (!tested.ok && fresh && picking) {
+          picking = undefined
+          source = directedSource(state.guitarChoice, null)
+          tested = await session.validate(source)
+          if (request !== latest) return false
+        }
         // A selection saved for an earlier revision may no longer fit its frets.
         if (!tested.ok && fresh && state.guitarChoice) {
-          source = directedSource(null)
+          source = directedSource(null, picking)
           tested = await session.validate(source)
           if (request !== latest) return false
           if (tested.ok) {
@@ -920,8 +985,13 @@ async function load({
         if (request !== latest) return false
         if (!tested.ok) throw Error(tested.issues[0].message)
         const result = await session.apply(source, editing ? 'edit' : 'open')
+        if (request !== latest) return false
         if (!result.ok) throw Error(result.issues[0].message)
         arrangement = session.player.arrangement
+        state.pickingChoice = picking
+        if (playingTab())
+          state.style = arrangement.events[0]?.style ?? source.music.style ??
+            (source.music.kind === 'textTab' ? 'pick' : undefined)
       }
       made = await build(key, { ...settings(), bpm, arrangement })
       if (request !== latest) return false
@@ -1005,6 +1075,9 @@ async function load({
       made.once = editing ? !session.player.snapshot().loop : false
       if (!editing) $('resumeCamera').hidden = true
     }
+    // Validation can warm the new score before the renderer has drawn
+    // its instrument. A fast load can cancel the delayed progress notice.
+    const switchingModel = !flat && cast && cast[0].set.instrument !== kind
     current = made
     cast = list
     path = way
@@ -1041,7 +1114,13 @@ async function load({
     // Finer parts of the guitar may still be on their way, on a slow machine for as
     // long as it plays.
     $('play').disabled = false
-    if (!on) {
+    // An in-place change resumes inside session.apply(), without start()
+    // to clear the progress message when the new hand is ready.
+    if (!on || editing) {
+      if (switchingModel) {
+        $('waiting').textContent = 'Getting ready…'
+        $('waiting').hidden = false
+      }
       const ready = guitar.shown().then(() => {
         if (request === latest) $('waiting').hidden = true
       })
@@ -1070,6 +1149,7 @@ async function load({
     clearTimeout(slow)
     if (request === latest) {
       loading = false
+      if (program) label(program.snapshot().playing)
       $('play').disabled = !program || pending
       $('apply').disabled = pending
     }
@@ -1110,7 +1190,7 @@ function face() {
   const { credit, about, own, steps, step, once, input, key, guide } = current
   const empty = key === 'board.empty'
   $('rehearsal').hidden = !current.directed
-  $('ways').hidden = !!current.directed
+  $('ways').hidden = !!current.directed && !playingTab()
   $('leadIn').hidden = !current.directed
   room.toggleAttribute('data-empty', empty)
   delete room.dataset.fault
@@ -1413,9 +1493,17 @@ function label(playing) {
   $('play').querySelector('path').setAttribute('d', icon[playing])
 }
 function caption(text) {
-  $('caption').hidden = !text
+  if ($('caption').hidden !== !text) {
+    $('caption').hidden = !text
+    // The same line already appears on the picture.
+    $('spoken').hidden = !!text
+  }
   if ($('caption').textContent !== text) $('caption').textContent = text
 }
+// Retain the counter's text node. Replacing it on every frame makes the
+// browser recheck selectors across a long score, even with Fine hidden.
+const milliseconds = document.createTextNode('')
+$('millis').append(milliseconds)
 guitar.subscribe((e) => {
   if (e.type === 'error') {
     if (flat || guitar.backend !== '2D') return fail(Error(e.message))
@@ -1429,7 +1517,9 @@ guitar.subscribe((e) => {
   if (!current) return
   const { time, playing, speed, caption: spoken = '' } = e.clock
   if (!pending && current.duration) rehearsal?.update(e.clock)
-  label(playing)
+  // A live edit briefly seeks the replacement player before resuming it.
+  // Show the final transport state when the controls become available.
+  if (!loading) label(playing)
   $('time').value = time
   if (current.duration)
     $('time').style.setProperty('--played', (100 * time) / current.duration + '%')
@@ -1440,7 +1530,7 @@ guitar.subscribe((e) => {
     $('clock').textContent = text
     $('time').setAttribute('aria-valuetext', text)
   }
-  $('millis').textContent = Math.round(time) + ' ms'
+  milliseconds.data = Math.round(time) + ' ms'
   if ($('spoken').textContent !== spoken) $('spoken').textContent = spoken
   if (current.directed) {
     showView(time)

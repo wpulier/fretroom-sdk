@@ -126,6 +126,7 @@ export type Stroke = {
   age: number
   release?: ReturnType<typeof import('./touch.ts').fingerRelease>
   /** Time from the first string and total duration of one strum, in milliseconds. */
+  articulation?: 'dead' | 'harmonic'
   sweep?: { offset: number; duration: number; count: number }
   type?: string
   velocity?: number
@@ -542,7 +543,7 @@ export function releaseOffset(
       // An airborne change must not redirect the blade toward a muted
       // stroke. Only a deliberate touch is an intended damped attack.
       velocity:
-        st.type === 'dead' || (!preparing && row.contact === 'touch')
+        (st.articulation ?? st.type) === 'dead' || (!preparing && row.contact === 'touch')
           ? (st.velocity ?? 0.85) * 0.24
           : st.velocity,
     },
@@ -798,7 +799,7 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
       ) ?? []
     const active = hits.find((h) => h.age >= 0),
       next = hits.find((h) => h.age < 0 && h.age >= -loadTime(h) - settle(h))
-    const harmonic = active?.type === 'harmonic'
+    const harmonic = (active?.articulation ?? active?.type) === 'harmonic'
     const start =
       harmonic || a.contact === 'hover' ? crown(spec, s, o.capo ?? 0) : wire
     const before = f ? crown(spec, s, Math.max(0, f - 1)) : nut
@@ -855,7 +856,7 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
         ? active
         : hit
     const pickRatio = place(mine, rig?.plectrum?.hybrid ?? mine?.hybrid)
-    const damp = hit?.type === 'dead' || (!harmonic && a.contact === 'touch')
+    const damp = (hit?.articulation ?? hit?.type) === 'dead' || (!harmonic && a.contact === 'touch')
     const vibration = (st?: Stroke) =>
       plucked(
         st && damp ? { ...st, velocity: (st.velocity ?? 0.85) * 0.24 } : st,
@@ -873,7 +874,7 @@ function strung(o: Playing, saddles?: Point[], only?: number): StringPose[] {
     const earlier = (st: Stroke) =>
       plucked(st, hz, place(st), cfg, physics, rig?.plectrum?.depth)
     const prior =
-      next && active && !damp && active.type !== 'harmonic' && !harmonic
+      next && active && !damp && (active.articulation ?? active.type) !== 'harmonic' && !harmonic
         ? earlier(active)
         : undefined
     const landed = next ? next.age + loadTime(next) + settle(next) : 0

@@ -112,6 +112,25 @@ export function camera(
     light: 0.16,
   }
 }
+// A new score, edit or fingering produces a new cue list. Cache only
+// facts about that list. Live shots, zoom and the player's view can
+// change on any frame, even while the score is paused.
+const cameras = new WeakMap()
+export function scoreCamera(cues) {
+  let framing = cameras.get(cues)
+  if (!framing) {
+    let diagram
+    framing = {
+      cued: cues.some((c) => c.set?.camera),
+      get neck() {
+        return (diagram ??= neck(cues))
+      },
+    }
+    cameras.set(cues, framing)
+  }
+  return framing
+}
+
 /** The neck as a diagram shows it, from the lowest fret that a piece uses to the highest. */
 export function neck(cues) {
   const used = cues.flatMap(({ set = {} }) =>

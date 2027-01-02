@@ -413,6 +413,16 @@ type Ready = {
   arrangement: Arrangement
   track: ReturnType<typeof performanceTrack>
 }
+function sameTimeline(a: Arrangement, b: Arrangement) {
+  return (
+    a.duration === b.duration &&
+    a.events.length === b.events.length &&
+    a.events.every(
+      (e, i) =>
+        e.at === b.events[i].at && e.instrument === b.events[i].instrument,
+    )
+  )
+}
 export type TransportCommand = {
   action?: 'play' | 'pause' | 'seek' | 'stop'
   at?: Anchor
@@ -659,6 +669,9 @@ export function createPerformanceSession(
       if (Array.isArray(next)) return { ok: false, issues: next }
       const old = active
       const changing = old && old.player !== next.player
+      const aligned =
+        changing && mode !== 'open' &&
+        sameTimeline(old.arrangement, next.arrangement)
       if (mode !== 'open' && changing && old.player.snapshot().playing) {
         const prior = old.player.snapshot()
         if (prior.loop && prior.loop[1] <= next.player.duration)
@@ -675,7 +688,10 @@ export function createPerformanceSession(
           const deadline = performance.now() + 1500
           while (id === serial && performance.now() < deadline) {
             const c = old.player.snapshot()
-            if (!c.playing || c.time < now.time || c.time >= boundary) break
+            // The next onset may have sounded during the last paint.
+            // Waiting for that pose can defer a switch by an entire frame.
+            const at = aligned ? old.player.handoffTime?.() ?? c.time : c.time
+            if (!c.playing || at < now.time || at >= boundary) break
             await new Promise((r) => setTimeout(r, 8))
           }
         }
@@ -688,26 +704,32 @@ export function createPerformanceSession(
         history.push(old.source)
         if (history.length > 20) history.shift()
       }
+      // A change of hand can keep playing the same timeline. Stopping,
+      // restoring and starting would draw three paused poses before
+      // scheduling audio. A slow canvas can cost entire beats here.
+      const shortLoop =
+        clock?.loop && (clock.loop[1] - clock.loop[0]) / clock.speed <= 30000
       const resume =
         changing &&
         clock?.playing &&
-        clock.loop &&
         next.player.duration === old.player.duration &&
-        next.player.resumeLoop &&
-        (clock.loop[1] - clock.loop[0]) / clock.speed <= 30000 &&
+        (clock.loop ? next.player.resumeLoop : next.player.resumeTake) &&
+        (shortLoop || (aligned && !clock.buffering)) &&
         g.audioState() === 'running'
-      if (changing && !resume) old.player.pause()
+      const at = resume && !shortLoop
+        ? old.player.handoffTime?.() ?? clock.time
+        : clock?.time
+      const handoff =
+        resume && at !== undefined && (clock.loop || at < next.player.duration)
+      if (changing && !handoff) old.player.pause()
       active = next
       revision++
       if (mode === 'open') manual = {}
       const player = next.player
-      if (resume && clock?.loop) {
-        await player.resumeLoop!(
-          clock.loop[0],
-          clock.loop[1],
-          clock.time,
-          clock.speed,
-        )
+      if (handoff && clock.loop) {
+        await player.resumeLoop!(clock.loop[0], clock.loop[1], at, clock.speed)
+      } else if (handoff) {
+        await player.resumeTake!(at, clock.speed)
       } else if (!clock || changing) {
         const loop = clock?.loop
         player.restore({

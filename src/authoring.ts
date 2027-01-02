@@ -954,6 +954,17 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
       'Invalid playing style.',
     )
     const part = expand(p, limit)
+    // A pinch needs free fingers. Carry that grip through the single notes
+    // around it so a pick cannot appear between successive TAB columns.
+    // Keep the inference local to the section and the source editable.
+    const style =
+      p.style ??
+      (p.kind === 'textTab' &&
+      part.events.some(
+        ({ notes }) => notes && notes.length > 1 && notes.length <= 4,
+      )
+        ? 'fingerstyle'
+        : undefined)
     const shapes = new Map<string, ReturnType<typeof chordShape>>()
     // A single section can carry a persistent overlay. A later section may
     // change instrument, tuning or key, so never reuse an unrelated box.
@@ -1070,7 +1081,7 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
               inferFrom: offset,
             }),
           position: p.position,
-          style: p.style,
+          style,
           correct: p.correct,
         }
         if (!silent) {
@@ -1096,6 +1107,25 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
   return buildArrangement({ version: 1, source, duration, events, map, issues })
 }
 
+// Hammer-ons and pull-offs sound from the fretting hand. They need no
+// picking finger, even when another string sounds at the same onset.
+const pickedNote = (n: LessonNote) =>
+  n.technique !== 'hammer' && n.technique !== 'pull'
+
+// The same distinction matters to the picking and fretting hands. A sweep
+// can catch every string on the way. Only independent plucks may take
+// turns above an index that stays across otherwise silent strings.
+function sweep(e: ResolvedEvent, next: 'up' | 'down', notes = e.notes.filter(pickedNote)) {
+  const { input, style } = e
+  if (input.stroke) return input.stroke
+  if (input.chord || input.frets || notes.length > 4) return 'down'
+  if (
+    notes.length > 1 &&
+    (style === 'pick' || (style === 'hybrid' && notes.length > 3))
+  )
+    return next
+}
+
 type Pending = Omit<Arrangement, 'cues'>
 export const buildArrangement = (data: Pending) => finish(arranging(data))
 /** The same in steps, one for every grip that has to be tried on the hand. */
@@ -1103,10 +1133,9 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
   const { events, duration } = data
   const cues: Cue[] = []
   let prior: ResolvedNote[] = []
-  const strokes = planPicking(
-    events.map((e) => e.notes.map((n) => n.string)),
-    'pick',
-  )
+  // A hammer-on, pull-off or finger pluck leaves the blade on the same
+  // side. Alternate from the previous pick action, including overrides.
+  let nextPick: 'down' | 'up' = 'down'
   const picks = planPicking(
     events.map((e) => e.notes.map((n) => n.string)),
     'fingerstyle',
@@ -1149,6 +1178,7 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
     )
   }
   let j = 0
+  let lastThumb: { at: number; string: number } | undefined
   for (const [i, e] of events.entries()) {
     const { input, notes, at } = e
     if (!notes.length) {
@@ -1171,39 +1201,37 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
       vibrato: {},
     }
     const next = events[i + 1]?.at ?? duration
-    const sweep =
-      notes.length > 1 &&
-      (e.style === 'pick' || (e.style === 'hybrid' && notes.length > 3))
-    const stroke =
-      input.stroke ??
-      (input.chord || input.frets || notes.length > 4
-        ? 'down'
-        : sweep
-          ? strokes[i][0].direction
-          : undefined)
+    const attacks = notes.filter(pickedNote)
+    const stroke = sweep(e, nextPick, attacks)
     const actions: Action[] = []
     const sustain = Math.min(e.duration, next - at)
     const bends: Record<number, number> = {},
       slides: Record<number, number> = {}
     if (stroke) {
       requireMusic(
-        !notes.some((n) => n.player || n.technique),
+        !notes.some((n) => n.player) &&
+          (!input.stroke || attacks.length === notes.length),
         'A sweep cannot also specify individual attacks.',
         { eventId: e.id },
       )
       const spread =
-        input.spreadMs ?? Math.min(18, sustain / (2 * notes.length))
+        input.spreadMs ?? Math.min(18, sustain / (2 * attacks.length))
       requireMusic(
-        spread >= 0 && spread * (notes.length - 1) < sustain,
+        spread >= 0 && spread * (attacks.length - 1) < sustain,
         'Strum extends past the next event.',
         { eventId: e.id },
       )
-      const strings = notes
+      const strings = attacks
         .map((n) => n.string)
         .sort((a, b) => (stroke === 'up' ? a - b : b - a))
+      const articulations: Record<number, 'dead' | 'harmonic'> = {}
+      for (const n of notes)
+        if (n.technique === 'dead' || n.technique === 'harmonic')
+          articulations[n.string] = n.technique
       actions.push({
         type: 'strum',
         strings,
+        ...(Object.keys(articulations).length && { articulations }),
         direction: stroke,
         spread,
         player:
@@ -1217,7 +1245,7 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
     }
     const assigned =
       e.style === 'hybrid'
-        ? planPicking([notes.map((n) => n.string)], 'hybrid')[0]
+        ? planPicking([attacks.map((n) => n.string)], 'hybrid')[0]
         : picks[i]
     const occupied = new Set<string>()
     const reserved = new Set(notes.map((n) => n.player).filter(Boolean))
@@ -1228,17 +1256,24 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
       if (n.vibrato) set.vibrato![s] = { depth: 0.18, hz: 5 }
       if (n.bend) bends[s] = n.bend
       if (n.slideTo) slides[s] = n.slideTo + e.capo
-      if (stroke) continue
-      const legato = n.technique === 'hammer' || n.technique === 'pull'
+      const legato = !pickedNote(n)
+      if (stroke && !legato) continue
       const auto = assigned.find((a) => 'string' in a && a.string === s)
       let player = legato
         ? undefined
         : (n.player ??
-          (notes.length === 1 &&
+          (attacks.length === 1 &&
           e.style !== 'fingerstyle' &&
           e.style !== 'hybrid'
             ? 'pick'
             : auto?.player))
+      // A free thumb plants for 40 ms before release. On a fast repeated
+      // bass, allow the same time to clear the string before planting again.
+      if (
+        player === 'thumb' && !n.player && e.style === 'fingerstyle' &&
+        notes.length === 1 && lastThumb?.string === s && at - lastThumb.at < 80
+      )
+        player = 'index'
       if (
         player &&
         !n.player &&
@@ -1257,6 +1292,7 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
         { eventId: e.id, location: n.location },
       )
       if (player) occupied.add(player)
+      if (player === 'thumb') lastThumb = { at, string: s }
       if (legato)
         requireMusic(
           prior.some(
@@ -1272,12 +1308,14 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
         type: n.technique ?? 'pluck',
         player,
         string: s,
-        direction: player === 'pick' ? strokes[i][0]?.direction : undefined,
+        direction: player === 'pick' ? nextPick : undefined,
         hybrid: e.style === 'hybrid',
         duration: n.duration ?? e.duration,
         velocity: n.velocity ?? input.velocity,
       })
     }
+    const blade = actions.find((action) => action.player === 'pick')
+    if (blade) nextPick = blade.direction === 'down' ? 'up' : 'down'
     const cue: Cue = { at, set, actions }
     if (e.section) cue.caption = e.section
     else if (input.chord) cue.caption = input.chord

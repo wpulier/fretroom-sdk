@@ -107,8 +107,11 @@ export function handShade(high: number, low: number, wide = 160) {
     const { cells } = shape
     const keep = 0.6
     for (let k = 0; k < weight.length; k++) {
+      // Blend overlapping silhouettes before extending their heights beyond
+      // the edge. Swapping the winning bone made a still reflection flicker.
+      const density = weight[k]
       weight[k] = cover[k] + 1e-9
-      height[k] *= weight[k]
+      if (density) height[k] *= weight[k] / density
     }
     const pass = (from: number, step: number) => {
       for (let n = 1, k = from + step; n < cells; n++, k += step) {
@@ -223,13 +226,14 @@ export function handShade(high: number, low: number, wide = 160) {
   function draw(hand: Bar[], corner: T.Vector2) {
     cover.fill(0)
     height.fill(0)
+    weight.fill(0)
     dark.fill(0)
     for (const bar of hand) {
       const [from, to, radius] = bar
       stripe(bar, corner, 5, (k, share, t) => {
-        if (share < cover[k]) return
-        cover[k] = share
-        height[k] = from[1] + t * (to[1] - from[1])
+        cover[k] = Math.max(cover[k], share)
+        weight[k] += share
+        height[k] += share * (from[1] + t * (to[1] - from[1]))
       })
       if (!alone.value) continue
       // Along the light, and moved back so that the shadow stays on the grid.
@@ -288,7 +292,8 @@ export function handShade(high: number, low: number, wide = 160) {
             form
               .at(place as unknown as T.Node<'vec2'>)
               .b.mul(strength)
-              .mul(0.86),
+              .mul(0.86)
+              .mul(alone),
           )
         })
         return left
@@ -310,8 +315,12 @@ export function handShade(high: number, low: number, wide = 160) {
       )
     },
     /** Where the lamp stands, seen from the guitar, and whether it has a shadow map. */
-    direction(offset: T.Vector3, mapped = true, performing = false) {
-      alone.value = mapped ? 0 : 1
+    direction(
+      offset: T.Vector3,
+      mapped: boolean | number = true,
+      performing = false,
+    ) {
+      alone.value = 1 - Number(mapped)
       above = performing ? ceiling : 0
       lean.value.set(-offset.x, -offset.z).divideScalar(Math.max(1, offset.y))
       shift.value.copy(lean.value).multiplyScalar(50)
@@ -323,7 +332,7 @@ export function handShade(high: number, low: number, wide = 160) {
       const toward = (i: number) =>
         pose.origin[i] + 0.3 * (pose.arm[i] - pose.origin[i])
       const hand = bars(pose)
-      const now = [...hand, ...lean.value, alone.value, above].join()
+      const now = [...hand, ...lean.value, alone.value > 0, above].join()
       if (now === last) return
       last = now
       // Below the hand and toward the bridge, where the view of the picking hand shows it.

@@ -49,7 +49,11 @@ export const nextPicture = () =>
 const lens = (cam: Cam) => (cam instanceof T.OrthographicCamera ? 0 : 1)
 
 export type Ahead = NonNullable<ReturnType<typeof pipelinesAhead>>
-export function pipelinesAhead(gpu: T.WebGPURenderer, scene: T.Scene) {
+export function pipelinesAhead(
+  gpu: T.WebGPURenderer,
+  scene: T.Scene,
+  invalidateShadows: () => void,
+) {
   const inner = (gpu as unknown as { _pipelines?: Pipelines })._pipelines
   if (!inner?.getForRender) return
   const get = inner.getForRender.bind(inner)
@@ -169,6 +173,9 @@ export function pipelinesAhead(gpu: T.WebGPURenderer, scene: T.Scene) {
       plain.apply(this, args)
     }
     try {
+      // This partial pass shares the light's depth texture with the visible
+      // scene. A held pose can draw between any two slices of preparation.
+      invalidateShadows()
       gpu.render(scene, cam)
     } finally {
       Reflect.deleteProperty(gpu, 'renderObject')
