@@ -4,6 +4,7 @@ import { catalog } from '../dist/pieces.js'
 // A fraction of the stage can hit a different (or unreachable) string
 // after a camera cut or when the practice guide changes the viewport.
 export async function tapFret(page, string, fret) {
+  await page.evaluate(() => player.shown())
   const [x, y] = await page.evaluate(([s, f]) => {
     const [x, y] = player.fretPoint(s, f)
     const stage = document.querySelector('#stage').getBoundingClientRect()

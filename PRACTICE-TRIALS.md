@@ -45,3 +45,21 @@ Select the change and open Lesson. Use Show me, then Explain it, then Practice i
 | | | | | | | | | | |
 
 Look for more changes on time without more wrong notes, successful recall and a voluntary return to the guide. If players reopen TAB at the same place, identify the missing cue, change it and rerun that comparison.
+
+## Engineering observations for 3.17.0
+
+Before the learner trials, we checked the two passages above in Chromium with the sheet folded. At step 3, the guide showed the next pluck on string 2 and the change at step 5. The G-to-C landing was fret 5 on string 3. The A-to-D landing was fret 7. The index stayed on string 1 in both passages. The Travis check at 92 BPM showed thumb on 6 and middle on 2 together at 1,467 ms.
+
+Two changes came from inspecting the player during these checks. The guide labels the picking action separately from the fretting move, and phone camera controls have their own space above the neck. The free fretboard also refreshes the diagram after tapping a new note.
+
+### Playback sample
+
+Run `npm run benchmark:guides` after building. This run used the 2D player in headless Chromium 156 at 1366 × 870 on Linux. Each run used the same 64 alternating strokes, 125 ms apart, eight seeks and about three seconds of monitored audio.
+
+| Guide layout | Prepare (ms) | Median seek (ms) | Frames/s | Estimated missed frames | Frames over 50 ms | Audio interruptions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hidden | 1,087 | 16.7 | 59.7 | 2 | 0 | 0 |
+| Placement and next movement | 795 | 16.7 | 58.9 | 4 | 1 | 0 |
+| All pinned | 753 | 16.7 | 56.6 | 13 | 3 | 0 |
+
+These are single runs in the order shown. The first page can pay for more startup work. Repeat on the target device before drawing conclusions about preparation time. A second 2D run with Mesa software compositing averaged 21–22 frames/s across the three layouts, also with zero audio interruptions. Neither run measures a learner's ability to follow the guide.

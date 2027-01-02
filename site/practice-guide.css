@@ -618,10 +618,12 @@
 }
 /* On narrow stages pair the two instruments vertically beside the cameras.
    Reserve the same strip over the neck with hands or labels switched off. */
-@container (max-width: 530px) {
+@container room (max-width: 749px) {
   .scene:not([data-flat='true']) #stage {
     top: 56px;
   }
+}
+@container (max-width: 530px) {
   .scene:not([data-flat='true']) .over {
     inset: 6px;
     gap: 4px;

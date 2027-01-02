@@ -46,9 +46,33 @@ try {
     await page.check(`#speed [value="${speed}"]`)
     await page.evaluate(() => player.play(0))
     await page.waitForFunction(() => player.time() > 20)
-    const [from, start] = [await time(), Date.now()]
-    await page.waitForTimeout(500)
-    const pace = ((await time()) - from) / (Date.now() - start)
+    // Timestamp the actual playhead updates. Timing two protocol replies
+    // includes the duration of unrelated WebGL paints on the way back.
+    const pace = await page.evaluate(async () => {
+      const slider = document.querySelector('#time')
+      const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
+      const samples = []
+      Object.defineProperty(slider, 'value', {
+        ...value,
+        set(ms) {
+          value.set.call(this, ms)
+          samples.push({ time: Number(ms), at: performance.now() })
+        },
+      })
+      try {
+        const deadline = performance.now() + 8000
+        while (performance.now() < deadline) {
+          await new Promise(requestAnimationFrame)
+          if (samples.length < 3) continue
+          const first = samples[0], last = samples.at(-1)
+          if (last.at - first.at >= 500)
+            return (last.time - first.time) / (last.at - first.at)
+        }
+        throw Error('Playback did not advance through three frames')
+      } finally {
+        delete slider.value
+      }
+    })
     assert(
       Math.abs(pace / speed - 1) < 0.35,
       `${speed} runs at ${pace.toFixed(2)}`,
@@ -181,15 +205,17 @@ try {
       turn: [...player.state.turn],
       zoom: player.state.zoom,
     }))
-  await touch('touchStart', [300, 200])
-  await touch('touchMove', [320, 200])
-  // It follows the finger smoothly.
-  await page.waitForTimeout(700)
+  // Keep the whole gesture inside the neck at both the stacked and
+  // side-by-side guide sizes. The displacement stays exactly 20 px.
+  const left = box.width / 2 - 50, mid = box.height / 2
+  await touch('touchStart', [left - 20, mid])
+  await touch('touchMove', [left, mid])
+  await page.waitForFunction(() => Math.abs(player.state.turn[1] + 0.12) < 0.01)
   let seen = await view()
   assert(Math.abs(seen.turn[1] + 0.12) < 0.01, 'one finger turns ' + seen.turn)
-  await touch('touchStart', [320, 200], [420, 200])
+  await touch('touchStart', [left, mid], [left + 100, mid])
   for (let i = 1; i <= 10; i++) {
-    await touch('touchMove', [320 - 5 * i, 200], [420 + 5 * i, 200])
+    await touch('touchMove', [left - 5 * i, mid], [left + 100 + 5 * i, mid])
     const { turn } = await view()
     assert(
       Math.hypot(turn[0] - seen.turn[0], turn[1] - seen.turn[1]) < 0.01,

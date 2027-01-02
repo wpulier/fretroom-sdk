@@ -70,21 +70,17 @@ async function open(query, { init, ...options } = {}) {
   }
   // How much of the picture is not background.
   const drawn = async () => {
-    await page.waitForTimeout(250)
-    const png = (
-      await page.locator('#stage canvas').first().screenshot()
-    ).toString('base64')
-    return page.evaluate(async (png) => {
-      const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0))
-      const image = await createImageBitmap(new Blob([bytes]))
-      const { width, height } = image
+    await page.evaluate(() => player.shown())
+    return page.evaluate(() => {
+      // Take the guitar pixels alone. A locator screenshot includes
+      // the taller camera thumbnails placed over the canvas.
+      const image = document.querySelector('#stage canvas')
+      const width = image.clientWidth, height = image.clientHeight
       const paper = new OffscreenCanvas(width, height).getContext('2d')
-      paper.drawImage(image, 0, 0)
+      paper.drawImage(image, 0, 0, width, height)
       const { data } = paper.getImageData(0, 0, width, height)
       let edges = 0
-      // The background changes slowly. Whatever has an edge is something else. The menus
-      // on top of the picture, the text under it and the handle of the list on its left do
-      // not count.
+      // The background changes slowly. Whatever has an edge is something else.
       for (let y = 60; y < height - 60; y++)
         for (let x = 12; x < width; x++) {
           const i = 4 * (y * width + x)
@@ -97,7 +93,7 @@ async function open(query, { init, ...options } = {}) {
             edges++
         }
       return edges
-    }, png)
+    })
   }
   await go(query)
   return Object.assign(page, {
@@ -119,19 +115,24 @@ const only = (...some) =>
 const checks = {
   async 'the light and the room stay when somebody leaves'() {
     const p = await open('program=chord')
-    // The left end of the neck, which no hand is near.
+    // Sample the same length of exposed neck in every layout. The first
+    // fifth of a narrower canvas can include the player's hand and sleeve.
     const look = async () => {
-      await p.waitForTimeout(700)
+      await p.evaluate(() => player.shown())
       return p.evaluate(() => {
         const c = document.querySelector('#stage canvas')
-        const paper = new OffscreenCanvas(c.width / 5, c.height)
+        const points = [1, 6].flatMap(s => [8, 16].map(f => player.fretPoint(s, f)))
+        const xs = points.map(([x]) => x * c.width / c.clientWidth)
+        const ys = points.map(([, y]) => y * c.height / c.clientHeight)
+        const x = Math.floor(Math.min(...xs)), y = Math.floor(Math.min(...ys))
+        const paper = new OffscreenCanvas(Math.max(...xs) - x, Math.max(...ys) - y)
         const ctx = paper.getContext('2d')
-        ctx.drawImage(c, 0, 0)
+        ctx.drawImage(c, -x, -y)
         const { data } = ctx.getImageData(0, 0, paper.width, paper.height)
         const { background } = getComputedStyle(
           document.querySelector('#stage').parentElement,
         )
-        return { data: [...data.filter((_, i) => i % 32 < 4)], background }
+        return { data: [...data], background, x, y }
       })
     }
     const before = await look()
@@ -141,6 +142,7 @@ const checks = {
     const alone = await look()
     for (const now of [without, alone]) {
       assert.equal(now.background, before.background)
+      assert.deepEqual([now.x, now.y, now.data.length], [before.x, before.y, before.data.length])
       let sum = 0,
         wood = 0
       now.data.forEach((v, i) => {
@@ -174,6 +176,7 @@ const checks = {
     // Everybody has been here once.
     for (const name of ['player', 'player', 'hands', 'player'])
       await p.layer(name)
+    await p.evaluate(() => player.shown())
     // The other guitar is made in the meantime.
     for (let known = -1; ;) {
       const now = await p.evaluate(() => made)
@@ -200,7 +203,12 @@ const checks = {
           since = performance.now(),
           seen = []
         document.querySelector(`[data-layer=${name}]`).click()
-        while (performance.now() - since < 900) {
+        // Capture the transition through the final frame, including on a
+        // software renderer that can take longer than 900 ms to start it.
+        let finished = false
+        player.shown().then(() => { finished = true })
+        while (!finished || performance.now() - since < 900) {
+          if (performance.now() - since > 15000) throw Error('Layer did not settle')
           await new Promise(requestAnimationFrame)
           seen.push(look())
         }
@@ -274,7 +282,7 @@ const checks = {
         [a, b],
       )
     const look = async () => {
-      await p.waitForTimeout(600)
+      await p.evaluate(() => player.shown())
       await picture()
     }
     // Without labels, with labels that shine through, and with covered ones.
@@ -328,7 +336,7 @@ const checks = {
     await p.layer('labels')
     await look()
     await p.layer('labels')
-    await p.waitForTimeout(300)
+    await p.evaluate(() => player.shown())
     const far = await compare(0, 1)
     assert.ok(far.spots.length > 2)
     const size = far.area / far.spots.length
@@ -609,6 +617,8 @@ const checks = {
       )
     }
     await tap(2)
+    await p.click('[data-view="neck"]')
+    await p.settled()
     await p.click('#kinds [aria-pressed=false]')
     await p.settled()
     await tap(0)
@@ -889,7 +899,7 @@ const checks = {
   },
 }
 const left = Object.entries(checks).filter(([name]) =>
-  name.includes(process.env.ONLY ?? ''),
+  (process.env.ONLY ?? '').split('|').some((part) => name.includes(part)),
 )
 const all = left.length,
   faults = []

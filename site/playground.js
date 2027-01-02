@@ -412,16 +412,9 @@ let guitar,
   flat = false,
   // How somebody has lit and laid a diagram.
   bench = {}
-// From the front the whole neck stays in the picture, however high that is.
-const seenFrom = (looks, ...rest) => {
-  const box = size(),
-    wide = box.width / box.height
-  const fit =
-    looks.view === 'front' && wide >= 1.15
-      ? Math.max(0.64, Math.min(1, wide / 2.3))
-      : 1
-  return cameraAt(box, { ...looks, zoom: looks.zoom * fit }, ...rest)
-}
+// The SDK already fits the neck to the available width. Applying the aspect
+// ratio again when the guide opens shrinks labels twice and moves the nut.
+const seenFrom = (looks, ...rest) => cameraAt(size(), looks, ...rest)
 const size = () => ({
   width: $('stage').clientWidth,
   height: $('stage').clientHeight,
@@ -2319,6 +2312,7 @@ globalThis.player = {
   time: () => program.snapshot().time,
   clock: () => program.snapshot(),
   timeline: () => program.timeline,
+  shown: () => guitar.shown(),
   camera: () => guitar.snapshot().camera,
   instrument: () => guitar.snapshot().instrument,
   layers: () => shown(guitar.snapshot()),
