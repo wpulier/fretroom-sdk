@@ -1,4 +1,4 @@
-import type { Timeline } from './timeline.ts'
+import type { Timeline } from './beat-map.ts'
 import type { Sound } from './sound.ts'
 
 // The audio context owns both the count-in and the notes. Timers only

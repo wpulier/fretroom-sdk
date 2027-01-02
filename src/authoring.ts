@@ -1,4 +1,4 @@
-import { newTimeline, passageClock, type Timeline, type TimingChange } from './timeline.ts'
+import { newTimeline, passageClock, type Timeline, type TimingChange } from './beat-map.ts'
 import { checkSetup, pitchClass, tonicName, type Shape } from './chart.ts'
 import { tuning as standard, spell, type Kind } from './music.ts'
 import {
@@ -139,6 +139,7 @@ export type ResolvedEvent = {
   beatMs: number
   /** One-based onset in accumulated song beats. */
   beat: number
+  declaredRoot?: string
   generated: boolean
   input: LessonEvent
   notes: ResolvedNote[]
@@ -1106,6 +1107,7 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
           duration: length,
           beatMs: clock.at(startMs).beatMs,
           beat: beat + startBeat,
+          ...(p.root && { declaredRoot: p.root }),
           generated: given === undefined && e.duration === undefined,
           notes: [],
           input: structuredClone(e),

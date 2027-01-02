@@ -125,6 +125,8 @@ export type Patch = Partial<Omit<GuitarState, 'camera' | 'root' | 'tuning'>> & {
   camera?: Partial<Camera>
 }
 export type Cue = {
+  /** Explicit rest. Does not damp ringing strings. */
+  rest?: boolean
   ease?: 'linear' | 'smooth' | 'in' | 'out'
   at: number
   set?: Patch
@@ -543,10 +545,11 @@ export function* timing(
     current = base
   const writes = new Map<number, Patch>()
   const keys = cues.map((cue: Cue) => {
-    object(cue, 'cue', ['at', 'set', 'actions', 'caption', 'ease', 'restIndex'])
+    object(cue, 'cue', ['at', 'set', 'actions', 'caption', 'ease', 'restIndex', 'rest'])
     const { at, set = {}, actions = [], caption } = cue
     valid(caption === undefined || typeof caption === 'string', 'caption')
     valid(Array.isArray(actions), 'actions')
+    valid(cue.rest === undefined || typeof cue.rest === 'boolean', 'rest')
     valid(Number.isFinite(at) && at >= 0 && at > last, 'cue time')
     last = at
     writes.set(at, set)
@@ -595,6 +598,7 @@ export function* timing(
       ease,
       state: current,
       ...(barre && { barre }),
+      ...(cue.rest && { rest: true }),
       actions: structuredClone(actions),
       caption,
     }
@@ -607,11 +611,11 @@ export function* timing(
       actions: [],
       caption: undefined,
     })
+  // A hidden hand still supplies the sheet and guide with its assignments.
   const grips = keys.filter((k) => writes.get(k.at)?.frets)
   if (
     grips.some(
       (k) =>
-        k.state.hands !== 'off' &&
         k.state.frets.some(
           (f, i) =>
             f && f > k.state.capo && !writes.get(k.at)?.fingers?.[6 - i],
@@ -646,7 +650,6 @@ export function* timing(
       for (const k of grips) {
         const st = k.state
         if (
-          st.hands === 'off' ||
           !st.frets.some((f, i) => f && f > st.capo && !st.fingers[6 - i])
         )
           continue

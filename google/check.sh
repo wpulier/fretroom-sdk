@@ -26,6 +26,7 @@ python3 -B google/test/releases.py
 npm run build
 npm test
 npm --prefix google test
+npm run test:guide-browser
 npm run test:studio
 node tools/timeline-test.mjs
 npm run test:imports

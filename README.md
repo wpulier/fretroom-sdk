@@ -30,6 +30,14 @@ Open the piece title menu to find **Copy for agent** and **History**. **Copy for
 
 Signed-out web music is stored in this browser on this site. Clearing site data can erase it. Open the title menu and choose **Download file** for a portable copy. A saved bookmark depends on that library. An original music link contains the notes in its fragment, so share it only with the intended recipients. Browser history and chat providers may retain links.
 
+## Practise a change
+
+Choose **Examples → Techniques → G to C** and **Fingers**. Fold TAB and watch the solid dot for the pluck, the outlined destination and the short mark under a held finger. Numbers inside the dots are fretting fingers. Numbers along the lower edge are frets. The diagram opens on the full neck. Turn off **Full neck** for a closer view of the current grip. The guide remembers that choice for this piece. Tap a pattern step to move to it. Shift-click a second step to extend the selection.
+
+Choose **Lesson** to step through the movement, inspect the harmony, practise with fewer hints or preview a different location or key. **Return to piece** restores the saved setup. **Guides** lets you pin or hide individual cues, set a personal default and optionally share a layout. For unmarked TAB, **Practice rhythm** changes the spacing without writing a rhythm into your music.
+
+Run `npm run test:guides`, `npm run test:guide-browser` and `npm run benchmark:guides` after a build. The [guitar trial sheet](PRACTICE-TRIALS.md) includes two example passages and a place to record observations.
+
 ## Optional live editing
 
 The downloaded player runs on your computer without sign-in. [Download the player](https://wpulier.github.io/fretroom-sdk/downloads/fretroom-lessons-3.18.0.zip), verify [SHA256SUMS](SHA256SUMS), extract it and run `python3 start.py` in Fretroom-lessons. It needs Python 3.9 or newer. Open the printed address and leave the tab open. The local player stores scores in `lessons/`. To bring over a web piece, download it and open the file in the local player.

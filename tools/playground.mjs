@@ -46,9 +46,33 @@ try {
     await page.check(`#speed [value="${speed}"]`)
     await page.evaluate(() => player.play(0))
     await page.waitForFunction(() => player.time() > 20)
-    const [from, start] = [await time(), Date.now()]
-    await page.waitForTimeout(500)
-    const pace = ((await time()) - from) / (Date.now() - start)
+    // Timestamp the actual playhead updates. Timing two protocol replies
+    // includes the duration of unrelated WebGL paints on the way back.
+    const pace = await page.evaluate(async () => {
+      const slider = document.querySelector('#time')
+      const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
+      const samples = []
+      Object.defineProperty(slider, 'value', {
+        ...value,
+        set(ms) {
+          value.set.call(this, ms)
+          samples.push({ time: Number(ms), at: performance.now() })
+        },
+      })
+      try {
+        const deadline = performance.now() + 8000
+        while (performance.now() < deadline) {
+          await new Promise(requestAnimationFrame)
+          if (samples.length < 3) continue
+          const first = samples[0], last = samples.at(-1)
+          if (last.at - first.at >= 500)
+            return (last.time - first.time) / (last.at - first.at)
+        }
+        throw Error('Playback did not advance through three frames')
+      } finally {
+        delete slider.value
+      }
+    })
     assert(
       Math.abs(pace / speed - 1) < 0.35,
       `${speed} runs at ${pace.toFixed(2)}`,
@@ -181,15 +205,17 @@ try {
       turn: [...player.state.turn],
       zoom: player.state.zoom,
     }))
-  await touch('touchStart', [300, 200])
-  await touch('touchMove', [320, 200])
-  // It follows the finger smoothly.
-  await page.waitForTimeout(700)
+  // Keep the whole gesture inside the neck at both the stacked and
+  // side-by-side guide sizes. The displacement stays exactly 20 px.
+  const left = box.width / 2 - 50, mid = box.height / 2
+  await touch('touchStart', [left - 20, mid])
+  await touch('touchMove', [left, mid])
+  await page.waitForFunction(() => Math.abs(player.state.turn[1] + 0.12) < 0.01)
   let seen = await view()
   assert(Math.abs(seen.turn[1] + 0.12) < 0.01, 'one finger turns ' + seen.turn)
-  await touch('touchStart', [320, 200], [420, 200])
+  await touch('touchStart', [left, mid], [left + 100, mid])
   for (let i = 1; i <= 10; i++) {
-    await touch('touchMove', [320 - 5 * i, 200], [420 + 5 * i, 200])
+    await touch('touchMove', [left - 5 * i, mid], [left + 100 + 5 * i, mid])
     const { turn } = await view()
     assert(
       Math.hypot(turn[0] - seen.turn[0], turn[1] - seen.turn[1]) < 0.01,
@@ -222,8 +248,8 @@ try {
     }
   await page.context().close()
 
-  // Close up the picture goes with the hand. Somebody who sees all of the neck that a
-  // piece uses sees a guitar that stands still.
+  // A short, wide stage fits the whole shift. On a taller stage the
+  // camera must cut, then hold again when the player zooms out.
   page = await open('twang&view=fret')
   const looks = async () => {
     const seen = []
@@ -233,8 +259,11 @@ try {
     }
     return Math.max(...seen) - Math.min(...seen)
   }
-  assert((await looks()) > 20, 'close up the camera goes with the hand')
-  await page.mouse.move(middle.x + middle.width / 2, y)
+  assert.equal(await looks(), 0, 'wide shot stays fixed when both grips fit')
+  await page.setViewportSize({ width: 1380, height: 900 })
+  const close = await page.locator('#stage').boundingBox()
+  assert((await looks()) > 20, 'the hand crosses a cut in close-up')
+  await page.mouse.move(close.x + close.width / 2, close.y + close.height / 2)
   await page.mouse.wheel(0, 400)
   await page.waitForFunction(() => player.state.zoom < 0.6)
   assert.equal(await looks(), 0, 'zoomed out the camera stands still')
@@ -326,13 +355,9 @@ try {
     begun.map((c) => c.set?.fingers),
   )
 
-  // A note of the TAB is where to go.
-  const away = await page.evaluate(() => {
-    const notes = [...document.querySelectorAll('#tab g:not([data-mark])')]
-    const { x, y, width, height } = notes[3].getBoundingClientRect()
-    return [x + width / 2, y + height / 2]
-  })
-  await page.mouse.click(...away)
+  // A note of the TAB is where to go. Scroll it into view first if the
+  // finger editor and the stacked practice guide have pushed it down.
+  await page.locator('#tab g:not([data-mark])').nth(3).click()
   assert.equal(await time(), (await cues()).filter((c) => c.actions)[3].at)
   await pick(sevens(kept)[0].at)
 
@@ -362,11 +387,17 @@ try {
   await page.keyboard.press('Escape')
   assert.equal(await page.evaluate(() => document.activeElement.id), 'fingers')
   await page.keyboard.press('Enter')
-  const place = await page.locator('#play').boundingBox()
+  // A sticky bar's computed position can include a fractional scroll
+  // offset. Check all four painted edges in device pixels.
+  const playBox = () => page.$eval('#play', (el) => {
+    const { left, top, right, bottom } = el.getBoundingClientRect()
+    return [left, top, right, bottom].map((v) => Math.round(v * devicePixelRatio))
+  })
+  const place = await playBox()
   await page.click('#play')
   await page.waitForFunction(() => player.time() > 50)
   assert.equal(await page.isVisible('#finger'), false)
-  assert.deepEqual(await page.locator('#play').boundingBox(), place)
+  assert.deepEqual(await playBox(), place)
 
   // A finger that cannot do it says so before anybody tries.
   await page.evaluate(() => player.pause())
@@ -396,9 +427,20 @@ try {
     'button, select, input, #finger *, #fine *',
     (all) =>
       all
-        .filter(
-          (b) => b.offsetWidth && b.getBoundingClientRect().right > innerWidth,
-        )
+        .filter((b) => {
+          if (!b.offsetWidth) return false
+          // The example categories and pattern steps have horizontal
+          // scrolling. Every item must fit after scrolling its own row.
+          const row = b.closest('#pieceRows, #guideSteps')
+          const bounds = row?.getBoundingClientRect()
+          const scroll = row?.scrollLeft
+          if (row && ['auto', 'scroll'].includes(getComputedStyle(row).overflowX))
+            row.scrollLeft += b.getBoundingClientRect().left - bounds.left
+          const { left, right } = b.getBoundingClientRect()
+          if (row) row.scrollLeft = scroll
+          return right > innerWidth || left < 0 ||
+            (row && (left < bounds.left - 0.5 || right > bounds.right + 0.5))
+        })
         .map((b) => b.textContent || b.id),
   )
   assert.deepEqual(cut, [])

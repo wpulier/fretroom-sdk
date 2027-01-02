@@ -1,0 +1,20 @@
+{
+  "name": "Keep one finger",
+  "items": [
+    { "id": "first", "title": "G to C", "play": "technique", "technique": "Anchor", "way": "fingers", "view": "neck" },
+    {
+      "id": "second", "title": "A to D", "play": "cues", "way": "fingers", "view": "neck",
+      "cues": [
+        { "at": 0, "caption": "A", "set": { "frets": [null,null,null,6,5,5], "fingers": { "1": 1, "2": 1, "3": 2 } }, "actions": [{ "type": "pluck", "string": 3, "player": "index" }] },
+        { "at": 375, "actions": [{ "type": "pluck", "string": 2, "player": "middle" }] },
+        { "at": 750, "actions": [{ "type": "pluck", "string": 1, "player": "ring" }] },
+        { "at": 1125, "actions": [{ "type": "pluck", "string": 2, "player": "middle" }] },
+        { "at": 1500, "caption": "D", "set": { "frets": [null,null,null,7,7,5], "fingers": { "1": 1, "2": 3, "3": 2 } }, "actions": [{ "type": "pluck", "string": 3, "player": "index" }] },
+        { "at": 1875, "actions": [{ "type": "pluck", "string": 2, "player": "middle" }] },
+        { "at": 2250, "actions": [{ "type": "pluck", "string": 1, "player": "ring" }] },
+        { "at": 2625, "actions": [{ "type": "pluck", "string": 2, "player": "middle" }] },
+        { "at": 3000 }
+      ]
+    }
+  ]
+}

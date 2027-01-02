@@ -59,7 +59,9 @@ export function readTab({ tab = '', rhythm = '', each = 'eighth', meter }) {
     }
     last = note.at + 80
   }
-  return sized({ meter, bar, notes, least: Math.ceil(now / bar) })
+  const practice = !written.length && columns.length ? usual : undefined
+  const end = written.length && now >= last ? now : undefined
+  return sized({ meter, bar, notes, practice, end, least: Math.ceil(now / bar) })
 }
 // As many bars as there is music in. Silence at the end counts when it was written there.
 function sized({ least = 0, ...tab }) {
@@ -113,12 +115,16 @@ export const spell = ({ fret, move, to, back, shake }) =>
   (shake ? '~' : '')
 
 /** The same as text, with a mark for each column. */
-export function writeTab({ bar, bars, notes }) {
+export function writeTab({ bar, bars, notes, practice, end }) {
   if (!notes.length) return { tab: rows(Array(6).fill('-'.repeat(40))) }
-  return { tab: textOf(notes, bar, bars), rhythm: rhythmOf(notes, bar, bars) }
+  const tab = textOf(notes, bar, bars)
+  if (practice && notes.every((n, i) => n.at === i * practice)) return { tab }
+  const last = notes.at(-1).at
+  const until = practice ? last + practice : end > last ? end : bars * bar
+  return { tab, rhythm: rhythmOf(notes, bar, bars, until) }
 }
 const rows = (lines) => lines.map((l, i) => `${'eBGDAE'[i]}|${l}|`).join('\n')
-function rhythmOf(notes, bar, bars) {
+function rhythmOf(notes, bar, bars, until) {
   const all = Array.from({ length: bars }, () => [])
   const say = (at, mark) => all[Math.floor(at / bar)].push(mark)
   const rest = (from, to) => {
@@ -130,7 +136,7 @@ function rhythmOf(notes, bar, bars) {
   }
   rest(0, notes[0].at)
   notes.forEach(({ at, stop = Infinity }, i) => {
-    const next = notes[i + 1]?.at ?? bars * bar,
+    const next = notes[i + 1]?.at ?? until,
       end = Math.min(next, (Math.floor(at / bar) + 1) * bar),
       longest = Math.min(end, stop) - at
     const [mark, long] = sizes.find(
@@ -139,7 +145,7 @@ function rhythmOf(notes, bar, bars) {
     say(at, mark)
     rest(at + long, next)
   })
-  return all.map((marks) => marks.join(' ')).join(' | ')
+  return all.filter(m => m.length).map((marks) => marks.join(' ')).join(' | ')
 }
 function textOf(notes, bar, bars) {
   const blocks = []

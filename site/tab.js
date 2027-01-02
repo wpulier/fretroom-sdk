@@ -496,7 +496,7 @@ export function createTab(app) {
     list = new Intl.ListFormat('en')
   function pick(note) {
     app.program.pause()
-    app.program.seek(note.at)
+    app.seek(note.at)
     show(note)
     focus()
   }

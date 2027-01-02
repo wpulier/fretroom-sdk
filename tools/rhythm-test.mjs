@@ -294,20 +294,20 @@ check('it is played as it is written', async () => {
     ['0q', '500e', '750e', '1000rq', '1500q'],
   )
 })
-check('without a rhythm it is played as before', async () => {
+check('practice rhythm ends at the last column', async () => {
   const made = await tab(simple)
   assert.deepEqual(
     struck(made).map((c) => c.at),
     [0, 250, 500, 750],
   )
-  assert.equal(made.duration, 2000)
+  assert.equal(made.duration, 1000)
   assert.equal(made.rhythm, undefined)
 })
 check('other bars', async () => {
   const waltz = await tab(simple, { rhythm: 'q q q h', meter: '3/4' })
   assert.equal(waltz.bar, 1500)
-  // The last bar may be short. The piece goes on to its end.
-  assert.equal(waltz.duration, 3000)
+  // A short final bar has no unwritten rest.
+  assert.equal(waltz.duration, 2500)
   assert.equal((await tab(simple, { meter: '6/8' })).bar, 1500)
 })
 check('it can start with a rest', async () => {

@@ -190,7 +190,7 @@ export function practice(app, space, session, controls) {
   }
   function save() {
     if (
-      handedOff ||
+      app.studying || handedOff ||
       !slot ||
       slot !== app.current?.slot ||
       slot !== app.state.slot ||
@@ -372,5 +372,21 @@ export function practice(app, space, session, controls) {
       $('audioInfo').textContent = status
   }, 1000)
   const range = () => points ?? (section && [section.from, section.to])
-  return { load, save, update, selectSection, selection, tempo, range }
+  return {
+    load, save, update, selectSection, selection, tempo, range, set,
+    capture: () => ({ points, bars, section }),
+    restore(saved) {
+      ;({ points, bars, section } = saved)
+      labels()
+    },
+    retime(loop) {
+      bars = section = undefined
+      points = loop && (loop[0] || loop[1] < app.current.duration) ? loop : undefined
+      $('loop').checked = !!loop
+      app.current.once = !loop
+      app.program.loop(loop)
+      labels()
+      save()
+    },
+  }
 }

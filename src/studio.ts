@@ -460,6 +460,7 @@ export class Studio {
   }
   dispose() {
     this.closed = true
+    if (this.fade) cancelAnimationFrame(this.fade)
     clearTimeout(this.rest)
     this.cache.clear()
     const materials = new Set<T.Material>(),
@@ -644,10 +645,40 @@ export class Studio {
   // as the camera stands still. Until then the last picture without them lies under it.
   private last?: { cast: string; lens: number[] }
   private under?: HTMLCanvasElement
+  private fade = 0
   private changed?: number
+  // A paused layer toggle only needs two renders. Composite the remaining
+  // frames from the two pictures instead of re-posing both hands and
+  // submitting every mesh again. A fresh draw always takes precedence.
+  private dissolve(ctx: CanvasRenderingContext2D, over: HTMLCanvasElement) {
+    const under = this.under!
+    const { width, height } = over
+    let progress = 0
+    const paint = () => {
+      this.fade = 0
+      if (this.closed || this.changed === undefined) return
+      // A deferred GPU copy can stall the first frame. Still give the
+      // eye two intermediate pictures when the canvas becomes available.
+      const t = Math.min(1, progress + 0.32, (performance.now() - this.changed + 16) / 240)
+      progress = t
+      ctx.clearRect(0, 0, width, height)
+      ctx.save()
+      if (t < 1) {
+        const share = smooth(t)
+        ctx.globalAlpha = 1 - share
+        ctx.drawImage(under, 0, 0, width, height)
+        ctx.globalAlpha = share
+        ctx.globalCompositeOperation = 'lighter'
+        this.fade = requestAnimationFrame(paint)
+      } else this.changed = undefined
+      ctx.drawImage(over, 0, 0)
+      ctx.restore()
+    }
+    paint()
+  }
   /** Whether somebody or something is still coming in or going out. */
   get entering() {
-    return this.changed !== undefined && performance.now() - this.changed < 1000
+    return !!this.fade || (this.changed !== undefined && performance.now() - this.changed < 1000)
   }
   /** How much of the new picture shows over the last one, up to one. */
   private entrance(canvas: HTMLCanvasElement, o: FrameOptions, cam: Cam) {
@@ -1512,21 +1543,35 @@ export class Studio {
         void late.then(() => this.awake())
         return
       }
+      if (this.fade) {
+        cancelAnimationFrame(this.fade)
+        this.fade = 0
+      }
       const share = ahead ? this.entrance(canvas, o, cam) : 1
       if (ahead) {
         clear()
         if (!this.bare) this.seen.add(this.look(o))
         this.moved = false
       }
-      if (share < 1) {
-        ctx.globalAlpha = 1 - share
-        ctx.drawImage(this.under!, 0, 0, W, H)
-        ctx.globalAlpha = share
-        ctx.globalCompositeOperation = 'lighter'
-        this.awake()
-      }
       const beforeCopy = performance.now()
-      ctx.drawImage(gpu.domElement, 0, 0)
+      if (share < 1 && !o.shutter) {
+        const over = document.createElement('canvas')
+        over.width = W
+        over.height = H
+        over.getContext('2d')!.drawImage(gpu.domElement, 0, 0)
+        // Start the fade once the first expensive copy has actually landed.
+        if (share === smooth(16 / 240)) this.changed = performance.now()
+        this.dissolve(ctx, over)
+      } else {
+        if (share < 1) {
+          ctx.globalAlpha = 1 - share
+          ctx.drawImage(this.under!, 0, 0, W, H)
+          ctx.globalAlpha = share
+          ctx.globalCompositeOperation = 'lighter'
+          this.awake()
+        }
+        ctx.drawImage(gpu.domElement, 0, 0)
+      }
       if (adapt) this.copyTime = performance.now() - beforeCopy
       ctx.globalAlpha = 1
       ctx.globalCompositeOperation = 'source-over'

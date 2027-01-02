@@ -1,5 +1,6 @@
 // What an address asks for. `?play=` names a song or an exercise, and `?program=` with its
 // `clip` whatever else there is. Links to every page before this one work on.
+import { layout } from './guide-layout.js'
 import { arpeggios, scales } from './practice.js'
 import { demos } from './demos-list.js'
 import { layers } from './layers.js'
@@ -121,6 +122,12 @@ export function readLink(query) {
   const view = query.get('view'),
     words = query.get('labels'),
     on = query.get('layers')?.split(',')
+  if (query.has('guides')) {
+    try {
+      const modes = layout(JSON.parse(query.get('guides')))
+      if (Object.keys(modes).length) piece.guides = modes
+    } catch { /* A future layout must not prevent the music opening. */ }
+  }
   if (views.includes(view)) piece.view = view
   if (marks.includes(words)) piece.words = words
   if (query.get('octaves') === '1') piece.octaves = true
@@ -181,10 +188,11 @@ function placeOf({ key, fields = {}, style }) {
 /** The same the other way round: what stands in an address, by name. */
 export function writeLink(
   piece,
-  { layers: on, words, octaves, through, view } = {},
+  { layers: on, words, octaves, through, view, guides } = {},
 ) {
   return {
     ...placeOf(piece),
+    ...(guides && { guides: JSON.stringify(layout(guides)) }),
     ...(piece.kind && { guitar: piece.kind }),
     ...(view && { view }),
     ...(on && {

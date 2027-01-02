@@ -1,160 +1,263 @@
-// Beat numbers in files and public anchors start at one. A passage's beat
-// unit stays fixed when the written time signature changes.
-export type TimingChange = {
-  beat: number
-  bpm?: number
-  meter?: [number, number]
-}
-type Segment = { at: number; beat: number; beatMs: number; swing: number }
-export type Timeline = {
-  changes: Segment[]
-  bars: { at: number; count: number; unit: number; step: number }[]
-  clicks: { at: number; accent: boolean }[]
-  sections: { id: string; repeat: number; at: number; end: number }[]
-}
-export const newTimeline = (): Timeline => ({
-  changes: [],
-  bars: [],
-  clicks: [],
-  sections: [],
-})
+import type { ResolvedEvent } from './authoring.ts'
+import type { Attack, ClockState } from './score.ts'
+import {
+  touchAt,
+  type GuitarState,
+  type Action,
+  type Finger,
+} from './program.ts'
 
-function swingBeat(b: number, split: number, inverse = false) {
-  if (split === 0.5) return b
-  const i = Math.floor(b),
-    x = b - i
-  const a = inverse ? split : 0.5,
-    c = inverse ? 0.5 : split
-  return i + (x <= a ? (x * c) / a : c + ((x - a) * (1 - c)) / (1 - a))
+export type Contact = Readonly<{
+  string: number
+  /** Physical location, including the capo. Null means omitted. */
+  fret: number | null
+  display: number | null
+  finger?: Finger
+  midi?: number
+  barre: boolean
+  silent: boolean
+  held: boolean
+  pressure?: string
+}>
+export type Strike = Readonly<{
+  string: number
+  at: number
+  end: number
+  type: string
+  player?: Action['player']
+  direction?: Action['direction']
+  stroke: boolean
+  missed: boolean
+  midi: number
+  path: readonly Readonly<{ at: number; fret: number; bend: number }>[]
+}>
+export type Movement = Readonly<{
+  index: number
+  id: string
+  sourceId: string
+  section?: string
+  beat?: number
+  beatMs?: number
+  chord?: string
+  key?: string
+  timing: 'written' | 'generated' | 'cue'
+  at: number
+  instrument: GuitarState['instrument']
+  capo: number
+  tuning: readonly number[]
+  contacts: readonly Contact[]
+  released: readonly Contact[]
+  strikes: readonly Strike[]
+  muted: readonly number[]
+  rest: boolean
+  caption?: string
+}>
+export interface PerformanceTimeline {
+  readonly version: 1
+  readonly duration: number
+  readonly actions: readonly Movement[]
+  at(
+    time: number,
+    loop?: ClockState['loop'],
+  ): {
+    current?: Movement
+    next?: Movement
+    change?: Movement
+    sounding: readonly Strike[]
+  }
 }
-function preceding<T>(list: T[], before: (item: T) => boolean) {
+
+type Key = {
+  at: number
+  state: GuitarState
+  actions: Action[]
+  rest?: boolean
+  caption?: string
+  barre?: { strings: number[]; fret: number }
+}
+
+function upper(rows: readonly { at: number }[], time: number, lower = false) {
   let lo = 0,
-    hi = list.length
-  while (lo + 1 < hi) {
+    hi = rows.length
+  while (lo < hi) {
     const mid = (lo + hi) >>> 1
-    if (before(list[mid])) lo = mid
+    if (rows[mid].at < time || (!lower && rows[mid].at === time)) lo = mid + 1
     else hi = mid
   }
-  return list[lo]
-}
-export function beatTime(changes: Segment[], beat: number) {
-  const c = preceding(changes, (v) => v.beat <= beat)
-  return c.at + swingBeat(beat - c.beat, c.swing) * c.beatMs
+  return lo
 }
 
-export function passageClock(
-  p: {
-    bpm?: number
-    changes?: TimingChange[]
-    swing?: number
-    pickup?: number
-    meter?: [number, number]
-    lengthBeats?: number
-  },
-  unit: number,
-) {
-  const swing = p.swing ?? 0.5
-  if (!(Number.isFinite(swing) && swing >= 0.5 && swing <= 0.8))
-    throw Error('Use a swing split from 0.5 to 0.8.')
-  const segments = [{ at: 0, beat: 1, beatMs: 60000 / (p.bpm ?? 100), swing }]
-  const meters = [{ beat: 1, meter: p.meter ?? [4, 4] }]
-  const ms = (b: number) => beatTime(segments, b + 1)
-  const at = (t: number) => preceding(segments, (c) => c.at <= t)
-  const beats = (t: number) => {
-    const c = at(t)
-    return c.beat - 1 + swingBeat((t - c.at) / c.beatMs, swing, true)
-  }
-  for (const c of p.changes ?? []) {
-    const last = segments.at(-1)!
-    if (
-      !Number.isFinite(c.beat) ||
-      c.beat <= last.beat ||
-      (swing !== 0.5 && !Number.isInteger(c.beat)) ||
-      (c.bpm !== undefined &&
-        !(Number.isFinite(c.bpm) && c.bpm >= 1 && c.bpm <= 600))
-    )
-      throw Error(
-        'Check the tempo map. Changes must follow beat one in increasing order.',
-      )
-    if (c.meter) meters.push({ beat: c.beat, meter: c.meter })
-    segments.push({
-      at: ms(c.beat - 1),
-      beat: c.beat,
-      beatMs: c.bpm ? 60000 / c.bpm : last.beatMs,
-      swing,
+// Only read accepted keys and probed attacks. No re-fingering or sound
+// scheduling, and no mutable reference back into a live performance.
+export function performanceTimeline(
+  keys: Key[],
+  groups: Map<number, Attack[]>,
+  duration: number,
+  release: (s: number, from: number, to: number) => number | undefined,
+  events: readonly ResolvedEvent[] = [],
+): PerformanceTimeline {
+  const written = new Map(events.map((e) => [e.at, e]))
+  const actions: Movement[] = []
+  const voices: Strike[][] = Array.from({ length: 6 }, () => [])
+  const grips: string[] = []
+  type Point = { at: number; fret: number; bend: number }
+  const paths = new Map<number, Point[]>()
+  for (const { at, state: st, actions: raw, barre, caption, rest } of keys) {
+    if (at >= duration && (duration || at)) break
+    const event = written.get(at)
+    const prev = actions.at(-1)
+    const contacts = st.frets.map((value, i): Contact => {
+      const string = 6 - i
+      const support = barre?.strings.includes(string)
+      const fret = support
+        ? barre!.fret
+        : value === null
+          ? null
+          : value || st.capo
+      const finger = support ? 1 : value ? st.fingers[string] : undefined
+      const pressure = value
+        ? touchAt(st, string, 1, 'pluck').contact
+        : undefined
+      const old = prev?.contacts[i]
+      return Object.freeze({
+        string,
+        fret,
+        display: fret === null ? null : fret - st.capo,
+        finger,
+        pressure,
+        silent: value === null,
+        midi:
+          fret === null
+            ? undefined
+            : st.tuning[i] + (pressure === 'hover' ? st.capo : fret),
+        barre:
+          !!support ||
+          (!!finger &&
+            Object.values(st.fingers).filter((f) => f === finger).length > 1),
+        held:
+          !!finger &&
+          old?.finger === finger &&
+          old.fret === fret &&
+          old.pressure === pressure,
+      })
     })
-  }
-  for (const { meter } of meters)
-    if (
-      !Array.isArray(meter) ||
-      meter.length !== 2 ||
-      !Number.isInteger(meter[0]) ||
-      meter[0] < 1 ||
-      meter[0] > 128 ||
-      ![1, 2, 4, 8, 16].includes(meter[1])
+    const grip = contacts
+      .map((c) => (c.display ? [c.fret, c.finger, c.pressure].join('/') : ''))
+      .join(',')
+    const muted = raw.flatMap((a) =>
+      a.type !== 'mute' ? [] : a.string ? [a.string] : [6, 5, 4, 3, 2, 1],
     )
-      throw Error('Check the time signature.')
-  if (
-    p.pickup !== undefined &&
-    !(
-      Number.isFinite(p.pickup) &&
-      p.pickup > 0 &&
-      p.pickup < (meters[0].meter[0] * unit) / meters[0].meter[1]
-    )
-  )
-    throw Error('A pickup must be shorter than a full bar.')
-  if (
-    p.lengthBeats !== undefined &&
-    !(Number.isFinite(p.lengthBeats) && p.lengthBeats > 0)
-  )
-    throw Error('Supply a positive written length in beats.')
-  function append(
-    t: Timeline,
-    offset: number,
-    beat: number,
-    length: number,
-    id: string,
-    repeat: number,
-  ) {
-    if (
-      segments.at(-1)!.at >= length ||
-      !Number.isFinite(length) ||
-      length <= 0
-    )
-      throw Error('A timing change falls outside this passage.')
-    t.sections.push({ id, repeat, at: offset, end: offset + length })
-    for (const c of segments)
-      t.changes.push({ ...c, at: offset + c.at, beat: beat + c.beat - 1 })
-    const stop = beats(length)
-    for (let i = 0; i < meters.length; i++) {
-      const {
-        meter: [count, denominator],
-        beat: first,
-      } = meters[i]
-      const step = unit / denominator
-      const end = meters[i + 1] ? meters[i + 1].beat - 1 : stop
-      let b = first - 1
-      while (b < end - 1e-8) {
-        if (t.bars.length >= 10000 || t.clicks.length + count > 100000)
-          throw Error('Split the music into shorter passages.')
-        const pickup = b === 0 && p.pickup
-        const until = Math.min(end, b + (pickup || count * step))
-        const start = offset + ms(b)
-        t.bars.push({
-          at: start,
-          count,
-          unit: denominator,
-          step: at(ms(b)).beatMs * step,
-        })
-        for (let j = 0; b + j * step < until - 1e-8; j++)
-          t.clicks.push({
-            at: offset + ms(b + j * step),
-            accent: !pickup && j === 0,
-          })
-        b = until
+    for (const s of muted) paths.delete(s)
+    for (const [s, path] of paths) {
+      if (st.frets[6 - s] !== prev?.contacts[6 - s].fret) {
+        paths.delete(s)
+        continue
       }
+      const fret = st.slides[s] ?? contacts[6 - s].fret!
+      const bend = st.bends[s] ?? 0
+      if (fret !== path.at(-1)?.fret || bend !== path.at(-1)?.bend)
+        path.push(Object.freeze({ at, fret, bend }))
     }
-    return stop
+    // Slide/bend keyframes and visual-only writes aren't new attacks.
+    if (
+      prev &&
+      !raw.length &&
+      !rest &&
+      !event &&
+      grip === grips.at(-1) &&
+      contacts.every((c, i) => c.fret === prev.contacts[i].fret)
+    )
+      continue
+    const strikes = (groups.get(at) ?? []).map((v): Strike => {
+      const path = [
+        Object.freeze({
+          at: v.at,
+          fret: st.slides[v.s] ?? v.f,
+          bend: st.bends[v.s] ?? 0,
+        }),
+      ]
+      const type = v.articulation ?? v.type
+      const stop =
+        contacts[6 - v.s].pressure === 'pressed'
+          ? release(v.s, v.at, v.end)
+          : undefined
+      const strike = Object.freeze({
+        at: v.at,
+        string: v.s,
+        end: Math.min(v.end, stop ?? duration),
+        stroke: v.type === 'strum',
+        missed: !!v.missed,
+        type,
+        path,
+        midi: st.tuning[6 - v.s] + (v.recording ?? v.f),
+        player: ['hammer', 'pull'].includes(type)
+          ? undefined
+          : (v.player ?? 'pick'),
+        direction: v.direction ?? (v.type === 'strum' ? 'down' : undefined),
+      })
+      if (!v.missed) {
+        paths.set(v.s, path)
+        voices[6 - v.s].push(strike)
+      }
+      return strike
+    })
+    const id = event?.id ?? 'cue-' + actions.length
+    grips.push(grip)
+    actions.push(
+      Object.freeze({
+        id,
+        index: actions.length,
+        at,
+        sourceId: event?.sourceId ?? id,
+        beat: event?.beat,
+        beatMs: event?.beatMs,
+        section: event?.section,
+        timing: event ? (event.generated ? 'generated' : 'written') : 'cue',
+        chord: event?.input.chord,
+        key: event?.input.root ?? event?.declaredRoot,
+        instrument: st.instrument,
+        tuning: Object.freeze([...st.tuning]),
+        capo: st.capo,
+        rest: !!rest || !!event?.input.rest,
+        caption,
+        contacts: Object.freeze(contacts),
+        released: Object.freeze(
+          prev?.contacts.filter((c, i) => c.finger && !contacts[i].held) ?? [],
+        ),
+        strikes: Object.freeze(strikes),
+        muted: Object.freeze(muted),
+      }),
+    )
   }
-  return { ms, beats, at, append }
+  const changes: number[] = []
+  for (let i = actions.length - 1; i >= 0; --i) {
+    changes[i] = grips[i] === grips[i + 1] ? changes[i + 1] : i + 1
+    for (const s of actions[i].strikes) Object.freeze(s.path)
+  }
+  for (const line of voices) line.sort((a, b) => a.at - b.at)
+  return Object.freeze({
+    version: 1 as const,
+    duration,
+    actions: Object.freeze(actions),
+    at(time: number, loop: ClockState['loop'] = false) {
+      const [from, to] =
+        loop && time >= loop[0] && time < loop[1] ? loop : [0, duration]
+      const i = upper(actions, time) - 1
+      const wraps = !!loop && time >= loop[0] && time < loop[1]
+      const first = wraps ? upper(actions, from, true) : actions.length
+      const inside = (index: number) =>
+        actions[index]?.at < to ? actions[index] : undefined
+      const current = actions[i]
+      const next = inside(i + 1) ?? inside(first)
+      const change =
+        inside(changes[i]) ??
+        inside(grips[first] === grips[i] ? changes[first] : first)
+      const sounding = voices.flatMap((line) => {
+        const note = line[upper(line, time) - 1]
+        if (!note || note.at < from || time >= note.end || time >= to) return []
+        return [note.end > to ? Object.freeze({ ...note, end: to }) : note]
+      })
+      return { current, next, change, sounding }
+    },
+  })
 }

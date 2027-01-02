@@ -391,6 +391,10 @@ assert.deepEqual(
   resolveMusic(expandedSheet.music).arrangement.cues,
   session.player.arrangement.cues,
 )
+const pending = session.apply(original)
+session.cancelPending()
+assert.equal((await pending).ok,false)
+assert.deepEqual(session.exportPiece().music,sheet)
 session.destroy()
 console.log(
   'PASS directed performances, repeats, contacts, camera seeks, tempo, validation, cache and undo',

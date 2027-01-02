@@ -38,7 +38,7 @@ const expected = [
   'lessons/phrase.json',
   'lessons/movement.json',
   ...[
-    'session', 'authoring', 'timeline',
+    'session', 'authoring', 'timeline', 'beat-map',
     'live',
     'board-types',
     'boards',
@@ -155,7 +155,8 @@ const pages = [
   'ask.js',
     'import-music.js', 'import-worker.js', 'import-source.js',
     'gp-reader.js', 'score-reader.js', 'reader-licenses.txt',
-    'startup.js', 'handoff.js', 'library.js', 'practice-state.js', 'studio.css', 'cloud.js',
+    'startup.js', 'handoff.js', 'library.js', 'practice-state.js', 'guide-layout.js',
+    'practice-guide.js', 'guide-analysis.js', 'guide-board.js', 'guide-shapes.js', 'practice-guide.css', 'explore.js', 'studio.css', 'cloud.js',
   'demos.js',
   'overview.js',
   'overview.css',

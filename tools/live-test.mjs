@@ -7,8 +7,9 @@ const server = await preview({
   preview: { host: '127.0.0.1', port: 0 },
 })
 const browser = await chromium.launch({
-  channel: 'chrome',
-  args: ['--mute-audio', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+  executablePath: process.env.CHROME,
+  channel: process.env.CHROME ? undefined : "chrome",
+  args: process.env.SOFTWARE_GL ? ["--mute-audio","--enable-unsafe-swiftshader","--disable-features=WebGPU"] : ["--mute-audio", '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
 })
 // Notes every long stretch of work, less the time the browser itself takes to open
 // the sound output. That blocks an empty page just as long.
@@ -88,6 +89,7 @@ try {
     const page = await browser.newPage({
       viewport: { width: 1100, height: 740 },
     })
+    if (process.env.SOFTWARE_GL) page.setDefaultTimeout(180_000)
     const errors = [],
       requests = []
     page.on('pageerror', (e) => errors.push(e.message))
@@ -345,9 +347,16 @@ try {
         instant.at >= 1000
       )
         throw Error(JSON.stringify({ stale, instant }))
-      await new Promise((r) => setTimeout(r, 140))
-      if (g.snapshot().frets.join(',') !== ',0,2,2,1,0')
-        throw Error('Immediate change lost')
+      // Check both the accepted attack and the first displayed frame
+      // that reaches it. A timeout can fire before a software WebGL paint.
+      const grip = song.timeline.at(instant.at).current.contacts.map((c) => c.display)
+      if (grip.join(',') !== ',0,2,2,1,0') throw Error('Wrong immediate grip: ' + grip)
+      const deadline = performance.now() + 4000
+      while (song.snapshot().time < instant.at && performance.now() < deadline)
+        await new Promise(requestAnimationFrame)
+      const seen = song.snapshot().time
+      if (seen < instant.at || seen >= 2000 || g.snapshot().frets.join(',') !== grip.join(','))
+        throw Error('Immediate change lost at ' + seen + ' ms: ' + g.snapshot().frets)
       song.view({ labels: 'interval', hands: 'fret' })
       song.pause()
       song.seek(0)

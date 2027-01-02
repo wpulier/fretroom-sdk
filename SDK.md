@@ -377,6 +377,20 @@ async function play(context) {
 
 For a silent bounce use `const ctx = new OfflineAudioContext(2, 4 * 48000, 48000)`, prepare the track, call `track.schedule(0, 0, 3600)`, then `await ctx.startRendering()`. The host owns the context. The Touch studies example in the source repository (`examples/performance-lab/touch.js`) shows looping, scrubbing and slow playback.
 
+## Read the performance as it plays
+
+Both a prepared cue program and the player returned by `guitar.prepare(music)` expose a read-only `PerformanceTimeline`. Fetch it again after replacing a score. Each timeline describes one accepted performance and is built on first access from the same fingering, attack and release data used for playback.
+
+```js
+const program = await guitar.prepareProgram(cues)
+const { time, loop } = program.snapshot()
+const { current, next, change, sounding } = program.timeline.at(time, loop)
+```
+
+Version 1 uses score milliseconds. `actions` is a frozen array of `Movement` objects with an index, stable event or local cue ID, tuning, capo, contacts, releases, rests, muted strings and strikes. Authored events can supply a source ID, beat, section, chord and key. `timing` identifies written, generated or raw cue timing. A `FretContact` uses string order 6 to 1. Its physical fret includes the capo and its displayed fret counts from the capo. Omitted strings are silent. A supporting barre can still touch them. A `Strike` gives the string, actual onset, end, player, direction, missed contact and slide or bend path. A sweep has staggered strikes in one movement.
+
+Pass the playback clock to `at` on a time update or after seeking. Keep the previous view while buffering. `current` is the most recent movement, `next` is the following action and `change` is the next different grip. These can be absent. Only a loop containing the playhead wraps the preview. Its start is inclusive and its end exclusive. `sounding` lists active strikes clipped at the loop end independently of which fingers are still down. Changing speed leaves score times unchanged.
+
 ## Build an interaction
 
 Use `guitar.projectStrings()` to get each visible string’s nut and saddle coordinates in host CSS pixels. With `input: 'fret'`, enable `openWhenEmpty: true` to audition all six open strings while every fret is null. The first selected fret restores normal muting. Pass `{ brush: true }` to `guitar.pluck` for each crossing in a swipe to keep attacks in order while samples load.

@@ -99,6 +99,7 @@ export function toFile(piece) {
     else out.cues = value
   }
   if (!value && piece.fingers?.length) out.fingers = piece.fingers
+  if (piece.guides) out.guides = piece.guides
   if (piece.view) out.view = piece.view
   if (filled(piece.layers)) out.layers = piece.layers
   if (piece.words) out.labels = piece.words
@@ -183,6 +184,7 @@ export function fromFile(item) {
       take('cues', (x) => !!x && typeof x === 'object') ??
       (frets && { labels: 'note', frets }),
     view: take('view'),
+    guides: take('guides', isObject),
     layers: take('layers', isObject),
     words: take('labels'),
     sheet,

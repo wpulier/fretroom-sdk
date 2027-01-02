@@ -94,6 +94,7 @@ export {
   pitchClass,
   resolvePosition,
 } from './chart.ts'
+export type { Movement, Contact as FretContact, Strike, PerformanceTimeline } from './timeline.ts'
 export type { Program, ClockState } from './score.ts'
 export { spell, tuning } from './music.ts'
 export { fromCell, sounding } from './program.ts'
@@ -742,6 +743,7 @@ export async function createGuitar(
   // On some renderers even copying the finished image can outlast the
   // streaming audio window. Count consecutive slow foreground draws only.
   let slowDraws = 0
+  let recentDraw = 0
   function draw(
     t: number,
     width = canvas.clientWidth,
@@ -784,7 +786,9 @@ export async function createGuitar(
       const before = performance.now()
       drawn = coming() ? undefined : engine.draw(canvas, o, false, width, height)
       if (drawn && engine.renderer && !document.hidden) {
-        slowDraws = performance.now() - before > 280 ? slowDraws + 1 : 0
+        const cost = performance.now() - before
+        recentDraw = Math.max(recentDraw * 0.9, cost)
+        slowDraws = cost > 280 ? slowDraws + 1 : 0
       }
     } catch (error) {
       // There will be no picture to wait for.
@@ -1747,6 +1751,9 @@ export async function createGuitar(
       },
       progressive: automatic || !!decorate,
       slowFrames: () => slowDraws >= 2,
+      // The first paint after loading a model can block before there are
+      // two consecutive slow draws to trigger full buffering.
+      warmupMs: () => Math.min(6000, Math.max(1000, recentDraw * 3)),
       largeBuffer:
         typeof navigator !== 'undefined' &&
         ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 0) >= 4,

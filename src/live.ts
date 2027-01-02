@@ -356,6 +356,7 @@ async function prepareTake(
             ? undefined
             : cachedPluckContacts,
           true,
+          current.events,
         ),
         host.guard,
       ),
@@ -690,6 +691,7 @@ async function prepareTake(
                 host.specs,
                 cachedPluckContacts,
                 true,
+                candidate.events,
               ),
               guard,
             ),
@@ -784,6 +786,7 @@ async function prepareTake(
           listeners.delete(fn)
         }
       },
+      get timeline() { return raw.timeline },
       get arrangement() {
         return structuredClone(current)
       },

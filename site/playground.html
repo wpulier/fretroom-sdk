@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="base.css" />
     <link rel="stylesheet" href="playground.css" />
     <link rel="stylesheet" href="studio.css" />
+    <link rel="stylesheet" href="practice-guide.css" />
   </head>
   <body data-starting>
     <div id="startup">
@@ -164,7 +165,7 @@
               />
             </label>
             <label data-for="each" hidden
-              >Each note
+              >Practice rhythm
               <select id="each">
                 <option value="quarter">Quarter</option>
                 <option value="eighth">Eighth</option>
@@ -221,7 +222,9 @@
           hands.
           <button id="again">Try 3D again</button>
         </p>
+        <div id="ensemble">
         <div class="scene">
+          <button id="openGuide" hidden>Practice guide</button>
           <div
             id="stage"
             tabindex="0"
@@ -234,16 +237,25 @@
               <button data-kind="electric" disabled>Electric</button>
             </div>
             <div class="group" role="group" aria-label="View" id="views">
-              <button data-view="neck" disabled>Fretboard</button>
-              <button data-view="front" disabled>Front</button>
-              <button data-view="own" aria-label="Player’s view" disabled>
-                Player<span>’s view</span>
+              <button data-view="neck" aria-label="Fretboard" disabled>
+                <svg aria-hidden="true" viewBox="0 0 32 22"><path d="M2 4h28v14H2z M3 8h26M3 11h26M3 14h26M8 4v14m7-14v14m7-14v14"/></svg>
+                <b>Fretboard</b>
+              </button>
+              <button data-view="front" aria-label="Facing you" disabled>
+                <svg aria-hidden="true" viewBox="0 0 32 22"><path d="M9 12V9a7 7 0 0 1 14 0v3M13 5a3 3 0 1 0 6 0M14 13l16 -3v3l-16 3C11 22 2 21 2 16S8 8 14 13ZM9 13v4"/></svg>
+                <b>Facing<span> you</span></b>
+              </button>
+              <button data-view="own" aria-label="Your view" disabled>
+                <svg aria-hidden="true" viewBox="0 0 32 22"><path d="M2 5l20 4c5-6 10-2 8 5s-8 7-10 1L2 10zM6 6v5m6-4v5m5-4v5m8-2v4"/></svg>
+                <b>Your<span> view</span></b>
               </button>
               <button data-view="fret" aria-label="Fretting hand" disabled>
-                Fretting<span> hand</span>
+                <svg aria-hidden="true" viewBox="0 0 32 22"><path d="M1 5h30v9h-7M1 14h6m-3-9v9m23-9v9M10 20l-3-9q0-3 3-1l2 3V5q1-3 3 0v6-8q2-3 3 0v8-6q2-3 3 0v7-3q2-3 3 0v5l-2 6"/></svg>
+                <b>Fretting<span> hand</span></b>
               </button>
               <button data-view="pick" aria-label="Picking hand" disabled>
-                Picking<span> hand</span>
+                <svg aria-hidden="true" viewBox="0 0 32 22"><path d="M1 8h30M1 11h30M1 14h30M11 4a9 9 0 1 0 10 0M11 4q5-4 10 0l-5 9z"/></svg>
+                <b>Picking<span> hand</span></b>
               </button>
             </div>
             <button id="reset" hidden>Reset view</button>
@@ -292,6 +304,67 @@
           <span id="estimate" role="status"></span>
           <button id="adjustMusic" aria-haspopup="dialog">Adjust</button>
         </div>
+        <aside id="coach" aria-label="Practice guide" hidden>
+          <div class="guideHeader">
+            <strong>Practice guide</strong>
+            <button id="learn">Lesson</button>
+            <button id="guideSettings" popovertarget="guideMenu">Guides</button>
+            <button id="expandGuide" title="Expand diagram" aria-label="Expand diagram">⤢</button>
+            <button id="closeGuide" title="Hide practice guide" aria-label="Hide practice guide">×</button>
+          </div>
+          <div id="guideMenu" popover>
+            <h2>My guides</h2>
+            <p>Auto follows each phrase. Pin keeps a guide in view.</p>
+            <div id="guideModes"></div>
+            <div class="guideActions">
+              <button id="saveDefaults">Save as my default</button>
+              <button id="resetGuides">Reset to my defaults</button>
+            </div>
+            <label><input type="checkbox" id="includeGuides"> Include my guide layout</label>
+            <div class="guideActions">
+              <button id="guideDownload">Download lesson</button>
+              <button id="guideLink">Copy link</button>
+              <button popovertarget="guideMenu" popovertargetaction="hide">Done</button>
+            </div>
+            <output id="guideMessage"></output>
+          </div>
+          <div id="guideBody">
+            <div id="guideContent">
+              <div class="guideTitles">
+                <strong id="guideChord"></strong>
+                <select id="guideLabel" aria-label="Diagram labels">
+                  <option value="fingers">Fingers</option>
+                  <option value="notes">Notes</option>
+                  <option value="intervals">Intervals</option>
+                </select>
+                <button id="foldSheet" aria-controls="paper">Fold sheet</button>
+                <button id="fullNeck" aria-pressed="true">Full neck</button>
+              </div>
+              <div id="guideBoard"></div>
+              <div id="guideKey"><i></i> Play <i></i> Next <i></i> Hold <span>O Open · – Skip · × Mute</span></div>
+              <div id="guideMove"></div>
+              <div id="guidePhrase">
+                <div><b id="guideSection"></b><span id="guideBeat"></span></div>
+                <div id="guideSteps" role="group" aria-label="Pattern steps"></div>
+              </div>
+              <div id="guideDetails"></div>
+            </div>
+
+          </div>
+        </aside>
+        </div>
+            <section id="study" hidden aria-label="Selected passage">
+              <div class="guideActions">
+                <strong id="studyTitle">Passage</strong>
+                <button id="endStudy">Return to piece</button>
+              </div>
+              <div class="guideActions" id="studyModes">
+                <button value="show">Show me</button><button value="explain">Explain it</button>
+                <button value="practice">Practice it</button><button value="explore">Explore it</button>
+              </div>
+              <div id="studyOptions"></div>
+              <output id="studyNote"></output>
+            </section>
         <div id="practiceRow" class="actions" hidden>
           <div class="practiceOptions">
             <div class="loop">
@@ -449,6 +522,7 @@
         </div>
         <div id="paper" aria-label="Sheet" role="region" tabindex="-1">
           <div id="emptyTab" role="group" aria-label="Empty TAB. Tap a string or drag across the lines to strum." hidden></div>
+          <div id="previewTab" hidden role="group" aria-label="Temporary TAB"></div>
           <div id="onPaper">
             <section id="onChords" aria-label="Chord diagrams" hidden></section>
             <section id="onTab" aria-label="TAB" hidden>

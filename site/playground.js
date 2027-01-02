@@ -1,5 +1,6 @@
 import { strictMusic } from './import-music.js'
 import { library, preparingGuitar } from './startup.js'
+import { createGuide } from './practice-guide.js'
 import { practice } from './practice-state.js'
 import {
   createGuitar,
@@ -7,10 +8,10 @@ import {
   planFingerings,
   version,
 } from './sdk/guitar.js'
-import { handPath, songs } from './songs.js'
+import { songs } from './songs.js'
 import { roots } from './scores.js'
 import { choicesOf, withChoices } from './fingering.js'
-import { camera as cameraAt, onTheWay, reach, scoreCamera } from './camera.js'
+import { camera as cameraAt, steadyHand, reach, scoreCamera } from './camera.js'
 import { layers, shown, toggled, wear } from './layers.js'
 import { turning, fretting, strumming, playTab } from './turning.js'
 import { roomToSpare } from './workspace.js'
@@ -30,6 +31,7 @@ import {
   qualities,
   replay,
   resting,
+  rowOf,
   shapes,
   songOf,
   tempoOf,
@@ -88,7 +90,8 @@ let meant
  * A new piece as it goes on: from the list, with the fields that were set before. A link
  * can say more about it.
  */
-const start_ = ({ key, fields, sheet, style, kind, view, value }) => ({
+const start_ = ({ key, fields, sheet, style, kind, view, value, guides }) => ({
+  guides,
   key,
   sheet,
   view,
@@ -119,6 +122,10 @@ function take(piece, slot) {
   heard = undefined
   writing = piece.key === 'tab' && isBlank(piece.fields?.tab ?? '')
   state.slot = slot
+  state.guideId = 'example.' + rowOf(piece) + (piece.key === 'pattern' ? '.' + piece.fields?.pattern : '')
+  state.includedGuides = piece.guides
+  state.guideLink = !!songOf(piece.key) || piece.key.startsWith('board.') || piece.key.startsWith('technique.')
+  state.spacing = space.prefs.get('spacing.' + (slot ?? state.guideId))
   state.key = piece.key
   state.fields = {
     ...defaults,
@@ -189,6 +196,7 @@ function capture() {
         : sheet,
     notes,
     shapes,
+    guides: state.includedGuides,
     fields: Object.fromEntries(
       fieldsOf(key)
         .filter(
@@ -264,6 +272,9 @@ const inputs = {
 // Travis picking is all about the thumb, where fingers play it.
 const thumbs = () =>
   state.fields.pattern === 'Travis' && state.style === 'fingerstyle'
+const unmarked = music => ['textTab','tab'].includes(music?.kind) &&
+  !music.subdivision && !music.onsets && !music.events?.some(e =>
+    e.at !== undefined || e.duration !== undefined || e.notes?.some(n => n?.duration))
 const hasRhythm = () => !!state.fields.rhythm?.trim()
 function fields(key) {
   const asks = [
@@ -273,6 +284,7 @@ function fields(key) {
         (name !== 'thumb' || thumbs()) &&
         (name !== 'each' || (!hasRhythm() && !writing)),
     ),
+    ...(key === 'music' && unmarked(state.fields.music) ? ['each'] : []),
     ...(current?.key === key && current.steps.length > 1 ? ['step'] : []),
   ]
   for (const el of $('choices').querySelectorAll('[data-for]'))
@@ -282,6 +294,7 @@ function fields(key) {
   for (const [name, id] of Object.entries(inputs))
     if (asks.includes(name) && document.activeElement !== $(id))
       $(id).value = state.fields[name]
+  if (key === 'music') $('each').value = state.spacing || 'eighth'
   $('thumb').checked = !!state.fields.thumb
   if (key === 'board.chord' && !$('place').value) $('place').selectedIndex = 0
   // The sheet says which chords they are, and is where they are written.
@@ -335,7 +348,7 @@ const settings = () => ({
   shapes: state.shapes,
 })
 
-let rehearsal,
+let rehearsal, coach,
   space,
   paper,
   writer,
@@ -364,6 +377,7 @@ const [firstPiece, firstSlot] = await (async () => {
     busy: () => loading || Object.keys(soon).length > 0,
     way: () => state.style,
     play(piece, slot) {
+      coach?.finish(false)
       rehearsal?.save()
       paper?.leave()
       untried()
@@ -399,16 +413,9 @@ let guitar,
   flat = false,
   // How somebody has lit and laid a diagram.
   bench = {}
-// From the front the whole neck stays in the picture, however high that is.
-const seenFrom = (looks, ...rest) => {
-  const box = size(),
-    wide = box.width / box.height
-  const fit =
-    looks.view === 'front' && wide >= 1.15
-      ? Math.max(0.64, Math.min(1, wide / 2.3))
-      : 1
-  return cameraAt(box, { ...looks, zoom: looks.zoom * fit }, ...rest)
-}
+// The SDK already fits the neck to the available width. Applying the aspect
+// ratio again when the guide opens shrinks labels twice and moves the nut.
+const seenFrom = (looks, ...rest) => cameraAt(size(), looks, ...rest)
 const size = () => ({
   width: $('stage').clientWidth,
   height: $('stage').clientHeight,
@@ -426,10 +433,13 @@ const plain = (made, seen) => ({
   ...(cued(made) ? seen : scoreCamera(made.cues).neck),
   ...bench,
 })
-function aim(time, seen = cast?.[0].set.camera, made = current, way = path) {
+function lens(time, seen = cast?.[0].set.camera, made = current, way = path) {
   if (!cued(made) && state.view !== 'neck') return seenFrom(state, way, time)
   const view = plain(made, seen),
     [higher, right] = state.turn
+  if (state.view === 'neck')
+    return { ...view, orbit: null, target: null, horizontal: true, roll: 0,
+      whole: false, autoFit: false, zoom: Math.max(.08, Math.min(6, (view.zoom ?? 1) * state.zoom)) }
   if (!higher && !right && state.zoom === 1) return view
   const [round, along] = view.orbit ?? [0, 0]
   return {
@@ -441,6 +451,7 @@ function aim(time, seen = cast?.[0].set.camera, made = current, way = path) {
   }
 }
 function limit([higher, right]) {
+  if (state.view === 'neck') return [0, 0]
   if (!cued(current) && state.view !== 'neck')
     return reach(seenFrom({ ...state, turn: [0, 0] }, path, 0), [higher, right])
   const { orbit, horizontal } = plain(current, cast[0].set.camera)
@@ -449,34 +460,6 @@ function limit([higher, right]) {
   return horizontal
     ? [within(higher, round), within(right, along)]
     : [-within(-higher, along), within(right, round)]
-}
-
-// Another view is not a cut. The lens goes there.
-const calm = matchMedia('(prefers-reduced-motion: reduce)')
-let leaving, last
-function lens(time, seen, made = current, way = path) {
-  const to = aim(time, seen, made, way)
-  // A piece that is still on its way is not on the stage.
-  if (made !== current) return to
-  if (!leaving) return (last = to)
-  const t = (performance.now() - leaving.since) / 1000
-  if (t >= 1) leaving = undefined
-  return (last = leaving
-    ? onTheWay(size(), leaving.from, to, t * t * (3 - 2 * t), scale[state.kind])
-    : to)
-}
-function go(from = last) {
-  if (from && !flat && !calm.matches && !document.hidden) {
-    if (!leaving) requestAnimationFrame(travel)
-    leaving = { from, since: performance.now() }
-  }
-  look()
-}
-// A piece that plays draws its own pictures.
-function travel() {
-  if (!leaving) return
-  if (!program?.snapshot().playing) look()
-  requestAnimationFrame(travel)
 }
 
 /* ------------------------------------------------------------- the player */
@@ -553,7 +536,7 @@ function follow({ cues, duration, input }, kind) {
     input !== 'fret' &&
     cues.some((c) => c.set?.frets?.some((f) => f !== null))
   )
-    return handPath(cues, duration || 1, scale[kind])
+    return steadyHand(cues, duration || 1, scale[kind])
   const [low, high] =
     input === 'fret'
       ? gripRange(cues)
@@ -652,11 +635,17 @@ $('fold').onclick = () => {
 }
 const sheetRoom = pane('paper', $('paperEdge'), {
   size: () => $('paper').offsetHeight,
+  changed(open) {
+    $('foldSheet').textContent = open ? 'Fold sheet' : 'Show sheet'
+    $('foldSheet').ariaExpanded = String(open)
+  },
   way: -1,
   least: 90,
   // The guitar keeps a part of the picture.
   most: () => $('paper').offsetHeight + wide('stage').height - 180,
 })
+
+$('foldSheet').onclick = () => sheetRoom.fold()
 
 /* ------------------------------------------------------------ the guitar */
 
@@ -676,7 +665,7 @@ opening.duration ??= opening.cues.at(-1).at
 state.view = meant ?? natural(opening)
 path = follow(opening, state.kind)
 const initial = dress(opening, state.kind, path)[0].set
-Object.assign(initial.camera, aim(0, initial.camera, opening, path))
+Object.assign(initial.camera, lens(0, initial.camera, opening, path))
 guitar = await createGuitar($('stage'), {
   input: 'select',
   openWhenEmpty: true,
@@ -795,7 +784,6 @@ const session = createPerformanceSession(guitar, {
     // Use the Playground lens for ordinary music. Only an explicit shot
     // takes over, and choosing a view always gives control back to the user.
     const followShot = !flat && !state.led && !hand?.turned && hasShot()
-    if (followShot) last = seen.camera
     return {
       ...(!followShot && { camera: lens(clock.time, seen.camera) }),
       labels: set.labels,
@@ -809,10 +797,12 @@ const session = createPerformanceSession(guitar, {
 const hasShot = () => session.hasCamera || current?.shots
 function directedSource(instrument, picking) {
   const { music, directions, phrases } = state.fields
-  if (!instrument && !picking) return { music: strictMusic(music), directions, phrases }
+  const spacing = unmarked(music) && state.spacing
+  if (!instrument && !picking && !spacing) return { music: strictMusic(music), directions, phrases }
   // Only change the playback copy. Keep the score, left-hand fingering,
   // techniques, and the author's original right-hand assignments on disk.
   const played = strictMusic(music)
+  if (spacing) played.subdivision = spacing
   const freeHand = (event) => {
     for (const note of event.notes ?? [])
       if (note && typeof note === 'object') delete note.player
@@ -925,9 +915,12 @@ async function load({
   own,
   typed = false,
   inTime = false,
+  reSpace,
 } = {}) {
+  coach?.finish(false)
   // Whatever else is chosen while a piece is on its way, it is still another piece.
   if (pending && value !== undefined) return false
+  session.cancelPending()
   pending = fresh ||= pending
   same &&= !fresh
   inTime &&= !fresh
@@ -935,8 +928,7 @@ async function load({
     { key } = state,
     { slot } = state,
     set = worn,
-    before = structuredClone(set),
-    stood = state.view
+    before = structuredClone(set)
   loading = true
   playOn ||= !!program?.snapshot().playing
   const editing =
@@ -1040,8 +1032,6 @@ async function load({
       state.led = !!meant
       bench = {}
     }
-    // From one diagram to the next the camera glides, if it does not turn round.
-    const near = current?.board && made.board && state.view === stood
     state.kind = kind
     const way = follow(made, kind)
     const list = dress(made, kind, way)
@@ -1067,8 +1057,7 @@ async function load({
     chosen = chose
     if (fresh) came = chose
     const was = program?.snapshot().time ?? 0,
-      place = same ? was : inTime ? (was * current.tempo) / made.tempo : 0,
-      from = last
+      place = same ? was : inTime ? (was * current.tempo) / made.tempo : 0
     if (made.own) made.directed = false
     if (made.directed) {
       made.shots = session.track.points.some(
@@ -1105,8 +1094,16 @@ async function load({
     } else if (!program.snapshot().playing) look()
     rehearsal.load(editing)
     space.showInterpretation?.(key === 'music' && !!slot)
-    if (near) go(from)
-    else if (still()) look()
+    if (reSpace) {
+      const ratio = current.duration / reSpace.duration
+      const loop = reSpace.clock.loop && reSpace.clock.loop.map(t => Math.min(current.duration, t * ratio))
+      program.pause()
+      rehearsal.retime(loop)
+      program.seek(Math.min(current.duration, reSpace.clock.time * ratio))
+      if (editing && reSpace.clock.playing) start(program.snapshot().time)
+    }
+    coach.bind(!fresh || editing)
+    if (still()) look()
     // What somebody is still writing is not taken from them.
     if (typed) editor.played(value)
     else editor.write(made.value, value === undefined && !same)
@@ -1170,8 +1167,6 @@ function obey(set, made, kind) {
   if (was.labels !== now.labels) delete set.words
   for (const key of ['light', 'horizontal'])
     if (was.camera[key] !== now.camera[key]) delete bench[key]
-  const lenses = ({ cues }) => JSON.stringify(cues.map((c) => c.set?.camera))
-  if (lenses(current) !== lenses(made)) state.led = false
 }
 // The name of a piece is there at once, also when the piece itself takes a while.
 function named() {
@@ -1296,6 +1291,7 @@ function marked() {
       : state.key === 'board.empty'
         ? {}
         : writeLink(state, {
+            guides: state.includedGuides,
             view:
               current &&
               !pending &&
@@ -1320,7 +1316,7 @@ const app = {
   factory,
   work,
   look,
-  aim,
+  aim: lens,
   get current() {
     return current
   },
@@ -1330,6 +1326,7 @@ const app = {
   get cast() {
     return cast
   },
+  get studying() { return coach?.studying },
   get still() {
     return still()
   },
@@ -1352,8 +1349,9 @@ const app = {
     clearTimeout(soon.tab)
     soon.tab = setTimeout(listen, 450)
   },
-  seek(at) {
+  seek(at, fromGuide = false) {
     if (pending || still()) return
+    if (!fromGuide && !coach?.studying) coach?.select(at)
     if (program.snapshot().playing) start(at)
     else program.seek(at)
   },
@@ -1467,13 +1465,14 @@ function start(at) {
     if (turn === starts) $('waiting').hidden = true
   }
   tab.close()
-  program.play(at).then(settle, (e) => {
+  const started = program.play(at).then(settle, (e) => {
     settle()
     fail(e)
   })
   // The first frame of a new song can take a moment. Say so at once, or a
   // second press would pause it.
   label(true)
+  return started
 }
 function round() {
   if (current.duration >= 50) program.loop($('loop').checked && practiceRange())
@@ -1481,6 +1480,7 @@ function round() {
 $('loop').onchange = () => {
   current.once = !$('loop').checked
   round()
+  coach?.refresh()
   paper.write()
   editor.soon(true)
 }
@@ -1549,6 +1549,7 @@ guitar.subscribe((e) => {
     caption(hint || (session.track.caption(time) ?? spoken))
   } else if (current.captions || (current.board && !still())) caption(spoken)
   paper.at(time)
+  if (!loading) coach?.render(e.clock)
 })
 // Taps on a diagram, and what the strings answer.
 function tapped(e) {
@@ -1591,7 +1592,6 @@ function practiceRange() {
 function releaseCamera() {
   state.led = false
   if (hand) hand.straighten()
-  leaving = undefined
   showView(program.snapshot().time)
   look()
 }
@@ -1811,6 +1811,14 @@ function refresh() {
 for (const [name, id] of Object.entries(inputs))
   $(id).onchange = () => {
     const { value } = $(id)
+    if (name === 'each' && current?.duration) {
+      const reSpace = { duration:current.duration, clock:program.snapshot() }
+      if (state.key === 'music') {
+        state.spacing = value
+        space.prefs.set('spacing.' + (state.slot ?? state.guideId), value)
+      } else state.fields.each = value
+      return work(load({ reSpace }))
+    }
     state.fields[name] = value
     if (name === 'pattern') {
       const [, strings, bpm, frets] = patterns[value]
@@ -1959,6 +1967,14 @@ function taps() {
     const { root, roles } = cast[0].set
     guitar.set({ root, roles })
   }
+  // Direct fret edits already changed the guitar. Publish that same pose
+  // to the guide without reloading the piece or resetting the camera.
+  if (still() && current.input === 'fret') {
+    program = guitar.program(cast, (clock, seen) => ({
+      camera: lens(clock.time, seen.camera),
+    }))
+    coach.regrip()
+  }
   editor.write(value, false)
   paper.write()
   keep()
@@ -2050,7 +2066,7 @@ for (const b of $('views').children)
     if (pending) meant = state.view
     marked()
     keep()
-    go()
+    look()
   }
 
 /* ------------------------------------------------------------- the layers */
@@ -2162,7 +2178,10 @@ $('octaves').onchange = $('through').onchange = () => {
     })
   else relabel()
 }
-$('reset').onclick = () => hand.reset()
+$('reset').onclick = () => {
+  hand.straighten()
+  look()
+}
 $('revert').onclick = app.restore
 new ResizeObserver(look).observe($('stage'))
 new ResizeObserver(() => requestAnimationFrame(paper.fit)).observe($('paper'))
@@ -2197,6 +2216,51 @@ rehearsal = practice(app, space, session, {
     look()
   },
 })
+coach = createGuide(app, space, {
+  piece: toLesson,
+  phrases: () => current.directed ? session.track.phrases : [],
+  capture() {
+    cancelCount()
+    return { program, clock:program.snapshot(), range:rehearsal.capture(),
+      pose: { view:state.view, turn:[...state.turn], zoom:state.zoom, led:state.led },
+      pace:state.pace, motion:motionRate.value, once:current.once }
+  },
+  original(saved) {
+    program.pause()
+    program = saved.program
+    motionRate.value = saved.motion
+    state.pace = saved.pace
+    program.restore(saved.clock)
+    rehearsal.restore(saved.range)
+    $('loop').checked = !!saved.clock.loop
+    current.once = saved.once
+    showTempo(program.snapshot(),rehearsal.tempo(app.time))
+  },
+  restore(saved, resume) {
+    if (hand) hand.straighten()
+    Object.assign(state,saved.pose)
+    this.original(saved)
+    marked()
+    showTempo(program.snapshot(),rehearsal.tempo(app.time))
+    if (saved.clock.playing && resume) start(saved.clock.time)
+  },
+  speed(factor) {
+    motionRate.value = String(factor)
+    paced()
+    showTempo(program.snapshot(),rehearsal.tempo(app.time))
+  },
+  loop: range => rehearsal.set(range),
+  prepare: cues => guitar.prepareProgram(cues, (clock,seen) => ({
+    camera:lens(clock.time,seen.camera),
+  })),
+  preview(ready,range) {
+    const speed = program.snapshot().speed
+    program.pause()
+    program = ready
+    ready.speed(speed)
+    rehearsal.set(range)
+  },
+})
 await work(load({ fresh: true }))
 await space.start()
 for (const el of document.querySelectorAll('main :disabled:not(#slower, #faster)'))
@@ -2227,10 +2291,13 @@ globalThis.player = {
   play: (ms) => start(ms),
   pause: () => program.pause(),
   time: () => program.snapshot().time,
+  clock: () => program.snapshot(),
+  timeline: () => program.timeline,
+  shown: () => guitar.shown(),
   camera: () => guitar.snapshot().camera,
   instrument: () => guitar.snapshot().instrument,
   layers: () => shown(guitar.snapshot()),
-  moving: () => !!leaving,
+  moving: () => false,
   strings: () => guitar.performance().strings,
   stringLines: () => guitar.projectStrings(),
   fretPoint: (string, fret) => guitar.project(string, fret),

@@ -294,3 +294,26 @@ Use `-` as the argument to read a JSON object from stdin. Existing sets require 
 Use `music.kind: "song"` and `sections` for a longer arrangement. Supply stable IDs on sections and explicit events. Use a section ID and event ID in edits. Include `occurrence: 2` for only the second repetition. For a whole new phrase, replace the section using `{ "section": "intro", "music": ... }`. To update just the teaching track send an edit with a replacement `directions` or `phrases` list. Use `transport` with `{"mode":"practice","phrase":"low","action":"play"}` to rehearse the example phrase.
 
 The [SDK guide](../sdk/README.md#direct-a-performance) covers camera presets, beat and event anchors, exact timing, fingering and techniques. Use the SDK's `style`, `instrument`, `tuning`, `capo` and `bpm` inside `music`. Choose explicit note events for detailed editing. Keep `play: "cues"` for direct rig or physics work.
+
+### Practice guides
+
+Try `Anchor` for the G to C change on the three highest strings. The
+index stays on the first string. Choose Lesson to step through the move,
+inspect the note names, loop the change or try it two frets higher.
+
+```json
+{
+  "id": "anchor",
+  "title": "Hold the high G",
+  "play": "technique",
+  "technique": "Anchor",
+  "way": "fingers",
+  "view": "neck",
+  "guides": { "placement": "pin", "next": "pin", "chord": "auto" }
+}
+```
+
+The optional `guides` object takes `auto`, `pin` or `hide` for each of
+`placement`, `next`, `picking`, `rhythm`, `phrase`, `chord`, `scale`, `notes`
+and `intervals`. A learner’s explicit settings for the piece take priority.
+For a copy to share, choose Guides, Include my guide layout and Download lesson.
