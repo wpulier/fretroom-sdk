@@ -721,7 +721,7 @@ export function* timing(
   // changes in width and rate, and seeking samples that same cycle.
   type Rock = {
     at: number
-    contact: { start: number; end: number }
+    contact: { start: number; end: number; rebound: number }
     phase: number
     hz: number
     from: number
@@ -732,34 +732,54 @@ export function* timing(
   const phase = (r: Rock, ms: number) => r.phase + ((ms - r.at) / 1000) * r.hz
   const rocks = strings.map(({ segment }, j) => {
     let now: Rock | undefined
+    let bentAt = 0, releasedAt = 0, rebound = 0
     return keys.map(({ at, state, actions }, i) => {
       const s = 6 - j
       const v = state.vibrato[s]
-      if (now && (
-        !v || segment(state, keys[i - 1].state) ||
-        actions.some(a => a.type === 'strum' ? !a.strings || a.strings.includes(s) : a.string === s)
-      )) {
+      const prev = keys[i - 1]?.state
+      const reset = !prev || segment(state, prev) ||
+        actions.some(a => a.type === 'strum'
+          ? !a.strings || a.strings.includes(s)
+          : a.string === s || (a.type === 'mute' && !a.string))
+      if (now && (!v || reset)) {
         now.contact.end = at
         now = undefined
       }
+      // A quick return from a bend leaves the wrist moving. Only a
+      // continuous contact can use this impulse. Track authored pressure
+      // keys, never the number of frames or unrelated camera cues.
+      const held = !reset && state.fingers[s] === prev.fingers[s]
+      const bend = state.bends[s] ?? 0
+      if (!held || bend) rebound = 0
+      if (!held || writes.get(at)?.bends?.[s] !== undefined) {
+        const drop = held ? prev.bends[s] ?? 0 : 0
+        if (drop > 0 && !bend) {
+          releasedAt = at
+          rebound = Math.min(1, drop) * smooth((400 - (at - bentAt)) / 230)
+        }
+        bentAt = at
+      }
       if (!v) return undefined
       const to = Math.sqrt(v.depth)
+      const carry = rebound * smooth(1 - (at - releasedAt) / 180)
+      rebound = 0
       if (now && to === now.to && v.hz === now.hz) return now
       return (now = {
         at,
-        contact: now?.contact ?? { start: at, end: last },
+        contact: now?.contact ?? { start: at, end: last, rebound: carry },
         phase: now ? phase(now, at) : 0,
         hz: v.hz,
-        from: now ? swing(now, at) : 0,
+        from: now ? swing(now, at) : to * carry,
         to,
       })
     })
   })
   // A lateral rock can only sharpen a resting string. Return to the
-  // fret between excursions, saving the widest peaks for later cycles.
+  // fret between excursions. A fresh attack builds into the movement,
+  // while the first excursion after a quick bend release is the widest.
   // At an already bent target the finger can relax and pull back up.
   const rocked = (r: Rock, ms: number, bend: number) => {
-    const { start, end } = r.contact
+    const { start, end, rebound } = r.contact
     if (ms >= end) return 0
     const span = end - start
     const grow = smooth((ms - start) / Math.min(450, span * 0.64))
@@ -776,7 +796,12 @@ export function* timing(
     // Cross smoothly through a written release into a straight note.
     const relax = smooth(bend / Math.max(0.01, depth))
     const width = (1 - relax) * depth - relax * Math.min(depth, bend)
-    return width * (0.42 + 0.58 * grow) * release * u ** (bend ? 2.95 : 2.35)
+    const fresh = 0.42 + 0.58 * grow
+    const returning = 1 - 0.42 * smooth((phase(r, ms) - 0.5) / 3.5)
+    const effort = fresh + rebound * (returning - fresh)
+    // Pitch is quadratic in lateral travel. Taper displacement so the finger
+    // reaches rest without a jump in velocity at an arbitrary cutoff.
+    return width * effort * release ** 2 * u ** (bend ? 2.95 : 2.35)
   }
   const cameraTracks = (
     ['zoom', 'light', 'orbit', 'target', 'roll'] as const
