@@ -42,6 +42,24 @@ for (let i = 0; i < events.length; i += 18) {
 }
 const text = systems.join('\n\n')
 const raw = { kind: 'textTab', text }
+// An unmeasured fingerstyle import may lean into or hold back an
+// offbeat. Derive the expected contact times from the printed drill,
+// independently of both the planner and the audio scheduler.
+const open = [64, 59, 55, 50, 45, 40]
+const pitches = events.map(({ column }) =>
+  column.flatMap((fret, s) => (fret === '-' ? [] : [open[s] + Number(fret)])),
+)
+const estimates = pitches.map(([pitch], i) => {
+  const grid = i * 300
+  if (
+    i % 2 === 0 ||
+    i + 1 === pitches.length ||
+    pitches.slice(i - 1, i + 2).some((notes) => notes.length !== 1) ||
+    (events[i].column.slice(0, 3).every((n) => n === '-') && pitch < 54)
+  )
+    return grid
+  return grid + Math.sign(pitch - pitches[i + 1][0]) * 5.4
+})
 const timed = {
   ...raw,
   bpm: song.bpm,
@@ -70,8 +88,9 @@ try {
   for (const music of [timed, raw]) {
     const plain = music === raw
     const input = plain ? text : JSON.stringify({ title: song.title, music })
-    const expected = events.flatMap(({ column, at }, i) =>
-      column.flatMap((n) => (n === '-' ? [] : [plain ? i * 300 : at])),
+    const times = plain ? estimates : events.map((e) => e.at)
+    const expected = events.flatMap(({ column }, i) =>
+      column.flatMap((n) => (n === '-' ? [] : [times[i]])),
     )
     const page = await browser.newPage({
       viewport: { width: 780, height: 600 },
@@ -190,7 +209,7 @@ try {
       }),
     )
     assert.equal(late, 0, 'late Web Audio starts')
-    assert.ok(slip <= 0.51, 'scheduled note slipped from the printed score')
+    assert.ok(slip <= 0.51, 'scheduled note slipped from its expected attack')
     assert.deepEqual(errors, [])
     await page.reload()
     await settled(page)
@@ -202,11 +221,10 @@ try {
     // Inspect the reopened performance only after watching the untouched
     // take. A correctly timed sample can still have the wrong string pose.
     const contact = await page.evaluate(
-      (columns) => {
+      ({ columns, times }) => {
         const rows = []
-        const step = player.duration() / columns.length
         for (const [i, column] of columns.entries()) {
-          player.seek(i * step)
+          player.seek(times[i])
           const strings = player.strings()
           for (const [j, symbol] of column.entries()) {
             if (symbol === '-') continue
@@ -225,9 +243,8 @@ try {
         }
         return rows
       },
-      events.map((e) => e.column),
+      { columns: events.map((e) => e.column), times },
     )
-    const open = [64, 59, 55, 50, 45, 40]
     assert.equal(contact.length, expected.length)
     for (const row of contact) {
       const id = JSON.stringify(row)
