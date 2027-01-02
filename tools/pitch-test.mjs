@@ -62,6 +62,42 @@ try {
     assert.equal(report.durationMs, duration * 500)
     return data
   }
+  // Check the finished sound. A wound string's second partial can carry
+  // more energy than the note itself, even with perfect sample tuning.
+  const relative = (data, ms, midi, multiple) => {
+    const x = new Float32Array(data.buffer, data.byteOffset, data.length / 4)
+    const hz = 440 * 2 ** ((midi - 69) / 12)
+    const amplitude = (factor) => {
+      const step = 2 * Math.PI * hz * factor / 48000
+      let a = 0, b = 0
+      for (let i = 0; i < 4800; i++) {
+        const j = (ms * 48 + i - 2400) * 2
+        const y = (x[j] + x[j + 1]) * (1 - Math.cos(i * 2 * Math.PI / 4800))
+        a += Math.cos(step * i) * y
+        b += Math.sin(step * i) * y
+      }
+      return Math.hypot(a, b)
+    }
+    return 20 * Math.log10(amplitude(multiple) / amplitude(1))
+  }
+  for (const [string, fret, slideTo, target] of [
+    [4, 4, 6, 56], [4, 2, 7, 57], [5, 3, 5, 50],
+  ]) {
+    const data = await render({ string, fret, slideTo, velocity: 0.8 }, 4)
+    const times = [550, 730, 850, 1040, 1230]
+    settled(data, times, target, 12, 110)
+    const levels = times.map(t => relative(data, t, target, 2))
+    console.log('Wound slide, string', string, 'octave dB', levels.map(v => v.toFixed(1)))
+    assert.ok(Math.max(...levels) < -3 && Math.min(...levels) > -35)
+  }
+  // Keep a clear attack on the plain strings while the strongest
+  // high partial yields to the sustain. Inspect several positions.
+  for (const [string, fret, midi] of [[1, 9, 73], [2, 14, 73], [1, 5, 69]]) {
+    const data = await render({ string, fret, velocity: 0.88 }, 3)
+    const levels = [80, 350, 600].map(t => relative(data, t, midi, 3))
+    console.log('Plain string', string, 'third partial dB', levels.map(v => v.toFixed(1)))
+    assert.ok(levels[0] > -36 && Math.max(...levels.slice(1)) < -11)
+  }
   const slide = await render({ slideTo: 9 }, 4)
   settled(slide, [65], 64, 10)
   assert.ok(cents(slide, 210, 64) > 70 && cents(slide, 210, 64) < 330)

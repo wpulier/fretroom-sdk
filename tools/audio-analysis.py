@@ -88,8 +88,39 @@ def shift(x, offset, n):
     )[:n]
 
 
+def timing(reference, render):
+    """Estimate local spectral lag on the fixed clock. Never move the audio."""
+    def motion(x):
+        # De-emphasize kicks and bass. Other instruments can still dominate.
+        band = x[:, 15:130]
+        row = np.linalg.norm(band, axis=1, keepdims=True)
+        norm = band / np.maximum(1e-6, row)
+        return norm - norm.mean(axis=0)
+
+    rows = []
+    for lo in range(0, len(reference), 400):
+        hi = min(len(reference), lo + 400)
+        if hi - lo < 100:
+            continue
+        a, b = motion(reference[lo:hi]), motion(render[lo:hi])
+        norm = float(np.linalg.norm(a) * np.linalg.norm(b))
+        if norm < 1e-5:
+            continue
+        # ±150 ms. Positive means the recording trails the render.
+        cross = signal.fftconvolve(a, b[::-1], axes=0).sum(axis=1)
+        middle = len(b) - 1
+        corr = cross[middle - 15:middle + 16] / norm
+        peak = int(corr.argmax())
+        rows.append(dict(
+            atMs=lo * 10, endMs=hi * 10, lagMs=(peak - 15) * 10,
+            correlation=round(float(corr[peak]), 3),
+            atLimit=peak in (0, 30),
+        ))
+    return rows
+
+
 def compare(a, b, voices):
-    # Reference minus candidate is signed only in the breakdown. Rank absolute differences.
+    # Never discard a disagreement on the basis of its size.
     size = min(len(a), len(b))
     a, b = a[:size], b[:size]
     x, y = [np.linalg.norm(z, axis=1) for z in [a, b]]
@@ -104,7 +135,7 @@ def compare(a, b, voices):
     f, u = features(a)
     g, v = features(b)
     cents = 1200 * np.log2(f / g)
-    valid = mask & u & v & (abs(cents) < 250)
+    valid = mask & u & v
 
     def median(z):
         return round(float(np.median(z)), 2) if len(z) else None
@@ -118,6 +149,10 @@ def compare(a, b, voices):
             endMs=hi * 10,
             sharedFrames=int(ok.sum()),
             pitchFrames=int(pitches.sum()),
+            totalFrames=hi - lo,
+            largePartialGaps=int((pitches & (abs(cents[r]) >= 250)).sum()),
+            referenceOnlyFrames=int(((x[r] > x.max() * 0.012) & ~ok).sum()),
+            candidateOnlyFrames=int(((y[r] > y.max() * 0.012) & ~ok).sum()),
             medianPartialErrorCents=median(abs(cents[r][pitches])),
             medianLevelGapDb=median(abs(db(x[r]) - db(y[r]))[ok]),
             spectralDistance=round(float(1 - np.clip(cosine[r], 0, 1).mean()), 4),
@@ -148,6 +183,7 @@ def compare(a, b, voices):
             audibleReferenceInGapsMs=10 * int((gap & (x > x.max() * 0.012)).sum()),
         )
     summary["phrases"] = [window(i, min(size, i + 200)) for i in range(0, size, 200)]
+    summary["timing"] = timing(a, b)
     summary["events"] = []
     for at in sorted(set(n["at"] for n in voices)):
         group = [n for n in voices if n["at"] == at]
@@ -228,12 +264,33 @@ def annotated(windows, reference, candidate):
             raise ValueError("Ambiguous target or wrong pitch")
         return 1200 * np.log2((i / 2) / hz)
 
-    sustain, bends = [], []
+    def tone(x, item):
+        # Measure relative levels at the written fundamental, octave and
+        # third partial. A loud octave is itself a defect we want to see.
+        hz = item["hz"]
+        y = sample(x, item["atMs"])
+        levels = db(abs(np.fft.rfft(y, n=48000)))
+        peaks = []
+        for harmonic in (1, 2, 3):
+            centre = round(hz * harmonic)
+            radius = max(3, round(centre * 0.025))
+            peaks.append(float(levels[centre - radius:centre + radius + 1].max()))
+        if peaks[0] < levels.max() - 24:
+            raise ValueError("Fundamental absent or masked")
+        return [round(level - peaks[0], 2) for level in peaks[1:]]
+
+    sustain, bends, timbre = [], [], []
     for item in windows:
         if not 40 < item["hz"] < 3000:
             raise ValueError("Invalid annotation frequency")
         if item["kind"] == "sustain" and item["endMs"] > item["startMs"]:
             sustain.append(round(abs(loss(reference, item) - loss(candidate, item)), 2))
+        elif item["kind"] == "tone":
+            original, played = tone(reference, item), tone(candidate, item)
+            timbre.append(dict(
+                atMs=item["atMs"], referenceDb=original, candidateDb=played,
+                errorDb=[round(abs(x - y), 2) for x, y in zip(original, played)],
+            ))
         elif item["kind"] == "bend":
             if abs(pitch(reference, item)) > 50:
                 raise ValueError("Reference does not confirm the written bend target")
@@ -241,6 +298,7 @@ def annotated(windows, reference, candidate):
         else:
             raise ValueError("Invalid annotation")
     return dict(
+        partialBalance=timbre,
         sustainErrorsDb=sustain,
         bendTargetErrorsCents=bends,
         medianSustainErrorDb=float(np.median(sustain)) if sustain else None,
@@ -317,7 +375,7 @@ def main(root):
 
     n = len(read("D"))
     offsets = {}
-    base = frames(read("A").mean(axis=1))
+    base = frames(read("D").mean(axis=1))
     for k in manifest["sources"]:
         ms, confidence = align(frames(read(k).mean(axis=1)), base)
         offsets[k] = dict(
@@ -337,11 +395,7 @@ def main(root):
     def matched(k):
         return aligned(k) * 10 ** (data[k]["gainDb"] / 20)
 
-    anchor = (
-        "Reference"
-        if "Reference" in keys
-        else ("Current" if "Current" in keys else "A")
-    )
+    anchor = "Reference" if "Reference" in keys else "D"
     reference = frames(matched(anchor).mean(axis=1))
     report = dict(
         takes=data,
@@ -368,6 +422,9 @@ def main(root):
         report=report,
     )
     for key in keys:
+        # The scheduler capture is a technical integrity check only.
+        if key == "Live":
+            continue
         y = matched(key)
         mono = y.mean(axis=1)
         spec = frames(mono)

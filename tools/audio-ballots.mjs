@@ -8,8 +8,6 @@ import { createHash } from 'node:crypto'
 import { audioTemplate, dimensions } from './audio-evidence.mjs'
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const sources = {
-  current: 'Current',
-  best: 'Best',
   human: 'Reference',
   commercial: 'Commercial',
   programmed: 'Programmed',
@@ -27,17 +25,19 @@ export function ballot(bytes, report) {
     order.some(
       (k) => !report.hashes[k] || report.hashes[k] !== b.hashes?.[k],
     ) ||
-    Object.values(sources).some(
-      (k) => k !== 'D' && order.filter((t) => t === k).length !== 1,
-    ) ||
-    Object.keys(report.takes).some((k) => !order.includes(k))
+    !report.takes.Reference ||
+    !report.takes.D ||
+    order.some(k => !Object.values(sources).includes(k) || !report.takes[k]) ||
+    Object.keys(report.takes).some(
+      k => !['Live', 'D'].includes(k) && order.filter(t => t === k).length !== 1,
+    )
   )
     throw Error('Missing comparison or stale render in ballot')
   const choice =
     b.choice === 'tie'
       ? 'tie'
-      : order[Number(b.choice)] === 'Current'
-        ? 'current'
+      : String(order.indexOf('Reference')) === b.choice
+        ? 'human'
         : String(primary) === b.choice
           ? 'candidate'
           : null
@@ -57,6 +57,7 @@ export function ballot(bytes, report) {
         : k === 'candidate'
           ? primary
           : order.indexOf(name)
+    if (i < 0) continue // An absent commercial take still blocks certification.
     const ratings = Object.values(b.ratings[i])
     const fields = [
       'Tone',

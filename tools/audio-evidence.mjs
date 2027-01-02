@@ -10,22 +10,11 @@ export const dimensions = [
   'audiovisual',
 ]
 export const comparisons = [
-  'current',
-  'best',
   'human',
   'commercial',
   'programmed',
 ]
-const matrix = [
-  'A',
-  'B',
-  'C',
-  'D',
-  'Samples',
-  'Physical',
-  'Live',
-  ...comparisons,
-]
+const matrix = ['D', 'Live', ...comparisons]
 const blank = (keys) => Object.fromEntries(keys.map((k) => [k, null]))
 const digest = (x) => typeof x === 'string' && /^[a-f0-9]{64}$/.test(x)
 const text = (x) => typeof x === 'string' && !!x.trim()
@@ -54,7 +43,7 @@ export function audioTemplate() {
       'medianBendErrorCents',
       'authoredBends',
       'target',
-      'baselineError',
+      'maximumError',
       'candidateError',
       'wrong',
       'missed',
@@ -91,6 +80,7 @@ export function audioProblems(cover, record) {
     a.frozenCandidate === record.candidate &&
       a.scoreHash === cover.tabHash &&
       a.recordingHash === cover.recordingHash &&
+      a.audioHashes?.human === a.recordingHash &&
       digest(a.protocolHash) &&
       digest(a.analysisHash) &&
       matrix.every((k) => digest(a.audioHashes?.[k])),
@@ -144,10 +134,10 @@ export function audioProblems(cover, record) {
     'verified bend targets',
   )
   check(
-    Number.isFinite(a.baselineError) &&
-      a.baselineError > 0 &&
-      range(a.candidateError, a.baselineError / 2),
-    'predeclared discrepancy reduction',
+    Number.isFinite(a.maximumError) &&
+      a.maximumError > 0 &&
+      range(a.candidateError, a.maximumError),
+    'predeclared reference tolerance',
   )
   const rows = a.ballots
   const ok =
@@ -160,7 +150,7 @@ export function audioProblems(cover, record) {
         b.independent === true &&
         digest(b.ballotHash) &&
         b.audioBeforeVideo === true &&
-        ['current', 'candidate', 'tie'].includes(b.preference) &&
+        ['human', 'candidate', 'tie'].includes(b.preference) &&
         ['candidate', ...comparisons].every((k) =>
           dimensions.every((d) => valid(b[k]?.[d])),
         ) &&
@@ -180,7 +170,7 @@ export function audioProblems(cover, record) {
   check(
     rows.filter((b) => b.preference === 'candidate').length >=
       0.8 * rows.length,
-    'blind preference over current',
+    'blind preference against the recording',
   )
   for (const d of dimensions) {
     check(
@@ -190,8 +180,8 @@ export function audioProblems(cover, record) {
     for (const k of comparisons) {
       const scores = rows.map((b) => b.candidate[d] - b[k][d])
       check(lower(scores) >= -0.5, d + ' uncertain or below ' + k)
-      if (k === 'best')
-        check(median(scores) >= 0, d + ' regression against best')
+      if (k === 'human')
+        check(median(scores) >= 0, d + ' below recording median')
     }
   }
   return issues

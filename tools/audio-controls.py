@@ -129,3 +129,32 @@ timing = {"scheduled": [{"leadMs": 50, "errorMs": 0}], "expected": 1, "gaps": 0}
 assert lab["live_check"](stereo, fault, timing)["quietFramesMs"] == [10]
 shifted = np.roll(stereo, 240, axis=0)
 assert lab["live_check"](stereo, shifted, timing)["blocks"][0]["lagFrames"] == 240
+
+# Large disagreements must count even if most of the passage agrees.
+octave = compare(frames(tone(220)), frames(tone(440)), [])
+assert octave["largePartialGaps"] >= 95
+assert abs(octave["medianPartialErrorCents"] - 1200) < 3
+assert octave["partialCoverage"] > 0.95
+missing = compare(frames(upper), frames(upper * 0), [])
+assert missing["referenceOnlyFrames"] >= 45 and missing["pitchFrames"] == 0
+# The two phrases have opposite shifts. Report both without warping either.
+sweep = tone(400 + 120 * np.sin(time * 9) + 110 * time)
+line = np.tile(sweep, 4)
+late = np.roll(line, 7 * 480)
+early = np.roll(line, -5 * 480)
+drift = compare(frames(np.r_[late, early]), frames(np.tile(line, 2)), [])
+assert [row["lagMs"] for row in drift["timing"]] == [70, -50]
+assert drift["spectralDistance"] > 0.3
+print("PASS large partial differences, missing signal and opposite phrase shifts")
+
+# The octave overwhelms a correctly tuned fundamental. A uniform gain
+# change must not affect the result and a missing root cannot pass.
+timbre = [dict(kind="tone", hz=220, atMs=400)]
+clear = tone(220) + 0.25 * tone(440) + 0.1 * tone(660)
+boomy = clear + tone(440)
+balance = lab["annotated"](timbre, clear * 0.25, boomy)["partialBalance"][0]
+assert 13.9 < balance["errorDb"][0] < 14.1 and balance["errorDb"][1] < 0.01
+assert balance["referenceDb"][0] < 0 < balance["candidateDb"][0]
+with np.testing.assert_raises_regex(ValueError, "absent or masked"):
+    lab["annotated"](timbre, clear, tone(440))
+print("PASS octave dominance and gain independence")

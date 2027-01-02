@@ -217,15 +217,20 @@
         strings 1–6
       </div>
       <p id="measure"></p>
+      <h2 id="timingTitle">Phrase timing</h2>
+      <div id="timing" class="row"></div>
+      <p id="timingHint">Select a phrase to loop it. A positive offset means the recording trails the player.
+        These estimates follow spectral changes across all instruments. They leave the audio on one fixed clock.</p>
       <h2 id="inspectTitle"></h2>
       <div class="row" id="inspect"></div>
       <details>
         <summary>How to read the comparison</summary>
         <p>
-          A and B share the old interpretation. C and D use the new one. A and C
-          share the old sound. B and D use the hybrid instrument. All four use
-          the corrected clock. The reference never feeds the player. A frozen
-          release uses its own original clock.
+          Fretroom plays the supplied score. Only the review uses the
+          original recording. One global time offset aligns the tracks.
+          Large differences between clear peaks count even when they span
+          several octaves. Gaps of 250 cents or more are flagged separately.
+          Ambiguous or silent frames remain in the coverage denominator.
         </p>
         <p>
           Every take has one fixed gain. Switching keeps the clock running. The
@@ -272,35 +277,13 @@
       r = data.report,
       anchor = r.anchor
     const captions = {
-      A: 'Old sound · Old touch',
-      B: 'Hybrid · Old touch',
-      C: 'Old sound · New touch',
-      D: 'Hybrid · New touch',
-      Samples: 'Recordings only',
-      Physical: 'Modeled strings',
-      Current: 'Frozen baseline',
-      Original: 'Earlier release',
-      Best: 'Best baseline',
+      D: data.authored ? 'Authored performance' : 'Tab playback',
       Reference: r.mixed ? 'Original mix' : 'Original performance',
       Commercial: 'Automatic',
       Programmed: 'Expert programming',
-      Live: 'Real-time capture',
     }
-    const keys = [
-      'Reference',
-      'Current',
-      'A',
-      'B',
-      'C',
-      'D',
-      'Samples',
-      'Physical',
-      'Original',
-      'Best',
-      'Commercial',
-      'Programmed',
-      'Live',
-    ].filter((k) => tracks[k])
+    const keys = ['Reference', 'D', 'Commercial', 'Programmed'].filter((k) => tracks[k])
+    const label = (key) => ({ D: 'Fretroom', Reference: 'Recording' }[key] || key)
     const categories = [
       'Tone',
       'Touch',
@@ -332,7 +315,7 @@
       playing
         ? Math.max(0, Math.min(data.duration, audio.currentTime - base))
         : paused
-    const name = (i) => (blind ? 'Take ' + (i + 1) : order[i])
+    const name = (i) => (blind ? 'Take ' + (i + 1) : label(order[i]))
     const say = (msg) => ($('status').textContent = msg)
     const download = (body, file) => {
       const link = document.createElement('a')
@@ -430,7 +413,7 @@
       if (audio)
         for (const [k, node] of Object.entries(gains))
           node.gain.setTargetAtTime(k === key ? 1 : 0, audio.currentTime, 0.004)
-      if (!blind) {
+      if (!blind && tracks.Reference) {
         const m = r.comparisons[key] || r.comparisons.D
         $('measure').textContent =
           (r.mixed ? 'Full mix · Diagnostic only · ' : '') +
@@ -442,32 +425,37 @@
             : '') +
           'Shared active audio ' +
           Math.round(100 * m.sharedCoverage) +
-          '% · Comparable partials ' +
-          Math.round(100 * m.partialCoverage) +
-          '%' +
+          '% · Clear peaks on both tracks in ' +
+          m.pitchFrames + ' of ' + m.totalFrames + ' frames · ' +
+          m.largePartialGaps + ' pairs at least 250 cents apart' +
           (m.scoreWindows?.heldLevelGapDb != null
             ? ' · Held-note level gap ' + m.scoreWindows.heldLevelGapDb + ' dB' +
               ' · ' + (m.scoreWindows.audibleReferenceInGapsMs / 1000).toFixed(2) +
               ' s of ' + anchor + ' audible between written notes'
             : '')
+        const listen = (row, pad, text) => {
+          const el = document.createElement('button')
+          el.textContent = text
+          el.onclick = () => {
+            from = Math.max(0, row.atMs / 1000 - pad)
+            to = Math.min(data.duration, row.endMs / 1000 + pad)
+            toggle(true)
+            jump(from)
+          }
+          return el
+        }
         $('inspectTitle').textContent =
-          'Inspect differences · ' +
-          (key === anchor ? 'D' : key) +
-          ' vs ' +
-          anchor
-        $('inspect').replaceChildren(
-          ...m.inspect.map((row) => {
-            const el = document.createElement('button')
-            el.textContent = clock(row.atMs / 1000)
-            el.onclick = () => {
-              from = Math.max(0, row.atMs / 1000 - 0.5)
-              to = Math.min(data.duration, row.endMs / 1000 + 0.5)
-              toggle(true)
-              jump(from)
-            }
-            return el
-          }),
-        )
+          'Largest spectral differences · ' + label(key === anchor ? 'D' : key) + ' and recording'
+        $('inspect').replaceChildren(...m.inspect.map(
+          row => listen(row, 0.5, clock(row.atMs / 1000)),
+        ))
+        $('timing').replaceChildren(...m.timing.map(row => {
+          const uncertain = row.correlation < 0.3 || row.atLimit
+          const shift = (row.lagMs > 0 ? '+' : '') + row.lagMs + ' ms'
+          const el = listen(row, 0, clock(row.atMs / 1000) + ' · ' + (uncertain ? 'unclear' : shift))
+          el.title = 'Spectral correlation ' + row.correlation
+          return el
+        }))
       }
       for (const el of $('ratings').children)
         el.lastChild.value = ratings[i]?.[el.firstChild.textContent] ?? ''
@@ -591,13 +579,13 @@
         : 'Listen to the same passage'
       $('intro').textContent = blind
         ? 'Switch between takes at the same point. Rate the sound before watching the hands.'
-        : 'Select any take as it plays. ' +
-          (data.authored
-            ? 'This file specifies the gestures. A and C use the same instructions, as do B and D.'
-            : 'Listen for the bass under the upper strings and the shape of each phrase.')
-      $('analysis').hidden = blind
+        : !tracks.Reference
+          ? 'Playback only. Supply a recording to compare performances.'
+          : 'Start with the recording. Switch to Fretroom at any moment or loop a phrase.' +
+            (r.mixed ? ' The recording includes the band. Only the guitar plays in Fretroom.' : '')
+      $('analysis').hidden = blind || !tracks.Reference
       $('ballot').hidden = !blind
-      $('blind').hidden = blind || locked
+      $('blind').hidden = blind || locked || !tracks.Reference
       $('tracks').replaceChildren()
       $('choice').replaceChildren(new Option('Choose a take', ''))
       order.forEach((key, i) => {
@@ -611,13 +599,13 @@
         b.onclick = () => select(i)
         $('tracks').append(b)
         if (
-          ['D', keys.includes('Current') ? 'Current' : 'A'].includes(key) &&
+          ['D', 'Reference'].includes(key) &&
           (key !== 'D' || i === primary)
         )
           $('choice').append(new Option(name(i), String(i)))
       })
       $('choice').append(new Option('No preference', 'tie'))
-      select(blind ? 0 : order.indexOf('D'))
+      select(0)
       toggle(false)
     }
     $('blind').onclick = () => {
@@ -663,10 +651,10 @@
         'blind-ratings',
       )
       locked = true
-      say(order.map((k, i) => name(i) + ' = ' + k).join(' · '))
+      say(order.map((k, i) => name(i) + ' = ' + label(k)).join(' · '))
       session(false)
     }
-    session(location.hash === '#blind')
+    session(!!tracks.Reference && location.hash === '#blind')
     draw()
   </script>
 </html>

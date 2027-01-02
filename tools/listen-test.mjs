@@ -3,6 +3,7 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ballot } from './audio-ballots.mjs'
 const browser = await chromium.launch({
   executablePath: process.env.CHROME,
   channel: process.env.CHROME ? undefined : 'chrome',
@@ -20,17 +21,33 @@ try {
   await page.setContent(html)
   await page.waitForSelector('#tracks button')
   assert.equal(await page.textContent('#play'), 'Play')
+  const report = JSON.parse(readFileSync(join(root, 'analysis.json')))
+  const tracks = page.locator('#tracks button')
+  const count = 2 + Number(!!report.takes.Commercial) + Number(!!report.takes.Programmed)
+  assert.equal(await tracks.count(), count)
+  assert.equal(report.anchor, 'Reference')
+  assert.ok(report.comparisons.D)
+  assert.equal(report.comparisons.Live, undefined)
+  assert.match(await tracks.first().innerText(), /^Recording/)
+  assert.equal(await tracks.first().getAttribute('aria-pressed'), 'true')
+  assert.match(await tracks.nth(1).innerText(), /^Fretroom/)
   await page.click('#play')
   await page.waitForFunction(
     () => document.querySelector('#seek').valueAsNumber > 0.05,
   )
-  await page.click('#tracks button')
+  await tracks.nth(1).click()
+  assert.equal(await tracks.nth(1).getAttribute('aria-pressed'), 'true')
   assert.ok(
     await page.evaluate(
       () => document.querySelector('#seek').valueAsNumber > 0,
     ),
   )
   await page.click('#play')
+  if (report.comparisons.D.timing.length) {
+    await page.click('#timing button')
+    assert.equal(await page.getAttribute('#loop', 'aria-pressed'), 'true')
+    await page.click('#clear')
+  }
   await page.click('#inspect button')
   assert.equal(await page.getAttribute('#loop', 'aria-pressed'), 'true')
   await page.click('#clear')
@@ -40,9 +57,36 @@ try {
   await page.waitForSelector('#ratings input')
   assert.equal(await page.locator('#choice option').count(), 4)
   assert.equal(await page.locator('#analysis').isVisible(), false)
-  assert.ok(!(await page.locator('body').innerText()).includes('Hybrid'))
+  for (const text of await tracks.allInnerTexts()) assert.match(text, /^Take \d+$/)
+  assert.equal(await tracks.count(), count + 1)
   await page.click('#export')
   assert.match(await page.textContent('#status'), /Complete every rating/)
+  // Intercept an in-memory dummy ballot. Never persist a test vote in
+  // the reviewer's folder or add it to an evidence file.
+  const mock = await page.evaluate(() => {
+    let paper
+    const save = URL.createObjectURL
+    URL.createObjectURL = (blob) => {
+      paper = blob.text()
+      return save.call(URL, blob)
+    }
+    HTMLAnchorElement.prototype.click = () => {}
+    document.querySelector('#reviewer').value = 'simulation'
+    document.querySelector('#choice').selectedIndex = 1
+    for (const track of document.querySelectorAll('#tracks button')) {
+      track.click()
+      for (const rating of document.querySelectorAll('#ratings input')) {
+        rating.value = '5'
+        rating.dispatchEvent(new Event('input'))
+      }
+    }
+    document.querySelector('#export').click()
+    return paper
+  })
+  const result = ballot(mock, report)
+  assert.ok(['candidate', 'human'].includes(result.preference))
+  assert.equal(result.human.tone, 5)
+  assert.equal(result.repeat.tone, 5)
   await page.setViewportSize({ width: 390, height: 844 })
   assert.ok(
     await page.evaluate(

@@ -1,5 +1,5 @@
 import { performanceProfile } from './interpret.ts'
-import { amplifier, body, modal } from './resonance.ts'
+import { amplifier, balancePickup, body, modal } from './resonance.ts'
 import { fades, voiceTone, excitation, type Excitation } from './touch.ts'
 import { cueState, type Exercise, type Spot, type Kind } from './music.ts'
 type Sample = {
@@ -261,7 +261,7 @@ export class Sound {
     decoder = this.ctx,
     velocity?: number,
   ) {
-    const { file, midi } = this.sample(k, s, f, velocity)
+    const { file, midi, sourceMidi, cents } = this.sample(k, s, f, velocity)
     // Build the electric room before the transport takes its start time.
     // A warm sample may have been decoded without the output context.
     if (k === 'electric' && this.ctx && decoder === this.ctx && !this.room)
@@ -278,6 +278,8 @@ export class Sound {
           const bytes = await this.download(file)
           this.downloads.delete(file)
           const b = await decoder.decodeAudioData(bytes)
+          if (this.model === 'hybrid' && file.endsWith('-pickup.mp3'))
+            balancePickup(b, 440 * 2 ** ((sourceMidi + cents / 100 - 69) / 12))
           this.bank.set(file, b)
         })().finally(() => this.pending.delete(file)),
       )

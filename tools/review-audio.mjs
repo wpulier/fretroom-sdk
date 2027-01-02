@@ -10,7 +10,7 @@ import {
 } from 'node:fs'
 import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { studio, trials, hash } from './audio-render.mjs'
+import { studio, hash } from './audio-render.mjs'
 
 const { values: v } = parseArgs({
   options: Object.fromEntries([
@@ -20,9 +20,6 @@ const { values: v } = parseArgs({
       'reference',
       'windows',
       'offset-ms',
-      'original',
-      'current',
-      'best',
       'commercial',
       'programmed',
       'instrument',
@@ -30,6 +27,10 @@ const { values: v } = parseArgs({
     ...['mixed', 'stems', 'live'].map((k) => [k, { type: 'boolean' }]),
   ]),
 })
+if (!v.reference && (v.mixed || v.windows || v.commercial || v.programmed || v['offset-ms'] !== undefined))
+  throw Error('A recording comparison needs --reference')
+if (v.mixed && v.windows)
+  throw Error('Verified windows need an isolated reference')
 process.umask(0o077)
 const repo = realpathSync(fileURLToPath(new URL('..', import.meta.url)))
 if (!v.out || existsSync(v.out))
@@ -108,23 +109,13 @@ async function take(engine, key, trial, options) {
 }
 const s = await studio(repo)
 try {
-  for (const trial of Object.keys(trials)) await take(s, trial, trial)
+  await take(s, 'D', 'D')
   if (v.stems)
     for (let string = 1; string <= 6; string++)
       await take(s, 'String' + string, 'D', { string })
   if (v.live) await take(s, 'Live', 'D', { live: true })
 } finally {
   await s.close()
-}
-for (const key of ['Original', 'Current', 'Best']) {
-  const root = v[key.toLowerCase()]
-  if (!root) continue
-  const frozen = await studio(root)
-  try {
-    await take(frozen, key, 'Frozen')
-  } finally {
-    await frozen.close()
-  }
 }
 for (const key of ['Reference', 'Commercial', 'Programmed']) {
   const file = v[key.toLowerCase()]

@@ -57,6 +57,7 @@ ok.covers.forEach((c, i) => {
   for (const k of Object.keys(a)) if (a[k] === null) a[k] = true
   for (const [j, k] of Object.keys(a.audioHashes).entries())
     a.audioHashes[k] = hash(60 + j)
+  a.audioHashes.human = c.recordingHash
   const grades = Object.fromEntries(dimensions.map((d) => [d, 9]))
   Object.assign(a, {
     frozenCandidate: id,
@@ -73,7 +74,7 @@ ok.covers.forEach((c, i) => {
     bendWindows: 2,
     medianBendErrorCents: 15,
     target: 'bass decay',
-    baselineError: 10,
+    maximumError: 5,
     candidateError: 5,
     wrong: 0,
     missed: 0,
@@ -151,6 +152,8 @@ for (const d of ok.devices) {
 assert.deepEqual(problems(ok, id), [])
 for (const breakIt of [
   (x) => delete x.covers[0].audio,
+  (x) => (x.covers[0].audio.audioHashes.human = hash(60)),
+  (x) => (x.covers[0].audio.ballots[0].preference = 'current'),
   (x) => (x.covers[0].audio.frozenCandidate = hash(53)),
   (x) => (x.covers[0].audio.isolatedReference = false),
   (x) => x.covers[0].audio.ballots.pop(),
@@ -159,7 +162,7 @@ for (const breakIt of [
   (x) => (x.covers[0].audio.ballots[0].candidate.phrasing = 4),
   (x) => (x.covers[0].audio.ballots[0].audioBeforeVideo = false),
   (x) => x.covers[0].audio.ballots.forEach((b) => (b.human.tone = 10)),
-  (x) => x.covers[0].audio.ballots.forEach((b) => (b.best.fluency = 9.25)),
+  (x) => x.covers[0].audio.ballots.forEach((b) => (b.human.fluency = 9.25)),
   (x) =>
     x.covers[0].audio.ballots.forEach(
       (b, j) => (b.commercial.tone = j % 2 ? 10 : 8),
@@ -239,10 +242,8 @@ console.log(
 // Import a masked ballot, checking hashes, repeat identity and paired preference.
 const { ballot, summarize } = await import('./audio-ballots.mjs')
 const order = [
-  'Current',
-  'D',
-  'Best',
   'Reference',
+  'D',
   'Programmed',
   'Commercial',
   'D',
@@ -252,7 +253,7 @@ const paper = {
   score: id,
   order,
   hashes,
-  primary: 6,
+  primary: 4,
   choice: '0',
   ratings: order.map((_, i) => ({
     Tone: i === 1 ? 8 : 9,
@@ -288,7 +289,7 @@ assert.equal(probe.mismatchedBlocks, 2)
 const result = ballot(JSON.stringify(paper), report)
 assert.equal(result.candidate.tone, 9)
 assert.equal(result.repeat.tone, 8)
-assert.equal(result.preference, 'current')
+assert.equal(result.preference, 'human')
 assert.throws(() => ballot(JSON.stringify({ ...paper, choice: '1' }), report))
 assert.throws(() =>
   ballot(JSON.stringify(paper), { ...report, score: hash(33) }),
@@ -299,3 +300,13 @@ assert.throws(() =>
     hashes: { ...hashes, D: hash(81) },
   }),
 )
+
+const pair = ['Reference', 'D', 'D']
+const paired = ballot(
+  JSON.stringify({ ...paper, order: pair, primary: 2, choice: '2' }),
+  { ...report, takes: { Reference: {}, D: {}, Live: {} } },
+)
+assert.equal(paired.preference, 'candidate')
+assert.equal(paired.human.tone, 9)
+assert.equal(paired.commercial, undefined)
+assert.throws(() => ballot(JSON.stringify({ ...paper, order: pair, primary: 2 }), report))

@@ -29,15 +29,17 @@ export function amplifier(ctx: Context, output: AudioNode, room: AudioNode) {
   const mid = filter(ctx, 'peaking', 520, 0.8, 0.9)
   // Bias the first stage for even harmonics. Remove its DC component
   // before the power stage so a sustained chord cannot shift the cone.
+  // Set the operating point off centre so the leading nonlinearity
+  // favours the octave. Keep the small-signal gain close to two.
   const pre = shape(
     ctx,
-    (x) => (Math.tanh(x * 3.6 + 0.38) - Math.tanh(0.38)) * 0.62,
+    (x) => (Math.tanh(x * 3.2 + 0.59) - Math.tanh(0.59)) * 0.84,
   )
-  // One RC coupling capacitor, 33 Hz. The single pole also avoids
+  // RC coupling at 33 Hz. The single pole also avoids
   // amplifying rounding noise when more voices join an offline render.
   const k = Math.tan((Math.PI * 33) / ctx.sampleRate)
   const a = 1 / (1 + k)
-  const coupling = ctx.createIIRFilter([a, -a], [1, (k - 1) * a])
+  const dcBlock = () => ctx.createIIRFilter([a, -a], [1, (k - 1) * a])
   // Limit high harmonics before the drive stage. Browser oversampling
   // adds a render quantum per shaper and moves the sound behind the hand.
   const pickup = filter(ctx, 'lowpass', 7600, -3)
@@ -48,13 +50,20 @@ export function amplifier(ctx: Context, output: AudioNode, room: AudioNode) {
     .connect(pickup)
     .connect(mid)
     .connect(pre)
-    .connect(coupling)
+    .connect(dcBlock())
     .connect(headroom)
   pre.connect(detector).connect(envelope).connect(headroom.gain)
-  const power = shape(ctx, (x) => Math.tanh(1.45 * x) * 0.62)
+  // The output stage rounds the peaks of the entire chord. Keep
+  // some asymmetry as the input fades to avoid a hollow clean tail.
+  const power = shape(
+    ctx,
+    (x) => (Math.tanh(1.5 * x + 0.42) - Math.tanh(0.42)) * 0.71,
+  )
   const cabinet = filter(ctx, 'lowpass', 4620, -2)
-  const cone = filter(ctx, 'peaking', 2350, 1, 0.8)
-  headroom.connect(power).connect(cone).connect(cabinet)
+  // Soften the cone breakup band without removing the blade transient.
+  const cone = filter(ctx, 'peaking', 2330, 1.4, -3.8)
+  // The output transformer also blocks DC from the asymmetric power stage.
+  headroom.connect(power).connect(dcBlock()).connect(cone).connect(cabinet)
   cabinet.connect(output)
   cabinet.connect(room)
   return input
@@ -124,4 +133,61 @@ export function modal(
   const gain = 0.115 / Math.sqrt(energy / (rate / 3))
   for (let i = 0; i < y.length; i++) y[i] *= gain
   return buffer
+}
+
+// A magnetic pickup can hear the octave more strongly than the fundamental
+// as the two vibrating planes of a wound string beat against one another.
+// Follow the energy in the first three modes in the *dry* recording, before
+// pitching, looping or amplification. This keeps the correction attached
+// to the moving string through a slide and out of neighbouring voices.
+export function balancePickup(buffer: AudioBuffer, hz: number) {
+  const rate = buffer.sampleRate
+  const follow = 1 - Math.exp(-1 / (0.042 * rate))
+  const smooth = 1 - Math.exp(-1 / (0.035 * rate))
+  const band = (frequency: number, q: number) => {
+    const w = (2 * Math.PI * frequency) / rate
+    const alpha = Math.sin(w) / (2 * q)
+    const b = alpha / (1 + alpha)
+    const c = (2 * Math.cos(w)) / (1 + alpha)
+    const d = (1 - alpha) / (1 + alpha)
+    let y1 = 0, y2 = 0
+    return (diff: number) => {
+      const y = b * diff + c * y1 - d * y2
+      y2 = y1
+      y1 = y
+      return y
+    }
+  }
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const x = buffer.getChannelData(channel)
+    const fundamental = band(hz, 6)
+    const octave = band(2 * hz, 9)
+    const third = band(3 * hz, 10)
+    let x1 = 0, x2 = 0
+    let low = 0, high = 0, upper = 0
+    let blend = 0, edge = 0
+    for (let i = 0; i < x.length; i++) {
+      const diff = x[i] - x2
+      x2 = x1
+      x1 = x[i]
+      const root = fundamental(diff)
+      const second = octave(diff)
+      const overtone = third(diff)
+      low += follow * (root * root - low)
+      high += follow * (second * second - high)
+      upper += follow * (overtone * overtone - upper)
+      // Preserve the initial pick, quiet tails and naturally balanced
+      // notes. Share the change between the two partials, with a hard
+      // bound on the boost even when the root momentarily disappears.
+      if (i < rate * 0.028) continue
+      const excess = Math.max(0, high - 0.11 * low) / (high + 0.11 * low + 1e-7)
+      // Let the third partial speak on the attack, then damp it where
+      // the pickup favours that mode over the other upper harmonics.
+      const bite =
+        Math.max(0, upper - 0.005 * low) / (upper + 0.005 * low + 1e-7)
+      blend += smooth * (excess - blend)
+      edge += smooth * (bite - edge)
+      x[i] += blend * (0.54 * root - 0.65 * second) - edge * 0.53 * overtone
+    }
+  }
 }
