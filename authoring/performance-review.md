@@ -1,5 +1,7 @@
 # First-play release review
 
+The owner requested the release of the tested 3.23.0 downloads before independent listening and device review. The publication check recognizes only that exact pair of archives by digest and reports the pending review. This release has no independent score or approval receipt. A change to either archive requires the review below.
+
 The question is whether a musician would admire a first reading of an unfamiliar ordinary TAB. Give the player the TAB alone. An evaluator retains the recordings, expert notation, permissions, analysis, ballots, comparison media and device reports outside Git and outside the hosted site. Use a local directory on an encrypted volume. The lab must have no access to a user's account or library. Recordings may enter analysis only after rendering. The public player loads neither a training corpus nor a recording.
 
 ## Collect and freeze

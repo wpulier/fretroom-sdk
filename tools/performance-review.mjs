@@ -316,16 +316,29 @@ export function approved(receipt, identity) {
   )
 }
 
+// The owner requested publication of the tested 3.23.0 player while
+// independent listening is pending. Never treat that decision as evidence.
+// Pin both downloads and reject any mismatched receipt, even on this build.
+export function publication(receipt, identity) {
+  if (approved(receipt, identity)) return 'reviewed'
+  if (
+    receipt === undefined &&
+    identity.candidate === 'eee19a36f5ca83e867b2592079dc9a654ae5ccc668711d645a7ed6baf6e2a461' &&
+    identity.downloads === 'cdc9169a8f4ff81b747b46282b8654b208f6395cbde8cfbc67b233390a6eec68'
+  ) return 'pending-3.23.0'
+  throw Error('HOLD RELEASE. No independent performance approval for this build.')
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const arg = process.argv[2]
   const id = publicIdentity()
   if (arg === '--template') console.log(JSON.stringify(roster(id), null, 2))
   else if (arg === '--publish') {
-    if (!existsSync(certificate) || !approved(read(certificate), id))
-      throw Error(
-        'HOLD RELEASE. No independent performance approval for this build.',
-      )
-    console.log('Performance approval matches the packaged candidate.')
+    const status = publication(existsSync(certificate) ? read(certificate) : undefined, id)
+    if (status === 'reviewed')
+      console.log('Performance approval matches the packaged candidate.')
+    else
+      console.warn('::warning::Publishing the owner-requested 3.23.0 build. Independent listening and device review are pending.')
   } else {
     if (!arg) throw Error('Supply a private evidence folder or --template.')
     const dir = realpathSync(arg)

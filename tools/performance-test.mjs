@@ -4,6 +4,7 @@ import {
   roster,
   measurementIssues,
   approved,
+  publication,
 } from './performance-review.mjs'
 import { train } from './expression-model.mjs'
 
@@ -92,6 +93,17 @@ const receipt = {
 }
 assert.ok(approved(receipt, identity))
 assert.equal(approved({ ...receipt, candidate: hash(15) }, identity), false)
+assert.equal(publication(receipt, identity), 'reviewed')
+const release323 = {
+  candidate: 'eee19a36f5ca83e867b2592079dc9a654ae5ccc668711d645a7ed6baf6e2a461',
+  downloads: 'cdc9169a8f4ff81b747b46282b8654b208f6395cbde8cfbc67b233390a6eec68',
+  protocol: identity.protocol,
+}
+assert.equal(publication(undefined, release323), 'pending-3.23.0')
+assert.equal(approved(undefined, release323), false)
+assert.throws(() => publication(receipt, release323), /HOLD RELEASE/)
+for (const key of ['candidate', 'downloads'])
+  assert.throws(() => publication(undefined, { ...release323, [key]: hash(9) }), /HOLD RELEASE/)
 const corpus = Array.from({ length: 3 }, (_, i) => ({
   split: 'training',
   licensedTraining: true,
