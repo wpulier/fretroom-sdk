@@ -14,7 +14,7 @@ from electric import OPEN, OUT, RATE, cents, response, through
 
 parser = argparse.ArgumentParser()
 parser.add_argument("steel", type=Path, help="Meta Steel Guitar OGG archive")
-parser.add_argument("clean", type=Path, help="EGFxSet Clean folder with Neck/*.wav")
+parser.add_argument("clean", type=Path, help="EGFxSet Clean folder with Neck, Middle and Bridge WAVs")
 parser.add_argument("--out", type=Path, default=Path("public/audio"))
 selection = parser.add_mutually_exclusive_group()
 selection.add_argument("--electric-only", action="store_true")
@@ -25,45 +25,91 @@ steel = None if args.electric_only else zipfile.ZipFile(args.steel)
 
 
 def pickup(x, hz):
-    """Balance a recorded pluck before the shared amp. Never synthesize a note."""
-    # Some neck positions suppress the fundamental or let the second
-    # harmonic take over as the note decays. Extract the recorded mode
-    # with a zero-phase band so it adds back with the original polarity.
+    """Voice three sets of dry contacts for one shared pickup and amp.
+
+    Preserve timing, phase, pitch drift and interference inside each recorded
+    partial. The pickup positions put deep notches in *different* modes.
+    A single gain or shelf cannot compensate for this across the neck.
+    """
     size = 1 << int(np.ceil(np.log2(len(x) + RATE // 2)))
-    relative = np.fft.rfftfreq(size, 1 / RATE) / hz
-    band = np.interp(relative, [0.68, 0.92, 1.09, 1.39], [0, 1, 1, 0])
-    fundamental = np.fft.irfft(np.fft.rfft(x, size) * band)[:len(x)]
-    # Measure energy on a 10 ms grid, smoothed over 130 ms. Keep the
-    # attack intact and avoid gain changes at the period of the string.
+    bins = np.fft.rfftfreq(size, 1 / RATE) / hz
+    spectrum = np.fft.rfft(x, size)
+    t = np.arange(len(x)) / RATE
     step = RATE // 100
     n = len(x) // step
-    t = (np.arange(n) + 0.5) * 0.01
-    samples = np.arange(len(x)) / RATE
+    knots = (np.arange(n) + 0.5) / 100
 
-    def level(y):
-        energy = np.mean(y[:n * step].reshape(n, step) ** 2, axis=1)
-        return np.sqrt(np.convolve(np.pad(energy, 6, mode="edge"), np.ones(13) / 13, "valid") + 1e-14)
+    def level(z):
+        power = np.mean(z[: n * step].reshape(n, step) ** 2, axis=1)
+        weights = np.hanning(17)
+        mean = np.convolve(np.pad(power, 8, mode="edge"), weights / weights.sum(), "valid")
+        return 10 * np.log10(mean + 1e-14)
 
     def gain(db):
-        return 10 ** (np.interp(samples, t, db) / 20)
+        return 10 ** (np.interp(t, knots, db) / 20)
 
-    rms = level(x)
-    # No correction before contact. Open the shelf over the first
-    # few cycles, retain the original pick noise, and bound the lift
-    # as the signal approaches the noise floor.
-    body = level(fundamental)
-    ratio = 20 * np.log10(rms / body)
-    weight = np.clip(1.25 * ratio + 1.5, 1.5, 14.0)
-    u = np.clip((samples - 0.004) / max(0.015, 2 / hz), 0, 1)
-    y = x + fundamental * (gain(weight) - 1) * (u * u * (3 - 2 * u))
+    def mode(h):
+        # Disjoint zero-phase bands. Leave the scrape, blade transient and
+        # the high-frequency part of the recorded sound outside these bands.
+        band = np.interp(abs(bins - h), [0.0, 0.16, 0.43], [1, 1, 0])
+        return np.fft.irfft(spectrum * band, size)[:len(x)]
+
+    fundamental = mode(1)
+    total = level(x)
+    root = level(fundamental)
+    # Retain the sway of the vibrating string. Prevent octave flips in the
+    # presence of a pickup null without ironing out the entire decay.
+    lift = np.clip(0.91 * (total - root) - 0.5, 0, 15)
+    body = root + lift
+    seated = np.clip((t - 0.002) / max(0.013, 1.8 / hz), 0, 1)
+    blend = seated * seated * (3 - 2 * seated)
+    y = x + blend * fundamental * (gain(lift) - 1)
+    # Retain the relative strengths of the upper modes through a soft knee.
+    # Higher modes lose more energy to the finger and fret. Limit makeup
+    # towards the noise floor instead of trying to recover a spent note.
+    for h, db in enumerate([-12, -20, -21, -23, -26, -25, -26, -27, -28, -29, -30], 2):
+        if h > 6 and h * hz > 1650:
+            break
+        partial = mode(h)
+        natural = level(partial)
+        target = body + db - np.minimum(10, knots * (2.3 + h * 0.95))
+        correction = np.clip(0.68 * (target - natural), -18, 0 if h > 6 else 14)
+        correction *= np.clip((natural - np.max(total) + 61) / 16, 0, 1)
+        y += blend * partial * (gain(correction) - 1)
+
     envelope = level(y)
-    # Compress departures from a gently decaying string, with limited
-    # makeup gain so that a spent string never brings up the noise floor.
-    baseline = np.median(envelope[6:18])
-    target = baseline * 10 ** (-4.5 * np.maximum(0, t - 0.08) / 20)
-    correction = np.clip(0.83 * 20 * np.log10(target / envelope), -10, 19)
-    correction[:5] = correction[5]
-    return y * gain(correction)
+    # When the two planes of vibration cancel, the lowest mode can drift
+    # through a half-cycle while the other five modes stay in tune. A
+    # single correction to the playback rate would detune all five.
+    if hz < 360:
+        phase = 2j * np.pi * hz * t
+        # Quadrature envelope of just the dry fundamental. Measure pitch
+        # from phase differences over 80 ms, avoiding the blade transient.
+        analytic = np.zeros(size, dtype=complex)
+        analytic[:len(bins)] = 2 * spectrum * np.interp(
+            abs(bins - 1), [0.0, 0.16, 0.43], [1, 1, 0]
+        )
+        z = np.fft.ifft(analytic)[:len(t)] * np.exp(-phase)
+        centers = z[:n * step].reshape(n, step).mean(axis=1)
+        smoothed = np.convolve(centers, np.hanning(9) / 4, "same")
+        advance = np.angle(smoothed[16:110] * smoothed[8:102].conj())
+        if np.max(abs(advance)) > 2 * np.pi * hz * 0.08 * (2 ** (8 / 1200) - 1):
+            # Preserve the initial contact and the natural beating. Keep
+            # enough energy through the null to avoid a perceived octave jump.
+            seed = np.angle(smoothed[8])
+            center = np.abs(z) * gain(lift)
+            lower = np.sqrt(2) * gain(envelope - 1)
+            steady = np.maximum(center, lower) * np.cos(phase.imag + seed)
+            fade = np.clip((t - 0.048) / 0.068, 0, 1)
+            y += 0.95 * fade**2 * (3 - 2 * fade) * (steady - fundamental * gain(lift))
+            envelope = level(y)
+    # Slow sustain circuit. Preserve some natural dynamic range and all
+    # contact detail. A quiet sample tail must stay quiet.
+    base = np.median(envelope[6:16])
+    baseline = base - 4.9 * np.maximum(0, knots - 0.08)
+    makeup = np.clip(0.78 * (baseline - envelope), -12, 18)
+    makeup[:5] = makeup[5]
+    return y * gain(makeup)
 
 
 def prepare(job):
@@ -171,7 +217,8 @@ def jobs():
             for n, layer in [(1, "soft"), (3, "hard")]:
                 yield "acoustic", s, f, layer, src.replace("Vel02", f"Vel0{n}")
         for f in range(23):
-            yield "electric", s, f, "pickup", f"Neck/{s}-{f}.wav"
+            for layer, position in [("pickup", "Neck"), ("middle", "Middle"), ("bridge", "Bridge")]:
+                yield "electric", s, f, layer, f"{position}/{s}-{f}.wav"
 
 
 with ThreadPoolExecutor(3) as pool:

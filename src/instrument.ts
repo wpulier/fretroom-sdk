@@ -284,7 +284,16 @@ export async function createInstrument({
       sound.attach(context, destination)
       try {
         await Promise.all(
-          seq.voices.map((v) => sound.load(model, v.s, v.recording ?? v.f)),
+          seq.voices.map((v) =>
+            sound.load(
+              model,
+              v.s,
+              v.recording ?? v.f,
+              context,
+              v.release?.intensity ?? v.velocity,
+              v.take,
+            ),
+          ),
         )
         guard()
         if (sequence !== seq)

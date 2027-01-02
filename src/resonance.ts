@@ -2,7 +2,7 @@
 // share the same transfer function. No external worklet or network dependency.
 type Context = AudioContext | OfflineAudioContext
 function filter(
-  ctx: Context,
+  ctx: BaseAudioContext,
   type: BiquadFilterType,
   hz: number,
   q: number,
@@ -26,14 +26,16 @@ function shape(ctx: Context, fn: (x: number) => number) {
 // power stage. The envelope follower draws the supply down under load.
 export function amplifier(ctx: Context, output: AudioNode, room: AudioNode) {
   const input = filter(ctx, 'highpass', 57, -2)
-  const mid = filter(ctx, 'peaking', 520, 0.8, 0.9)
+  // The bass consumes headroom quickly. Roll it off before clipping,
+  // then recover the low mids on the speaker side of the power stage.
+  const mid = filter(ctx, 'lowshelf', 265, 0, -2.2)
   // Bias the first stage for even harmonics. Remove its DC component
   // before the power stage so a sustained chord cannot shift the cone.
-  // Set the operating point off centre so the leading nonlinearity
-  // favours the octave. Keep the small-signal gain close to two.
+  // A light pick stays clean. A harder attack pushes the positive
+  // half-cycle into saturation and excites the upper partials.
   const pre = shape(
     ctx,
-    (x) => (Math.tanh(x * 3.2 + 0.59) - Math.tanh(0.59)) * 0.84,
+    (x) => (Math.tanh(x * 4.65 + 0.6) - Math.tanh(0.6)) * 0.7,
   )
   // RC coupling at 33 Hz. The single pole also avoids
   // amplifying rounding noise when more voices join an offline render.
@@ -44,8 +46,8 @@ export function amplifier(ctx: Context, output: AudioNode, room: AudioNode) {
   // adds a render quantum per shaper and moves the sound behind the hand.
   const pickup = filter(ctx, 'lowpass', 7600, -3)
   const headroom = ctx.createGain()
-  const detector = shape(ctx, (x) => -0.38 * (1 - Math.exp(-19 * x * x)))
-  const envelope = filter(ctx, 'lowpass', 8, -5)
+  const detector = shape(ctx, (x) => -0.27 * (1 - Math.exp(-16 * x * x)))
+  const envelope = filter(ctx, 'lowpass', 10, -5)
   input
     .connect(pickup)
     .connect(mid)
@@ -57,13 +59,15 @@ export function amplifier(ctx: Context, output: AudioNode, room: AudioNode) {
   // some asymmetry as the input fades to avoid a hollow clean tail.
   const power = shape(
     ctx,
-    (x) => (Math.tanh(1.5 * x + 0.42) - Math.tanh(0.42)) * 0.71,
+    (x) => (Math.tanh(1.62 * x + 0.34) - Math.tanh(0.34)) * 0.55,
   )
-  const cabinet = filter(ctx, 'lowpass', 4620, -2)
-  // Soften the cone breakup band without removing the blade transient.
-  const cone = filter(ctx, 'peaking', 2330, 1.4, -3.8)
+  const cabinet = filter(ctx, 'lowpass', 4350, -2)
+  const cabinetRollOff = filter(ctx, 'lowpass', 5350, -3)
+  const wood = filter(ctx, 'peaking', 190, 0.92, 1.7)
+  const cone = filter(ctx, 'peaking', 2180, 1.1, 1.4)
   // The output transformer also blocks DC from the asymmetric power stage.
-  headroom.connect(power).connect(dcBlock()).connect(cone).connect(cabinet)
+  headroom.connect(power).connect(dcBlock()).connect(wood).connect(cone)
+    .connect(cabinetRollOff).connect(cabinet)
   cabinet.connect(output)
   cabinet.connect(room)
   return input
@@ -135,74 +139,128 @@ export function modal(
   return buffer
 }
 
-// A magnetic pickup can hear the octave more strongly than the fundamental
-// as the two vibrating planes of a wound string beat against one another.
-// Follow the energy in the first three modes in the *dry* recording, before
-// pitching, looping or amplification. This keeps the correction attached
-// to the moving string through a slide and out of neighbouring voices.
-export function balancePickup(buffer: AudioBuffer, hz: number) {
+// A string moving towards a pole gives a stronger signal than the return
+// stroke. On positions where the pickup has a null, this coupling is often
+// the only sound at twice the string frequency. Model it from the recorded
+// displacement, including its beating, rather than a free-running oscillator.
+export function magnet(buffer: AudioBuffer, hz: number) {
   const rate = buffer.sampleRate
-  const follow = 1 - Math.exp(-1 / (0.042 * rate))
-  const smooth = 1 - Math.exp(-1 / (0.035 * rate))
-  const band = (frequency: number, q: number) => {
-    const w = (2 * Math.PI * frequency) / rate
-    const alpha = Math.sin(w) / (2 * q)
-    const b = alpha / (1 + alpha)
-    const c = (2 * Math.cos(w)) / (1 + alpha)
-    const d = (1 - alpha) / (1 + alpha)
-    let y1 = 0,
-      y2 = 0
-    return (diff: number) => {
-      const y = b * diff + c * y1 - d * y2
-      y2 = y1
-      y1 = y
-      return y
-    }
-  }
-  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-    const x = buffer.getChannelData(channel)
-    const fundamental = band(hz, 6)
-    const octave = band(2 * hz, 9)
-    const third = band(3 * hz, 10)
-    let x1 = 0,
-      x2 = 0
-    let low = 0,
-      high = 0,
-      upper = 0
-    let blend = 0,
-      edge = 0,
-      coupling = 0
+  const settle = 1 - Math.exp(-1 / (0.037 * rate))
+  // Quadrature detection keeps the polarity through a change of phase.
+  // The running averages span a full period and reject the other modes.
+  const period = Math.max(6, Math.round(rate / hz))
+  const w = 2 * Math.PI * hz / rate
+  const cw = Math.cos(w), sw = Math.sin(w)
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const x = buffer.getChannelData(c)
+    const size = 4 * period
+    const state = new Float64Array(size)
+    let a = 1, b = 0, i1 = 0, q1 = 0, i2 = 0, q2 = 0
+    let strength = 0, inPhase = 0, power = 0, weight = 0
     for (let i = 0; i < x.length; i++) {
-      const diff = x[i] - x2
-      x2 = x1
-      x1 = x[i]
-      const root = fundamental(diff)
-      const second = octave(diff)
-      const overtone = third(diff)
-      low += follow * (root * root - low)
-      high += follow * (second * second - high)
-      upper += follow * (overtone * overtone - upper)
-      // Preserve the initial pick, quiet tails and naturally balanced
-      // notes. Share the change between the two partials, with a hard
-      // bound on the boost even when the root momentarily disappears.
-      if (i < rate * 0.028) continue
-      const excess = Math.max(0, high - 0.11 * low) / (high + 0.11 * low + 1e-7)
-      // Let the third partial speak on the attack, then damp it where
-      // the pickup favours that mode over the other upper harmonics.
-      const bite =
-        Math.max(0, upper - 0.005 * low) / (upper + 0.005 * low + 1e-7)
-      blend += smooth * (excess - blend)
-      edge += smooth * (bite - edge)
-      // The pickup sits on one side of the moving string. Model the
-      // quadratic change in flux only where the octave is weak. Subtract
-      // local mean power to avoid introducing a DC offset into the amp.
-      const weak = Math.max(0, 0.028 * low - high) / (0.028 * low + high + 1e-7)
-      coupling += smooth * (weak - coupling)
-      x[i] +=
-        (coupling * 0.25 * (root * root - low)) / Math.sqrt(0.0004 + 2 * low)
-      x[i] += blend * (0.54 * root - 0.65 * second) - edge * 0.53 * overtone
+      const k = (4 * i) % size
+      const u = a * a - b * b, v = 2 * a * b
+      const y = x[i] * (2 / period)
+      i1 += y * a - state[k]
+      q1 += y * b - state[k + 1]
+      i2 += y * u - state[k + 2]
+      q2 += y * v - state[k + 3]
+      state[k] = y * a
+      state[k + 1] = y * b
+      state[k + 2] = y * u
+      state[k + 3] = y * v
+      const re = i1 * i1 - q1 * q1, im = 2 * i1 * q1
+      const norm = Math.sqrt(i1 * i1 + q1 * q1 + 0.0001)
+      strength += settle * (norm * norm - strength)
+      power += settle * (i2 * i2 + q2 * q2 - power)
+      inPhase += settle * ((i2 * re + q2 * im) / norm - inPhase)
+      // Opposing phases in the string and amp can cancel the octave.
+      // Correct only the deficit and let the pick transient through.
+      const expected = 0.31 * Math.sqrt(strength)
+      const actual = (power - 2 * expected * inPhase) / (strength + 1e-6) + expected ** 2
+      const nullDepth = Math.max(0, 1 - actual / 0.038)
+      weight += settle * (Math.min(1, nullDepth) - weight)
+      if (i > rate * 0.035)
+        x[i] -= 0.15 * weight * (re * u + im * v) / norm *
+          Math.min(1, (i / rate - 0.035) * 14)
+      const next = cw * a - sw * b
+      b = sw * a + cw * b
+      a = next
     }
   }
+}
+
+// The pad drives the moving wire at each fret crown. The short collision
+// excites higher modes of the *same* string, with no new pick or independent
+// note. A lateral bend never crosses a fret. It changes pickup coupling.
+export function movingContact(
+  input: AudioNode,
+  e: import('./touch.ts').Excitation,
+  at: number,
+) {
+  const m = e.motion
+  if (!m || e.contact !== 'pressed') return input
+  const ctx = input.context
+  const { fret, cents, duration } = m
+  const dt = duration / (fret.length - 1)
+  const pickup = e.kind === 'electric'
+  const air = filter(ctx, 'highshelf', Math.min(1850, 2.2 * e.hz), 0)
+  const coupling = ctx.createGain()
+  const presence = new Float32Array(fret.length)
+  const level = new Float32Array(fret.length)
+  const bus = ctx.createGain()
+  input.connect(bus)
+  let load = 0
+  const rate = ctx.sampleRate
+  for (let i = 0; i < fret.length; i++) {
+    const j = Math.max(0, i - 1)
+    const span = Math.abs(fret[i] - fret[j])
+    const speed = span / dt
+    const bend = Math.abs((cents[i] - cents[j]) / 100 - (fret[i] - fret[j])) / dt
+    // Radial movement changes the distance to the pole piece. Use the
+    // actual speed of the hand, including practice tempo and authored stops.
+    const force = Math.min(1, speed / 45 + bend / 21)
+    load += (force - load) * (1 - Math.exp(-dt / (force > load ? 0.013 : 0.115)))
+    presence[i] = (pickup ? 5.4 : 3.2) * load
+    level[i] = 1 + (pickup ? 0.21 : 0.12) * load
+    if (Math.round(fret[i]) === Math.round(fret[j]) || speed < 1) continue
+    const direction = Math.sign(fret[i] - fret[j])
+    for (let f = Math.round(fret[j]); f !== Math.round(fret[i]); f += direction) {
+      const u = Math.abs(f + 0.5 * direction - fret[j]) / span
+      const delay = (j + u) * dt
+      const frequency =
+        m.root * 2 ** ((cents[j] + u * (cents[i] - cents[j])) / 1200)
+      const hit = ctx.createBuffer(1, Math.ceil(rate * 0.046), rate)
+      const x = hit.getChannelData(0)
+      const energy = (pickup ? 0.034 : 0.028) * Math.min(1, Math.sqrt(speed / 48))
+      const damping = 85 + speed * 0.41
+      // Free response to an impulse near the end of a string. Avoid
+      // exciting any mode above the usable bandwidth at high frets.
+      for (let h = 2; h < 13 && h * frequency < Math.min(6300, rate * 0.4); h++) {
+        const w = 2 * Math.PI * frequency * h / rate
+        const loss = Math.exp(-(damping + 7 * h) / rate)
+        const a = 2 * Math.cos(w) * loss
+        const b = loss * loss
+        let prev = 0
+        let y = direction * energy * Math.sin(w) * Math.sin(h * 0.31) / Math.sqrt(h)
+        for (let k = 0; k < x.length; k++) {
+          x[k] += y
+          const next = a * y - b * prev
+          prev = y
+          y = next
+        }
+      }
+      for (let k = 1; k <= 96; k++) x[x.length - k] *= k / 96
+      const impact = ctx.createBufferSource()
+      impact.buffer = hit
+      impact.connect(bus)
+      impact.onended = () => impact.disconnect()
+      impact.start(at + delay)
+    }
+  }
+  air.gain.setValueCurveAtTime(presence, at, duration)
+  coupling.gain.setValueCurveAtTime(level, at, duration)
+  return bus.connect(air).connect(coupling)
 }
 
 // Initial conditions for a fretting-hand attack. A hammer transfers normal

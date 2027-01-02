@@ -1903,7 +1903,14 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
     const rocked = notes.filter((n) => n.vibrato || inferred)
     if (performanceProfile.interpret && rocked.length) {
       const span = Math.min(sustain, ...rocked.map((n) => length(n, e)))
-      const full = inferred ?? (e.instrument === 'electric' ? 0.37 : 0.17)
+      // A TAB vibrato mark gives no depth. On an exposed electric slide
+      // the wrist can open up once the finger has settled. Keep double
+      // stops, short slides and already bent notes under tighter control.
+      const lead = e.instrument === 'electric' && notes.length === 1 &&
+        !!notes[0].slideTo && !notes[0].bend && e.style === 'pick'
+      const room = Math.max(0, Math.min(1, (span - arrival - 330) / 700))
+      const full = inferred ??
+        (e.instrument === 'electric' ? 0.37 + (lead ? 0.49 * room : 0) : 0.17)
       const rate = inferred ? phrasing.get(notes[0])?.vibratoRate ?? 5.35 : 5.35
       const wave = (amount: number, hz: number) =>
         Object.fromEntries(rocked.map((n) => [
@@ -1915,8 +1922,12 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
         const hold = span - arrival
         cues.push({
           at: at + arrival + Math.min(55, hold * 0.14),
-          set: { vibrato: wave(1, 5.2) },
+          set: { vibrato: wave(lead ? 0.86 : 1, 5.2) },
         })
+        if (lead && hold > 480) {
+          cues.push({ at: at + arrival + 0.42 * hold, set: { vibrato: wave(1, 5.56) } })
+          cues.push({ at: at + arrival + 0.8 * hold, set: { vibrato: wave(0.72, 4.98) } })
+        }
       } else if (!arrival && span > 180) {
         cues.push({
           at: at + (inferred ? Math.min(240, span * 0.31) : Math.min(120, span * 0.22)),

@@ -9,6 +9,13 @@ export type Excitation = {
   string: number
   fret: number
   hz: number
+  take?: number
+  motion?: {
+    fret: Float32Array
+    cents: Float32Array
+    root: number
+    duration: number
+  }
   remaining?: number
   phase?: number
   /** Elapsed audible seconds. Separate from position within the sample. */
@@ -321,8 +328,18 @@ export function excitation(e: Excitation) {
       ? 0.76 + 0.21 * energy
       : attackFactor(e.player, e.direction, speed, e.depth) *
         (1 - 0.065 * energy + 0.036 * approach))
+  // A short return stroke releases the wire close to the blade tip.
+  // A loaded stroke pulls farther before slipping. This difference in
+  // transfer happens before the amplifier compresses the loudest notes.
+  const transfer =
+    acoustic || muted || legato || finger ? 1 :
+      Math.min(
+        1.14,
+        Math.pow(v / 0.82, 0.58) *
+          Math.pow(speed, e.technique === 'pluck' && speed < 1 ? 1.28 : 0.47),
+      )
   const amplitude =
-    impact * (muted ? 0.14 + 0.19 * pressure : 0.86 + 0.14 * pressure)
+    transfer * impact * (muted ? 0.14 + 0.19 * pressure : 0.86 + 0.14 * pressure)
   // The pad rolls off more gradually on a light stroke. A fast, shallow
   // blade has less give. The attack changes without delaying the note or
   // applying release energy a second time to the level.

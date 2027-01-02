@@ -1,10 +1,11 @@
 import { performanceProfile } from './interpret.ts'
 import {
   amplifier,
-  balancePickup,
   body,
   modal,
   fretImpulse,
+  movingContact,
+  magnet,
   settleSteel,
 } from './resonance.ts'
 import { fades, voiceTone, excitation, type Excitation } from './touch.ts'
@@ -18,6 +19,7 @@ type Sample = {
   /** Seconds of hand noise in the file before the string is struck. */
   lead?: number
 }
+const isPickup = (file: string) => /-(pickup|middle|bridge)\.mp3$/.test(file)
 type Voice = {
   bus: GainNode
   gain: GainNode
@@ -51,29 +53,49 @@ export class Sound {
   private boards = new Map<string, AudioNode>()
   private readonly model = performanceProfile.instrument
   private room?: GainNode
-  /** An electric guitar alone is as dry as a wire. Its amplifier stands in a small
-   * room, which also carries the end of one note over to the next. */
+  // One common set of walls, measured in metres from the direct path.
+  // The first returns are coherent and directional. The diffuse field
+  // starts afterwards, with more damping at short wavelengths.
   private space() {
     if (this.room) return this.room
-    const { sampleRate: rate } = this.ctx
-    const echo = this.ctx.createBuffer(2, Math.round(rate * 1.2), rate)
+    const ctx = this.ctx
+    const rate = ctx.sampleRate
+    const echo = ctx.createBuffer(2, Math.round(rate * 1.6), rate)
     let seed = 7
     for (let c = 0; c < 2; c++) {
       const x = echo.getChannelData(c)
       let soft = 0
-      for (let i = Math.round(rate * 0.011); i < x.length; i++) {
+      const first = Math.round(rate * 0.021)
+      for (let i = first; i < x.length; i++) {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-        const t = i / rate
-        // The walls swallow the treble first.
-        soft += (seed / 2 ** 31 - 1 - soft) * (0.1 + 0.35 * Math.exp(-t * 9))
-        x[i] = soft * Math.exp(-t * 6.2)
+        const t = (i - first) / rate
+        soft += (seed / 2 ** 31 - 1 - soft) * (0.13 + 0.48 * Math.exp(-t * 8))
+        x[i] = soft * Math.exp(-t * 4.8) * Math.min(1, t * 65)
+      }
+      let energy = 0
+      for (const y of x) energy += y * y
+      const gain = 0.115 / Math.sqrt(energy)
+      for (let i = first; i < x.length; i++) x[i] *= gain
+      for (const [distance, width, strength] of [
+        [2.78, 0.15, 0.104],
+        [4.09, -0.32, -0.082],
+        [6.42, 0.44, 0.067],
+        [9.73, -0.48, 0.051],
+        [15.3, 0.36, -0.038],
+      ]) {
+        const index = Math.round(((distance + (c ? width : -width)) / 343) * rate)
+        x[index] += strength
       }
     }
-    const reverb = this.ctx.createConvolver()
+    const reverb = ctx.createConvolver()
+    reverb.normalize = false
     reverb.buffer = echo
-    this.room = this.ctx.createGain()
-    this.room.gain.value = 0.5
-    this.room.connect(reverb).connect(this.filter!)
+    const walls = ctx.createBiquadFilter()
+    walls.type = 'lowpass'
+    walls.Q.value = -3
+    walls.frequency.value = Math.min(4900, rate * 0.45)
+    this.room = ctx.createGain()
+    this.room.connect(walls).connect(reverb).connect(this.filter!)
     return this.room
   }
   private sustain = new WeakMap<
@@ -198,7 +220,7 @@ export class Sound {
     }
   }
   private unavailable = new Set<string>()
-  sample(k: Kind, s: number, f: number, velocity = 0.8): Sample {
+  sample(k: Kind, s: number, f: number, velocity = 0.8, take = 0): Sample {
     const base = this.index[[k, s, Math.min(f, 15)].join(':')]
     if (this.model === 'legacy') return base
     if (this.model === 'physical') {
@@ -211,17 +233,17 @@ export class Sound {
       }
     }
     if (k === 'electric' && this.model === 'samples') return base
-    const layer =
-      k === 'electric'
-        ? f > 15
-          ? 'pickup' + f
-          : 'pickup'
-        : velocity < 0.62
-          ? 'soft'
-          : velocity >= 0.89
-            ? 'hard'
-            : ''
-    const key = k === 'acoustic' && f > 15 ? (layer || 'medium') + f : layer
+    if (k === 'electric') {
+      const suffix = f > 15 ? String(f) : ''
+      const position = take === 2 ? 'bridge' : take === 1 ? 'middle' : 'pickup'
+      for (const name of [position, 'pickup']) {
+        const layer = base.layers?.[name + suffix]
+        if (layer && !this.unavailable.has(layer.file)) return layer
+      }
+      return base
+    }
+    const layer = velocity < 0.62 ? 'soft' : velocity >= 0.89 ? 'hard' : ''
+    const key = f > 15 ? (layer || 'medium') + f : layer
     const enhanced = base.layers?.[key]
     return enhanced && !this.unavailable.has(enhanced.file) ? enhanced : base
   }
@@ -272,12 +294,14 @@ export class Sound {
     f: number,
     decoder = this.ctx,
     velocity?: number,
+    take = 0,
   ) {
     const { file, midi, sourceMidi, cents, lead } = this.sample(
       k,
       s,
       f,
       velocity,
+      take,
     )
     // Build the electric room before the transport takes its start time.
     // A warm sample may have been decoded without the output context.
@@ -295,8 +319,8 @@ export class Sound {
           const bytes = await this.download(file)
           this.downloads.delete(file)
           const b = await decoder.decodeAudioData(bytes)
-          if (this.model === 'hybrid' && file.endsWith('-pickup.mp3'))
-            balancePickup(b, 440 * 2 ** ((sourceMidi + cents / 100 - 69) / 12))
+          if (this.model === 'hybrid' && isPickup(file))
+            magnet(b, 440 * 2 ** ((sourceMidi + cents / 100 - 69) / 12))
           if (this.model === 'hybrid' && k === 'acoustic')
             settleSteel(
               b,
@@ -313,7 +337,7 @@ export class Sound {
         throw error
       // An older offline cache may only contain the single-layer bank.
       this.unavailable.add(file)
-      await this.load(k, s, f, decoder, velocity)
+      await this.load(k, s, f, decoder, velocity, take)
     }
   }
   prepare(k: Kind, notes: Spot[]) {
@@ -374,7 +398,7 @@ export class Sound {
     hold = 0,
     input?: Excitation,
   ) {
-    const chosen = this.sample(k, s, f, scheduled ? velocity : undefined)
+    const chosen = this.sample(k, s, f, scheduled ? velocity : undefined, input?.take)
     // Manual audition and direct hosts can have just the base sample warm.
     const info = this.bank.has(chosen.file) ? chosen : this.sample(k, s, f)
     const buf = this.bank.get(info.file)
@@ -425,7 +449,7 @@ export class Sound {
     gain.gain.linearRampToValueAtTime(amp, when + attack)
     const bus = this.ctx.createGain()
     bus.gain.value = scheduled && this.covered.has(s) ? 0 : 1
-    const pickup = this.model === 'hybrid' && info.file.endsWith('-pickup.mp3')
+    const pickup = this.model === 'hybrid' && isPickup(info.file)
     let inputNode: AudioNode = node
     if (
       this.model === 'hybrid' &&
@@ -437,6 +461,8 @@ export class Sound {
       inputNode = node.connect(this.ctx.createGain())
       fretImpulse(this.ctx, inputNode, profile, when)
     }
+    if (this.model === 'hybrid' && profile.motion)
+      inputNode = movingContact(inputNode, profile, when)
     const tone = voiceTone(inputNode, profile, when, pickup)
     tone.connect(gain).connect(bus)
     let last: AudioNode = bus

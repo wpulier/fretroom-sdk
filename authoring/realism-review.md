@@ -1,6 +1,6 @@
 # Fretroom performance review
 
-Version 3.22.0 is a development candidate. Follow the [private listening protocol](audio-review.md) before the visual panel. The independent performance and device reviews remain open. Keep the reference recordings, music, and review notes private.
+Version 3.23.0 is a development candidate. Follow the [private listening protocol](audio-review.md) before the visual panel. The independent performance and device reviews remain open. Keep the reference recordings, music, and review notes private.
 
 **Full realism acceptance requires independent review, device tests and normal release checks on the same build.** Keep the accepted build available. For subsequent releases, complete this review before pushing realism changes to main. Main still publishes automatically. This review is a pre-push procedure for this work and does not change repository permissions, branch rules or the deployment workflow.
 

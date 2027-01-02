@@ -46,7 +46,7 @@ def check_models(sdk):
     bank = json.loads((sdk / "audio/index.json").read_text())
     for sample in [item for base in bank.values() for item in [base,*base.get("layers",{}).values()]]:
         name = sample["file"]
-        require(re.fullmatch(r"(?:acoustic|electric)-[1-6]-[0-9]+(?:-(?:pickup|soft|medium|hard))?\.mp3", name), name)
+        require(re.fullmatch(r"(?:acoustic|electric)-[1-6]-[0-9]+(?:-(?:pickup|middle|bridge|soft|medium|hard))?\.mp3", name), name)
         require((sdk / "audio" / name).is_file(), "Missing sample")
 
 

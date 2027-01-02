@@ -764,12 +764,19 @@ export function* timing(
     const span = end - start
     const grow = smooth((ms - start) / Math.min(450, span * 0.64))
     const release = smooth((end - ms) / Math.min(92, span * 0.25))
-    const u = (1 - Math.cos(2 * Math.PI * phase(r, ms))) / 2
+    // The wrist loads against the string and returns under tension.
+    // Let the pad dwell near the high point as the stroke opens up.
+    // Each cycle still reaches the written depth and returns to the
+    // original pitch at the specified rate, including on random seeks.
+    const theta = 2 * Math.PI * phase(r, ms)
+    const travel = theta + (0.06 + 0.19 * grow) * Math.sin(theta) -
+      0.095 * (1 - Math.cos(2 * theta))
+    const u = (1 - Math.cos(travel)) / 2
     const depth = swing(r, ms) ** 2
     // Cross smoothly through a written release into a straight note.
     const relax = smooth(bend / Math.max(0.01, depth))
     const width = (1 - relax) * depth - relax * Math.min(depth, bend)
-    return width * (0.32 + 0.68 * grow) * release * u ** 2.45
+    return width * (0.42 + 0.58 * grow) * release * u ** (bend ? 2.95 : 2.35)
   }
   const cameraTracks = (
     ['zoom', 'light', 'orbit', 'target', 'roll'] as const

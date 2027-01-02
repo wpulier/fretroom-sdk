@@ -85,6 +85,39 @@ try {
       percentile(0.5) <= 5 && percentile(0.95) <= 10 && percentile(1) <= 20,
     )
   }
+  // A single long pitch estimate can disguise a very audible pitch wobble
+  // when two planes of vibration cancel. Exercise every returning attack
+  // on a fresh score clock, through the shared amplifier and room.
+  const deviations = []
+  for (let string = 1; string <= 6; string++) {
+    const events = Array.from({ length: 69 }, (_, i) => ({
+      duration: 1.2,
+      notes: [{ string, fret: Math.floor(i / 3), player: 'pick', velocity: 0.83 }],
+    }))
+    const { data, report } = await engine.render({
+      kind: 'tab', instrument: 'electric', bpm: 100, style: 'pick', events,
+    })
+    const output = new Float32Array(data.buffer, data.byteOffset, data.length / 4)
+    assert.equal(report.voices.length, events.length)
+    assert.equal(new Set(report.voices.map((v) => v.sample)).size, 69)
+    assert.ok(output.every((y) => Number.isFinite(y) && Math.abs(y) < 1))
+    for (const [i, voice] of report.voices.entries()) {
+      const fret = Math.floor(i / 3)
+      const midi = [0, 64, 59, 55, 50, 45, 40][string] + fret
+      assert.equal(voice.sample, 'electric-' + string + '-' + fret + '-' +
+        ['pickup', 'middle', 'bridge'][i % 3] + '.mp3')
+      assert.ok(Math.abs(voice.at - i * 720) < 0.001)
+      for (const ms of [145, 320, 530]) {
+        const error = Math.abs(pitchError(output, voice.at + ms, 440 * 2 ** ((midi - 69) / 12)))
+        deviations.push(error)
+        assert.ok(error < 12, voice.sample + ' at ' + ms + ' ms drifts ' + error.toFixed(2) + ' cents')
+      }
+    }
+  }
+  deviations.sort((a, b) => a - b)
+  console.log('All electric positions and alternate strikes,', deviations.length,
+    'windows, median/p95/worst cents', [0.5, 0.95, 1].map((p) =>
+      deviations[Math.ceil(p * deviations.length) - 1].toFixed(2)))
 } finally {
   await engine.close()
 }

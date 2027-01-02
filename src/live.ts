@@ -130,6 +130,7 @@ export function renderScore(
               v.recording ?? v.f,
               undefined,
               v.release?.intensity ?? v.velocity,
+              v.take,
             ),
           ),
       )
@@ -732,6 +733,7 @@ async function prepareTake(
                   v.recording ?? v.f,
                   undefined,
                   v.release?.intensity ?? v.velocity,
+                  v.take,
                 ),
               ),
             )

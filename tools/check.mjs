@@ -78,7 +78,7 @@ const expected = [
       .map((entry) => {
         assert.match(
           entry.file,
-          /^(acoustic|electric)-[1-6]-\d+(-(pickup|soft|medium|hard))?\.mp3$/,
+          /^(acoustic|electric)-[1-6]-\d+(-(pickup|middle|bridge|soft|medium|hard))?\.mp3$/,
         )
         return 'audio/' + entry.file
       }),

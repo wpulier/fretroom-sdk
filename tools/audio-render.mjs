@@ -215,6 +215,7 @@ export async function studio(root = '.') {
                 v.recording ?? v.f,
                 ctx,
                 v.release?.intensity ?? v.velocity,
+                v.take,
               ),
             ),
           )
@@ -230,6 +231,8 @@ export async function studio(root = '.') {
             intent: strikes.get(v.at + '/' + v.s)?.intent,
             player: v.player,
             direction: v.direction,
+            strokeSpeed: v.speed,
+            unloadMs: v.unload,
             path: strikes.get(v.at + '/' + v.s)?.path,
             type: v.type,
             velocity: v.velocity,
@@ -239,6 +242,7 @@ export async function studio(root = '.') {
               v.s,
               v.recording ?? v.f,
               v.release?.intensity ?? v.velocity,
+              v.take,
             ).file,
           }))
           let audio, live

@@ -446,3 +446,41 @@ assert.equal(pedal(5, [{ string: 2, fret: 14 }]).voices[0].end, 300)
 console.log(
   'Playable picked bass under a fourth-string answer, explicit lifts, steps and shifts passed',
 )
+
+// A new, evenly authored drill makes the pick turn around quickly and
+// then land. Dynamics and take choice must survive a reverse seek.
+{
+  const exercise = {
+    kind: 'tab',
+    style: 'pick',
+    bpm: 120,
+    instrument: 'electric',
+    events: [0.25, 0.25, 0.25, 0.25, 1].map((duration) => ({
+      duration, notes: [{ string: 1, fret: 11, velocity: 0.78 }],
+    })),
+  }
+  const { seq } = compile(exercise)
+  const snapshot = (s) => s.voices.map((v) => [v.at, v.velocity, v.speed, v.take])
+  const before = snapshot(seq)
+  assert.deepEqual(seq.voices.map((v) => v.take), [0, 1, 2, 0, 1])
+  assert.deepEqual(seq.voices.map((v) => v.at), [0, 125, 250, 375, 500])
+  assert.ok(seq.voices.every((v) => v.velocity === 0.78))
+  assert.ok(seq.voices[1].speed < seq.voices[2].speed)
+  assert.ok(seq.voices[4].speed > seq.voices[2].speed)
+  seq.sample(800)
+  seq.sample(0)
+  assert.deepEqual(snapshot(seq), before)
+  assert.deepEqual(snapshot(compile(exercise).seq), before)
+  const slow = compile({ ...exercise, bpm: 55 }).seq
+  assert.ok(slow.voices.every((v) => v.speed === 1))
+  for (const fret of [3, 8, 13]) {
+    const note = { string: 2, fret, slideTo: fret + 3, vibrato: true }
+    const held = gesture(note, 3)
+    const quick = gesture(note, 1)
+    assert.ok(held.sample(1050).vibrato[2].depth > 0.65)
+    assert.ok(quick.sample(370).vibrato[2].depth < 0.4)
+    assert.equal(held.voices.length, 1)
+    assert.equal(held.sample(1200).slides[2], fret + 3)
+  }
+}
+console.log('Pick recovery, repeatability and expressive slide landings passed')
