@@ -416,6 +416,126 @@
     "sourceMidi": 79,
     "cents": -1.1,
     "trim": 0.01554
+   },
+   "soft16": {
+    "file": "acoustic-1-16-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_Gs5_01.ogg",
+    "midi": 80,
+    "sourceMidi": 80,
+    "cents": -4.0,
+    "trim": 0.02038
+   },
+   "medium16": {
+    "file": "acoustic-1-16-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_Gs5_01.ogg",
+    "midi": 80,
+    "sourceMidi": 80,
+    "cents": -2.0,
+    "trim": 0.00996
+   },
+   "hard16": {
+    "file": "acoustic-1-16-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_Gs5_01.ogg",
+    "midi": 80,
+    "sourceMidi": 80,
+    "cents": -3.6,
+    "trim": 0.0325
+   },
+   "soft17": {
+    "file": "acoustic-1-17-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_A5_01.ogg",
+    "midi": 81,
+    "sourceMidi": 81,
+    "cents": -2.4,
+    "trim": 0.01923
+   },
+   "medium17": {
+    "file": "acoustic-1-17-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_A5_01.ogg",
+    "midi": 81,
+    "sourceMidi": 81,
+    "cents": -0.6,
+    "trim": 0.00556
+   },
+   "hard17": {
+    "file": "acoustic-1-17-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_A5_01.ogg",
+    "midi": 81,
+    "sourceMidi": 81,
+    "cents": 0.5,
+    "trim": 0.02883
+   },
+   "soft18": {
+    "file": "acoustic-1-18-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_As5_01.ogg",
+    "midi": 82,
+    "sourceMidi": 82,
+    "cents": -5.6,
+    "trim": 0.02238
+   },
+   "medium18": {
+    "file": "acoustic-1-18-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_As5_01.ogg",
+    "midi": 82,
+    "sourceMidi": 82,
+    "cents": -2.6,
+    "trim": 0.01525
+   },
+   "hard18": {
+    "file": "acoustic-1-18-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_As5_01.ogg",
+    "midi": 82,
+    "sourceMidi": 82,
+    "cents": -2.4,
+    "trim": 0.01844
+   },
+   "soft19": {
+    "file": "acoustic-1-19-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_B5_01.ogg",
+    "midi": 83,
+    "sourceMidi": 83,
+    "cents": -3.3,
+    "trim": 0.00977
+   },
+   "medium19": {
+    "file": "acoustic-1-19-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_B5_01.ogg",
+    "midi": 83,
+    "sourceMidi": 83,
+    "cents": 2.7,
+    "trim": 0.02008
+   },
+   "hard19": {
+    "file": "acoustic-1-19-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_B5_01.ogg",
+    "midi": 83,
+    "sourceMidi": 83,
+    "cents": 4.4,
+    "trim": 0.02396
+   },
+   "soft20": {
+    "file": "acoustic-1-20-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_C6_01.ogg",
+    "midi": 84,
+    "sourceMidi": 84,
+    "cents": -12.2,
+    "trim": 0.01881
+   },
+   "medium20": {
+    "file": "acoustic-1-20-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_C6_01.ogg",
+    "midi": 84,
+    "sourceMidi": 84,
+    "cents": -6.5,
+    "trim": 0.03694
+   },
+   "hard20": {
+    "file": "acoustic-1-20-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_C6_01.ogg",
+    "midi": 84,
+    "sourceMidi": 84,
+    "cents": -5.9,
+    "trim": 0.03883
    }
   }
  },
@@ -840,6 +960,126 @@
     "sourceMidi": 74,
     "cents": 7.5,
     "trim": 0.04346
+   },
+   "soft16": {
+    "file": "acoustic-2-16-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 0.6,
+    "trim": 0.00696
+   },
+   "medium16": {
+    "file": "acoustic-2-16-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 5.0,
+    "trim": 0.01735
+   },
+   "hard16": {
+    "file": "acoustic-2-16-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 3.6,
+    "trim": 0.03129
+   },
+   "soft17": {
+    "file": "acoustic-2-17-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_E5_01.ogg",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": -4.6,
+    "trim": 0.00494
+   },
+   "medium17": {
+    "file": "acoustic-2-17-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_E5_01.ogg",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 0.1,
+    "trim": 0.02942
+   },
+   "hard17": {
+    "file": "acoustic-2-17-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_E5_01.ogg",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": -0.1,
+    "trim": 0.01696
+   },
+   "soft18": {
+    "file": "acoustic-2-18-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_F5_01.ogg",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": -10.0,
+    "trim": 0.00112
+   },
+   "medium18": {
+    "file": "acoustic-2-18-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_F5_01.ogg",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": -9.3,
+    "trim": 0.02642
+   },
+   "hard18": {
+    "file": "acoustic-2-18-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_F5_01.ogg",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": -10.3,
+    "trim": 0.02402
+   },
+   "soft19": {
+    "file": "acoustic-2-19-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_Fs5_01.ogg",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": -8.4,
+    "trim": 0.02019
+   },
+   "medium19": {
+    "file": "acoustic-2-19-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_Fs5_01.ogg",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": -8.0,
+    "trim": 0.0231
+   },
+   "hard19": {
+    "file": "acoustic-2-19-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_Fs5_01.ogg",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": -9.9,
+    "trim": 0.03627
+   },
+   "soft20": {
+    "file": "acoustic-2-20-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_G5_01.ogg",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": -8.6,
+    "trim": 0.02108
+   },
+   "medium20": {
+    "file": "acoustic-2-20-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_G5_01.ogg",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": -5.9,
+    "trim": 0.02685
+   },
+   "hard20": {
+    "file": "acoustic-2-20-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_G5_01.ogg",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": -8.1,
+    "trim": 0.03083
    }
   }
  },
@@ -1262,6 +1502,126 @@
     "sourceMidi": 70,
     "cents": 7.3,
     "trim": 0.02827
+   },
+   "soft16": {
+    "file": "acoustic-3-16-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_B4_01.ogg",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 5.0,
+    "trim": 0.01023
+   },
+   "medium16": {
+    "file": "acoustic-3-16-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_B4_01.ogg",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 6.0,
+    "trim": 0.00821
+   },
+   "hard16": {
+    "file": "acoustic-3-16-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_B4_01.ogg",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 7.5,
+    "trim": 0.01588
+   },
+   "soft17": {
+    "file": "acoustic-3-17-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_C5_01.ogg",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 3.5,
+    "trim": 0.00469
+   },
+   "medium17": {
+    "file": "acoustic-3-17-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_C5_01.ogg",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 5.0,
+    "trim": 0.03198
+   },
+   "hard17": {
+    "file": "acoustic-3-17-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_C5_01.ogg",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 6.0,
+    "trim": 0.02715
+   },
+   "soft18": {
+    "file": "acoustic-3-18-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_Cs5_01.ogg",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 4.3,
+    "trim": 0.0045
+   },
+   "medium18": {
+    "file": "acoustic-3-18-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_Cs5_01.ogg",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 5.0,
+    "trim": 0.00823
+   },
+   "hard18": {
+    "file": "acoustic-3-18-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_Cs5_01.ogg",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 4.5,
+    "trim": 0.03429
+   },
+   "soft19": {
+    "file": "acoustic-3-19-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_D5_01.ogg",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 1.9,
+    "trim": 0.00873
+   },
+   "medium19": {
+    "file": "acoustic-3-19-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_D5_01.ogg",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 3.7,
+    "trim": 0.0149
+   },
+   "hard19": {
+    "file": "acoustic-3-19-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_D5_01.ogg",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 3.1,
+    "trim": 0.02265
+   },
+   "soft20": {
+    "file": "acoustic-3-20-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 2.0,
+    "trim": 0.0171
+   },
+   "medium20": {
+    "file": "acoustic-3-20-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 4.1,
+    "trim": 0.0165
+   },
+   "hard20": {
+    "file": "acoustic-3-20-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 5.1,
+    "trim": 0.02288
    }
   }
  },
@@ -1686,6 +2046,126 @@
     "sourceMidi": 65,
     "cents": -1.4,
     "trim": 0.01435
+   },
+   "soft16": {
+    "file": "acoustic-4-16-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_Fs4_01.ogg",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": -7.1,
+    "trim": 0.00685
+   },
+   "medium16": {
+    "file": "acoustic-4-16-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_Fs4_01.ogg",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": -7.3,
+    "trim": 0.02056
+   },
+   "hard16": {
+    "file": "acoustic-4-16-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_Fs4_01.ogg",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": -7.8,
+    "trim": 0.04262
+   },
+   "soft17": {
+    "file": "acoustic-4-17-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_G4_01.ogg",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": -8.0,
+    "trim": 0.005
+   },
+   "medium17": {
+    "file": "acoustic-4-17-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_G4_01.ogg",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": -7.7,
+    "trim": 0.02023
+   },
+   "hard17": {
+    "file": "acoustic-4-17-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_G4_01.ogg",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": -6.5,
+    "trim": 0.02046
+   },
+   "soft18": {
+    "file": "acoustic-4-18-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_Gs4_01.ogg",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": -7.2,
+    "trim": 0.00429
+   },
+   "medium18": {
+    "file": "acoustic-4-18-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_Gs4_01.ogg",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": -8.3,
+    "trim": 0.01069
+   },
+   "hard18": {
+    "file": "acoustic-4-18-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_Gs4_01.ogg",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": -6.4,
+    "trim": 0.02517
+   },
+   "soft19": {
+    "file": "acoustic-4-19-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_A4_01.ogg",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": -13.9,
+    "trim": 0.00288
+   },
+   "medium19": {
+    "file": "acoustic-4-19-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_A4_01.ogg",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": -13.1,
+    "trim": 0.0
+   },
+   "hard19": {
+    "file": "acoustic-4-19-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_A4_01.ogg",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": -12.4,
+    "trim": 0.03446
+   },
+   "soft20": {
+    "file": "acoustic-4-20-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_As4_01.ogg",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": -10.9,
+    "trim": 0.00821
+   },
+   "medium20": {
+    "file": "acoustic-4-20-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_As4_01.ogg",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": -10.4,
+    "trim": 0.02429
+   },
+   "hard20": {
+    "file": "acoustic-4-20-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_As4_01.ogg",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": -10.1,
+    "trim": 0.02475
    }
   }
  },
@@ -2114,6 +2594,126 @@
     "sourceMidi": 60,
     "cents": 3.5,
     "trim": 0.02042
+   },
+   "soft16": {
+    "file": "acoustic-5-16-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_Cs4_01.ogg",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 0.0,
+    "trim": 0.01294
+   },
+   "medium16": {
+    "file": "acoustic-5-16-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_Cs4_01.ogg",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 0.3,
+    "trim": 0.03529
+   },
+   "hard16": {
+    "file": "acoustic-5-16-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_Cs4_01.ogg",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 2.8,
+    "trim": 0.02079
+   },
+   "soft17": {
+    "file": "acoustic-5-17-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_D4_01.ogg",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": -1.8,
+    "trim": 0.02385
+   },
+   "medium17": {
+    "file": "acoustic-5-17-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_D4_01.ogg",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": -0.4,
+    "trim": 0.03744
+   },
+   "hard17": {
+    "file": "acoustic-5-17-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_D4_01.ogg",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 2.5,
+    "trim": 0.02617
+   },
+   "soft18": {
+    "file": "acoustic-5-18-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_Ds4_01.ogg",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": -0.7,
+    "trim": 0.0051
+   },
+   "medium18": {
+    "file": "acoustic-5-18-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_Ds4_01.ogg",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 0.3,
+    "trim": 0.00235
+   },
+   "hard18": {
+    "file": "acoustic-5-18-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_Ds4_01.ogg",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 1.8,
+    "trim": 0.0235
+   },
+   "soft19": {
+    "file": "acoustic-5-19-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": -5.7,
+    "trim": 0.0009
+   },
+   "medium19": {
+    "file": "acoustic-5-19-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": -1.2,
+    "trim": 0.01746
+   },
+   "hard19": {
+    "file": "acoustic-5-19-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": -2.7,
+    "trim": 0.01017
+   },
+   "soft20": {
+    "file": "acoustic-5-20-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": -8.6,
+    "trim": 0.0
+   },
+   "medium20": {
+    "file": "acoustic-5-20-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": -6.6,
+    "trim": 0.01296
+   },
+   "hard20": {
+    "file": "acoustic-5-20-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": -10.5,
+    "trim": 0.01152
    }
   }
  },
@@ -2537,6 +3137,126 @@
     "sourceMidi": 55,
     "cents": 12.6,
     "trim": 0.02054
+   },
+   "soft16": {
+    "file": "acoustic-6-16-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_Gs3_01.ogg",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 3.1,
+    "trim": 0.01021
+   },
+   "medium16": {
+    "file": "acoustic-6-16-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_Gs3_01.ogg",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 6.0,
+    "trim": 0.02238
+   },
+   "hard16": {
+    "file": "acoustic-6-16-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_Gs3_01.ogg",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 8.6,
+    "trim": 0.0359
+   },
+   "soft17": {
+    "file": "acoustic-6-17-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_A3_01.ogg",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 2.4,
+    "trim": 0.03692
+   },
+   "medium17": {
+    "file": "acoustic-6-17-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_A3_01.ogg",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 5.0,
+    "trim": 0.02377
+   },
+   "hard17": {
+    "file": "acoustic-6-17-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_A3_01.ogg",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 6.8,
+    "trim": 0.02429
+   },
+   "soft18": {
+    "file": "acoustic-6-18-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_As3_01.ogg",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 5.6,
+    "trim": 0.00985
+   },
+   "medium18": {
+    "file": "acoustic-6-18-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_As3_01.ogg",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 5.8,
+    "trim": 0.02369
+   },
+   "hard18": {
+    "file": "acoustic-6-18-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_As3_01.ogg",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 7.5,
+    "trim": 0.02658
+   },
+   "soft19": {
+    "file": "acoustic-6-19-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": -4.6,
+    "trim": 0.00288
+   },
+   "medium19": {
+    "file": "acoustic-6-19-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 1.0,
+    "trim": 0.0131
+   },
+   "hard19": {
+    "file": "acoustic-6-19-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": -0.9,
+    "trim": 0.00181
+   },
+   "soft20": {
+    "file": "acoustic-6-20-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": -1.3,
+    "trim": 0.01344
+   },
+   "medium20": {
+    "file": "acoustic-6-20-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": -1.8,
+    "trim": 0.04169
+   },
+   "hard20": {
+    "file": "acoustic-6-20-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": -5.1,
+    "trim": 0.02396
    }
   }
  },
@@ -2555,6 +3275,22 @@
     "sourceMidi": 64,
     "cents": 2.2,
     "trim": 0.00098
+   },
+   "middle": {
+    "file": "electric-1-0-middle.mp3",
+    "source": "Middle/1-0.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 1.1,
+    "trim": 0.0
+   },
+   "bridge": {
+    "file": "electric-1-0-bridge.mp3",
+    "source": "Bridge/1-0.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 0.9,
+    "trim": 0.00077
    }
   }
  },
@@ -2573,6 +3309,22 @@
     "sourceMidi": 65,
     "cents": 5.8,
     "trim": 0.00288
+   },
+   "middle": {
+    "file": "electric-1-1-middle.mp3",
+    "source": "Middle/1-1.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 7.1,
+    "trim": 0.00621
+   },
+   "bridge": {
+    "file": "electric-1-1-bridge.mp3",
+    "source": "Bridge/1-1.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 5.3,
+    "trim": 0.00244
    }
   }
  },
@@ -2591,6 +3343,22 @@
     "sourceMidi": 66,
     "cents": 4.5,
     "trim": 0.00415
+   },
+   "middle": {
+    "file": "electric-1-2-middle.mp3",
+    "source": "Middle/1-2.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 6.8,
+    "trim": 0.00654
+   },
+   "bridge": {
+    "file": "electric-1-2-bridge.mp3",
+    "source": "Bridge/1-2.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 4.5,
+    "trim": 0.00373
    }
   }
  },
@@ -2609,6 +3377,22 @@
     "sourceMidi": 67,
     "cents": 4.2,
     "trim": 0.00138
+   },
+   "middle": {
+    "file": "electric-1-3-middle.mp3",
+    "source": "Middle/1-3.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 5.0,
+    "trim": 0.00667
+   },
+   "bridge": {
+    "file": "electric-1-3-bridge.mp3",
+    "source": "Bridge/1-3.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 4.4,
+    "trim": 0.00244
    }
   }
  },
@@ -2627,6 +3411,22 @@
     "sourceMidi": 68,
     "cents": 6.5,
     "trim": 0.00277
+   },
+   "middle": {
+    "file": "electric-1-4-middle.mp3",
+    "source": "Middle/1-4.wav",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 6.7,
+    "trim": 0.00704
+   },
+   "bridge": {
+    "file": "electric-1-4-bridge.mp3",
+    "source": "Bridge/1-4.wav",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 4.4,
+    "trim": 0.0039
    }
   }
  },
@@ -2645,6 +3445,22 @@
     "sourceMidi": 69,
     "cents": 2.3,
     "trim": 0.00096
+   },
+   "middle": {
+    "file": "electric-1-5-middle.mp3",
+    "source": "Middle/1-5.wav",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 5.3,
+    "trim": 0.00398
+   },
+   "bridge": {
+    "file": "electric-1-5-bridge.mp3",
+    "source": "Bridge/1-5.wav",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 3.4,
+    "trim": 0.00129
    }
   }
  },
@@ -2663,6 +3479,22 @@
     "sourceMidi": 70,
     "cents": 2.4,
     "trim": 0.0004
+   },
+   "middle": {
+    "file": "electric-1-6-middle.mp3",
+    "source": "Middle/1-6.wav",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 4.6,
+    "trim": 0.00646
+   },
+   "bridge": {
+    "file": "electric-1-6-bridge.mp3",
+    "source": "Bridge/1-6.wav",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 3.2,
+    "trim": 0.00096
    }
   }
  },
@@ -2681,6 +3513,22 @@
     "sourceMidi": 71,
     "cents": 5.1,
     "trim": 0.00252
+   },
+   "middle": {
+    "file": "electric-1-7-middle.mp3",
+    "source": "Middle/1-7.wav",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 4.3,
+    "trim": 0.008
+   },
+   "bridge": {
+    "file": "electric-1-7-bridge.mp3",
+    "source": "Bridge/1-7.wav",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 3.1,
+    "trim": 0.00171
    }
   }
  },
@@ -2699,6 +3547,22 @@
     "sourceMidi": 72,
     "cents": 5.7,
     "trim": 0.00219
+   },
+   "middle": {
+    "file": "electric-1-8-middle.mp3",
+    "source": "Middle/1-8.wav",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 5.8,
+    "trim": 0.00675
+   },
+   "bridge": {
+    "file": "electric-1-8-bridge.mp3",
+    "source": "Bridge/1-8.wav",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 2.8,
+    "trim": 0.00192
    }
   }
  },
@@ -2717,6 +3581,22 @@
     "sourceMidi": 73,
     "cents": -2.9,
     "trim": 0.00338
+   },
+   "middle": {
+    "file": "electric-1-9-middle.mp3",
+    "source": "Middle/1-9.wav",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 4.2,
+    "trim": 0.00758
+   },
+   "bridge": {
+    "file": "electric-1-9-bridge.mp3",
+    "source": "Bridge/1-9.wav",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 2.6,
+    "trim": 0.00479
    }
   }
  },
@@ -2735,6 +3615,22 @@
     "sourceMidi": 74,
     "cents": 1.6,
     "trim": 0.00267
+   },
+   "middle": {
+    "file": "electric-1-10-middle.mp3",
+    "source": "Middle/1-10.wav",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 3.0,
+    "trim": 0.00881
+   },
+   "bridge": {
+    "file": "electric-1-10-bridge.mp3",
+    "source": "Bridge/1-10.wav",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": -1.7,
+    "trim": 0.00092
    }
   }
  },
@@ -2753,6 +3649,22 @@
     "sourceMidi": 75,
     "cents": 3.8,
     "trim": 0.004
+   },
+   "middle": {
+    "file": "electric-1-11-middle.mp3",
+    "source": "Middle/1-11.wav",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 4.0,
+    "trim": 0.00477
+   },
+   "bridge": {
+    "file": "electric-1-11-bridge.mp3",
+    "source": "Bridge/1-11.wav",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 0.9,
+    "trim": 0.0
    }
   }
  },
@@ -2771,6 +3683,22 @@
     "sourceMidi": 76,
     "cents": 4.5,
     "trim": 8e-05
+   },
+   "middle": {
+    "file": "electric-1-12-middle.mp3",
+    "source": "Middle/1-12.wav",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 5.6,
+    "trim": 0.00738
+   },
+   "bridge": {
+    "file": "electric-1-12-bridge.mp3",
+    "source": "Bridge/1-12.wav",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 2.3,
+    "trim": 0.00265
    }
   }
  },
@@ -2789,6 +3717,22 @@
     "sourceMidi": 77,
     "cents": 0.7,
     "trim": 0.00167
+   },
+   "middle": {
+    "file": "electric-1-13-middle.mp3",
+    "source": "Middle/1-13.wav",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": 4.4,
+    "trim": 0.00752
+   },
+   "bridge": {
+    "file": "electric-1-13-bridge.mp3",
+    "source": "Bridge/1-13.wav",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": -2.9,
+    "trim": 0.00312
    }
   }
  },
@@ -2807,6 +3751,22 @@
     "sourceMidi": 78,
     "cents": 5.5,
     "trim": 0.00265
+   },
+   "middle": {
+    "file": "electric-1-14-middle.mp3",
+    "source": "Middle/1-14.wav",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": 2.5,
+    "trim": 0.00425
+   },
+   "bridge": {
+    "file": "electric-1-14-bridge.mp3",
+    "source": "Bridge/1-14.wav",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": 4.1,
+    "trim": 0.03062
    }
   }
  },
@@ -2881,6 +3841,134 @@
     "sourceMidi": 86,
     "cents": 6.3,
     "trim": 0.0
+   },
+   "middle": {
+    "file": "electric-1-15-middle.mp3",
+    "source": "Middle/1-15.wav",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": 5.4,
+    "trim": 0.00756
+   },
+   "bridge": {
+    "file": "electric-1-15-bridge.mp3",
+    "source": "Bridge/1-15.wav",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": 6.5,
+    "trim": 0.00485
+   },
+   "middle16": {
+    "file": "electric-1-16-middle.mp3",
+    "source": "Middle/1-16.wav",
+    "midi": 80,
+    "sourceMidi": 80,
+    "cents": 6.7,
+    "trim": 0.00583
+   },
+   "bridge16": {
+    "file": "electric-1-16-bridge.mp3",
+    "source": "Bridge/1-16.wav",
+    "midi": 80,
+    "sourceMidi": 80,
+    "cents": 6.4,
+    "trim": 0.00185
+   },
+   "middle17": {
+    "file": "electric-1-17-middle.mp3",
+    "source": "Middle/1-17.wav",
+    "midi": 81,
+    "sourceMidi": 81,
+    "cents": 1.2,
+    "trim": 0.007
+   },
+   "bridge17": {
+    "file": "electric-1-17-bridge.mp3",
+    "source": "Bridge/1-17.wav",
+    "midi": 81,
+    "sourceMidi": 81,
+    "cents": -3.0,
+    "trim": 0.00048
+   },
+   "middle18": {
+    "file": "electric-1-18-middle.mp3",
+    "source": "Middle/1-18.wav",
+    "midi": 82,
+    "sourceMidi": 82,
+    "cents": 3.9,
+    "trim": 0.00831
+   },
+   "bridge18": {
+    "file": "electric-1-18-bridge.mp3",
+    "source": "Bridge/1-18.wav",
+    "midi": 82,
+    "sourceMidi": 82,
+    "cents": 6.0,
+    "trim": 0.00204
+   },
+   "middle19": {
+    "file": "electric-1-19-middle.mp3",
+    "source": "Middle/1-19.wav",
+    "midi": 83,
+    "sourceMidi": 83,
+    "cents": 3.9,
+    "trim": 0.00648
+   },
+   "bridge19": {
+    "file": "electric-1-19-bridge.mp3",
+    "source": "Bridge/1-19.wav",
+    "midi": 83,
+    "sourceMidi": 83,
+    "cents": 5.4,
+    "trim": 0.00608
+   },
+   "middle20": {
+    "file": "electric-1-20-middle.mp3",
+    "source": "Middle/1-20.wav",
+    "midi": 84,
+    "sourceMidi": 84,
+    "cents": 4.3,
+    "trim": 0.00527
+   },
+   "bridge20": {
+    "file": "electric-1-20-bridge.mp3",
+    "source": "Bridge/1-20.wav",
+    "midi": 84,
+    "sourceMidi": 84,
+    "cents": 5.3,
+    "trim": 0.00338
+   },
+   "middle21": {
+    "file": "electric-1-21-middle.mp3",
+    "source": "Middle/1-21.wav",
+    "midi": 85,
+    "sourceMidi": 85,
+    "cents": 5.3,
+    "trim": 0.00435
+   },
+   "bridge21": {
+    "file": "electric-1-21-bridge.mp3",
+    "source": "Bridge/1-21.wav",
+    "midi": 85,
+    "sourceMidi": 85,
+    "cents": 8.5,
+    "trim": 0.00015
+   },
+   "middle22": {
+    "file": "electric-1-22-middle.mp3",
+    "source": "Middle/1-22.wav",
+    "midi": 86,
+    "sourceMidi": 86,
+    "cents": 4.8,
+    "trim": 0.00802
+   },
+   "bridge22": {
+    "file": "electric-1-22-bridge.mp3",
+    "source": "Bridge/1-22.wav",
+    "midi": 86,
+    "sourceMidi": 86,
+    "cents": 7.5,
+    "trim": 0.00333
    }
   }
  },
@@ -2899,6 +3987,22 @@
     "sourceMidi": 59,
     "cents": 2.1,
     "trim": 0.00198
+   },
+   "middle": {
+    "file": "electric-2-0-middle.mp3",
+    "source": "Middle/2-0.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 1.4,
+    "trim": 0.0
+   },
+   "bridge": {
+    "file": "electric-2-0-bridge.mp3",
+    "source": "Bridge/2-0.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 2.8,
+    "trim": 0.00169
    }
   }
  },
@@ -2917,6 +4021,22 @@
     "sourceMidi": 60,
     "cents": 7.2,
     "trim": 0.00296
+   },
+   "middle": {
+    "file": "electric-2-1-middle.mp3",
+    "source": "Middle/2-1.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 6.9,
+    "trim": 0.0031
+   },
+   "bridge": {
+    "file": "electric-2-1-bridge.mp3",
+    "source": "Bridge/2-1.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 9.3,
+    "trim": 0.00042
    }
   }
  },
@@ -2935,6 +4055,22 @@
     "sourceMidi": 61,
     "cents": 8.5,
     "trim": 0.00156
+   },
+   "middle": {
+    "file": "electric-2-2-middle.mp3",
+    "source": "Middle/2-2.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 5.0,
+    "trim": 0.00806
+   },
+   "bridge": {
+    "file": "electric-2-2-bridge.mp3",
+    "source": "Bridge/2-2.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 5.5,
+    "trim": 0.0
    }
   }
  },
@@ -2953,6 +4089,22 @@
     "sourceMidi": 62,
     "cents": 10.2,
     "trim": 0.00275
+   },
+   "middle": {
+    "file": "electric-2-3-middle.mp3",
+    "source": "Middle/2-3.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 4.7,
+    "trim": 0.00919
+   },
+   "bridge": {
+    "file": "electric-2-3-bridge.mp3",
+    "source": "Bridge/2-3.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 5.1,
+    "trim": 0.00231
    }
   }
  },
@@ -2971,6 +4123,22 @@
     "sourceMidi": 63,
     "cents": 9.9,
     "trim": 0.00044
+   },
+   "middle": {
+    "file": "electric-2-4-middle.mp3",
+    "source": "Middle/2-4.wav",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 5.2,
+    "trim": 0.00942
+   },
+   "bridge": {
+    "file": "electric-2-4-bridge.mp3",
+    "source": "Bridge/2-4.wav",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 5.3,
+    "trim": 0.00373
    }
   }
  },
@@ -2989,6 +4157,22 @@
     "sourceMidi": 64,
     "cents": 8.6,
     "trim": 0.00344
+   },
+   "middle": {
+    "file": "electric-2-5-middle.mp3",
+    "source": "Middle/2-5.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 3.3,
+    "trim": 0.00725
+   },
+   "bridge": {
+    "file": "electric-2-5-bridge.mp3",
+    "source": "Bridge/2-5.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 3.7,
+    "trim": 0.0
    }
   }
  },
@@ -3007,6 +4191,22 @@
     "sourceMidi": 65,
     "cents": 5.9,
     "trim": 0.00262
+   },
+   "middle": {
+    "file": "electric-2-6-middle.mp3",
+    "source": "Middle/2-6.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 3.9,
+    "trim": 0.00562
+   },
+   "bridge": {
+    "file": "electric-2-6-bridge.mp3",
+    "source": "Bridge/2-6.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 3.9,
+    "trim": 0.00131
    }
   }
  },
@@ -3025,6 +4225,22 @@
     "sourceMidi": 66,
     "cents": 6.9,
     "trim": 0.00075
+   },
+   "middle": {
+    "file": "electric-2-7-middle.mp3",
+    "source": "Middle/2-7.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 3.0,
+    "trim": 0.00554
+   },
+   "bridge": {
+    "file": "electric-2-7-bridge.mp3",
+    "source": "Bridge/2-7.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 3.3,
+    "trim": 0.00054
    }
   }
  },
@@ -3043,6 +4259,22 @@
     "sourceMidi": 67,
     "cents": 8.6,
     "trim": 0.00175
+   },
+   "middle": {
+    "file": "electric-2-8-middle.mp3",
+    "source": "Middle/2-8.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 4.1,
+    "trim": 0.00406
+   },
+   "bridge": {
+    "file": "electric-2-8-bridge.mp3",
+    "source": "Bridge/2-8.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 2.9,
+    "trim": 0.00248
    }
   }
  },
@@ -3061,6 +4293,22 @@
     "sourceMidi": 68,
     "cents": 5.6,
     "trim": 0.00181
+   },
+   "middle": {
+    "file": "electric-2-9-middle.mp3",
+    "source": "Middle/2-9.wav",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 6.1,
+    "trim": 0.00348
+   },
+   "bridge": {
+    "file": "electric-2-9-bridge.mp3",
+    "source": "Bridge/2-9.wav",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 1.6,
+    "trim": 0.00421
    }
   }
  },
@@ -3079,6 +4327,22 @@
     "sourceMidi": 69,
     "cents": 6.0,
     "trim": 0.00025
+   },
+   "middle": {
+    "file": "electric-2-10-middle.mp3",
+    "source": "Middle/2-10.wav",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 2.8,
+    "trim": 0.00238
+   },
+   "bridge": {
+    "file": "electric-2-10-bridge.mp3",
+    "source": "Bridge/2-10.wav",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 2.5,
+    "trim": 0.00219
    }
   }
  },
@@ -3097,6 +4361,22 @@
     "sourceMidi": 70,
     "cents": 3.9,
     "trim": 0.00338
+   },
+   "middle": {
+    "file": "electric-2-11-middle.mp3",
+    "source": "Middle/2-11.wav",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 3.1,
+    "trim": 0.00462
+   },
+   "bridge": {
+    "file": "electric-2-11-bridge.mp3",
+    "source": "Bridge/2-11.wav",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": -0.3,
+    "trim": 0.00144
    }
   }
  },
@@ -3115,6 +4395,22 @@
     "sourceMidi": 71,
     "cents": 13.5,
     "trim": 0.0026
+   },
+   "middle": {
+    "file": "electric-2-12-middle.mp3",
+    "source": "Middle/2-12.wav",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 4.2,
+    "trim": 0.00206
+   },
+   "bridge": {
+    "file": "electric-2-12-bridge.mp3",
+    "source": "Bridge/2-12.wav",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": -1.8,
+    "trim": 0.00229
    }
   }
  },
@@ -3133,6 +4429,22 @@
     "sourceMidi": 72,
     "cents": 3.9,
     "trim": 0.00152
+   },
+   "middle": {
+    "file": "electric-2-13-middle.mp3",
+    "source": "Middle/2-13.wav",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 2.0,
+    "trim": 0.00533
+   },
+   "bridge": {
+    "file": "electric-2-13-bridge.mp3",
+    "source": "Bridge/2-13.wav",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 4.2,
+    "trim": 0.00294
    }
   }
  },
@@ -3151,6 +4463,22 @@
     "sourceMidi": 73,
     "cents": -4.5,
     "trim": 0.00054
+   },
+   "middle": {
+    "file": "electric-2-14-middle.mp3",
+    "source": "Middle/2-14.wav",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 0.2,
+    "trim": 0.0091
+   },
+   "bridge": {
+    "file": "electric-2-14-bridge.mp3",
+    "source": "Bridge/2-14.wav",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 0.9,
+    "trim": 0.0
    }
   }
  },
@@ -3225,6 +4553,134 @@
     "sourceMidi": 81,
     "cents": 2.8,
     "trim": 0.00342
+   },
+   "middle": {
+    "file": "electric-2-15-middle.mp3",
+    "source": "Middle/2-15.wav",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 2.1,
+    "trim": 0.00483
+   },
+   "bridge": {
+    "file": "electric-2-15-bridge.mp3",
+    "source": "Bridge/2-15.wav",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 2.4,
+    "trim": 0.00129
+   },
+   "middle16": {
+    "file": "electric-2-16-middle.mp3",
+    "source": "Middle/2-16.wav",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 3.6,
+    "trim": 0.00604
+   },
+   "bridge16": {
+    "file": "electric-2-16-bridge.mp3",
+    "source": "Bridge/2-16.wav",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 0.8,
+    "trim": 0.00227
+   },
+   "middle17": {
+    "file": "electric-2-17-middle.mp3",
+    "source": "Middle/2-17.wav",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 2.9,
+    "trim": 0.00852
+   },
+   "bridge17": {
+    "file": "electric-2-17-bridge.mp3",
+    "source": "Bridge/2-17.wav",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 3.9,
+    "trim": 0.00071
+   },
+   "middle18": {
+    "file": "electric-2-18-middle.mp3",
+    "source": "Middle/2-18.wav",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": 0.1,
+    "trim": 0.00908
+   },
+   "bridge18": {
+    "file": "electric-2-18-bridge.mp3",
+    "source": "Bridge/2-18.wav",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": 2.1,
+    "trim": 0.00356
+   },
+   "middle19": {
+    "file": "electric-2-19-middle.mp3",
+    "source": "Middle/2-19.wav",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": 2.1,
+    "trim": 0.00798
+   },
+   "bridge19": {
+    "file": "electric-2-19-bridge.mp3",
+    "source": "Bridge/2-19.wav",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": 0.6,
+    "trim": 0.00306
+   },
+   "middle20": {
+    "file": "electric-2-20-middle.mp3",
+    "source": "Middle/2-20.wav",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": 4.0,
+    "trim": 0.00398
+   },
+   "bridge20": {
+    "file": "electric-2-20-bridge.mp3",
+    "source": "Bridge/2-20.wav",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": -0.6,
+    "trim": 0.00454
+   },
+   "middle21": {
+    "file": "electric-2-21-middle.mp3",
+    "source": "Middle/2-21.wav",
+    "midi": 80,
+    "sourceMidi": 80,
+    "cents": 1.8,
+    "trim": 0.00635
+   },
+   "bridge21": {
+    "file": "electric-2-21-bridge.mp3",
+    "source": "Bridge/2-21.wav",
+    "midi": 80,
+    "sourceMidi": 80,
+    "cents": -0.3,
+    "trim": 0.00065
+   },
+   "middle22": {
+    "file": "electric-2-22-middle.mp3",
+    "source": "Middle/2-22.wav",
+    "midi": 81,
+    "sourceMidi": 81,
+    "cents": 2.2,
+    "trim": 0.008
+   },
+   "bridge22": {
+    "file": "electric-2-22-bridge.mp3",
+    "source": "Bridge/2-22.wav",
+    "midi": 81,
+    "sourceMidi": 81,
+    "cents": 2.0,
+    "trim": 0.00054
    }
   }
  },
@@ -3243,6 +4699,22 @@
     "sourceMidi": 55,
     "cents": 5.7,
     "trim": 0.00012
+   },
+   "middle": {
+    "file": "electric-3-0-middle.mp3",
+    "source": "Middle/3-0.wav",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 1.1,
+    "trim": 0.0
+   },
+   "bridge": {
+    "file": "electric-3-0-bridge.mp3",
+    "source": "Bridge/3-0.wav",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 3.0,
+    "trim": 0.00315
    }
   }
  },
@@ -3261,6 +4733,22 @@
     "sourceMidi": 56,
     "cents": 14.2,
     "trim": 0.0016
+   },
+   "middle": {
+    "file": "electric-3-1-middle.mp3",
+    "source": "Middle/3-1.wav",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 7.6,
+    "trim": 0.004
+   },
+   "bridge": {
+    "file": "electric-3-1-bridge.mp3",
+    "source": "Bridge/3-1.wav",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 11.7,
+    "trim": 0.00394
    }
   }
  },
@@ -3279,6 +4767,22 @@
     "sourceMidi": 57,
     "cents": 11.8,
     "trim": 0.0
+   },
+   "middle": {
+    "file": "electric-3-2-middle.mp3",
+    "source": "Middle/3-2.wav",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 9.0,
+    "trim": 0.00673
+   },
+   "bridge": {
+    "file": "electric-3-2-bridge.mp3",
+    "source": "Bridge/3-2.wav",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 9.2,
+    "trim": 0.00025
    }
   }
  },
@@ -3297,6 +4801,22 @@
     "sourceMidi": 58,
     "cents": 12.2,
     "trim": 0.00373
+   },
+   "middle": {
+    "file": "electric-3-3-middle.mp3",
+    "source": "Middle/3-3.wav",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 9.4,
+    "trim": 0.00831
+   },
+   "bridge": {
+    "file": "electric-3-3-bridge.mp3",
+    "source": "Bridge/3-3.wav",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 14.7,
+    "trim": 0.0019
    }
   }
  },
@@ -3315,6 +4835,22 @@
     "sourceMidi": 59,
     "cents": 13.1,
     "trim": 0.0
+   },
+   "middle": {
+    "file": "electric-3-4-middle.mp3",
+    "source": "Middle/3-4.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 7.1,
+    "trim": 0.00392
+   },
+   "bridge": {
+    "file": "electric-3-4-bridge.mp3",
+    "source": "Bridge/3-4.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 7.1,
+    "trim": 0.00125
    }
   }
  },
@@ -3333,6 +4869,22 @@
     "sourceMidi": 60,
     "cents": 12.0,
     "trim": 0.0016
+   },
+   "middle": {
+    "file": "electric-3-5-middle.mp3",
+    "source": "Middle/3-5.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 7.7,
+    "trim": 0.00538
+   },
+   "bridge": {
+    "file": "electric-3-5-bridge.mp3",
+    "source": "Bridge/3-5.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 7.7,
+    "trim": 0.00267
    }
   }
  },
@@ -3351,6 +4903,22 @@
     "sourceMidi": 61,
     "cents": 9.6,
     "trim": 0.00106
+   },
+   "middle": {
+    "file": "electric-3-6-middle.mp3",
+    "source": "Middle/3-6.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 6.5,
+    "trim": 0.00806
+   },
+   "bridge": {
+    "file": "electric-3-6-bridge.mp3",
+    "source": "Bridge/3-6.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 5.5,
+    "trim": 0.00158
    }
   }
  },
@@ -3369,6 +4937,22 @@
     "sourceMidi": 62,
     "cents": 8.8,
     "trim": 2e-05
+   },
+   "middle": {
+    "file": "electric-3-7-middle.mp3",
+    "source": "Middle/3-7.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 7.1,
+    "trim": 0.00415
+   },
+   "bridge": {
+    "file": "electric-3-7-bridge.mp3",
+    "source": "Bridge/3-7.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 4.0,
+    "trim": 0.00092
    }
   }
  },
@@ -3387,6 +4971,22 @@
     "sourceMidi": 63,
     "cents": 9.6,
     "trim": 0.00175
+   },
+   "middle": {
+    "file": "electric-3-8-middle.mp3",
+    "source": "Middle/3-8.wav",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 7.0,
+    "trim": 0.0071
+   },
+   "bridge": {
+    "file": "electric-3-8-bridge.mp3",
+    "source": "Bridge/3-8.wav",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 1.9,
+    "trim": 0.0035
    }
   }
  },
@@ -3405,6 +5005,22 @@
     "sourceMidi": 64,
     "cents": 7.5,
     "trim": 0.001
+   },
+   "middle": {
+    "file": "electric-3-9-middle.mp3",
+    "source": "Middle/3-9.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 4.8,
+    "trim": 0.00815
+   },
+   "bridge": {
+    "file": "electric-3-9-bridge.mp3",
+    "source": "Bridge/3-9.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 5.5,
+    "trim": 0.00156
    }
   }
  },
@@ -3423,6 +5039,22 @@
     "sourceMidi": 65,
     "cents": 7.7,
     "trim": 0.00435
+   },
+   "middle": {
+    "file": "electric-3-10-middle.mp3",
+    "source": "Middle/3-10.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 4.1,
+    "trim": 0.00858
+   },
+   "bridge": {
+    "file": "electric-3-10-bridge.mp3",
+    "source": "Bridge/3-10.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 3.1,
+    "trim": 0.00248
    }
   }
  },
@@ -3441,6 +5073,22 @@
     "sourceMidi": 66,
     "cents": 7.0,
     "trim": 0.00121
+   },
+   "middle": {
+    "file": "electric-3-11-middle.mp3",
+    "source": "Middle/3-11.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 4.4,
+    "trim": 0.01006
+   },
+   "bridge": {
+    "file": "electric-3-11-bridge.mp3",
+    "source": "Bridge/3-11.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 2.3,
+    "trim": 0.0004
    }
   }
  },
@@ -3459,6 +5107,22 @@
     "sourceMidi": 67,
     "cents": 8.3,
     "trim": 0.00081
+   },
+   "middle": {
+    "file": "electric-3-12-middle.mp3",
+    "source": "Middle/3-12.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 4.7,
+    "trim": 0.00606
+   },
+   "bridge": {
+    "file": "electric-3-12-bridge.mp3",
+    "source": "Bridge/3-12.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 2.3,
+    "trim": 0.00277
    }
   }
  },
@@ -3477,6 +5141,22 @@
     "sourceMidi": 68,
     "cents": 6.2,
     "trim": 0.00162
+   },
+   "middle": {
+    "file": "electric-3-13-middle.mp3",
+    "source": "Middle/3-13.wav",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 3.9,
+    "trim": 0.00458
+   },
+   "bridge": {
+    "file": "electric-3-13-bridge.mp3",
+    "source": "Bridge/3-13.wav",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 4.3,
+    "trim": 0.00079
    }
   }
  },
@@ -3495,6 +5175,22 @@
     "sourceMidi": 69,
     "cents": 7.1,
     "trim": 0.00344
+   },
+   "middle": {
+    "file": "electric-3-14-middle.mp3",
+    "source": "Middle/3-14.wav",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 3.1,
+    "trim": 0.00742
+   },
+   "bridge": {
+    "file": "electric-3-14-bridge.mp3",
+    "source": "Bridge/3-14.wav",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 0.5,
+    "trim": 0.0015
    }
   }
  },
@@ -3569,6 +5265,134 @@
     "sourceMidi": 77,
     "cents": 8.2,
     "trim": 0.0
+   },
+   "middle": {
+    "file": "electric-3-15-middle.mp3",
+    "source": "Middle/3-15.wav",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 2.3,
+    "trim": 0.00904
+   },
+   "bridge": {
+    "file": "electric-3-15-bridge.mp3",
+    "source": "Bridge/3-15.wav",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 2.4,
+    "trim": 0.00427
+   },
+   "middle16": {
+    "file": "electric-3-16-middle.mp3",
+    "source": "Middle/3-16.wav",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 3.2,
+    "trim": 0.00123
+   },
+   "bridge16": {
+    "file": "electric-3-16-bridge.mp3",
+    "source": "Bridge/3-16.wav",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 3.4,
+    "trim": 0.00496
+   },
+   "middle17": {
+    "file": "electric-3-17-middle.mp3",
+    "source": "Middle/3-17.wav",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 5.6,
+    "trim": 0.00354
+   },
+   "bridge17": {
+    "file": "electric-3-17-bridge.mp3",
+    "source": "Bridge/3-17.wav",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 5.6,
+    "trim": 0.00348
+   },
+   "middle18": {
+    "file": "electric-3-18-middle.mp3",
+    "source": "Middle/3-18.wav",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 4.0,
+    "trim": 0.00927
+   },
+   "bridge18": {
+    "file": "electric-3-18-bridge.mp3",
+    "source": "Bridge/3-18.wav",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 6.5,
+    "trim": 0.00404
+   },
+   "middle19": {
+    "file": "electric-3-19-middle.mp3",
+    "source": "Middle/3-19.wav",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 5.0,
+    "trim": 0.00917
+   },
+   "bridge19": {
+    "file": "electric-3-19-bridge.mp3",
+    "source": "Bridge/3-19.wav",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 7.6,
+    "trim": 0.00454
+   },
+   "middle20": {
+    "file": "electric-3-20-middle.mp3",
+    "source": "Middle/3-20.wav",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 5.9,
+    "trim": 0.00642
+   },
+   "bridge20": {
+    "file": "electric-3-20-bridge.mp3",
+    "source": "Bridge/3-20.wav",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 3.6,
+    "trim": 0.00294
+   },
+   "middle21": {
+    "file": "electric-3-21-middle.mp3",
+    "source": "Middle/3-21.wav",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 8.1,
+    "trim": 0.00635
+   },
+   "bridge21": {
+    "file": "electric-3-21-bridge.mp3",
+    "source": "Bridge/3-21.wav",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 5.7,
+    "trim": 0.0
+   },
+   "middle22": {
+    "file": "electric-3-22-middle.mp3",
+    "source": "Middle/3-22.wav",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": 5.7,
+    "trim": 0.00829
+   },
+   "bridge22": {
+    "file": "electric-3-22-bridge.mp3",
+    "source": "Bridge/3-22.wav",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": 5.1,
+    "trim": 0.00402
    }
   }
  },
@@ -3587,6 +5411,22 @@
     "sourceMidi": 51,
     "cents": 14.4,
     "trim": 0.00223
+   },
+   "middle": {
+    "file": "electric-4-1-middle.mp3",
+    "source": "Middle/4-1.wav",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": 17.0,
+    "trim": 0.00581
+   },
+   "bridge": {
+    "file": "electric-4-1-bridge.mp3",
+    "source": "Bridge/4-1.wav",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": 10.1,
+    "trim": 0.00269
    }
   }
  },
@@ -3605,6 +5445,22 @@
     "sourceMidi": 52,
     "cents": 12.3,
     "trim": 0.00465
+   },
+   "middle": {
+    "file": "electric-4-2-middle.mp3",
+    "source": "Middle/4-2.wav",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": 15.3,
+    "trim": 0.00681
+   },
+   "bridge": {
+    "file": "electric-4-2-bridge.mp3",
+    "source": "Bridge/4-2.wav",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": 9.6,
+    "trim": 0.0
    }
   }
  },
@@ -3623,6 +5479,22 @@
     "sourceMidi": 53,
     "cents": 14.3,
     "trim": 0.00162
+   },
+   "middle": {
+    "file": "electric-4-3-middle.mp3",
+    "source": "Middle/4-3.wav",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": 14.8,
+    "trim": 0.00692
+   },
+   "bridge": {
+    "file": "electric-4-3-bridge.mp3",
+    "source": "Bridge/4-3.wav",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": 8.6,
+    "trim": 0.00229
    }
   }
  },
@@ -3641,6 +5513,22 @@
     "sourceMidi": 54,
     "cents": 12.7,
     "trim": 0.00179
+   },
+   "middle": {
+    "file": "electric-4-4-middle.mp3",
+    "source": "Middle/4-4.wav",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": 16.5,
+    "trim": 0.00677
+   },
+   "bridge": {
+    "file": "electric-4-4-bridge.mp3",
+    "source": "Bridge/4-4.wav",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": 8.8,
+    "trim": 0.00298
    }
   }
  },
@@ -3659,6 +5547,22 @@
     "sourceMidi": 55,
     "cents": 6.2,
     "trim": 0.00281
+   },
+   "middle": {
+    "file": "electric-4-5-middle.mp3",
+    "source": "Middle/4-5.wav",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 12.6,
+    "trim": 0.00942
+   },
+   "bridge": {
+    "file": "electric-4-5-bridge.mp3",
+    "source": "Bridge/4-5.wav",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 7.8,
+    "trim": 0.00396
    }
   }
  },
@@ -3677,6 +5581,22 @@
     "sourceMidi": 56,
     "cents": 4.6,
     "trim": 0.00662
+   },
+   "middle": {
+    "file": "electric-4-6-middle.mp3",
+    "source": "Middle/4-6.wav",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 11.0,
+    "trim": 0.0061
+   },
+   "bridge": {
+    "file": "electric-4-6-bridge.mp3",
+    "source": "Bridge/4-6.wav",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 6.0,
+    "trim": 0.00246
    }
   }
  },
@@ -3695,6 +5615,22 @@
     "sourceMidi": 57,
     "cents": 7.8,
     "trim": 0.00265
+   },
+   "middle": {
+    "file": "electric-4-7-middle.mp3",
+    "source": "Middle/4-7.wav",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 13.9,
+    "trim": 0.00812
+   },
+   "bridge": {
+    "file": "electric-4-7-bridge.mp3",
+    "source": "Bridge/4-7.wav",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 9.5,
+    "trim": 0.00442
    }
   }
  },
@@ -3713,6 +5649,22 @@
     "sourceMidi": 58,
     "cents": 11.4,
     "trim": 0.00158
+   },
+   "middle": {
+    "file": "electric-4-8-middle.mp3",
+    "source": "Middle/4-8.wav",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 17.4,
+    "trim": 0.01015
+   },
+   "bridge": {
+    "file": "electric-4-8-bridge.mp3",
+    "source": "Bridge/4-8.wav",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 5.8,
+    "trim": 0.00229
    }
   }
  },
@@ -3731,6 +5683,22 @@
     "sourceMidi": 59,
     "cents": 5.0,
     "trim": 0.00425
+   },
+   "middle": {
+    "file": "electric-4-9-middle.mp3",
+    "source": "Middle/4-9.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 13.6,
+    "trim": 0.00838
+   },
+   "bridge": {
+    "file": "electric-4-9-bridge.mp3",
+    "source": "Bridge/4-9.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 6.1,
+    "trim": 0.00398
    }
   }
  },
@@ -3749,6 +5717,22 @@
     "sourceMidi": 60,
     "cents": 2.8,
     "trim": 0.00375
+   },
+   "middle": {
+    "file": "electric-4-10-middle.mp3",
+    "source": "Middle/4-10.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 10.1,
+    "trim": 0.00667
+   },
+   "bridge": {
+    "file": "electric-4-10-bridge.mp3",
+    "source": "Bridge/4-10.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 2.2,
+    "trim": 0.00256
    }
   }
  },
@@ -3767,6 +5751,22 @@
     "sourceMidi": 61,
     "cents": 3.2,
     "trim": 0.00288
+   },
+   "middle": {
+    "file": "electric-4-11-middle.mp3",
+    "source": "Middle/4-11.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 8.8,
+    "trim": 0.00573
+   },
+   "bridge": {
+    "file": "electric-4-11-bridge.mp3",
+    "source": "Bridge/4-11.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 5.7,
+    "trim": 0.00404
    }
   }
  },
@@ -3785,6 +5785,22 @@
     "sourceMidi": 62,
     "cents": 8.0,
     "trim": 0.00431
+   },
+   "middle": {
+    "file": "electric-4-12-middle.mp3",
+    "source": "Middle/4-12.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 14.7,
+    "trim": 0.00727
+   },
+   "bridge": {
+    "file": "electric-4-12-bridge.mp3",
+    "source": "Bridge/4-12.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 8.3,
+    "trim": 0.00512
    }
   }
  },
@@ -3803,6 +5819,22 @@
     "sourceMidi": 63,
     "cents": 0.7,
     "trim": 0.00138
+   },
+   "middle": {
+    "file": "electric-4-13-middle.mp3",
+    "source": "Middle/4-13.wav",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 9.9,
+    "trim": 0.00933
+   },
+   "bridge": {
+    "file": "electric-4-13-bridge.mp3",
+    "source": "Bridge/4-13.wav",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 2.8,
+    "trim": 0.00398
    }
   }
  },
@@ -3821,6 +5853,22 @@
     "sourceMidi": 64,
     "cents": 2.0,
     "trim": 0.0034
+   },
+   "middle": {
+    "file": "electric-4-14-middle.mp3",
+    "source": "Middle/4-14.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 8.1,
+    "trim": 0.00275
+   },
+   "bridge": {
+    "file": "electric-4-14-bridge.mp3",
+    "source": "Bridge/4-14.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 0.4,
+    "trim": 0.0046
    }
   }
  },
@@ -3895,6 +5943,134 @@
     "sourceMidi": 72,
     "cents": 4.2,
     "trim": 0.0
+   },
+   "middle": {
+    "file": "electric-4-15-middle.mp3",
+    "source": "Middle/4-15.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 7.0,
+    "trim": 0.00308
+   },
+   "bridge": {
+    "file": "electric-4-15-bridge.mp3",
+    "source": "Bridge/4-15.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": -5.8,
+    "trim": 0.00412
+   },
+   "middle16": {
+    "file": "electric-4-16-middle.mp3",
+    "source": "Middle/4-16.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 14.7,
+    "trim": 0.00188
+   },
+   "bridge16": {
+    "file": "electric-4-16-bridge.mp3",
+    "source": "Bridge/4-16.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 4.4,
+    "trim": 0.00379
+   },
+   "middle17": {
+    "file": "electric-4-17-middle.mp3",
+    "source": "Middle/4-17.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 11.8,
+    "trim": 0.00731
+   },
+   "bridge17": {
+    "file": "electric-4-17-bridge.mp3",
+    "source": "Bridge/4-17.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 4.0,
+    "trim": 0.00602
+   },
+   "middle18": {
+    "file": "electric-4-18-middle.mp3",
+    "source": "Middle/4-18.wav",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 9.9,
+    "trim": 0.00685
+   },
+   "bridge18": {
+    "file": "electric-4-18-bridge.mp3",
+    "source": "Bridge/4-18.wav",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 2.4,
+    "trim": 0.00492
+   },
+   "middle19": {
+    "file": "electric-4-19-middle.mp3",
+    "source": "Middle/4-19.wav",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 13.1,
+    "trim": 0.00731
+   },
+   "bridge19": {
+    "file": "electric-4-19-bridge.mp3",
+    "source": "Bridge/4-19.wav",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 0.2,
+    "trim": 0.00196
+   },
+   "middle20": {
+    "file": "electric-4-20-middle.mp3",
+    "source": "Middle/4-20.wav",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 16.9,
+    "trim": 0.00708
+   },
+   "bridge20": {
+    "file": "electric-4-20-bridge.mp3",
+    "source": "Bridge/4-20.wav",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 6.7,
+    "trim": 0.00312
+   },
+   "middle21": {
+    "file": "electric-4-21-middle.mp3",
+    "source": "Middle/4-21.wav",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 6.4,
+    "trim": 0.00417
+   },
+   "bridge21": {
+    "file": "electric-4-21-bridge.mp3",
+    "source": "Bridge/4-21.wav",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 7.6,
+    "trim": 0.00383
+   },
+   "middle22": {
+    "file": "electric-4-22-middle.mp3",
+    "source": "Middle/4-22.wav",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 9.4,
+    "trim": 0.00698
+   },
+   "bridge22": {
+    "file": "electric-4-22-bridge.mp3",
+    "source": "Bridge/4-22.wav",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 4.7,
+    "trim": 0.00235
    }
   }
  },
@@ -3913,6 +6089,22 @@
     "sourceMidi": 45,
     "cents": 11.4,
     "trim": 0.00056
+   },
+   "middle": {
+    "file": "electric-5-0-middle.mp3",
+    "source": "Middle/5-0.wav",
+    "midi": 45,
+    "sourceMidi": 45,
+    "cents": 6.6,
+    "trim": 0.00117
+   },
+   "bridge": {
+    "file": "electric-5-0-bridge.mp3",
+    "source": "Bridge/5-0.wav",
+    "midi": 45,
+    "sourceMidi": 45,
+    "cents": 3.0,
+    "trim": 0.0015
    }
   }
  },
@@ -3931,6 +6123,22 @@
     "sourceMidi": 46,
     "cents": 10.8,
     "trim": 0.00217
+   },
+   "middle": {
+    "file": "electric-5-1-middle.mp3",
+    "source": "Middle/5-1.wav",
+    "midi": 46,
+    "sourceMidi": 46,
+    "cents": 11.2,
+    "trim": 0.00179
+   },
+   "bridge": {
+    "file": "electric-5-1-bridge.mp3",
+    "source": "Bridge/5-1.wav",
+    "midi": 46,
+    "sourceMidi": 46,
+    "cents": 9.6,
+    "trim": 0.00183
    }
   }
  },
@@ -3949,6 +6157,22 @@
     "sourceMidi": 47,
     "cents": 15.5,
     "trim": 0.0015
+   },
+   "middle": {
+    "file": "electric-5-2-middle.mp3",
+    "source": "Middle/5-2.wav",
+    "midi": 47,
+    "sourceMidi": 47,
+    "cents": 11.3,
+    "trim": 0.00152
+   },
+   "bridge": {
+    "file": "electric-5-2-bridge.mp3",
+    "source": "Bridge/5-2.wav",
+    "midi": 47,
+    "sourceMidi": 47,
+    "cents": 9.6,
+    "trim": 0.00379
    }
   }
  },
@@ -3967,6 +6191,22 @@
     "sourceMidi": 48,
     "cents": 8.3,
     "trim": 0.00142
+   },
+   "middle": {
+    "file": "electric-5-3-middle.mp3",
+    "source": "Middle/5-3.wav",
+    "midi": 48,
+    "sourceMidi": 48,
+    "cents": 11.7,
+    "trim": 0.00423
+   },
+   "bridge": {
+    "file": "electric-5-3-bridge.mp3",
+    "source": "Bridge/5-3.wav",
+    "midi": 48,
+    "sourceMidi": 48,
+    "cents": 8.3,
+    "trim": 0.00342
    }
   }
  },
@@ -3985,6 +6225,22 @@
     "sourceMidi": 49,
     "cents": 9.4,
     "trim": 0.00392
+   },
+   "middle": {
+    "file": "electric-5-4-middle.mp3",
+    "source": "Middle/5-4.wav",
+    "midi": 49,
+    "sourceMidi": 49,
+    "cents": 12.0,
+    "trim": 0.00244
+   },
+   "bridge": {
+    "file": "electric-5-4-bridge.mp3",
+    "source": "Bridge/5-4.wav",
+    "midi": 49,
+    "sourceMidi": 49,
+    "cents": 7.0,
+    "trim": 0.00302
    }
   }
  },
@@ -4003,6 +6259,22 @@
     "sourceMidi": 50,
     "cents": 7.9,
     "trim": 0.00502
+   },
+   "middle": {
+    "file": "electric-5-5-middle.mp3",
+    "source": "Middle/5-5.wav",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": 8.3,
+    "trim": 0.00169
+   },
+   "bridge": {
+    "file": "electric-5-5-bridge.mp3",
+    "source": "Bridge/5-5.wav",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": 3.5,
+    "trim": 0.0014
    }
   }
  },
@@ -4021,6 +6293,22 @@
     "sourceMidi": 51,
     "cents": 5.1,
     "trim": 0.00344
+   },
+   "middle": {
+    "file": "electric-5-6-middle.mp3",
+    "source": "Middle/5-6.wav",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": 9.4,
+    "trim": 0.00383
+   },
+   "bridge": {
+    "file": "electric-5-6-bridge.mp3",
+    "source": "Bridge/5-6.wav",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": 4.4,
+    "trim": 0.00306
    }
   }
  },
@@ -4039,6 +6327,22 @@
     "sourceMidi": 52,
     "cents": 9.8,
     "trim": 0.00208
+   },
+   "middle": {
+    "file": "electric-5-7-middle.mp3",
+    "source": "Middle/5-7.wav",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": 10.1,
+    "trim": 0.00544
+   },
+   "bridge": {
+    "file": "electric-5-7-bridge.mp3",
+    "source": "Bridge/5-7.wav",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": 5.4,
+    "trim": 0.00254
    }
   }
  },
@@ -4057,6 +6361,22 @@
     "sourceMidi": 53,
     "cents": 6.4,
     "trim": 0.00388
+   },
+   "middle": {
+    "file": "electric-5-8-middle.mp3",
+    "source": "Middle/5-8.wav",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": 12.1,
+    "trim": 0.0005
+   },
+   "bridge": {
+    "file": "electric-5-8-bridge.mp3",
+    "source": "Bridge/5-8.wav",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": 5.3,
+    "trim": 0.00167
    }
   }
  },
@@ -4075,6 +6395,22 @@
     "sourceMidi": 54,
     "cents": 8.8,
     "trim": 0.00483
+   },
+   "middle": {
+    "file": "electric-5-9-middle.mp3",
+    "source": "Middle/5-9.wav",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": 9.6,
+    "trim": 0.00254
+   },
+   "bridge": {
+    "file": "electric-5-9-bridge.mp3",
+    "source": "Bridge/5-9.wav",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": 3.9,
+    "trim": 0.00196
    }
   }
  },
@@ -4093,6 +6429,22 @@
     "sourceMidi": 55,
     "cents": 6.1,
     "trim": 0.00281
+   },
+   "middle": {
+    "file": "electric-5-10-middle.mp3",
+    "source": "Middle/5-10.wav",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 6.8,
+    "trim": 0.00471
+   },
+   "bridge": {
+    "file": "electric-5-10-bridge.mp3",
+    "source": "Bridge/5-10.wav",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 0.7,
+    "trim": 0.00206
    }
   }
  },
@@ -4111,6 +6463,22 @@
     "sourceMidi": 56,
     "cents": 1.8,
     "trim": 0.00498
+   },
+   "middle": {
+    "file": "electric-5-11-middle.mp3",
+    "source": "Middle/5-11.wav",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 7.4,
+    "trim": 0.00338
+   },
+   "bridge": {
+    "file": "electric-5-11-bridge.mp3",
+    "source": "Bridge/5-11.wav",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": -3.2,
+    "trim": 0.00375
    }
   }
  },
@@ -4129,6 +6497,22 @@
     "sourceMidi": 57,
     "cents": 3.4,
     "trim": 0.00298
+   },
+   "middle": {
+    "file": "electric-5-12-middle.mp3",
+    "source": "Middle/5-12.wav",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 12.4,
+    "trim": 0.00221
+   },
+   "bridge": {
+    "file": "electric-5-12-bridge.mp3",
+    "source": "Bridge/5-12.wav",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 4.2,
+    "trim": 0.00356
    }
   }
  },
@@ -4147,6 +6531,22 @@
     "sourceMidi": 58,
     "cents": 3.7,
     "trim": 0.00383
+   },
+   "middle": {
+    "file": "electric-5-13-middle.mp3",
+    "source": "Middle/5-13.wav",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 7.1,
+    "trim": 0.0015
+   },
+   "bridge": {
+    "file": "electric-5-13-bridge.mp3",
+    "source": "Bridge/5-13.wav",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 2.9,
+    "trim": 0.004
    }
   }
  },
@@ -4165,6 +6565,22 @@
     "sourceMidi": 59,
     "cents": -0.2,
     "trim": 0.00052
+   },
+   "middle": {
+    "file": "electric-5-14-middle.mp3",
+    "source": "Middle/5-14.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 5.9,
+    "trim": 0.00454
+   },
+   "bridge": {
+    "file": "electric-5-14-bridge.mp3",
+    "source": "Bridge/5-14.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 3.8,
+    "trim": 0.0
    }
   }
  },
@@ -4239,6 +6655,134 @@
     "sourceMidi": 67,
     "cents": 6.4,
     "trim": 0.00342
+   },
+   "middle": {
+    "file": "electric-5-15-middle.mp3",
+    "source": "Middle/5-15.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 8.4,
+    "trim": 0.00404
+   },
+   "bridge": {
+    "file": "electric-5-15-bridge.mp3",
+    "source": "Bridge/5-15.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 8.7,
+    "trim": 0.00171
+   },
+   "middle16": {
+    "file": "electric-5-16-middle.mp3",
+    "source": "Middle/5-16.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 12.5,
+    "trim": 0.00283
+   },
+   "bridge16": {
+    "file": "electric-5-16-bridge.mp3",
+    "source": "Bridge/5-16.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 3.0,
+    "trim": 0.00492
+   },
+   "middle17": {
+    "file": "electric-5-17-middle.mp3",
+    "source": "Middle/5-17.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 5.2,
+    "trim": 0.0031
+   },
+   "bridge17": {
+    "file": "electric-5-17-bridge.mp3",
+    "source": "Bridge/5-17.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 2.4,
+    "trim": 0.00285
+   },
+   "middle18": {
+    "file": "electric-5-18-middle.mp3",
+    "source": "Middle/5-18.wav",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 3.7,
+    "trim": 0.00142
+   },
+   "bridge18": {
+    "file": "electric-5-18-bridge.mp3",
+    "source": "Bridge/5-18.wav",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 4.3,
+    "trim": 0.00333
+   },
+   "middle19": {
+    "file": "electric-5-19-middle.mp3",
+    "source": "Middle/5-19.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 5.4,
+    "trim": 0.00144
+   },
+   "bridge19": {
+    "file": "electric-5-19-bridge.mp3",
+    "source": "Bridge/5-19.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 5.7,
+    "trim": 0.0026
+   },
+   "middle20": {
+    "file": "electric-5-20-middle.mp3",
+    "source": "Middle/5-20.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 19.8,
+    "trim": 0.00246
+   },
+   "bridge20": {
+    "file": "electric-5-20-bridge.mp3",
+    "source": "Bridge/5-20.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 3.1,
+    "trim": 0.00267
+   },
+   "middle21": {
+    "file": "electric-5-21-middle.mp3",
+    "source": "Middle/5-21.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 5.9,
+    "trim": 0.00133
+   },
+   "bridge21": {
+    "file": "electric-5-21-bridge.mp3",
+    "source": "Bridge/5-21.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 2.8,
+    "trim": 0.00319
+   },
+   "middle22": {
+    "file": "electric-5-22-middle.mp3",
+    "source": "Middle/5-22.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 1.1,
+    "trim": 0.00092
+   },
+   "bridge22": {
+    "file": "electric-5-22-bridge.mp3",
+    "source": "Bridge/5-22.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": -3.7,
+    "trim": 0.0039
    }
   }
  },
@@ -4257,6 +6801,22 @@
     "sourceMidi": 40,
     "cents": 5.4,
     "trim": 0.00217
+   },
+   "middle": {
+    "file": "electric-6-0-middle.mp3",
+    "source": "Middle/6-0.wav",
+    "midi": 40,
+    "sourceMidi": 40,
+    "cents": 6.3,
+    "trim": 0.0
+   },
+   "bridge": {
+    "file": "electric-6-0-bridge.mp3",
+    "source": "Bridge/6-0.wav",
+    "midi": 40,
+    "sourceMidi": 40,
+    "cents": 5.9,
+    "trim": 0.0
    }
   }
  },
@@ -4275,6 +6835,22 @@
     "sourceMidi": 41,
     "cents": 11.6,
     "trim": 0.00217
+   },
+   "middle": {
+    "file": "electric-6-1-middle.mp3",
+    "source": "Middle/6-1.wav",
+    "midi": 41,
+    "sourceMidi": 41,
+    "cents": 12.1,
+    "trim": 0.00085
+   },
+   "bridge": {
+    "file": "electric-6-1-bridge.mp3",
+    "source": "Bridge/6-1.wav",
+    "midi": 41,
+    "sourceMidi": 41,
+    "cents": 7.5,
+    "trim": 0.00288
    }
   }
  },
@@ -4293,6 +6869,22 @@
     "sourceMidi": 42,
     "cents": 17.8,
     "trim": 0.00296
+   },
+   "middle": {
+    "file": "electric-6-2-middle.mp3",
+    "source": "Middle/6-2.wav",
+    "midi": 42,
+    "sourceMidi": 42,
+    "cents": 10.3,
+    "trim": 0.00027
+   },
+   "bridge": {
+    "file": "electric-6-2-bridge.mp3",
+    "source": "Bridge/6-2.wav",
+    "midi": 42,
+    "sourceMidi": 42,
+    "cents": 6.1,
+    "trim": 0.00427
    }
   }
  },
@@ -4311,6 +6903,22 @@
     "sourceMidi": 43,
     "cents": 11.6,
     "trim": 0.00298
+   },
+   "middle": {
+    "file": "electric-6-3-middle.mp3",
+    "source": "Middle/6-3.wav",
+    "midi": 43,
+    "sourceMidi": 43,
+    "cents": 7.7,
+    "trim": 0.00183
+   },
+   "bridge": {
+    "file": "electric-6-3-bridge.mp3",
+    "source": "Bridge/6-3.wav",
+    "midi": 43,
+    "sourceMidi": 43,
+    "cents": 8.5,
+    "trim": 0.0004
    }
   }
  },
@@ -4329,6 +6937,22 @@
     "sourceMidi": 44,
     "cents": 14.1,
     "trim": 0.00102
+   },
+   "middle": {
+    "file": "electric-6-4-middle.mp3",
+    "source": "Middle/6-4.wav",
+    "midi": 44,
+    "sourceMidi": 44,
+    "cents": 13.1,
+    "trim": 0.00171
+   },
+   "bridge": {
+    "file": "electric-6-4-bridge.mp3",
+    "source": "Bridge/6-4.wav",
+    "midi": 44,
+    "sourceMidi": 44,
+    "cents": 5.5,
+    "trim": 0.0
    }
   }
  },
@@ -4347,6 +6971,22 @@
     "sourceMidi": 45,
     "cents": 5.7,
     "trim": 0.00121
+   },
+   "middle": {
+    "file": "electric-6-5-middle.mp3",
+    "source": "Middle/6-5.wav",
+    "midi": 45,
+    "sourceMidi": 45,
+    "cents": 9.8,
+    "trim": 0.0
+   },
+   "bridge": {
+    "file": "electric-6-5-bridge.mp3",
+    "source": "Bridge/6-5.wav",
+    "midi": 45,
+    "sourceMidi": 45,
+    "cents": 4.9,
+    "trim": 0.00233
    }
   }
  },
@@ -4365,6 +7005,22 @@
     "sourceMidi": 46,
     "cents": 8.4,
     "trim": 0.00479
+   },
+   "middle": {
+    "file": "electric-6-6-middle.mp3",
+    "source": "Middle/6-6.wav",
+    "midi": 46,
+    "sourceMidi": 46,
+    "cents": 8.7,
+    "trim": 0.00198
+   },
+   "bridge": {
+    "file": "electric-6-6-bridge.mp3",
+    "source": "Bridge/6-6.wav",
+    "midi": 46,
+    "sourceMidi": 46,
+    "cents": 6.2,
+    "trim": 0.00235
    }
   }
  },
@@ -4383,6 +7039,22 @@
     "sourceMidi": 47,
     "cents": 9.7,
     "trim": 0.003
+   },
+   "middle": {
+    "file": "electric-6-7-middle.mp3",
+    "source": "Middle/6-7.wav",
+    "midi": 47,
+    "sourceMidi": 47,
+    "cents": 8.6,
+    "trim": 0.0
+   },
+   "bridge": {
+    "file": "electric-6-7-bridge.mp3",
+    "source": "Bridge/6-7.wav",
+    "midi": 47,
+    "sourceMidi": 47,
+    "cents": 7.6,
+    "trim": 0.00121
    }
   }
  },
@@ -4401,6 +7073,22 @@
     "sourceMidi": 48,
     "cents": 7.7,
     "trim": 0.00033
+   },
+   "middle": {
+    "file": "electric-6-8-middle.mp3",
+    "source": "Middle/6-8.wav",
+    "midi": 48,
+    "sourceMidi": 48,
+    "cents": 11.9,
+    "trim": 0.00402
+   },
+   "bridge": {
+    "file": "electric-6-8-bridge.mp3",
+    "source": "Bridge/6-8.wav",
+    "midi": 48,
+    "sourceMidi": 48,
+    "cents": 5.8,
+    "trim": 0.00275
    }
   }
  },
@@ -4419,6 +7107,22 @@
     "sourceMidi": 50,
     "cents": 6.1,
     "trim": 0.00238
+   },
+   "middle": {
+    "file": "electric-6-9-middle.mp3",
+    "source": "Middle/6-9.wav",
+    "midi": 49,
+    "sourceMidi": 49,
+    "cents": 13.3,
+    "trim": 0.00204
+   },
+   "bridge": {
+    "file": "electric-6-9-bridge.mp3",
+    "source": "Bridge/6-9.wav",
+    "midi": 49,
+    "sourceMidi": 49,
+    "cents": 10.9,
+    "trim": 0.00285
    }
   }
  },
@@ -4437,6 +7141,22 @@
     "sourceMidi": 50,
     "cents": 11.7,
     "trim": 0.00073
+   },
+   "middle": {
+    "file": "electric-6-10-middle.mp3",
+    "source": "Middle/6-10.wav",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": 5.0,
+    "trim": 0.00296
+   },
+   "bridge": {
+    "file": "electric-6-10-bridge.mp3",
+    "source": "Bridge/6-10.wav",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": 7.7,
+    "trim": 0.00171
    }
   }
  },
@@ -4455,6 +7175,22 @@
     "sourceMidi": 51,
     "cents": 8.4,
     "trim": 0.00073
+   },
+   "middle": {
+    "file": "electric-6-11-middle.mp3",
+    "source": "Middle/6-11.wav",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": 8.8,
+    "trim": 0.00442
+   },
+   "bridge": {
+    "file": "electric-6-11-bridge.mp3",
+    "source": "Bridge/6-11.wav",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": 6.2,
+    "trim": 0.00067
    }
   }
  },
@@ -4473,6 +7209,22 @@
     "sourceMidi": 52,
     "cents": 6.6,
     "trim": 0.00402
+   },
+   "middle": {
+    "file": "electric-6-12-middle.mp3",
+    "source": "Middle/6-12.wav",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": 12.3,
+    "trim": 0.00102
+   },
+   "bridge": {
+    "file": "electric-6-12-bridge.mp3",
+    "source": "Bridge/6-12.wav",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": 7.5,
+    "trim": 0.00329
    }
   }
  },
@@ -4491,6 +7243,22 @@
     "sourceMidi": 53,
     "cents": 4.7,
     "trim": 0.00196
+   },
+   "middle": {
+    "file": "electric-6-13-middle.mp3",
+    "source": "Middle/6-13.wav",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": 4.7,
+    "trim": 0.00127
+   },
+   "bridge": {
+    "file": "electric-6-13-bridge.mp3",
+    "source": "Bridge/6-13.wav",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": 7.6,
+    "trim": 0.00423
    }
   }
  },
@@ -4509,6 +7277,22 @@
     "sourceMidi": 54,
     "cents": 2.4,
     "trim": 0.00356
+   },
+   "middle": {
+    "file": "electric-6-14-middle.mp3",
+    "source": "Middle/6-14.wav",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": 5.7,
+    "trim": 0.00223
+   },
+   "bridge": {
+    "file": "electric-6-14-bridge.mp3",
+    "source": "Bridge/6-14.wav",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": 4.8,
+    "trim": 0.00233
    }
   }
  },
@@ -4583,6 +7367,134 @@
     "sourceMidi": 62,
     "cents": 11.4,
     "trim": 0.00498
+   },
+   "middle": {
+    "file": "electric-6-15-middle.mp3",
+    "source": "Middle/6-15.wav",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 8.2,
+    "trim": 0.00358
+   },
+   "bridge": {
+    "file": "electric-6-15-bridge.mp3",
+    "source": "Bridge/6-15.wav",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": -0.3,
+    "trim": 0.0
+   },
+   "middle16": {
+    "file": "electric-6-16-middle.mp3",
+    "source": "Middle/6-16.wav",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 11.3,
+    "trim": 0.00208
+   },
+   "bridge16": {
+    "file": "electric-6-16-bridge.mp3",
+    "source": "Bridge/6-16.wav",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 13.0,
+    "trim": 0.00262
+   },
+   "middle17": {
+    "file": "electric-6-17-middle.mp3",
+    "source": "Middle/6-17.wav",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 4.4,
+    "trim": 0.00446
+   },
+   "bridge17": {
+    "file": "electric-6-17-bridge.mp3",
+    "source": "Bridge/6-17.wav",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 4.9,
+    "trim": 0.00058
+   },
+   "middle18": {
+    "file": "electric-6-18-middle.mp3",
+    "source": "Middle/6-18.wav",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 9.2,
+    "trim": 0.00281
+   },
+   "bridge18": {
+    "file": "electric-6-18-bridge.mp3",
+    "source": "Bridge/6-18.wav",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 1.8,
+    "trim": 0.0024
+   },
+   "middle19": {
+    "file": "electric-6-19-middle.mp3",
+    "source": "Middle/6-19.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 1.4,
+    "trim": 0.00165
+   },
+   "bridge19": {
+    "file": "electric-6-19-bridge.mp3",
+    "source": "Bridge/6-19.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 1.8,
+    "trim": 0.00129
+   },
+   "middle20": {
+    "file": "electric-6-20-middle.mp3",
+    "source": "Middle/6-20.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 7.1,
+    "trim": 0.00127
+   },
+   "bridge20": {
+    "file": "electric-6-20-bridge.mp3",
+    "source": "Bridge/6-20.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 1.0,
+    "trim": 0.0039
+   },
+   "middle21": {
+    "file": "electric-6-21-middle.mp3",
+    "source": "Middle/6-21.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 14.1,
+    "trim": 0.00035
+   },
+   "bridge21": {
+    "file": "electric-6-21-bridge.mp3",
+    "source": "Bridge/6-21.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 6.5,
+    "trim": 0.00246
+   },
+   "middle22": {
+    "file": "electric-6-22-middle.mp3",
+    "source": "Middle/6-22.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 14.8,
+    "trim": 0.00202
+   },
+   "bridge22": {
+    "file": "electric-6-22-bridge.mp3",
+    "source": "Bridge/6-22.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 14.3,
+    "trim": 0.00246
    }
   }
  },
@@ -4601,6 +7513,22 @@
     "sourceMidi": 50,
     "cents": 7.0,
     "trim": 0.0025
+   },
+   "middle": {
+    "file": "electric-4-0-middle.mp3",
+    "source": "Middle/4-0.wav",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": 11.7,
+    "trim": 0.00777
+   },
+   "bridge": {
+    "file": "electric-4-0-bridge.mp3",
+    "source": "Bridge/4-0.wav",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": 6.7,
+    "trim": 0.00102
    }
   }
  }

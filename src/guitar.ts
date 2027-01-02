@@ -147,7 +147,7 @@ export {
   crossed,
 } from './music.ts'
 export { createMidiInput, type MidiOptions } from './midi.ts'
-export const version = '3.21.1'
+export const version = '3.23.0'
 export type GuitarEvent =
   | { type: 'time'; clock: ClockState }
   | { type: 'position'; string: number; fret: number; midi: number }
@@ -1750,7 +1750,9 @@ export async function createGuitar(
         return id
       },
       progressive: automatic || !!decorate,
-      slowFrames: () => slowDraws >= 2,
+      // A single long shader compilation can be followed by a cheap draw
+      // before Play. Keep that evidence until the renderer has settled.
+      slowFrames: () => slowDraws >= 2 || recentDraw > 500,
       // WebGL shader compilation can block the first paint before two
       // consecutive slow draws trigger full buffering.
       warmupMs: () =>

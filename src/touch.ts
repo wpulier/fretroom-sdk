@@ -9,7 +9,17 @@ export type Excitation = {
   string: number
   fret: number
   hz: number
+  take?: number
+  motion?: {
+    fret: Float32Array
+    cents: Float32Array
+    root: number
+    duration: number
+  }
   remaining?: number
+  phase?: number
+  /** Elapsed audible seconds. Separate from position within the sample. */
+  age?: number
   openPitches?: readonly number[]
   velocity: number
   technique?: string
@@ -303,14 +313,33 @@ export function excitation(e: Excitation) {
         ((acoustic ? 645 : 648) * 2 ** (-e.fret / 12)),
   )
   const energy = unit(e.remaining ?? 0)
+  // Striking a string moving towards the blade loads the contact more
+  // than catching up with it. The short transient varies with displacement,
+  // independently of the authored velocity and tuning.
+  const approach =
+    e.phase === undefined
+      ? 0
+      : Math.cos(2 * Math.PI * e.phase) *
+        energy *
+        (e.direction === 'up' ? -1 : 1)
   const impact =
     v *
     (legato
       ? 0.76 + 0.21 * energy
       : attackFactor(e.player, e.direction, speed, e.depth) *
-        (1 - 0.065 * energy))
+        (1 - 0.065 * energy + 0.036 * approach))
+  // A short return stroke releases the wire close to the blade tip.
+  // A loaded stroke pulls farther before slipping. This difference in
+  // transfer happens before the amplifier compresses the loudest notes.
+  const transfer =
+    acoustic || muted || legato || finger ? 1 :
+      Math.min(
+        1.14,
+        Math.pow(v / 0.82, 0.58) *
+          Math.pow(speed, e.technique === 'pluck' && speed < 1 ? 1.28 : 0.47),
+      )
   const amplitude =
-    impact * (muted ? 0.14 + 0.19 * pressure : 0.86 + 0.14 * pressure)
+    transfer * impact * (muted ? 0.14 + 0.19 * pressure : 0.86 + 0.14 * pressure)
   // The pad rolls off more gradually on a light stroke. A fast, shallow
   // blade has less give. The attack changes without delaying the note or
   // applying release energy a second time to the level.
@@ -333,6 +362,7 @@ export function excitation(e: Excitation) {
         (1450 + 13800 * Math.pow(edge, 2.2) + 4300 * v) *
           (legato ? 0.51 : finger ? (e.player === 'thumb' ? 0.39 : 0.61) : 1) *
           (e.direction === 'up' ? 1.09 : 1) *
+          (1 + 0.14 * approach) *
           (0.46 + 0.54 * v) *
           Math.sqrt(speed) *
           bite,
@@ -351,6 +381,7 @@ export function excitation(e: Excitation) {
         ? Math.min(palmDecay, naturalDecay)
         : naturalDecay,
     edge,
+    approach,
   }
 }
 
@@ -363,20 +394,31 @@ export const fades = { struck: 0.009, lifted: 0.03, laid: 0.045, last: 0.28 }
 /** Shape one dry voice in a host-owned AudioContext or OfflineAudioContext.
  * Connect the returned node to the host mix. No destination is opened here.
  */
-export function voiceTone(source: AudioNode, e: Excitation, at: number, pickup = false) {
+export function voiceTone(
+  source: AudioNode,
+  e: Excitation,
+  at: number,
+  pickup = false,
+) {
   const ctx = source.context
-  const { cutoff, edge } = excitation(e)
+  const { cutoff, edge, approach } = excitation(e)
   const filter = ctx.createBiquadFilter()
   filter.type = 'lowpass'
   filter.Q.value = -3
   const peak = Math.min(ctx.sampleRate * 0.46, cutoff)
-  filter.frequency.setValueAtTime(peak, at)
   const heel = e.technique === 'palmMute' && e.contact !== 'touch'
-  filter.frequency.setTargetAtTime(
-    peak * (heel ? 0.43 : 0.68),
-    at + 0.019,
-    heel ? 0.078 : 0.115,
-  )
+  const age = e.age ?? 0
+  const close = heel ? 0.078 : 0.115
+  const end = peak * (heel ? 0.43 : 0.68)
+  const contour = (
+    age: number,
+    start: number,
+    end: number,
+    delay: number,
+    tau: number,
+  ) => end + (start - end) * Math.exp(-Math.max(0, age - delay) / tau)
+  filter.frequency.setValueAtTime(contour(age, peak, end, 0.019, close), at)
+  filter.frequency.setTargetAtTime(end, at + Math.max(0, 0.019 - age), close)
   if (pickup) {
     // A rake across a stopped string mostly transmits the blade noise.
     // For fretted notes the leading edge is brighter on the upstroke.
@@ -393,8 +435,10 @@ export function voiceTone(source: AudioNode, e: Excitation, at: number, pickup =
       const bite = legato ? -7 : blade ? (e.direction === 'up' ? 3 : 0) : -3
       transient.type = 'highshelf'
       transient.frequency.value = Math.min(2000, Math.max(700, e.hz * 1.8))
-      transient.gain.setValueAtTime(bite + 9 * (e.velocity - 0.74), at)
-      transient.gain.setTargetAtTime(-1.5, at + 0.014, legato ? 0.08 : 0.035)
+      const slope = legato ? 0.08 : 0.035
+      const start = bite + 12 * (e.velocity - 0.74) + 3.5 * approach
+      transient.gain.setValueAtTime(contour(age, start, -1.5, 0.014, slope), at)
+      transient.gain.setTargetAtTime(-1.5, at + Math.max(0, 0.014 - age), slope)
     }
     source.connect(transient).connect(filter)
   } else source.connect(filter)

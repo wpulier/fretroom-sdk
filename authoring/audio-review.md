@@ -2,6 +2,8 @@
 
 The production question is whether an unfamiliar, ordinary tab sounds like a skilled guitarist on its first play. Keep the input and the recording separate. Authoring, fingering, touch, the mixer and the live scheduler never receive the reference. A cue file can diagnose tone, release and playback fidelity. It does not test automatic interpretation.
 
+Use the [48-work protocol](performance-review.md) to freeze the repertoire, run each work and prepare release evidence.
+
 ## Run the bench
 
 Use Node 24, Chromium, FFmpeg, Python 3, NumPy and SciPy. Work outside the site, downloads, repository and synced folders. Do not put client recordings or derived performances in tests. Each run needs a fresh output directory with an existing private parent.

@@ -29,6 +29,9 @@ const seq = score(
 )
 const sound = {
   unlock() {},
+  sample(kind, string, fret, velocity, take) {
+    return { file: [kind, string, fret, velocity, take].join(':') }
+  },
   get now() {
     return clock
   },
@@ -218,6 +221,47 @@ for (const options of [
 console.log(
   'PASS long one-shot budget, small memory, practice speed and streaming recovery',
 )
+
+// The GPU can stall for longer than the streaming lookahead. Three
+// returns to each of 32 positions fit a short take, but the same samples
+// together with a long stereo render would exceed the combined budget.
+for (const [duration, count, expected] of [
+  [36000, 96, true],
+  [36000, 97, false],
+  [152000, 96, false],
+]) {
+  const voices = Array.from({ length: count }, (_, i) => ({
+    ...seq.voices[0],
+    s: 1 + Math.floor(i / 33),
+    f: Math.floor(i / 3) % 11,
+    velocity: [0.5, 0.8, 1][i % 3],
+    at: i * 300,
+    end: i * 300 + 250,
+  }))
+  let mixed = false
+  const bank = new Map()
+  const test = transport({ ...seq, duration, voices }, {
+    sound: {
+      ...sound, bank,
+      async load(k, s, f, decoder, v, take) {
+        bank.set(sound.sample(k, s, f, v, take).file, true)
+      },
+      note() {}, stop() {},
+    },
+    progressive: true,
+    largeBuffer: true,
+    slowFrames: () => true,
+    guard() {}, render() {}, claim: (cancel) => cancel(),
+  })
+  test.loopBuffer = async () => {
+    mixed = true
+    return { duration: duration / 1000 }
+  }
+  await test.play(0)
+  assert.equal(mixed, expected)
+  test.pause()
+}
+console.log('PASS dense short takes and decoded velocity layer limits')
 
 // The screen is still at zero while Web Audio has already played 320 ms.
 // A hand change uses the latter and never runs ahead of an unscheduled note.

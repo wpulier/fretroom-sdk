@@ -49,6 +49,43 @@ console.log(
 {
   const { timeline } = await import('../src/program.ts')
   const { offsetForBend } = await import('../src/performance.ts')
+  // A bend release can lead directly into vibrato on the same contact.
+  // Check other positions and rates, with and without intervening cues.
+  for (const [s, fret, hz, depth] of [[1, 8, 4.3, 0.45], [3, 11, 6, 0.68]]) {
+    const program = (extra = [], delay = 12, fall = 130) => {
+      const on = 400 + fall + delay
+      const frets = [6, 5, 4, 3, 2, 1].map(n => n === s ? fret : null)
+      const seq = timeline({ ...initial(), instrument: 'electric' }, [
+        { at: 0, set: { frets, fingers: { [s]: 3 } } },
+        { at: 200, set: { bends: { [s]: 1.5 } } },
+        { at: 400, set: { bends: { [s]: 1.5 } } },
+        { at: 400 + fall, set: { bends: { [s]: 0 } }, ease: 'smooth' },
+        { at: on, set: { vibrato: { [s]: { depth, hz } } } },
+        { at: on + 1400, set: { vibrato: {} } },
+        { at: on + 1600, set: {} },
+        ...extra,
+      ].sort((a, b) => a.at - b.at), specs)
+      return ms => seq.sample(on + ms).bends[s] ?? 0
+    }
+    const play = program()
+    const camera = program([{ at: 465, set: { camera: { zoom: 1.2 } } }])
+    const rested = program([], 550)
+    const reattacked = program([{ at: 535, actions: [{ type: 'pluck', string: s }] }])
+    const muted = program([{ at: 535, actions: [{ type: 'mute' }] }])
+    const slow = program([], 12, 1100)
+    const peak = (n) => ((n + 0.5) * 1000) / hz
+    assert.ok(play(peak(0)) > 0.9 * depth, 'the first swing carries the bend release')
+    assert.ok(play(peak(3)) < 0.82 * depth, 'the fretting hand relaxes')
+    for (const t of [1399, 0, 2, 1400, 478, 286, 108, 1200]) {
+      assert.equal(play(t), camera(t))
+      assert.equal(reattacked(t), rested(t))
+      assert.equal(muted(t), rested(t))
+      assert.equal(slow(t), rested(t))
+    }
+    assert.equal(play(0), 0)
+    assert.equal(play(1400), 0)
+    for (let t = 0; t < 1400; t += 2) assert.ok(play(t) >= 0 && play(t) <= depth)
+  }
   let worst = 0
   for (const spec of Object.values(specs))
     for (const [s, fret] of [

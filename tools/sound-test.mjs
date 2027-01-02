@@ -148,6 +148,7 @@ try {
             v.recording ?? v.f,
             undefined,
             v.release?.intensity ?? v.velocity,
+            v.take,
           ),
         ),
       )
@@ -365,11 +366,11 @@ try {
         })
       }
       let sustain
-      if (entry.file.endsWith('-pickup.mp3')) {
+      if (/-(pickup|middle|bridge)\.mp3$/.test(entry.file)) {
         const first = partials(35), mid = partials(300), late = partials(830)
         const loss = (y) => 20 * Math.log10(Math.hypot(...first) / Math.hypot(...y))
         const weak = (y) => y[0] < Math.max(...y.slice(1))
-        sustain = { mid: loss(mid), late: loss(late), weak: weak(mid), faded: weak(late) }
+        sustain = { position: entry.file.split('-').at(-1), mid: loss(mid), late: loss(late), weak: weak(mid), faded: weak(late) }
       }
       let best = 0
       let off = 0
@@ -394,27 +395,29 @@ try {
     }
     return out
   })
-  assert.equal(recordings.length, 522)
-  assert.equal(recordings.filter(r => r.key.startsWith('acoustic:')).length, 288)
+  assert.equal(recordings.length, 888)
+  assert.equal(recordings.filter(r => r.key.startsWith('acoustic:')).length, 378)
   assert.ok(recordings.every(r => Number.isFinite(r.off)))
-  const pickup = recordings.flatMap((r) => r.sustain ?? [])
-  assert.equal(pickup.length, 138)
-  const percentile = (key, p) =>
-    pickup.map((r) => r[key]).sort((a, b) => a - b)[Math.floor(p * pickup.length)]
-  const weak = pickup.filter((r) => r.weak).length
-  const faded = pickup.filter((r) => r.faded).length
-  console.log('Pickup bank, median decay at 300 and 830 ms in dB, weak fundamentals',
-    percentile('mid', 0.5), percentile('late', 0.5), weak, faded)
-  assert.ok(pickup.every((r) => Number.isFinite(r.mid) && Number.isFinite(r.late)))
-  assert.ok(percentile('mid', 0.5) < 2.5 && percentile('late', 0.95) < 8)
-  assert.ok(percentile('late', 0.05) > 1, 'sustain must still decay')
-  assert.ok(weak <= 3 && faded <= 7, 'an overtone took over the held note')
+  for (const position of ['pickup.mp3', 'middle.mp3', 'bridge.mp3']) {
+    const pickup = recordings.flatMap((r) => r.sustain?.position === position ? [r.sustain] : [])
+    assert.equal(pickup.length, 138)
+    const percentile = (key, p) =>
+      pickup.map((r) => r[key]).sort((a, b) => a - b)[Math.floor(p * pickup.length)]
+    const weak = pickup.filter((r) => r.weak).length
+    const faded = pickup.filter((r) => r.faded).length
+    console.log(position, 'Pickup bank, median decay at 300 and 830 ms in dB, weak fundamentals',
+      percentile('mid', 0.5), percentile('late', 0.5), weak, faded)
+    assert.ok(pickup.every((r) => Number.isFinite(r.mid) && Number.isFinite(r.late)))
+    assert.ok(percentile('mid', 0.5) < 2.5 && percentile('late', 0.95) < 8)
+    assert.ok(percentile('late', 0.05) > 1, 'sustain must still decay')
+    assert.ok(weak <= 3 && faded <= 7, 'an overtone took over the held note')
+  }
   const late = recordings.filter((r) => !(r.start < 10))
   const sour = recordings.filter((r) => Math.abs(r.off) > 12)
   const strat = recordings.filter((r) => r.high !== undefined)
   const mean = strat.reduce((a, r) => a + r.high, 0) / strat.length
   console.log(
-    `522 recordings: ${late.length} start late, ${sour.length} out of tune, overtones above 1 kHz at ${mean.toFixed(0)} dB`,
+    `888 recordings: ${late.length} start late, ${sour.length} out of tune, overtones above 1 kHz at ${mean.toFixed(0)} dB`,
   )
   if (late.length) failures.push('late: ' + late.map((r) => r.key).slice(0, 5))
   if (sour.length)

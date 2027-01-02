@@ -1,3 +1,4 @@
+import { performanceEvents } from './interpret.ts'
 import {
   arranging,
   resolveMusic,
@@ -129,6 +130,7 @@ export function renderScore(
               v.recording ?? v.f,
               undefined,
               v.release?.intensity ?? v.velocity,
+              v.take,
             ),
           ),
       )
@@ -246,9 +248,10 @@ function verify(a: Arrangement, plan: Score) {
   // satisfy the contract merely because another voice exists at this time.
   let matched = 0
   let first = 0
-  for (let i = 0; i < a.events.length; i++) {
-    const e = a.events[i],
-      next = a.events[i + 1]?.at ?? a.duration
+  const performed = performanceEvents(a.events)
+  for (let i = 0; i < performed.length; i++) {
+    const e = performed[i],
+      next = performed[i + 1]?.at ?? a.duration
     while (first < plan.voices.length && plan.voices[first].at < e.at) first++
     const heard = new Map<number, (typeof plan.voices)[number]>()
     for (
@@ -513,13 +516,18 @@ async function prepareTake(
       const limit = snapshot.loop ? snapshot.loop[1] : current.duration
       if (id !== undefined && !current.events.some((e) => e.id === id))
         return reject(invalid('Unknown event ID.', 'EVENT_ID'))
-      const targets = current.events.filter((e) =>
+      // Edits take effect at the sounding contact. Materialize the
+      // performed clock once so a split cannot apply an offset twice.
+      const contacts: ResolvedEvent[] = performanceEvents(current.events).map((e,i) => ({
+        ...e, writtenAt: e.writtenAt ?? current.events[i].at,
+      }))
+      const targets = contacts.filter((e) =>
         id !== undefined
           ? e.id === id
           : e.at >= start && e.at < limit && !e.input.rest && !e.input.mute,
       )
       if (now && !id && snapshot.playing) {
-        const previous = current.events.findLast(
+        const previous = contacts.findLast(
           (e) => e.at <= start && e.notes.length > 0,
         )
         if (previous && previous !== targets[0]) targets.unshift(previous)
@@ -575,7 +583,7 @@ async function prepareTake(
           }
           // Preserve the previous physical position for legato and for
           // ranking neighbouring notes. The full rebuild checks the exit.
-          const before = current.events[current.events.indexOf(target) - 1]
+          const before = contacts[contacts.indexOf(target) - 1]
           const legato = changed.notes?.some(
             (n) =>
               typeof n === 'object' &&
@@ -646,7 +654,7 @@ async function prepareTake(
                 )
               : target.at
           if (at >= limit) continue
-          const events = structuredClone(current.events)
+          const events = structuredClone(contacts)
           const k = events.findIndex((x) => x.id === target.id)
           if (now && snapshot.playing && at > target.at) {
             const end = events[k + 1]?.at ?? limit
@@ -665,6 +673,7 @@ async function prepareTake(
             events[k] = ev
           }
           ev.at = at
+          if (at === target.at) ev.writtenAt = target.writtenAt
           ev.input.id = ev.id
           ev.beatMs = target.beatMs
           ev.beat = target.beat + (at - target.at) / target.beatMs
@@ -724,6 +733,7 @@ async function prepareTake(
                   v.recording ?? v.f,
                   undefined,
                   v.release?.intensity ?? v.velocity,
+                  v.take,
                 ),
               ),
             )
@@ -906,7 +916,7 @@ function exportMusic(a: Arrangement): MusicInput {
     offset = 0,
     end = 0,
     events: LessonEvent[] = []
-  for (const e of a.events) {
+  for (const e of performanceEvents(a.events)) {
     const group = JSON.stringify([
       e.section,
       e.instrument,
@@ -961,6 +971,10 @@ function exportMusic(a: Arrangement): MusicInput {
           action.duration > e.duration
         )
           n.duration = action.duration
+        if (n.duration === undefined && strum?.stops?.[n.string] !== undefined)
+          n.duration = strum.stops[n.string]
+        if (action?.type === 'hammer' || action?.type === 'pull')
+          n.technique = action.type
         return { ...n, pitch: midi }
       }),
     })

@@ -127,6 +127,61 @@ try {
   })
   assert.equal(fallback.report.voices[0].sample, 'acoustic-2-0.mp3')
   assert.ok(norm(afloat(fallback)) > 1)
+  // Equal written velocities and two upstrokes in each group. The first
+  // turns at a melodic high point, the second is a passing note. Test what
+  // comes out of the amp, including unloading before a shift and the final
+  // hold. A fixed down/up accent or an identical gate on every note fails.
+  for (const base of [3, 7, 12]) {
+    const run = await engine.render({
+      kind: 'tab', instrument: 'electric', style: 'pick', bpm: 120,
+      events: [0, 3, 2, 1, 0, 3, 2, 1, 0].map((offset, i) => ({
+        duration: i === 8 ? 1 : 0.42,
+        notes: [{ string: 2, fret: base + offset, player: 'pick', velocity: 0.82 }],
+      })),
+    })
+    const x = afloat(run)
+    const notes = run.report.voices
+    assert.equal(notes.length, 9)
+    const level = (i, ms) => {
+      const first = 96 * (Math.round(notes[i].at) + ms)
+      return db(norm(x.subarray(first, first + 96 * 25)))
+    }
+    for (const i of [1, 5]) {
+      assert.equal(notes[i].direction, 'up')
+      assert.equal(notes[i + 2].direction, 'up')
+      assert.ok(level(i, 8) > level(i + 2, 8) + 3)
+      assert.ok(level(i, 8) > level(i, 185) + 6)
+    }
+    assert.ok(level(8, 185) > level(8, 8) - 6)
+  }
+  console.log('PASS picked turns, passing notes and held landings across three registers')
+  const drill = {
+    kind: 'tab', instrument: 'electric', style: 'pick', bpm: 128,
+    events: Array.from({ length: 4 }, () => ({
+      duration: 1, notes: [{ string: 1, fret: 8, velocity: 0.82 }],
+    })),
+  }
+  const repeated = await engine.render(drill)
+  const names = repeated.report.voices.map((v) => v.sample)
+  assert.equal(new Set(names).size, 3)
+  assert.equal(names[0], names[3])
+  // Check the finished waveform as well as the recording index. A player
+  // that preloaded all three and always struck the first file must fail.
+  function contact(render, index) {
+    const at = Math.round(render.report.voices[index].at * 48)
+    return afloat(render).slice(2 * at, 2 * (at + 4800))
+  }
+  const first = contact(repeated, 0)
+  for (const i of [1, 2]) {
+    const next = contact(repeated, i)
+    const dot = first.reduce((s, x, j) => s + x * next[j], 0)
+    assert.ok(Math.abs(dot) / (norm(first) * norm(next)) < 0.97)
+  }
+  await engine.page.route('**/electric-1-8-middle.mp3', (r) => r.abort())
+  const partial = await engine.render(drill)
+  assert.deepEqual(partial.report.voices.map((v) => v.sample),
+    [names[0], names[0], names[2], names[0]])
+  for (let i = 0; i < 4; ++i) assert.ok(norm(contact(partial, i)) > 0.1)
   console.log('PASS sample switching, shared clock and offline fallback')
 } finally {
   await engine.close()

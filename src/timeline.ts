@@ -1,4 +1,4 @@
-import type { ResolvedEvent } from './authoring.ts'
+import type { ResolvedEvent, Intent } from './authoring.ts'
 import type { Attack, ClockState } from './score.ts'
 import {
   touchAt,
@@ -24,6 +24,7 @@ export type Strike = Readonly<{
   at: number
   end: number
   type: string
+  intent?: Readonly<Intent>
   player?: Action['player']
   direction?: Action['direction']
   stroke: boolean
@@ -38,6 +39,7 @@ export type Movement = Readonly<{
   id: string
   sourceId: string
   section?: string
+  writtenAt?: number
   beat?: number
   beatMs?: number
   chord?: string
@@ -98,7 +100,7 @@ export function performanceTimeline(
   release: (s: number, from: number, to: number) => number | undefined,
   events: readonly ResolvedEvent[] = [],
 ): PerformanceTimeline {
-  const written = new Map(events.map((e) => [e.at, e]))
+  const written = new Map(events.map((e) => [e.performedAt ?? e.at, e]))
   const actions: Movement[] = []
   const voices: Strike[][] = Array.from({ length: 6 }, () => [])
   const grips: string[] = []
@@ -190,6 +192,9 @@ export function performanceTimeline(
         stroke: v.type === 'strum',
         velocity: v.velocity,
         remaining: v.remaining ?? 0,
+        ...(event?.performance?.strings[v.s] && {
+          intent: Object.freeze({...event.performance.strings[v.s]}),
+        }),
         missed: !!v.missed,
         type,
         path,
@@ -213,10 +218,11 @@ export function performanceTimeline(
         index: actions.length,
         at,
         sourceId: event?.sourceId ?? id,
+        writtenAt: event?.writtenAt ?? event?.at,
         beat: event?.beat,
         beatMs: event?.beatMs,
         section: event?.section,
-        timing: event ? (event.generated ? 'generated' : 'written') : 'cue',
+        timing: event ? (event.generated || event.estimated ? 'generated' : 'written') : 'cue',
         chord: event?.input.chord,
         key: event?.input.root ?? event?.declaredRoot,
         instrument: st.instrument,

@@ -59,6 +59,8 @@ jobs:
           npm --prefix google ci --ignore-scripts --no-fund --no-audit
           npm run build
           node tools/check.mjs
+      - name: Check independent performance approval for the rebuilt player
+        run: node tools/performance-review.mjs --publish
       - name: Skip superseded runs
         id: head
         env:

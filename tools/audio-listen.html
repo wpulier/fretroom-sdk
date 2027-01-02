@@ -281,8 +281,11 @@
       Reference: r.mixed ? 'Original mix' : 'Original performance',
       Commercial: 'Automatic',
       Programmed: 'Expert programming',
+      Learned: 'Dynamics experiment',
+      Samples: 'Sample instrument',
+      Physical: 'Modelled strings',
     }
-    const keys = ['Reference', 'D', 'Commercial', 'Programmed'].filter((k) => tracks[k])
+    const keys = ['Reference', 'D', 'Commercial', 'Programmed', 'Samples', 'Physical', 'Learned'].filter((k) => tracks[k])
     const label = (key) => ({ D: 'Fretroom', Reference: 'Recording' }[key] || key)
     const categories = [
       'Tone',

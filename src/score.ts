@@ -35,7 +35,13 @@ export type Attack = {
   end: number
   kind: Kind
   velocity: number
+  /** Dry recording chosen on the score clock, before transport or seeking. */
+  take?: number
+  /** Time the pad spends unloading before the next fretted pick, in ms. */
+  unload?: number
   remaining?: number
+  /** Cycles of the previous displacement at the next point of contact. */
+  phase?: number
   missed?: boolean
   release?: Stroke['release']
   room?: number
@@ -564,6 +570,59 @@ export function* scoring(
     (v) => v.type !== 'hammer' && v.type !== 'pull' && v.end > v.at,
   )
   const blades = picked.filter((v) => !v.player || v.player === 'pick')
+  // A single pick has to get back across the string. In a quick run
+  // the wrist shortens its backstroke, then opens up again at a landing.
+  // Use the same speed for string displacement, blade and audio. Leave the
+  // authored velocities, contacts, sweeping strokes and pinches intact.
+  for (let i = 1; i < blades.length; i++) {
+    const prev = blades[i - 1], v = blades[i], next = blades[i + 1]
+    const gap = v.at - prev.at
+    if (
+      v.type !== 'pluck' || prev.type !== 'pluck' ||
+      v.kind !== prev.kind || v.player !== 'pick' ||
+      v.hybrid || simultaneous.get(v.at)!.length > 1 ||
+      gap <= 0
+    ) continue
+    const single = v.kind === 'electric' && !v.articulation &&
+      prev.player === 'pick' && !prev.hybrid && !prev.articulation &&
+      simultaneous.get(prev.at)!.length === 1 &&
+      Math.abs(prev.end - v.at) < 0.001
+    const changing = single && (prev.s !== v.s || prev.f !== v.f)
+    const window = changing ? 350 : 245
+    if (gap >= window) continue
+    const recovery = Math.min(1, (window - gap) / 160)
+    const rebound = v.direction === 'up' && prev.direction === 'down'
+    const space = next && next.kind === v.kind ? next.at - v.at : Infinity
+    const length = Math.min(v.end - v.at, space)
+    if (single) {
+      // Let the returning pick skim a passing note. A longer destination
+      // earns a full stroke, even on the way back. The direction of a
+      // string crossing decides whether the wrist can follow through.
+      const across = Math.sign(prev.s - v.s) * (v.direction === 'up' ? -1 : 1)
+      const arrival = Math.min(1, Math.max(0, (length / gap - 1) * 1.7))
+      // A turn at the top of a line can land on either side of the
+      // blade. Read the interval on the tuned instrument, including
+      // drop tunings. Don't infer a destination across a gap or chord.
+      let crest = 0
+      if (next && next.type === 'pluck' && next.kind === v.kind &&
+          v.end === next.at && space < window && simultaneous.get(next.at)!.length === 1) {
+        const tuning = seq.sample(v.at).tuning
+        const pitch = (a: Attack) => tuning[6 - a.s] + a.f
+        const rise = pitch(v) - pitch(prev)
+        const fall = pitch(v) - pitch(next)
+        if (rise > 0 && fall > 0)
+          crest = Math.min(0.92, rise / 4) * Math.min(1, length / gap)
+      }
+      const settle = Math.max(arrival, crest)
+      const lift = Math.min(1, Math.max(0, 1 - length / gap))
+      const effort = (rebound ? -0.42 : -0.14) + 0.16 * across - 0.36 * lift
+      v.speed = Math.max(0.5, 1 + recovery * ((1 - settle) * effort + settle * 0.15))
+      continue
+    }
+    const landing = length >= 215
+    const load = landing ? 0.12 : rebound ? -0.46 : v.s === prev.s ? -0.24 : -0.10
+    v.speed = 1 + load * recovery
+  }
   const outer = (v: Attack) =>
     v.player === 'middle' || v.player === 'ring' || v.player === 'pinky'
   const grips = (v: Attack) => v.player === 'thumb' || v.player === 'index'
@@ -957,8 +1016,22 @@ export function* scoring(
   const explicitStops = new Set(
     stops.flatMap(({ at, strings }) => strings.map((s) => at + '/' + s)),
   )
+  // The returning blade meets the string with a different contact. Select
+  // another real attack on each visit to this position. A seek, an edit to
+  // dynamics or an independent render must play the same performance.
+  const visits = new Map<number, number>()
   for (const voice of voices) {
     if (voice.missed) continue
+    if (
+      voice.kind === 'electric' &&
+      (voice.type === 'pluck' || voice.type === 'strum') &&
+      (voice.articulation ?? voice.type) !== 'harmonic'
+    ) {
+      const position = voice.s * 128 + (voice.recording ?? voice.f)
+      const take = visits.get(position) ?? 0
+      voice.take = take
+      visits.set(position, (take + 1) % 3)
+    }
     const old = active.get(voice.s)
     active.set(voice.s, voice)
     if (
@@ -974,6 +1047,10 @@ export function* scoring(
       continue
     const decay =
       old.type === 'palmMute' ? 65 : old.kind === 'electric' ? 1450 : 920
+    // The visible string and the audio share the same integral over bends
+    // and slides. Do not accumulate unbounded phase for inaudible tails.
+    if (voice.at - old.at < 5 * decay)
+      voice.phase = cycles(old, voice.at - old.at) % 1
     voice.remaining =
       (old.release?.intensity ?? old.velocity) *
       Math.exp((old.at - voice.at) / decay)
@@ -1013,12 +1090,39 @@ export function* scoring(
     const move = line[after(line, from)]
     if (move && move.start < to) return Math.max(from, move.stop)
   }
+  // Use the actual time the fretting pad spends leaving the wire. On a
+  // picked run the loss of pressure damps the tail before the new contact.
+  // Exclude slurs, overlapping voices, missed contacts and ringing basses.
+  for (let i = 1; i < voices.length; i++) {
+    const a = voices[i - 1], b = voices[i]
+    if (
+      a.kind !== 'electric' || a.kind !== b.kind ||
+      a.type !== 'pluck' || b.type !== 'pluck' ||
+      a.player !== 'pick' || b.player !== 'pick' ||
+      a.articulation || b.articulation || a.hybrid || b.hybrid ||
+      a.missed || b.missed || a.end !== b.at || a.end - a.at > 420 ||
+      simultaneous.get(a.at)!.length !== 1 || simultaneous.get(b.at)!.length !== 1 ||
+      explicitStops.has(b.at + '/' + a.s)
+    ) continue
+    const line = releases[6 - a.s]
+    const change = line[after(line, a.at)]
+    if (change?.at !== b.at) continue
+    const reach = change.at - change.start
+    const travel = Math.min(4, Math.abs(a.f - b.f))
+    const lead = 36 + travel * 7 + (a.s === b.s ? 0 : 9)
+    a.unload = Math.min((a.end - a.at) * 0.38, lead, reach * 0.72)
+  }
   let index: PerformanceTimeline | undefined
   const captions = seq.keys.filter((k) => k.caption !== undefined)
   const caption = (ms: number) =>
     captions[after(captions, ms) - 1]?.caption ?? ''
   return {
     sample: seq.sample,
+    travel(v: Attack, at: number) {
+      const key = [40, 45, 50, 55, 59, 64][6-v.s] + (v.recording ?? v.f)
+      const hz = 440 * 2 ** ((key - 69) / 12)
+      return at <= v.at ? 0 : cycles(v, at - v.at) / hz
+    },
     lead(at: number) {
       const change = changes.find((c) => c.key.at === at)
       return change ? at - change.start : 0
@@ -1092,35 +1196,41 @@ export function scheduleAudio(
       v.speed,
       v.hybrid,
     )
-    const pitchAt = (at: number) =>
-      v.recording !== undefined
-        ? 100 * (startState.tuning[6 - v.s] - [40, 45, 50, 55, 59, 64][6 - v.s])
-        : (sounding(seq.sample(at)).find((n) => n.s === v.s)?.detune ?? 0)
     const lifted =
       touch.contact === 'pressed' ? seq.releaseAt(v.s, v.at, end) : undefined
     if (lifted !== undefined && lifted <= start) continue
+    const steps = Math.min(8192, Math.max(2, Math.ceil((end - start) / 8) + 1))
+    const fret = new Float32Array(steps)
+    const cents = Float32Array.from({ length: steps }, (_, i) => {
+      if (v.recording !== undefined)
+        return 100 * (startState.tuning[6 - v.s] - [40, 45, 50, 55, 59, 64][6 - v.s])
+      const t = start + ((end - start - 0.00001) * i) / (steps - 1)
+      const pitch = sounding(i === 0 ? startState : seq.sample(t)).find((n) => n.s === v.s)
+      fret[i] = pitch?.actual ?? v.f
+      return pitch?.detune ?? 0
+    })
+    if (cents.some((x) => x !== cents[0]) || fret.some((x) => x !== fret[0]))
+      touch.motion = {
+        cents, fret, duration,
+        root: 440 * 2 ** (([40, 45, 50, 55, 59, 64][6 - v.s] + v.f - 69) / 12),
+      }
     const n = bank.note(
       v.kind,
       v.s,
       v.recording ?? v.f,
       -2,
       time,
-      v.skip + ((start - v.at) / (1000 * speed)) * 2 ** (pitchAt(start) / 1200),
-      pitchAt(start),
+      v.skip + seq.travel(v, start) / speed,
+      cents[0],
       intensity,
       true,
       v.articulation ?? v.type,
       duration,
-      { ...touch, remaining: v.remaining },
+      { ...touch, take: v.take, remaining: v.remaining, phase: v.phase, age: (start-v.at)/(1000*speed) },
     )
     if (!n) continue
-    const steps = Math.min(8192, Math.max(2, Math.ceil((end - start) / 8) + 1))
-    const curve = Float32Array.from(
-      { length: steps },
-      (_, i) =>
-        n.bias + pitchAt(start + ((end - start - 0.00001) * i) / (steps - 1)),
-    )
-    if (curve.some((x) => x !== curve[0])) {
+    if (touch.motion) {
+      const curve = Float32Array.from(cents, (x) => n.bias + x)
       // A buffer source starts on the first sample at or after its onset.
       // Chromium can discard a k-rate curve starting in the preceding
       // render quantum, even a fraction of a sample before that boundary.
@@ -1158,6 +1268,11 @@ export function scheduleAudio(
     }
     // A pad absorbs the old vibration while loading. Leave time for the
     // attack of a very short note, including after seeking into its tail.
+    const unloading = v.unload && touch.contact === 'pressed' &&
+      !touch.motion && (lifted ?? end) === v.end && end === v.end &&
+      !carry && end < to
+      ? Math.min(v.unload / (1000 * speed), Math.max(0, (off - time - 0.018) * 0.55))
+      : 0
     const plant =
       next?.release && next.type === 'pluck' && lifted === undefined
         ? Math.min(
@@ -1171,12 +1286,14 @@ export function scheduleAudio(
               (speed * 1000),
             Math.max(0, (off - time - 0.016) * 0.4),
           )
-        : 0
+        : unloading
     const ends = !loop && end === seq.duration && lifted === undefined
     bank.damp(
       n,
       off - plant,
-      next
+      unloading
+        ? Math.max(fades.struck, unloading / 1.86)
+        : next
         ? Math.max(fades.struck, plant / 3)
         : ends
           ? fades.last
@@ -1328,17 +1445,25 @@ export function transport(
     // Keep the small budget for loops and unknown memory capacity.
     const slow = !!host.slowFrames?.()
     const large = !loop && host.largeBuffer
+    const bytes = 8 * Math.ceil((48 * duration) / speed)
+    const mib = 1024 ** 2
     const fits = large
-      ? 8 * Math.ceil((48 * duration) / speed) <= 64 * 1024 ** 2 &&
-        seq.voices.length <= 1024
+      ? bytes <= 64 * mib && seq.voices.length <= 1024
       : duration / speed <= 45000 && seq.voices.length <= 512
+    // A short performance can use more positions than a long one. Share
+    // the budget between the render and decoded source files, reserving a
+    // MiB per mono strike (up to 4.8 s at 48 kHz). Count velocity layers
+    // as well as returning attacks, but only once per actual recording.
+    const capacity = large ? Math.min(96, Math.floor((120 * mib - bytes) / mib)) : 24
     const bufferedTake =
-      api.loopBuffer &&
+      sound && api.loopBuffer &&
       slow &&
       fits &&
       new Set(
-        seq.voices.map((v) => [v.kind, v.s, v.recording ?? v.f].join(':')),
-      ).size <= (large ? 64 : 24)
+        seq.voices.map((v) => sound.sample(
+          v.kind, v.s, v.recording ?? v.f, v.release?.intensity ?? v.velocity, v.take,
+        ).file),
+      ).size <= capacity
     if (
       sound &&
       api.loopBuffer &&
@@ -1468,6 +1593,7 @@ export function transport(
                 v.recording ?? v.f,
                 undefined,
                 v.release?.intensity ?? v.velocity,
+                v.take,
               ),
             ),
         ])
@@ -1523,6 +1649,7 @@ export function transport(
                 v.s,
                 v.recording ?? v.f,
                 v.release?.intensity ?? v.velocity,
+                v.take,
               ).file,
             ),
         )
@@ -1534,6 +1661,7 @@ export function transport(
               v.recording ?? v.f,
               undefined,
               v.release?.intensity ?? v.velocity,
+              v.take,
             )
             .catch(() => {})
         const imminent = missing.filter((v) => v.at < until)
@@ -1555,6 +1683,7 @@ export function transport(
                   v.recording ?? v.f,
                   undefined,
                   v.release?.intensity ?? v.velocity,
+                  v.take,
                 ),
               ),
             )

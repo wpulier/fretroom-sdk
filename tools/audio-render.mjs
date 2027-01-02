@@ -81,7 +81,7 @@ export async function studio(root = '.') {
     await page.evaluate(
       async (args) => {
         window.lab = { ...args, ...(await import('/review.js')) }
-        window.lab.defaults = {...window.lab.performanceProfile}
+        window.lab.defaults = { ...window.lab.performanceProfile }
       },
       {
         index,
@@ -110,7 +110,8 @@ export async function studio(root = '.') {
             performanceProfile,
           } = lab
           if (mode) {
-            ;[performanceProfile.instrument, performanceProfile.interpret] = mode
+            ;[performanceProfile.instrument, performanceProfile.interpret] =
+              mode
           } else Object.assign(performanceProfile, lab.defaults)
           const raw = Array.isArray(input) ? input : input.cues
           const music =
@@ -120,6 +121,56 @@ export async function studio(root = '.') {
           const r = raw ? null : resolveMusic(music)
           if (r && !r.ok)
             throw Error('Import failed ' + JSON.stringify(r.issues))
+          // An experiment is confined to the private render. Resolve all
+          // explicit choices first, then adjust only unmarked dynamics.
+          if (options.model) {
+            if (raw || options.live)
+              throw Error('Offline ordinary TAB required')
+            const model = options.model
+            const byTime = new Map(
+              r.arrangement.events.map((e) => [e.performedAt ?? e.at, e]),
+            )
+            for (const cue of r.arrangement.cues) {
+              const e = byTime.get(cue.at)
+              if (!e || e.input.velocity !== undefined) continue
+              for (const n of e.notes) {
+                const t = e.performance.strings[n.string]
+                if (!t || n.velocity !== undefined) continue
+                const features = [
+                  1,
+                  +(t.role === 'melody'),
+                  +(t.role === 'bass'),
+                  t.tension,
+                  +!!t.repetition,
+                  +Number.isInteger(e.beat),
+                  Math.min(2, e.duration / e.beatMs),
+                  t.velocity,
+                ]
+                const delta = features.reduce(
+                  (sum, x, i) => sum + x * model[i],
+                  0,
+                )
+                const level = Math.min(
+                  0.98,
+                  Math.max(
+                    0.2,
+                    t.velocity + Math.min(0.13, Math.max(-0.13, delta)),
+                  ),
+                )
+                for (const a of cue.actions ?? []) {
+                  if (
+                    a.type === 'strum' &&
+                    a.velocities &&
+                    a.strings.includes(n.string)
+                  )
+                    a.velocities[n.string] = level
+                  if (a.string === n.string && a.type !== 'mute')
+                    a.velocity = level
+                }
+                t.velocity = level
+              }
+            }
+          }
           const cues = raw ?? r.arrangement.cues
           const instrument =
             input.guitar ??
@@ -164,6 +215,7 @@ export async function studio(root = '.') {
                 v.recording ?? v.f,
                 ctx,
                 v.release?.intensity ?? v.velocity,
+                v.take,
               ),
             ),
           )
@@ -175,8 +227,12 @@ export async function studio(root = '.') {
             at: v.at,
             end: strikes.get(v.at + '/' + v.s)?.end ?? v.end,
             remaining: v.remaining ?? 0,
+            phase: v.phase,
+            intent: strikes.get(v.at + '/' + v.s)?.intent,
             player: v.player,
             direction: v.direction,
+            strokeSpeed: v.speed,
+            unloadMs: v.unload,
             path: strikes.get(v.at + '/' + v.s)?.path,
             type: v.type,
             velocity: v.velocity,
@@ -186,6 +242,7 @@ export async function studio(root = '.') {
               v.s,
               v.recording ?? v.f,
               v.release?.intensity ?? v.velocity,
+              v.take,
             ).file,
           }))
           let audio, live
@@ -299,7 +356,11 @@ export async function studio(root = '.') {
                 )
             }
             live.missingEndFrames = Math.max(0, origin + frames - frame)
-            if (live.missingStartFrames || live.missingEndFrames || previousDelta !== 0)
+            if (
+              live.missingStartFrames ||
+              live.missingEndFrames ||
+              previousDelta !== 0
+            )
               live.gaps++
             await ctx.close()
           } else {

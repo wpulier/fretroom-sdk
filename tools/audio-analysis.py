@@ -229,6 +229,80 @@ def display(spec, mono):
     )
 
 
+def motion(x, item):
+    """Measure isolated movement on the evaluator's clock, without warping."""
+    start, stop = item["startMs"], item["endMs"]
+    hz = item.get("hz", 0)
+    if not 0 <= start < stop <= len(x) / 48 or stop - start < 80:
+        raise ValueError("Invalid measurement interval")
+    y = x[round(start * 48):round(stop * 48)]
+    if not np.isfinite(y).all() or np.max(abs(y)) < 1e-6:
+        raise ValueError("Missing signal in measurement interval")
+    if item["kind"] in ("attack", "release"):
+        # Adjacent 1 ms bins above -24 dB reject clicks and single spikes.
+        env = np.sqrt((y[:len(y)//48*48].reshape(-1, 48) ** 2).mean(axis=1))
+        active = env > 0.0631 * env.max()
+        edges = np.flatnonzero(active[:-1] & active[1:])
+        if not len(edges):
+            raise ValueError("No sustained attack detected")
+        edge = edges[0] if item["kind"] == "attack" else edges[-1] + 2
+        if edge < 5 or edge > len(env)-5:
+            raise ValueError("Unbounded attack or release")
+        return float(start + edge)
+    if item["kind"] == "dynamics":
+        env = np.sqrt((y[:len(y)//960*960].reshape(-1, 960) ** 2).mean(axis=1))
+        return db(env)
+    if not 55 <= hz <= 1500:
+        raise ValueError("Invalid pitch tracking frequency")
+    # Full-band search. Reject ambiguous frames, including octave substitutions.
+    # Never move an annotated target to the closest surviving partial.
+    size = int(48 * (120 if item["kind"] == "intonation" else 60))
+    if len(y) < size:
+        raise ValueError("Short pitch interval")
+    win = np.hanning(size)
+    contour = []
+    for j in range(0, len(y)-size+1, HOP):
+        transform = abs(np.fft.rfft(y[j:j+size]*win, n=48000))
+        peak = 32 + transform[32:4096].argmax()
+        if transform[peak] < 0.001 or not 0.66 * hz < peak < 1.49 * hz:
+            raise ValueError("Unconfirmed fundamental in pitch interval")
+        radius = int(np.ceil(2 * RATE / size))
+        if max(transform[:max(1,peak-radius)].max(), transform[peak+radius:].max()) > 0.91 * transform[peak]:
+            raise ValueError("Ambiguous pitch interval")
+        a, b, c = db(transform[peak-1:peak+2])
+        frequency = peak + 0.5 * (a-c) / (a-2*b+c)
+        contour.append(1200*np.log2(frequency/hz))
+    return np.array(contour)
+
+
+def motion_errors(items, reference, candidate):
+    errors, static = [], []
+    for item in items:
+        k = item["kind"]
+        a, b = (motion(x, item) for x in (reference, candidate))
+        if k == "intonation":
+            if np.percentile(abs(a),95) > 20:
+                raise ValueError("Reference is not stable at written pitch")
+            static.extend(abs(b))
+            continue
+        row = dict(kind=k, startMs=item["startMs"])
+        if k in ("attack", "release"):
+            row.update(referenceMs=a, candidateMs=b, error=abs(a-b), unit="ms")
+        elif k == "dynamics":
+            row.update(error=float(np.percentile(abs((a-a.mean())-(b-b.mean())),95)), unit="dB")
+        else:
+            row.update(error=float(np.percentile(abs(a-b),95)), unit="cents",
+                       referenceCents=np.round(a,2).tolist(), candidateCents=np.round(b,2).tolist())
+        limit = item["maxError"]
+        if not np.isfinite(limit) or limit <= 0:
+            raise ValueError("Predeclare a positive tolerance for each gesture")
+        row.update(limit=limit, passed=bool(row["error"] <= limit))
+        errors.append(row)
+    return dict(trajectory=errors, staticFrames=len(static),
+                medianStaticCents=float(np.median(static)) if static else None,
+                p95StaticCents=float(np.percentile(static,95)) if static else None)
+
+
 def annotated(windows, reference, candidate):
     """Only prespecified isolated windows can be scored as notes."""
 
@@ -279,8 +353,11 @@ def annotated(windows, reference, candidate):
             raise ValueError("Fundamental absent or masked")
         return [round(level - peaks[0], 2) for level in peaks[1:]]
 
-    sustain, bends, timbre = [], [], []
+    sustain, bends, timbre, gestures = [], [], [], []
     for item in windows:
+        if item["kind"] in ("intonation", "vibrato", "pitch", "attack", "release", "dynamics"):
+            gestures.append(item)
+            continue
         if not 40 < item["hz"] < 3000:
             raise ValueError("Invalid annotation frequency")
         if item["kind"] == "sustain" and item["endMs"] > item["startMs"]:
@@ -298,6 +375,7 @@ def annotated(windows, reference, candidate):
         else:
             raise ValueError("Invalid annotation")
     return dict(
+        **motion_errors(gestures, reference, candidate),
         partialBalance=timbre,
         sustainErrorsDb=sustain,
         bendTargetErrorsCents=bends,

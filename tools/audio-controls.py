@@ -158,3 +158,33 @@ assert balance["referenceDb"][0] < 0 < balance["candidateDb"][0]
 with np.testing.assert_raises_regex(ValueError, "absent or masked"):
     lab["annotated"](timbre, clear, tone(440))
 print("PASS octave dominance and gain independence")
+
+# Each threshold is checked against a clean control and a known defect.
+measure = lab["annotated"]
+stable = dict(kind="intonation", startMs=100, endMs=900, hz=220)
+for amount in [0, 5, 15, 30]:
+    result = measure([stable], tone(220), tone(220 * 2 ** (amount / 1200)))
+    assert abs(result["p95StaticCents"] - amount) < 0.1, result
+    assert result["staticFrames"] == 69
+for missing in [np.zeros(rate), tone(440), tone(220)+tone(330)]:
+    with np.testing.assert_raises(ValueError):
+        measure([stable], tone(220), missing)
+rock = dict(stable, kind="vibrato", maxError=12)
+wobble = lambda width: tone(220*2**(width * np.sin(10*np.pi*time) / 1200))
+for size in [0, 40, 80]:
+    row = measure([rock], wobble(40), wobble(size))["trajectory"][0]
+    assert row["passed"] == (size == 40), row
+ramp = tone(220 * 2**(time/6))
+assert not measure([dict(rock,kind="pitch")], ramp, tone(220))["trajectory"][0]["passed"]
+gated = tone(220) * ((time > .18) & (time < .70))
+late = tone(220) * ((time > .21) & (time < .64))
+edges = [dict(kind=k, startMs=0, endMs=1000, maxError=12) for k in ["attack", "release"]]
+bad = measure(edges, gated, late)["trajectory"]
+assert all(not x["passed"] for x in bad)
+assert np.allclose([x["error"] for x in bad], [30, 60], atol=1)
+assert all(x["passed"] for x in measure(edges,gated,gated)["trajectory"])
+envelope = [dict(kind="dynamics",startMs=10,endMs=990,maxError=3)]
+accented = tone(220) * (0.2+0.8*(time > 0.35))
+assert not measure(envelope, accented, tone(220))["trajectory"][0]["passed"]
+assert measure(envelope, accented, accented*0.32)["trajectory"][0]["passed"]
+print("PASS 5/15/30 cent shifts, ambiguous pitches, motion, attack, release and dynamics")
