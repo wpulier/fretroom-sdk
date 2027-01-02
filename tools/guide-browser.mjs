@@ -52,6 +52,39 @@ try {
     return JSON.parse(await readFile(await (await file).path(), 'utf8'))
       .items[0]
   }
+  // Fretboard shares the fretting path with the player, independently of
+  // the full-neck diagram. Seeks must land on the same frame in any order.
+  const moving = '&play=twang&view=neck'
+  const shot = (ms) => p.evaluate((t) => {
+    player.seek(t)
+    const { target, orbit, roll, zoom, horizontal } = player.camera()
+    return { target, orbit, roll, zoom, horizontal }
+  }, ms)
+  await open(moving)
+  const early = await shot(500)
+  const higher = await shot(3000)
+  assert.ok(higher.target?.[2] > early.target?.[2] + 20, 'Fretboard follows the shift')
+  assert.deepEqual(higher.target.slice(0, 2), [0, 0])
+  assert.deepEqual([higher.orbit, higher.roll, higher.horizontal], [null, 0, true])
+  assert.deepEqual(await shot(500), early)
+  const track = p.getByRole('checkbox', { name: 'Track hand' })
+  assert.ok(await track.isChecked())
+  await track.uncheck()
+  assert.equal((await clock()).time, 500)
+  assert.equal(await full(), 'true')
+  const fixed = await shot(500)
+  assert.equal(fixed.target, null)
+  assert.deepEqual(await shot(3000), fixed)
+  await open(moving)
+  assert.equal(await track.isChecked(), false)
+  assert.deepEqual(await shot(3000), fixed)
+  await track.press('Space')
+  assert.deepEqual(await p.evaluate(() => player.camera().target), higher.target)
+  assert.equal((await clock()).time, 3000)
+  await open('&program=free&view=neck')
+  assert.ok(await p.isHidden('#trackHand'))
+  assert.equal(await p.evaluate(() => player.camera().target), null)
+
   // A playable extension is validated off the main thread and must never
   // appear as another attack, even if it arrives after a seek.
   const shapes = p.waitForEvent('worker', (w) =>
@@ -247,7 +280,7 @@ try {
     kind: 'tab',
     bpm: 60,
     instrument: 'acoustic',
-    events: [17, 18, 19].map((fret) => ({ notes: [{ string: 1, fret }] })),
+    events: [17, 18, 19, 2, 3, 2].map((fret) => ({ notes: [{ string: 1, fret }] })),
   }
   await p.locator('#setFile').setInputFiles({
     name: 'high.json',
@@ -266,6 +299,16 @@ try {
     }),
   )
   await noCards()
+  // Imported music uses the performance session rather than the example
+  // player. A change on the phone must not reset its transport.
+  assert.ok(await track.isChecked())
+  const upper = await shot(500)
+  const lower = await shot(2000)
+  assert.ok(upper.target[2] > lower.target[2] + 100)
+  await track.tap()
+  assert.equal((await clock()).time, 2000)
+  assert.deepEqual(await shot(2000), await shot(500))
+  assert.equal(await full(), 'true')
   assert.deepEqual(errors, [])
   console.log(
     'PASS guide, phone and keyboard, lessons, restoration, layout privacy and practice rhythm',

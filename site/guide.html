@@ -242,7 +242,7 @@ if (lesson.ok) {
           The player runs on your computer without sign-in or an internet connection.
           It saves your music in the <code>lessons</code> folder. It doesn’t sync with your account.
           On your computer, download the
-          <a href="downloads/fretroom-lessons-3.17.1.zip" download
+          <a href="downloads/fretroom-lessons-3.17.2.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -262,7 +262,7 @@ if (lesson.ok) {
         <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.17.1.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.17.2.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -332,6 +332,9 @@ document.querySelector(<i>'#play'</i>).onclick = () => player.play()</code></pre
           For half speed on a 60 BPM piece, enter 30. Choose <strong>Notes</strong>,
           <strong>Intervals</strong>, <strong>Fingers</strong> or <strong>All</strong>
           beside the tempo, or <strong>None</strong> to hide fretboard labels.
+          Choose <a href="playground.html?play=twang&amp;view=neck">Fretboard</a> for a straight overhead view.
+          The camera follows position changes when the passage spans more frets than fit comfortably.
+          Turn off <strong>Track hand</strong> below the guitar for a fixed view. Fretroom remembers this choice independently of <strong>Full neck</strong> in the practice guide.
           Turn on <strong>Keep labels visible</strong> if the player’s fingers cover them.
           Open <strong>Guitar layers</strong> to show or hide the strings, frets, labels, guitar, hands or player.
           The repeat arrows toggle looping. Use <strong>Set range</strong> to choose a section, enter bars or
@@ -1022,6 +1025,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.17.2</dt><dd>Fretboard follows the fretting hand smoothly during playback. Turn off Track hand to keep the camera still.</dd>
           <dt>3.17.1</dt><dd>The practice guide opens on the full neck. The diagram and pattern show what to play without the Now and Next cards. Turn off Full neck to keep a closer view for this piece.</dd>
           <dt>3.17.0</dt><dd>Practice guide follows each grip, pluck and upcoming change. Open Techniques and choose G to C to try a lesson. Select a step, then Lesson to rehearse, explain or transpose the passage. Guides lets you save a layout for this piece or make it your default. Camera presets switch immediately.</dd>
           <dt>3.16.38</dt><dd>Empty TABs show Upload song and Copy for agent together, including previously saved versions. The sidebar marks empty files and only offers Add version alongside music.</dd>
