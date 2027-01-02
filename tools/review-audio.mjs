@@ -23,11 +23,22 @@ const { values: v } = parseArgs({
       'commercial',
       'programmed',
       'instrument',
+      'experiment',
     ].map((k) => [k, { type: 'string' }]),
-    ...['mixed', 'stems', 'live'].map((k) => [k, { type: 'boolean' }]),
+    ...['mixed', 'stems', 'live', 'instruments'].map((k) => [
+      k,
+      { type: 'boolean' },
+    ]),
   ]),
 })
-if (!v.reference && (v.mixed || v.windows || v.commercial || v.programmed || v['offset-ms'] !== undefined))
+if (
+  !v.reference &&
+  (v.mixed ||
+    v.windows ||
+    v.commercial ||
+    v.programmed ||
+    v['offset-ms'] !== undefined)
+)
   throw Error('A recording comparison needs --reference')
 if (v.mixed && v.windows)
   throw Error('Verified windows need an isolated reference')
@@ -107,9 +118,30 @@ async function take(engine, key, trial, options) {
   )
   save()
 }
+let experiment
+if (v.experiment) {
+  if (!v.reference || !v.score)
+    throw Error('Supply an ordinary score and a recording')
+  experiment = JSON.parse(readFileSync(v.experiment, 'utf8'))
+  if (
+    experiment.version !== 1 ||
+    !Array.isArray(experiment.weights) ||
+    experiment.weights.length !== 8 ||
+    !experiment.weights.every(Number.isFinite) ||
+    !experiment.trainingHash ||
+    !experiment.rosterHash
+  )
+    throw Error('Invalid model')
+  manifest.experiment = hash(readFileSync(v.experiment))
+}
 const s = await studio(repo)
 try {
   await take(s, 'D', 'D')
+  if (experiment) await take(s, 'Learned', 'D', { model: experiment.weights })
+  if (v.instruments) {
+    if (!v.reference) throw Error('Instrument trials require a recording')
+    for (const trial of ['Samples', 'Physical']) await take(s, trial, trial)
+  }
   if (v.stems)
     for (let string = 1; string <= 6; string++)
       await take(s, 'String' + string, 'D', { string })

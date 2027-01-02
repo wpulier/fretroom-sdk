@@ -1,5 +1,12 @@
 import { performanceProfile } from './interpret.ts'
-import { amplifier, balancePickup, body, modal } from './resonance.ts'
+import {
+  amplifier,
+  balancePickup,
+  body,
+  modal,
+  fretImpulse,
+  settleSteel,
+} from './resonance.ts'
 import { fades, voiceTone, excitation, type Excitation } from './touch.ts'
 import { cueState, type Exercise, type Spot, type Kind } from './music.ts'
 type Sample = {
@@ -151,8 +158,12 @@ export class Sound {
   failure: () => void
   private assets: string
   private readonly latencyHint: AudioContextLatencyCategory | number
-  constructor(index: Record<string, Sample>, failure: () => void, assets = '',
-    latencyHint: AudioContextLatencyCategory | number = 'interactive') {
+  constructor(
+    index: Record<string, Sample>,
+    failure: () => void,
+    assets = '',
+    latencyHint: AudioContextLatencyCategory | number = 'interactive',
+  ) {
     this.latencyHint = latencyHint
     this.index = index
     this.failure = failure
@@ -210,7 +221,8 @@ export class Sound {
           : velocity >= 0.89
             ? 'hard'
             : ''
-    const enhanced = base.layers?.[layer]
+    const key = k === 'acoustic' && f > 15 ? (layer || 'medium') + f : layer
+    const enhanced = base.layers?.[key]
     return enhanced && !this.unavailable.has(enhanced.file) ? enhanced : base
   }
   // Network warming is safe before a gesture.
@@ -261,7 +273,12 @@ export class Sound {
     decoder = this.ctx,
     velocity?: number,
   ) {
-    const { file, midi, sourceMidi, cents } = this.sample(k, s, f, velocity)
+    const { file, midi, sourceMidi, cents, lead } = this.sample(
+      k,
+      s,
+      f,
+      velocity,
+    )
     // Build the electric room before the transport takes its start time.
     // A warm sample may have been decoded without the output context.
     if (k === 'electric' && this.ctx && decoder === this.ctx && !this.room)
@@ -280,6 +297,12 @@ export class Sound {
           const b = await decoder.decodeAudioData(bytes)
           if (this.model === 'hybrid' && file.endsWith('-pickup.mp3'))
             balancePickup(b, 440 * 2 ** ((sourceMidi + cents / 100 - 69) / 12))
+          if (this.model === 'hybrid' && k === 'acoustic')
+            settleSteel(
+              b,
+              440 * 2 ** ((sourceMidi + cents / 100 - 69) / 12),
+              lead,
+            )
           this.bank.set(file, b)
         })().finally(() => this.pending.delete(file)),
       )
@@ -358,18 +381,21 @@ export class Sound {
     if (!buf) return
     const midi =
       this.index[[k, s, Math.min(f, 15)].join(':')].midi + Math.max(0, f - 15)
+    const bias = (midi - info.sourceMidi) * 100 - info.cents
+    const rate = 2 ** (bias / 1200)
+    const into = offset * rate + (info.lead ?? 0)
+    const age = input?.age ?? offset
     const long =
       scheduled &&
       hold > 0 &&
-      (offset + hold) * 2 ** (detune / 1200) > (buf.duration - 0.5) * 0.9
-    if (!long && offset >= buf.duration) return
+      into + hold * rate * 2 ** (detune / 1200) > (buf.duration - 0.5) * 0.9
+    if (!long && into >= buf.duration) return
     if (!scheduled)
       for (const v of [...this.live])
         if (v.s === s && v.start <= when && (view !== -3 || v.view === -3))
           this.cut(v, when)
     const node = this.ctx.createBufferSource(),
       gain = this.ctx.createGain()
-    const bias = (midi - info.sourceMidi) * 100 - info.cents
     const loop = long ? this.extended(buf) : undefined
     if (loop) {
       node.buffer = loop.buffer
@@ -392,15 +418,26 @@ export class Sound {
     const amp =
       0.39 *
       response.amplitude *
-      Math.exp(-offset / response.decay) *
-      (loop ? Math.exp(-Math.max(0, offset - loop.begin) / loop.decay) : 1)
-    const attack = offset ? 0.012 : response.attack
+      Math.exp(-age / response.decay) *
+      (loop ? Math.exp(-Math.max(0, into - loop.begin) / loop.decay) : 1)
+    const attack = age ? 0.012 : response.attack
     gain.gain.setValueAtTime(0, when)
     gain.gain.linearRampToValueAtTime(amp, when + attack)
     const bus = this.ctx.createGain()
     bus.gain.value = scheduled && this.covered.has(s) ? 0 : 1
     const pickup = this.model === 'hybrid' && info.file.endsWith('-pickup.mp3')
-    const tone = voiceTone(node, profile, when, pickup)
+    let inputNode: AudioNode = node
+    if (
+      this.model === 'hybrid' &&
+      !age &&
+      (technique === 'hammer' || technique === 'pull')
+    ) {
+      // The recording begins beyond the pick. Supply the missing finger
+      // impulse at the new contact, before the shared filters and amplifier.
+      inputNode = node.connect(this.ctx.createGain())
+      fretImpulse(this.ctx, inputNode, profile, when)
+    }
+    const tone = voiceTone(inputNode, profile, when, pickup)
     tone.connect(gain).connect(bus)
     let last: AudioNode = bus
     if (technique === 'harmonic') {
@@ -411,11 +448,7 @@ export class Sound {
       last = bus.connect(resonator)
     }
     const modeled = this.model === 'hybrid' || this.model === 'physical'
-    if (
-      modeled &&
-      k === 'electric' &&
-      (this.model === 'physical' || pickup)
-    ) {
+    if (modeled && k === 'electric' && (this.model === 'physical' || pickup)) {
       this.amp ??= amplifier(this.ctx, this.filter!, this.space())
       last.connect(this.amp)
     } else if (modeled && k === 'acoustic') {
@@ -437,7 +470,7 @@ export class Sound {
       gain,
       s,
       f,
-      start: when - offset,
+      start: when - age,
       onset: when,
       view,
       bias,
@@ -455,17 +488,16 @@ export class Sound {
     else if (loop)
       gain.gain.setTargetAtTime(
         0,
-        when + Math.max(attack, loop.begin - offset),
+        when + Math.max(attack, (loop.begin - into) / rate),
         loop.decay,
       )
-    const into = offset + (info.lead ?? 0)
     const position =
       long && into >= node.loopEnd
         ? node.loopStart +
           ((into - node.loopStart) % (node.loopEnd - node.loopStart))
         : into
     node.start(when, position)
-    if (!offset) {
+    if (!age) {
       this.log.push({ s, f, start: when, view, kind: k })
       if (this.log.length > 300) this.log.shift()
     }

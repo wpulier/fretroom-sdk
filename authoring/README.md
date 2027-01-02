@@ -51,7 +51,7 @@ The optional player is procedural. The sleeves are cut like cloth. The trunk gro
 
 ## Playback layers and evaluation
 
-Keep the original middle steel layer and processed electric notes as a frozen comparison and fallback. Run `python3 -B authoring/tools/voice-bank.py STEEL.zip Clean` after preparing the original index. This uses FFmpeg and NumPy. The steel source is the [Meta Steel Guitar v1.0.0 OGG archive](https://github.com/facebookincubator/Meta-open-sound/releases/tag/meta-steel-guitar-v1.0.0) under CC0. Use velocities 1 and 3 from the same strings and positions as layer 2. SHA-256 is `a06baf193497ba36f20ccb67018e9f106155ad5e4f81d8a672530498038f68ed`.
+Keep the original middle steel layer and processed electric notes as a frozen comparison and fallback. Run `python3 -B authoring/tools/voice-bank.py STEEL.zip Clean` after preparing the original index. This uses FFmpeg and NumPy. The steel source is the [Meta Steel Guitar v1.0.0 OGG archive](https://github.com/facebookincubator/Meta-open-sound/releases/tag/meta-steel-guitar-v1.0.0) under CC0. Use velocities 1 and 3 from the same strings and positions as layer 2. For frets 16 through 20 keep all three native layers. Use the optional `--upper-only` flag to regenerate just those 90 recordings. SHA-256 is `a06baf193497ba36f20ccb67018e9f106155ad5e4f81d8a672530498038f68ed`.
 
 Rebuild the middle layer of the low E at fret 14 with `python3 -B authoring/tools/steel-mode.py STEEL.zip` after generating the bank. Its fundamental was about 20 cents flat while harmonics two through four were close to pitch. The repair shifts only the lowest mode. The browser tests measure all steel layers and check the rendered note during decay.
 

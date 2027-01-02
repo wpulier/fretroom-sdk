@@ -36,6 +36,8 @@ export type Attack = {
   kind: Kind
   velocity: number
   remaining?: number
+  /** Cycles of the previous displacement at the next point of contact. */
+  phase?: number
   missed?: boolean
   release?: Stroke['release']
   room?: number
@@ -974,6 +976,10 @@ export function* scoring(
       continue
     const decay =
       old.type === 'palmMute' ? 65 : old.kind === 'electric' ? 1450 : 920
+    // The visible string and the audio share the same integral over bends
+    // and slides. Do not accumulate unbounded phase for inaudible tails.
+    if (voice.at - old.at < 5 * decay)
+      voice.phase = cycles(old, voice.at - old.at) % 1
     voice.remaining =
       (old.release?.intensity ?? old.velocity) *
       Math.exp((old.at - voice.at) / decay)
@@ -1019,6 +1025,11 @@ export function* scoring(
     captions[after(captions, ms) - 1]?.caption ?? ''
   return {
     sample: seq.sample,
+    travel(v: Attack, at: number) {
+      const key = [40, 45, 50, 55, 59, 64][6-v.s] + (v.recording ?? v.f)
+      const hz = 440 * 2 ** ((key - 69) / 12)
+      return at <= v.at ? 0 : cycles(v, at - v.at) / hz
+    },
     lead(at: number) {
       const change = changes.find((c) => c.key.at === at)
       return change ? at - change.start : 0
@@ -1105,13 +1116,13 @@ export function scheduleAudio(
       v.recording ?? v.f,
       -2,
       time,
-      v.skip + ((start - v.at) / (1000 * speed)) * 2 ** (pitchAt(start) / 1200),
+      v.skip + seq.travel(v, start) / speed,
       pitchAt(start),
       intensity,
       true,
       v.articulation ?? v.type,
       duration,
-      { ...touch, remaining: v.remaining },
+      { ...touch, remaining: v.remaining, phase: v.phase, age: (start-v.at)/(1000*speed) },
     )
     if (!n) continue
     const steps = Math.min(8192, Math.max(2, Math.ceil((end - start) / 8) + 1))

@@ -149,6 +149,7 @@ function inferBars(lines, columns, meter) {
     for (let i = 0; i < parts.length; i++)
       events.push({
         ...columns[index++],
+        estimate: { at: (j + t(i)) * size, duration: (t(i + 1) - t(i)) * size },
         at: (j + t(i)) * size,
         duration: (t(i + 1) - t(i)) * size,
       })

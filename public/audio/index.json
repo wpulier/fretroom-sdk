@@ -416,6 +416,126 @@
     "sourceMidi": 79,
     "cents": -1.1,
     "trim": 0.01554
+   },
+   "soft16": {
+    "file": "acoustic-1-16-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_Gs5_01.ogg",
+    "midi": 80,
+    "sourceMidi": 80,
+    "cents": -4.0,
+    "trim": 0.02038
+   },
+   "medium16": {
+    "file": "acoustic-1-16-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_Gs5_01.ogg",
+    "midi": 80,
+    "sourceMidi": 80,
+    "cents": -2.0,
+    "trim": 0.00996
+   },
+   "hard16": {
+    "file": "acoustic-1-16-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_Gs5_01.ogg",
+    "midi": 80,
+    "sourceMidi": 80,
+    "cents": -3.6,
+    "trim": 0.0325
+   },
+   "soft17": {
+    "file": "acoustic-1-17-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_A5_01.ogg",
+    "midi": 81,
+    "sourceMidi": 81,
+    "cents": -2.4,
+    "trim": 0.01923
+   },
+   "medium17": {
+    "file": "acoustic-1-17-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_A5_01.ogg",
+    "midi": 81,
+    "sourceMidi": 81,
+    "cents": -0.6,
+    "trim": 0.00556
+   },
+   "hard17": {
+    "file": "acoustic-1-17-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_A5_01.ogg",
+    "midi": 81,
+    "sourceMidi": 81,
+    "cents": 0.5,
+    "trim": 0.02883
+   },
+   "soft18": {
+    "file": "acoustic-1-18-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_As5_01.ogg",
+    "midi": 82,
+    "sourceMidi": 82,
+    "cents": -5.6,
+    "trim": 0.02238
+   },
+   "medium18": {
+    "file": "acoustic-1-18-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_As5_01.ogg",
+    "midi": 82,
+    "sourceMidi": 82,
+    "cents": -2.6,
+    "trim": 0.01525
+   },
+   "hard18": {
+    "file": "acoustic-1-18-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_As5_01.ogg",
+    "midi": 82,
+    "sourceMidi": 82,
+    "cents": -2.4,
+    "trim": 0.01844
+   },
+   "soft19": {
+    "file": "acoustic-1-19-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_B5_01.ogg",
+    "midi": 83,
+    "sourceMidi": 83,
+    "cents": -3.3,
+    "trim": 0.00977
+   },
+   "medium19": {
+    "file": "acoustic-1-19-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_B5_01.ogg",
+    "midi": 83,
+    "sourceMidi": 83,
+    "cents": 2.7,
+    "trim": 0.02008
+   },
+   "hard19": {
+    "file": "acoustic-1-19-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_B5_01.ogg",
+    "midi": 83,
+    "sourceMidi": 83,
+    "cents": 4.4,
+    "trim": 0.02396
+   },
+   "soft20": {
+    "file": "acoustic-1-20-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_C6_01.ogg",
+    "midi": 84,
+    "sourceMidi": 84,
+    "cents": -12.2,
+    "trim": 0.01881
+   },
+   "medium20": {
+    "file": "acoustic-1-20-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_C6_01.ogg",
+    "midi": 84,
+    "sourceMidi": 84,
+    "cents": -6.5,
+    "trim": 0.03694
+   },
+   "hard20": {
+    "file": "acoustic-1-20-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_C6_01.ogg",
+    "midi": 84,
+    "sourceMidi": 84,
+    "cents": -5.9,
+    "trim": 0.03883
    }
   }
  },
@@ -840,6 +960,126 @@
     "sourceMidi": 74,
     "cents": 7.5,
     "trim": 0.04346
+   },
+   "soft16": {
+    "file": "acoustic-2-16-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 0.6,
+    "trim": 0.00696
+   },
+   "medium16": {
+    "file": "acoustic-2-16-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 5.0,
+    "trim": 0.01735
+   },
+   "hard16": {
+    "file": "acoustic-2-16-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 3.6,
+    "trim": 0.03129
+   },
+   "soft17": {
+    "file": "acoustic-2-17-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_E5_01.ogg",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": -4.6,
+    "trim": 0.00494
+   },
+   "medium17": {
+    "file": "acoustic-2-17-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_E5_01.ogg",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 0.1,
+    "trim": 0.02942
+   },
+   "hard17": {
+    "file": "acoustic-2-17-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_E5_01.ogg",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": -0.1,
+    "trim": 0.01696
+   },
+   "soft18": {
+    "file": "acoustic-2-18-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_F5_01.ogg",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": -10.0,
+    "trim": 0.00112
+   },
+   "medium18": {
+    "file": "acoustic-2-18-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_F5_01.ogg",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": -9.3,
+    "trim": 0.02642
+   },
+   "hard18": {
+    "file": "acoustic-2-18-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_F5_01.ogg",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": -10.3,
+    "trim": 0.02402
+   },
+   "soft19": {
+    "file": "acoustic-2-19-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_Fs5_01.ogg",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": -8.4,
+    "trim": 0.02019
+   },
+   "medium19": {
+    "file": "acoustic-2-19-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_Fs5_01.ogg",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": -8.0,
+    "trim": 0.0231
+   },
+   "hard19": {
+    "file": "acoustic-2-19-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_Fs5_01.ogg",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": -9.9,
+    "trim": 0.03627
+   },
+   "soft20": {
+    "file": "acoustic-2-20-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_G5_01.ogg",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": -8.6,
+    "trim": 0.02108
+   },
+   "medium20": {
+    "file": "acoustic-2-20-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_G5_01.ogg",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": -5.9,
+    "trim": 0.02685
+   },
+   "hard20": {
+    "file": "acoustic-2-20-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_G5_01.ogg",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": -8.1,
+    "trim": 0.03083
    }
   }
  },
@@ -1262,6 +1502,126 @@
     "sourceMidi": 70,
     "cents": 7.3,
     "trim": 0.02827
+   },
+   "soft16": {
+    "file": "acoustic-3-16-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_B4_01.ogg",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 5.0,
+    "trim": 0.01023
+   },
+   "medium16": {
+    "file": "acoustic-3-16-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_B4_01.ogg",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 6.0,
+    "trim": 0.00821
+   },
+   "hard16": {
+    "file": "acoustic-3-16-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_B4_01.ogg",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 7.5,
+    "trim": 0.01588
+   },
+   "soft17": {
+    "file": "acoustic-3-17-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_C5_01.ogg",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 3.5,
+    "trim": 0.00469
+   },
+   "medium17": {
+    "file": "acoustic-3-17-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_C5_01.ogg",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 5.0,
+    "trim": 0.03198
+   },
+   "hard17": {
+    "file": "acoustic-3-17-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_C5_01.ogg",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 6.0,
+    "trim": 0.02715
+   },
+   "soft18": {
+    "file": "acoustic-3-18-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_Cs5_01.ogg",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 4.3,
+    "trim": 0.0045
+   },
+   "medium18": {
+    "file": "acoustic-3-18-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_Cs5_01.ogg",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 5.0,
+    "trim": 0.00823
+   },
+   "hard18": {
+    "file": "acoustic-3-18-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_Cs5_01.ogg",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 4.5,
+    "trim": 0.03429
+   },
+   "soft19": {
+    "file": "acoustic-3-19-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_D5_01.ogg",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 1.9,
+    "trim": 0.00873
+   },
+   "medium19": {
+    "file": "acoustic-3-19-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_D5_01.ogg",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 3.7,
+    "trim": 0.0149
+   },
+   "hard19": {
+    "file": "acoustic-3-19-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_D5_01.ogg",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 3.1,
+    "trim": 0.02265
+   },
+   "soft20": {
+    "file": "acoustic-3-20-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 2.0,
+    "trim": 0.0171
+   },
+   "medium20": {
+    "file": "acoustic-3-20-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 4.1,
+    "trim": 0.0165
+   },
+   "hard20": {
+    "file": "acoustic-3-20-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 5.1,
+    "trim": 0.02288
    }
   }
  },
@@ -1686,6 +2046,126 @@
     "sourceMidi": 65,
     "cents": -1.4,
     "trim": 0.01435
+   },
+   "soft16": {
+    "file": "acoustic-4-16-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_Fs4_01.ogg",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": -7.1,
+    "trim": 0.00685
+   },
+   "medium16": {
+    "file": "acoustic-4-16-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_Fs4_01.ogg",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": -7.3,
+    "trim": 0.02056
+   },
+   "hard16": {
+    "file": "acoustic-4-16-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_Fs4_01.ogg",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": -7.8,
+    "trim": 0.04262
+   },
+   "soft17": {
+    "file": "acoustic-4-17-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_G4_01.ogg",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": -8.0,
+    "trim": 0.005
+   },
+   "medium17": {
+    "file": "acoustic-4-17-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_G4_01.ogg",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": -7.7,
+    "trim": 0.02023
+   },
+   "hard17": {
+    "file": "acoustic-4-17-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_G4_01.ogg",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": -6.5,
+    "trim": 0.02046
+   },
+   "soft18": {
+    "file": "acoustic-4-18-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_Gs4_01.ogg",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": -7.2,
+    "trim": 0.00429
+   },
+   "medium18": {
+    "file": "acoustic-4-18-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_Gs4_01.ogg",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": -8.3,
+    "trim": 0.01069
+   },
+   "hard18": {
+    "file": "acoustic-4-18-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_Gs4_01.ogg",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": -6.4,
+    "trim": 0.02517
+   },
+   "soft19": {
+    "file": "acoustic-4-19-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_A4_01.ogg",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": -13.9,
+    "trim": 0.00288
+   },
+   "medium19": {
+    "file": "acoustic-4-19-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_A4_01.ogg",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": -13.1,
+    "trim": 0.0
+   },
+   "hard19": {
+    "file": "acoustic-4-19-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_A4_01.ogg",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": -12.4,
+    "trim": 0.03446
+   },
+   "soft20": {
+    "file": "acoustic-4-20-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_As4_01.ogg",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": -10.9,
+    "trim": 0.00821
+   },
+   "medium20": {
+    "file": "acoustic-4-20-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_As4_01.ogg",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": -10.4,
+    "trim": 0.02429
+   },
+   "hard20": {
+    "file": "acoustic-4-20-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_As4_01.ogg",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": -10.1,
+    "trim": 0.02475
    }
   }
  },
@@ -2114,6 +2594,126 @@
     "sourceMidi": 60,
     "cents": 3.5,
     "trim": 0.02042
+   },
+   "soft16": {
+    "file": "acoustic-5-16-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_Cs4_01.ogg",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 0.0,
+    "trim": 0.01294
+   },
+   "medium16": {
+    "file": "acoustic-5-16-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_Cs4_01.ogg",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 0.3,
+    "trim": 0.03529
+   },
+   "hard16": {
+    "file": "acoustic-5-16-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_Cs4_01.ogg",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 2.8,
+    "trim": 0.02079
+   },
+   "soft17": {
+    "file": "acoustic-5-17-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_D4_01.ogg",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": -1.8,
+    "trim": 0.02385
+   },
+   "medium17": {
+    "file": "acoustic-5-17-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_D4_01.ogg",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": -0.4,
+    "trim": 0.03744
+   },
+   "hard17": {
+    "file": "acoustic-5-17-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_D4_01.ogg",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 2.5,
+    "trim": 0.02617
+   },
+   "soft18": {
+    "file": "acoustic-5-18-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_Ds4_01.ogg",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": -0.7,
+    "trim": 0.0051
+   },
+   "medium18": {
+    "file": "acoustic-5-18-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_Ds4_01.ogg",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 0.3,
+    "trim": 0.00235
+   },
+   "hard18": {
+    "file": "acoustic-5-18-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_Ds4_01.ogg",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 1.8,
+    "trim": 0.0235
+   },
+   "soft19": {
+    "file": "acoustic-5-19-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": -5.7,
+    "trim": 0.0009
+   },
+   "medium19": {
+    "file": "acoustic-5-19-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": -1.2,
+    "trim": 0.01746
+   },
+   "hard19": {
+    "file": "acoustic-5-19-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": -2.7,
+    "trim": 0.01017
+   },
+   "soft20": {
+    "file": "acoustic-5-20-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": -8.6,
+    "trim": 0.0
+   },
+   "medium20": {
+    "file": "acoustic-5-20-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": -6.6,
+    "trim": 0.01296
+   },
+   "hard20": {
+    "file": "acoustic-5-20-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": -10.5,
+    "trim": 0.01152
    }
   }
  },
@@ -2537,6 +3137,126 @@
     "sourceMidi": 55,
     "cents": 12.6,
     "trim": 0.02054
+   },
+   "soft16": {
+    "file": "acoustic-6-16-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_Gs3_01.ogg",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 3.1,
+    "trim": 0.01021
+   },
+   "medium16": {
+    "file": "acoustic-6-16-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_Gs3_01.ogg",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 6.0,
+    "trim": 0.02238
+   },
+   "hard16": {
+    "file": "acoustic-6-16-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_Gs3_01.ogg",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 8.6,
+    "trim": 0.0359
+   },
+   "soft17": {
+    "file": "acoustic-6-17-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_A3_01.ogg",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 2.4,
+    "trim": 0.03692
+   },
+   "medium17": {
+    "file": "acoustic-6-17-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_A3_01.ogg",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 5.0,
+    "trim": 0.02377
+   },
+   "hard17": {
+    "file": "acoustic-6-17-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_A3_01.ogg",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 6.8,
+    "trim": 0.02429
+   },
+   "soft18": {
+    "file": "acoustic-6-18-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_As3_01.ogg",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 5.6,
+    "trim": 0.00985
+   },
+   "medium18": {
+    "file": "acoustic-6-18-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_As3_01.ogg",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 5.8,
+    "trim": 0.02369
+   },
+   "hard18": {
+    "file": "acoustic-6-18-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_As3_01.ogg",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 7.5,
+    "trim": 0.02658
+   },
+   "soft19": {
+    "file": "acoustic-6-19-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": -4.6,
+    "trim": 0.00288
+   },
+   "medium19": {
+    "file": "acoustic-6-19-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 1.0,
+    "trim": 0.0131
+   },
+   "hard19": {
+    "file": "acoustic-6-19-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": -0.9,
+    "trim": 0.00181
+   },
+   "soft20": {
+    "file": "acoustic-6-20-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": -1.3,
+    "trim": 0.01344
+   },
+   "medium20": {
+    "file": "acoustic-6-20-medium.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": -1.8,
+    "trim": 0.04169
+   },
+   "hard20": {
+    "file": "acoustic-6-20-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": -5.1,
+    "trim": 0.02396
    }
   }
  },

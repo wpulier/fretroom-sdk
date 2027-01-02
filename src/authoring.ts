@@ -1,6 +1,8 @@
 import { newTimeline, passageClock, type Timeline, type TimingChange } from './beat-map.ts'
 import {
   interpretation,
+  performanceEvents,
+  ornaments,
   performanceProfile,
   phraseTiming,
 } from './interpret.ts'
@@ -45,6 +47,8 @@ export type LessonNote = {
   location?: { line: number; column: number; length: number }
 }
 export type LessonEvent = {
+  /** TAB importer estimate. Changing either value locks the written time. */
+  estimate?: { at: number; duration: number }
   id?: string
   root?: string
   at?: number
@@ -136,6 +140,26 @@ export type ResolvedNote = LessonNote & {
   midi: number
   role: string
 }
+export type Intent = {
+  phrase: number
+  repetition: number
+  tension: number
+  role: 'bass' | 'melody' | 'accompaniment'
+  velocity: number
+  ring?: number
+  vibratoDepth?: number
+  vibratoRate?: number
+}
+
+// Cues contain the shared physical keyframes. Intents attach to the same
+// string and event as their contact, even inside a spread stroke.
+export type PerformancePlan = {
+  version: 1
+  writtenAt: number
+  performedAt: number
+  timing: 'fixed' | 'estimated'
+  strings: Record<number, Intent>
+}
 export type ResolvedEvent = {
   id: string
   sourceId: string
@@ -146,6 +170,10 @@ export type ResolvedEvent = {
   beat: number
   declaredRoot?: string
   generated: boolean
+  estimated?: boolean
+  writtenAt?: number
+  performedAt?: number
+  performance?: PerformancePlan
   input: LessonEvent
   notes: ResolvedNote[]
   instrument: Kind
@@ -1114,6 +1142,9 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
           beat: beat + startBeat,
           ...(p.root && { declaredRoot: p.root }),
           generated: given === undefined && e.duration === undefined,
+          estimated: !absolute && !p.onsets && !p.swing && !p.changes &&
+            !p.subdivision && ((p.kind === 'textTab' && given === undefined) ||
+              (!!e.estimate && e.at === e.estimate.at && e.duration === e.estimate.duration)),
           notes: [],
           input: structuredClone(e),
           instrument,
@@ -1153,7 +1184,7 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
     }
   }
   requireMusic(events.length > 0, 'The passage needs at least one event.')
-  if (
+  phraseTiming(events,
     source.kind === 'textTab' &&
     !source.bpm &&
     !source.onsets &&
@@ -1166,7 +1197,6 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
     !defaults.swing &&
     !defaults.onsets
   )
-    phraseTiming(events)
   return buildArrangement({ version: 1, source, duration, timeline, events, map, issues })
 }
 
@@ -1545,7 +1575,9 @@ type Pending = Omit<Arrangement, 'cues'>
 export const buildArrangement = (data: Pending) => finish(arranging(data))
 /** The same in steps, one for every grip that has to be tried on the hand. */
 export function* arranging(data: Pending): Generator<void, Arrangement> {
-  const { events, duration } = data
+  const { duration } = data
+  const events = performanceEvents(data.events)
+  const proposed = ornaments(events)
   const cues: Cue[] = []
   let prior: ResolvedNote[] = []
   // A hammer-on, pull-off or finger pluck leaves the blade on the same
@@ -1592,10 +1624,26 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
     } catch (err) {
       // Inference may never make an otherwise playable score impossible.
       if (![...phrasing.values()].some((t) => t.ring)) throw err
-      for (const t of phrasing.values()) delete t.ring
+      // Retry locally before removing unrelated holds elsewhere in a
+      // long arrangement. Bound retries even on adversarial input.
+      const failed = Number(String((err as Error).message).match(/step (\d+)/)?.[1])
+      const conflict = sounding[failed]
+      if (conflict)
+        for (const e of sounding.slice(Math.max(0, failed-6),failed))
+          for (const n of e.notes) {
+            const t = phrasing.get(n)
+            if (t?.ring && e.at+t.ring > conflict.at) delete t.ring
+          }
       hold.clear()
       shapes = makeShapes()
-      grips = yield* fingering(shapes, trebleBarres(sounding, shapes))
+      try {
+        grips = yield* fingering(shapes, trebleBarres(sounding, shapes))
+      } catch {
+        for (const t of phrasing.values()) delete t.ring
+        hold.clear()
+        shapes = makeShapes()
+        grips = yield* fingering(shapes, trebleBarres(sounding, shapes))
+      }
     }
   } catch (err) {
     const message = String((err as Error).message)
@@ -1605,6 +1653,20 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
       message + '. Try another position or relax a finger instruction.',
       { eventId: sounding[index]?.id },
     )
+  }
+  // Only accept the ornament when all three grips are already compatible.
+  // No new reach, no loose lower pad and no inferred change to a barre.
+  for (const [k,e] of sounding.entries()) {
+    const note = e.notes[0]
+    if (proposed.get(note) !== 'hammer') continue
+    const s = note.string
+    const back = sounding[k+1].notes[0]
+    if (grips[k-1][s] !== grips[k+1][s] ||
+        !(Number(grips[k-1][s]) < Number(grips[k][s])) ||
+        grips.slice(k-1,k+2).some(g => Object.keys(g).length !== 1)) {
+      proposed.delete(note)
+      proposed.delete(back)
+    }
   }
   yield* legatoGrips(sounding, shapes, grips)
   const kept = yield* keepBarres(events, shapes, grips)
@@ -1684,11 +1746,11 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
         type: 'strum',
         strings,
         ...(Object.keys(articulations).length && { articulations }),
-        ...(attacks.some((n) => n.duration !== undefined) && {
+        ...(attacks.some((n) => n.duration !== undefined || phrasing.get(n)?.ring) && {
           stops: Object.fromEntries(
             attacks
-              .filter((n) => n.duration !== undefined)
-              .map((n) => [n.string, n.duration!]),
+              .filter((n) => n.duration !== undefined || phrasing.get(n)?.ring)
+              .map((n) => [n.string, length(n, e)]),
           ),
         }),
         ...((performanceProfile.interpret ||
@@ -1725,7 +1787,8 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
         set.vibrato![s] = { depth: 0.18, hz: 5 }
       if (n.bend) bends[s] = n.bend
       if (n.slideTo) slides[s] = n.slideTo + e.capo
-      const legato = !pickedNote(n)
+      const technique = n.technique ?? proposed.get(n)
+      const legato = technique === 'hammer' || technique === 'pull'
       if (stroke && !legato) continue
       const auto = assigned.find((a) => 'string' in a && a.string === s)
       let player =
@@ -1774,14 +1837,14 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
           prior.some(
             (x) =>
               x.string === s &&
-              (n.technique === 'hammer' ? x.fret < n.fret : x.fret > n.fret),
+              (technique === 'hammer' ? x.fret < n.fret : x.fret > n.fret),
           ),
           'Legato requires a preceding note on the same string.',
           { eventId: e.id },
         )
       n.player = player
       actions.push({
-        type: n.technique ?? 'pluck',
+        type: technique ?? 'pluck',
         player,
         string: s,
         direction: player === 'pick' ? nextPick : undefined,
@@ -1807,9 +1870,15 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
       sustain >= 520
         ? phrasing.get(notes[0])?.vibratoDepth
         : undefined
-    // A longer written hold gives the destination more time to ring.
-    // Budget actual travel by fret distance and bend width. Reserve time
-    // on either side, including for short notes within a longer event.
+    if (notes.length === 1 && inferred === undefined) {
+      const touch = phrasing.get(notes[0])
+      if (touch) {
+        delete touch.vibratoDepth
+        delete touch.vibratoRate
+      }
+    }
+    // Budget travel by fret distance and bend width. Leave a longer
+    // written hold ringing at the destination.
     const moving = notes.filter(n => n.slideTo || n.bend)
     let arrival = 0
     if (moving.length) {
@@ -1835,6 +1904,7 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
     if (performanceProfile.interpret && rocked.length) {
       const span = Math.min(sustain, ...rocked.map((n) => length(n, e)))
       const full = inferred ?? (e.instrument === 'electric' ? 0.37 : 0.17)
+      const rate = inferred ? phrasing.get(notes[0])?.vibratoRate ?? 5.35 : 5.35
       const wave = (amount: number, hz: number) =>
         Object.fromEntries(rocked.map((n) => [
           n.string,
@@ -1850,9 +1920,11 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
       } else if (!arrival && span > 180) {
         cues.push({
           at: at + (inferred ? Math.min(240, span * 0.31) : Math.min(120, span * 0.22)),
-          set: { vibrato: wave(0.55, 4.7) },
+          set: { vibrato: wave(0.55, rate - 0.65) },
         })
-        cues.push({ at: at + span * 0.56, set: { vibrato: wave(1, 5.35) } })
+        cues.push({ at: at + span * 0.56, set: { vibrato: wave(1, rate) } })
+        if (inferred && span > 1300)
+          cues.push({ at: at + span * 0.82, set: { vibrato: wave(0.8, rate - 0.32) } })
       } else set.vibrato = wave(1, 5)
     }
     if (stroke && at + e.duration < next) {
@@ -1889,6 +1961,20 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
         n.role = set.roles[n.string] ?? degreeOf(n.midi - home)
         set.roles[n.string] = n.role
       }
+    }
+  }
+  for (const [i,e] of events.entries()) {
+    const written = data.events[i]
+    written.root = e.root
+    written.performance = {
+      version: 1,
+      writtenAt: written.writtenAt ?? written.at,
+      performedAt: e.at,
+      timing: e.estimated ? 'estimated' : 'fixed',
+      strings: Object.fromEntries(e.notes.flatMap(n => {
+        const t = phrasing.get(n)
+        return t ? [[n.string,t]] : []
+      })),
     }
   }
   return { ...data, cues }

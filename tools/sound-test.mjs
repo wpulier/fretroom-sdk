@@ -394,8 +394,8 @@ try {
     }
     return out
   })
-  assert.equal(recordings.length, 522)
-  assert.equal(recordings.filter(r => r.key.startsWith('acoustic:')).length, 288)
+  assert.equal(recordings.length, 612)
+  assert.equal(recordings.filter(r => r.key.startsWith('acoustic:')).length, 378)
   assert.ok(recordings.every(r => Number.isFinite(r.off)))
   const pickup = recordings.flatMap((r) => r.sustain ?? [])
   assert.equal(pickup.length, 138)
@@ -414,7 +414,7 @@ try {
   const strat = recordings.filter((r) => r.high !== undefined)
   const mean = strat.reduce((a, r) => a + r.high, 0) / strat.length
   console.log(
-    `522 recordings: ${late.length} start late, ${sour.length} out of tune, overtones above 1 kHz at ${mean.toFixed(0)} dB`,
+    `612 recordings: ${late.length} start late, ${sour.length} out of tune, overtones above 1 kHz at ${mean.toFixed(0)} dB`,
   )
   if (late.length) failures.push('late: ' + late.map((r) => r.key).slice(0, 5))
   if (sour.length)

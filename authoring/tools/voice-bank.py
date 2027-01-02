@@ -16,7 +16,9 @@ parser = argparse.ArgumentParser()
 parser.add_argument("steel", type=Path, help="Meta Steel Guitar OGG archive")
 parser.add_argument("clean", type=Path, help="EGFxSet Clean folder with Neck/*.wav")
 parser.add_argument("--out", type=Path, default=Path("public/audio"))
-parser.add_argument("--electric-only", action="store_true")
+selection = parser.add_mutually_exclusive_group()
+selection.add_argument("--electric-only", action="store_true")
+selection.add_argument("--upper-only", action="store_true")
 args = parser.parse_args()
 index = json.loads((args.out / "index.json").read_text())
 steel = None if args.electric_only else zipfile.ZipFile(args.steel)
@@ -153,6 +155,17 @@ def prepare(job):
 
 def jobs():
     for s in range(1, 7):
+        if not args.electric_only:
+            names = "C Cs D Ds E F Fs G Gs A As B".split()
+            prefix = index[f"acoustic:{s}:0"]["source"].split("_Vel")[0]
+            for f in range(16, 21):
+                midi = OPEN[s] + f
+                pitch = names[midi % 12] + str(midi // 12 - 1)
+                for n, layer in enumerate(["soft", "medium", "hard"], 1):
+                    source = f"{prefix}_Vel0{n}_{pitch}_01.ogg"
+                    yield "acoustic", s, f, layer, source
+        if args.upper_only:
+            continue
         for f in range(0 if args.electric_only else 16):
             src = index[f"acoustic:{s}:{f}"]["source"]
             for n, layer in [(1, "soft"), (3, "hard")]:

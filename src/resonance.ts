@@ -150,7 +150,8 @@ export function balancePickup(buffer: AudioBuffer, hz: number) {
     const b = alpha / (1 + alpha)
     const c = (2 * Math.cos(w)) / (1 + alpha)
     const d = (1 - alpha) / (1 + alpha)
-    let y1 = 0, y2 = 0
+    let y1 = 0,
+      y2 = 0
     return (diff: number) => {
       const y = b * diff + c * y1 - d * y2
       y2 = y1
@@ -163,9 +164,14 @@ export function balancePickup(buffer: AudioBuffer, hz: number) {
     const fundamental = band(hz, 6)
     const octave = band(2 * hz, 9)
     const third = band(3 * hz, 10)
-    let x1 = 0, x2 = 0
-    let low = 0, high = 0, upper = 0
-    let blend = 0, edge = 0
+    let x1 = 0,
+      x2 = 0
+    let low = 0,
+      high = 0,
+      upper = 0
+    let blend = 0,
+      edge = 0,
+      coupling = 0
     for (let i = 0; i < x.length; i++) {
       const diff = x[i] - x2
       x2 = x1
@@ -187,7 +193,128 @@ export function balancePickup(buffer: AudioBuffer, hz: number) {
         Math.max(0, upper - 0.005 * low) / (upper + 0.005 * low + 1e-7)
       blend += smooth * (excess - blend)
       edge += smooth * (bite - edge)
+      // The pickup sits on one side of the moving string. Model the
+      // quadratic change in flux only where the octave is weak. Subtract
+      // local mean power to avoid introducing a DC offset into the amp.
+      const weak = Math.max(0, 0.028 * low - high) / (0.028 * low + high + 1e-7)
+      coupling += smooth * (weak - coupling)
+      x[i] +=
+        (coupling * 0.25 * (root * root - low)) / Math.sqrt(0.0004 + 2 * low)
       x[i] += blend * (0.54 * root - 0.65 * second) - edge * 0.53 * overtone
+    }
+  }
+}
+
+// Initial conditions for a fretting-hand attack. A hammer transfers normal
+// velocity at the fret, a pull releases lateral displacement from the pad.
+// Only model the short contact. The sustained modes come from the played
+// string's calibrated recording, without a second pick or looping impulse.
+export function fretImpulse(
+  ctx: Context,
+  input: AudioNode,
+  e: import('./touch.ts').Excitation,
+  at: number,
+) {
+  const hammer = e.technique === 'hammer'
+  const rate = ctx.sampleRate
+  const buffer = ctx.createBuffer(1, Math.ceil(rate * 0.042), rate)
+  const out = buffer.getChannelData(0)
+  const phase = 2 * Math.PI * (e.phase ?? 0)
+  const displacement = (e.remaining ?? 0) * Math.sin(phase)
+  const force = (hammer ? 0.047 : 0.036) * (0.74 + 0.26 * e.velocity)
+  for (let h = 1; h <= 10 && h * e.hz < rate * 0.42; ++h) {
+    const angle = (2 * Math.PI * h * e.hz) / rate
+    const amplitude =
+      (force * Math.sin(Math.PI * h * (hammer ? 0.082 : 0.14))) /
+      (hammer ? Math.sqrt(h) : h)
+    const loss = (hammer ? 97 : 74) + 11 * h
+    for (let j = 0; j < out.length; j++) {
+      const v = Math.sin(angle * j),
+        x = Math.cos(angle * j)
+      out[j] +=
+        amplitude *
+        Math.exp((-loss * j) / rate) *
+        ((hammer ? v : x) + 0.45 * displacement * x)
+    }
+  }
+  for (let j = 1; j <= 96; j++) out[out.length - j] *= j / 96
+  const contact = ctx.createBufferSource()
+  contact.buffer = buffer
+  contact.connect(input)
+  contact.onended = () => contact.disconnect()
+  contact.start(at)
+}
+
+// Wound strings can couple to an air or soundboard mode. The fundamental
+// then wanders against otherwise well-tuned upper partials. Demodulate one
+// mode only. Two centred period averages reject neighbouring harmonics.
+// Run once on a decoded recording, before applying authored pitch motion.
+export function settleSteel(buffer: AudioBuffer, hz: number, lead = 0) {
+  if (hz > 275) return
+  const rate = buffer.sampleRate
+  const radius = Math.floor(rate / (2 * hz))
+  const step = (2 * Math.PI * hz) / rate
+  const start = Math.round((lead + 0.045) * rate)
+  const hop = Math.round(rate * 0.08)
+  const average = (x: Float32Array, scratch: Float32Array) => {
+    for (const [from, to] of [
+      [x, scratch],
+      [scratch, x],
+    ]) {
+      let sum = 0
+      for (let i = -radius; i < x.length; i++) {
+        sum += (from[i + radius] ?? 0) - (from[i - radius - 1] ?? 0)
+        if (i >= 0) to[i] = sum / (2 * radius + 1)
+      }
+    }
+  }
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const y = buffer.getChannelData(c)
+    if (y.length < start + 9 * hop) continue
+    const u = new Float32Array(y.length),
+      v = new Float32Array(y.length)
+    const cos = Math.cos(step),
+      sin = Math.sin(step)
+    let a = 1,
+      b = 0
+    for (let i = 0; i < y.length; i++) {
+      u[i] = 2 * a * y[i]
+      v[i] = 2 * b * y[i]
+      const next = a * cos - b * sin
+      b = a * sin + b * cos
+      a = next
+    }
+    const scratch = new Float32Array(y.length)
+    average(u, scratch)
+    average(v, scratch)
+    let drift = 0,
+      weight = 0
+    for (let i = start; i < start + 8 * hop; i += hop) {
+      const j = i + hop
+      const dot = u[i] * u[j] + v[i] * v[j]
+      const cross = u[i] * v[j] - v[i] * u[j]
+      const strength = Math.sqrt(Math.hypot(dot, cross))
+      drift += strength * Math.abs(Math.atan2(cross, dot))
+      weight += strength
+    }
+    // Leave well centred and inaudible modes alone. Keep the attack, the
+    // beating envelope and a little of the original transverse movement.
+    if (weight < 0.02 || drift < weight * step * hop * (2 ** (4 / 1200) - 1))
+      continue
+    const phase = Math.atan2(v[start], u[start])
+    a = Math.cos(start * step)
+    b = Math.sin(start * step)
+    const real = Math.cos(phase),
+      imag = Math.sin(phase)
+    for (let i = start; i < y.length; i++) {
+      const t = Math.min(1, (i - start) / (0.05 * rate))
+      const locked =
+        (a * real + b * imag) * Math.sqrt(u[i] * u[i] + v[i] * v[i])
+      const original = a * u[i] + b * v[i]
+      y[i] += 0.91 * t * t * (3 - 2 * t) * (locked - original)
+      const next = a * cos - b * sin
+      b = a * sin + b * cos
+      a = next
     }
   }
 }
