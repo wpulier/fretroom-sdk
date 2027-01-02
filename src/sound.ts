@@ -394,7 +394,8 @@ export class Sound {
     gain.gain.linearRampToValueAtTime(amp, when + attack)
     const bus = this.ctx.createGain()
     bus.gain.value = scheduled && this.covered.has(s) ? 0 : 1
-    const tone = voiceTone(node, profile, when)
+    const pickup = this.model === 'hybrid' && info.file.endsWith('-pickup.mp3')
+    const tone = voiceTone(node, profile, when, pickup)
     tone.connect(gain).connect(bus)
     let last: AudioNode = bus
     if (technique === 'harmonic') {
@@ -408,7 +409,7 @@ export class Sound {
     if (
       modeled &&
       k === 'electric' &&
-      (this.model === 'physical' || info.file.endsWith('-pickup.mp3'))
+      (this.model === 'physical' || pickup)
     ) {
       this.amp ??= amplifier(this.ctx, this.filter!, this.space())
       last.connect(this.amp)

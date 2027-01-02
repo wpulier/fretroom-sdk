@@ -444,7 +444,12 @@
           Math.round(100 * m.sharedCoverage) +
           '% · Comparable partials ' +
           Math.round(100 * m.partialCoverage) +
-          '%'
+          '%' +
+          (m.scoreWindows?.heldLevelGapDb != null
+            ? ' · Held-note level gap ' + m.scoreWindows.heldLevelGapDb + ' dB' +
+              ' · ' + (m.scoreWindows.audibleReferenceInGapsMs / 1000).toFixed(2) +
+              ' s of ' + anchor + ' audible between written notes'
+            : '')
         $('inspectTitle').textContent =
           'Inspect differences · ' +
           (key === anchor ? 'D' : key) +
