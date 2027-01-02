@@ -1428,3 +1428,26 @@
     font-size: 12px;
   }
 }
+
+#interpretation:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-block: 3px;
+  font-size: .86rem;
+}
+#adjustMusic, #tapTempo { padding: 4px 10px }
+#musicAdjust { width: min(94vw, 420px) }
+#musicAdjust label:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+#musicAdjust :is(select,input) { min-width: 0; width: 100% }
+#chordOrder { overflow-wrap: anywhere; max-height: 5em; overflow: auto }
+#adjustLengths { grid-column: 1 / -1 }
+#musicAdjust p, #importError { white-space: pre-line; overflow-wrap: anywhere }
+#adjustIssue { color: var(--error, #ae4827) }

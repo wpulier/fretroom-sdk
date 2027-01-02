@@ -375,6 +375,8 @@ try {
     assert.equal((await inspect()).events.length, 12)
     assert.deepEqual(opened.controls, {})
     await upload(downloaded)
+    // The local server sees a write before the player has changed selection.
+    await page.locator('#musicDialog').waitFor({ state: 'hidden' })
     await page.waitForFunction(
       async () =>
         (await (await fetch('lessons')).json()).filter((l) =>
@@ -383,7 +385,13 @@ try {
     )
     const restored = await inspect()
     assert.notEqual(restored.set, saved.id)
-    assert.deepEqual(restored.document.items, exported.items)
+    // Each new upload owns its raw source. A file cannot supply its own approval record.
+    const notation = ({ importInfo, ...piece }) => piece
+    assert.deepEqual(restored.document.items.map(notation), exported.items.map(notation))
+    for (const [i, piece] of restored.document.items.entries()) {
+      assert.ok(piece.importInfo.sourceKey)
+      assert.notEqual(piece.importInfo.sourceKey, exported.items[i].importInfo?.sourceKey)
+    }
     console.log(
       'PASS import, play section, live edits and views, save a copy, download, reload and reopen',
     )

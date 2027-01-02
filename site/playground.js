@@ -1,3 +1,4 @@
+import { strictMusic } from './import-music.js'
 import { library, preparingGuitar } from './startup.js'
 import { practice } from './practice-state.js'
 import {
@@ -350,10 +351,10 @@ const [firstPiece, firstSlot] = await (async () => {
     toLesson,
     async validatePiece(piece) {
       if (piece.play !== 'music') return
-      const tested = await session.validate(piece)
+      const tested = await session.validate({ ...piece, music: strictMusic(piece.music) })
       if (!tested.ok) {
         const issue = tested.issues[0]
-        throw Error([issue.eventId, issue.message].filter(Boolean).join(' · '))
+        throw Object.assign(Error([issue.eventId, issue.message].filter(Boolean).join(' · ')), { issue })
       }
     },
     keep() {
@@ -806,10 +807,10 @@ const session = createPerformanceSession(guitar, {
 const hasShot = () => session.hasCamera || current?.shots
 function directedSource(instrument, picking) {
   const { music, directions, phrases } = state.fields
-  if (!instrument && !picking) return { music, directions, phrases }
+  if (!instrument && !picking) return { music: strictMusic(music), directions, phrases }
   // Only change the playback copy. Keep the score, left-hand fingering,
   // techniques, and the author's original right-hand assignments on disk.
-  const played = structuredClone(music)
+  const played = strictMusic(music)
   const freeHand = (event) => {
     for (const note of event.notes ?? [])
       if (note && typeof note === 'object') delete note.player
@@ -1101,6 +1102,7 @@ async function load({
       program.seek(Math.max(0, Math.min(place, made.duration - 1)))
     } else if (!program.snapshot().playing) look()
     rehearsal.load(editing)
+    space.showInterpretation?.(key === 'music' && !!slot)
     if (near) go(from)
     else if (still()) look()
     // What somebody is still writing is not taken from them.

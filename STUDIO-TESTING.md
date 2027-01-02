@@ -46,3 +46,25 @@ After `npm run build` run `npm test`, `npm run test:studio`, `npm run test:start
 The studio checks replay [scores from a single fresh Codex sub-agent conversation](tools/chat-replies.json). They include the original link, simpler and harder revisions, a two-section exercise, a three-piece lesson and one changed exercise in that lesson. Replaying these scores is a regression test. It does not count as a new assistant conversation.
 
 The tests measure audio samples at the browser output, exercise a local assistant protocol client and restart the browser. The 2D run also opens a revision in a second tab and verifies playback moves only after pressing Play. Separate account tests check isolated database policies. None of these checks certifies model behavior, real account consent, overnight retention or speakers on another device.
+
+## Music import
+
+`npm run test:imports` checks the editable interpretation and the ordinary upload dialog. The release check also runs `npm run test:song-import` for actual scheduled attacks, visible contacts and reopening. Use `npm run test:sync` for a separate ten-minute browser run. This checks the buffered audio period, score cursor and audio interruptions in a continuous practice loop. It does not certify physical output latency or device frame rates.
+
+Follow the independent import review in [the performance guide](authoring/realism-review.md#independent-import-acceptance). Keep production on the accepted version until the frozen build passes that review. Publish and verify each approved milestone separately. Preserve the previous archives and revert the candidate commit on top of current main if verification fails.
+
+### Experimental format review
+
+Use an isolated directory for dependency evaluation. The probe generates a two-measure exercise and reads no uploaded files.
+
+```sh
+probe=$(mktemp -d)
+npm install --prefix "$probe" --ignore-scripts --save-exact @coderline/alphatab@1.10.0 @tonejs/midi@2.0.28
+node tools/format-probe.mjs "$probe"
+```
+
+The current probe **blocks adoption**. Explicit guitar fingering 2 becomes the index finger when a six-string MusicXML part lacks optional MIDI instrument data. Verify explicit markings against the source before accepting any conversion. GP7 was round-tripped through the same library, so external writers and earlier GP versions still need independent fixtures. The MIDI check covers a tempo change. Actual string, fret and picking choices need separate evidence.
+
+The inspected alphaTab distribution declares MPL-2.0. Review notices, source availability and attribution before redistribution. Exclude the font, synth and SoundFonts, which have separate terms. The tested MIDI reader and its two dependencies declare MIT. Preserve their notices if adopted. None of these packages ships with Fretroom.
+
+Keep binary and archive inputs disabled until cumulative expansion, entry count, memory, cancellation and time limits are tested in isolation. A per-entry decoder limit alone cannot bound a whole archive. Require inert document parsing with external resources and entities disabled. Apply these checks before allowing image, PDF or audio recognition to consume input.

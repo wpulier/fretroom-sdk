@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.16.39.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.16.39.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.17.0.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.17.0.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -102,6 +102,10 @@ const song = {
 ### Imported timing and practice
 
 A passage can include a one-based tempo and meter map such as `changes: [{beat: 5, bpm: 90}, {beat: 9, meter: [3, 4]}]`. Set `beatUnit: 4` when tempo is given in quarter notes. The unit stays fixed within the passage. Use `pickup` for an initial partial bar in beats, `swing: 2/3` for a long-short subdivision and `lengthBeats` for an explicit written end. Millisecond onsets and durations stay literal. Sustain can continue across a section boundary. Repeat occurrences have independent section and playback coordinates. The resolved `arrangement.timeline` contains tempo changes, bar starts, clicks and section ranges. Call `player.practiceClicks(true)` to enable sound on the playback clock. A second argument can display a one-bar count-in before the next play.
+
+Studio imports ignore uploaded correction permission. A change of explicit position requires a reviewed suggestion and a new validation of the resulting score. The SDK opt-in remains available to trusted callers. Raw uploads are kept separately in the importing browser. History offers the original file while that browser storage remains available. The editable piece contains the interpretation and any approved position changes. Downloaded or synced pieces do not contain raw source bytes.
+
+Plain text import accepts headers for title, artist, BPM or tempo, meter, tuning, capo, style and instrument. A rhythm line uses `w h q e s` with optional dots, triplet suffix `t` and rest prefix `r`. For a chord sheet, use chord names above words or bracketed chords. Label sections with headings such as `[Verse] x2`. Missing tempo defaults to 100 BPM. Unmeasured six-line TAB uses even eighth notes. The SDK's low-level `parseTextTab` still requires aligned systems.
 
 ### Live changes, audition and saving
 

@@ -32,7 +32,7 @@ if (nav) {
   nav.innerHTML = `<header class="wrap">
     <a class="home" href="./">Fretroom</a>
     <nav aria-label="SDK">${links.map(([id, title, url]) => `<a href="${url}" ${id === nav.getAttribute('page') ? 'aria-current="page"' : ''}>${title}</a>`).join('')}</nav>
-    <a class="version" href="guide.html#changelog" aria-label="Changelog for v3.16.39">v3.16.39</a>
+    <a class="version" href="guide.html#changelog" aria-label="Changelog for v3.17.0">v3.17.0</a>
     <a class="github" href="https://github.com/wpulier/fretroom-sdk">GitHub <span aria-hidden="true">↗</span></a>
     <a class="signIn" href="https://fretroom-b4428cdf.firebaseapp.com/playground.html#my-music">Sign in</a>
   </header>`

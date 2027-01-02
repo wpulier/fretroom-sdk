@@ -1,3 +1,4 @@
+import { strictMusic, checkBudget } from './import-music.js'
 // The local bridge and authorized account clients share one set of controls.
 import { emptyLesson, emptyTab, placeholderTitle, variation } from './lesson-file.js'
 import {
@@ -404,7 +405,11 @@ export function connectControl({
         },
         args.edits,
       )
+      source.music = strictMusic(source.music)
+      checkBudget(source)
       const item = { ...piece, ...source, id: itemId }
+      delete item.importInfo
+      if (old?.importInfo) item.importInfo = old.importInfo
       if (args.saveAs !== undefined) {
         if (
           !old ||

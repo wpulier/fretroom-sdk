@@ -98,8 +98,15 @@ export function template(candidate) {
       unseenUntilFrozen: null,
       retiredHashes: [],
     },
-    devices: [60, 30].map((target) => ({
-      target,
+    imports: {
+      ...blank(['frozenCandidate','collectionHash','independentReport','unseenUntilFrozen',
+        'cases','parsed','resolved','matched','explicitCases','pitchAndPosition','rhythm','technique','physical','warnings',
+        'explicitMaxErrorMs','unapprovedChanges','missing','duplicates','regressions',
+        'roundTripExact','syncReport']),
+    },
+    devices: ['desktop', 'iPhone', 'Android'].map((platform, i) => ({
+      platform,
+      target: i ? 30 : 60,
       ...blank([
         'device',
         'physicalPhone',
@@ -135,6 +142,22 @@ export function problems(record, candidate) {
   ])
     check(identity(record[key]), key)
   check(record.noSongOverrides === true, 'generalization')
+  const m = record.imports
+  const count = n => Number.isSafeInteger(n) && n >= 0
+  check(
+    m && m.frozenCandidate === candidate && digest(m.collectionHash) &&
+      identity(m.independentReport) && m.unseenUntilFrozen === true &&
+      count(m.cases) && m.cases > 0 && count(m.parsed) &&
+      m.parsed <= m.cases && m.parsed / m.cases >= .95 &&
+      count(m.explicitCases) && m.explicitCases > 0 && m.explicitCases <= m.parsed &&
+      ['resolved','matched','pitchAndPosition','rhythm','technique','physical','warnings'].every(k =>
+        m[k] === m.parsed) &&
+      Number.isFinite(m.explicitMaxErrorMs) && m.explicitMaxErrorMs >= 0 &&
+      m.explicitMaxErrorMs <= .5 && m.unapprovedChanges === 0 &&
+      m.missing === 0 && m.duplicates === 0 && m.regressions === 0 &&
+      m.roundTripExact === true && identity(m.syncReport),
+    'independent import and synchronization report',
+  )
   check(
     covers.length === 4 &&
       categories.every((c) => covers.some((x) => x.category === c)),
@@ -236,8 +259,9 @@ export function problems(record, candidate) {
   }
   check(
     [30, 60].every((t) => devices.some((d) => d.target === t)) &&
-      devices.some((d) => d.physicalPhone === true) &&
-      new Set(devices.map((d) => d.device)).size >= 2,
+      ['desktop', 'iPhone', 'Android'].every(platform => devices.some(d =>
+        d.platform === platform && d.physicalPhone === (platform !== 'desktop'))) &&
+      new Set(devices.map((d) => d.device)).size >= 3,
     'capable and constrained physical devices',
   )
   for (const d of devices) {

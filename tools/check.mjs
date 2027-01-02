@@ -153,6 +153,7 @@ const pages = [
   'base.css',
   'agent.js',
   'ask.js',
+    'import-music.js', 'import-worker.js', 'import-source.js',
     'startup.js', 'handoff.js', 'library.js', 'practice-state.js', 'studio.css', 'cloud.js',
   'demos.js',
   'overview.js',

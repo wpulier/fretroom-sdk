@@ -20,7 +20,7 @@
   "plays": {
     "music": {
       "needs": ["music"],
-      "takes": ["phrases", "directions"]
+      "takes": ["phrases", "directions", "importInfo"]
     },
     "tab": {
       "needs": ["tab"],

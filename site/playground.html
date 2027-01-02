@@ -288,6 +288,10 @@
             <p id="advice" role="status" hidden></p>
           </div>
         </div>
+        <div id="interpretation" hidden>
+          <span id="estimate" role="status"></span>
+          <button id="adjustMusic" aria-haspopup="dialog">Adjust</button>
+        </div>
         <div id="practiceRow" class="actions" hidden>
           <div class="practiceOptions">
             <div class="loop">
@@ -683,6 +687,27 @@
         <button id="separateMusic">Keep both</button>
       </div>
     </dialog>
+    <dialog id="musicAdjust" class="studioDialog" aria-labelledby="adjustHeading">
+      <form method="dialog"><h2 id="adjustHeading">Adjust music</h2><button aria-label="Close">✕</button></form>
+      <p id="interpretDetails"></p>
+      <label>Section<select id="adjustSection"></select></label>
+      <label>Tempo (BPM)<input type="number" min="1" max="600" step="any" id="adjustBpm" /></label>
+      <button id="tapTempo">Tap tempo</button>
+      <label>Rhythm<select id="adjustRhythm"><option value="">Keep timing</option>
+        <option value="quarter">Quarter notes</option><option value="eighth">Eighth notes</option>
+        <option value="sixteenth">Sixteenth notes</option><option value="triplet">Eighth-note triplets</option>
+      </select></label>
+      <label hidden>Quarter notes per chord <span id="chordOrder"></span>
+        <input id="adjustLengths" spellcheck="false" /></label>
+      <label>Capo fret<input type="number" min="0" max="12" id="adjustCapo" /></label>
+      <label>Tuning (low to high)<input id="adjustTuning" placeholder="E A D G B E" /></label>
+      <label>Picking<select id="adjustStyle"><option value="">Automatic</option>
+        <option value="pick">Pick</option><option value="fingerstyle">Fingerstyle</option><option value="hybrid">Hybrid</option>
+      </select></label>
+      <p role="alert" id="adjustIssue"></p>
+      <div class="actions"><button id="originalFile">Download original</button>
+        <button class="accent" id="saveInterpretation">Apply changes</button></div>
+    </dialog>
     <dialog id="musicDialog" class="studioDialog" aria-labelledby="musicHeading">
       <form method="dialog"><h2 id="musicHeading">Upload song</h2><button id="closeUpload" aria-label="Close">✕</button></form>
       <div id="uploadProgress" role="status" hidden>
@@ -693,15 +718,16 @@
         <select id="destination" aria-label="Save to"><option value="new">My Pieces</option><option value="replace">Update this piece</option><option value="variation">Save as new version</option><option value="add">Add to current folder</option></select>
         <p role="alert" id="importError"></p>
         <div class="actions">
+          <button hidden id="approvePosition" class="accent">Accept position changes</button>
           <button hidden id="repairMusic">Copy fix request</button>
           <button hidden id="validMusic"></button>
           <button hidden id="exportMusic">Download backup</button>
         </div>
         <button id="browseMusic" aria-label="Choose file" aria-describedby="uploadFormats">
           <span>Choose file</span> or drop it here
-          <small id="uploadFormats">Fretroom JSON (.json) or six‑line TAB (.txt, .tab, .md) · Up to 1 MB</small>
+          <small id="uploadFormats">Fretroom JSON (.json), TAB or chord sheets (.txt, .tab, .md) · Up to 1 MB</small>
         </button>
-        <p id="timingHint">JSON keeps timing. Plain TAB uses even eighth notes at 100 BPM.</p>
+        <p id="timingHint">Include tempo and rhythm if known. You can adjust estimates after opening.</p>
         <label for="reply">Or paste music</label>
         <textarea id="reply" rows="2" placeholder="Paste TAB, Fretroom JSON, an agent reply or a music link" spellcheck="false"></textarea>
         <button id="readMusic" class="accent" hidden>Open song</button>
