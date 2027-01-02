@@ -6,7 +6,25 @@
   "sourceMidi": 64,
   "trim": 0.0,
   "cents": 3.3,
-  "lead": 0.0297
+  "lead": 0.0297,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-0-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 1.2,
+    "trim": 0.02381
+   },
+   "hard": {
+    "file": "acoustic-1-0-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 1.4,
+    "trim": 0.01085
+   }
+  }
  },
  "acoustic:1:1": {
   "file": "acoustic-1-1.mp3",
@@ -15,7 +33,25 @@
   "sourceMidi": 65,
   "trim": 0.0218,
   "cents": 8.8,
-  "lead": 0.0082
+  "lead": 0.0082,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-1-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 6.6,
+    "trim": 0.03081
+   },
+   "hard": {
+    "file": "acoustic-1-1-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 11.6,
+    "trim": 0.02985
+   }
+  }
  },
  "acoustic:1:2": {
   "file": "acoustic-1-2.mp3",
@@ -23,7 +59,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_Fs4_01.ogg",
   "sourceMidi": 66,
   "trim": 0.0208,
-  "cents": 5.9
+  "cents": 5.9,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-2-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_Fs4_01.ogg",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 4.6,
+    "trim": 0.00748
+   },
+   "hard": {
+    "file": "acoustic-1-2-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_Fs4_01.ogg",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 6.5,
+    "trim": 0.01979
+   }
+  }
  },
  "acoustic:1:3": {
   "file": "acoustic-1-3.mp3",
@@ -32,7 +86,25 @@
   "sourceMidi": 67,
   "trim": 0.0051,
   "cents": 5.5,
-  "lead": 0.0202
+  "lead": 0.0202,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-3-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_G4_01.ogg",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 4.2,
+    "trim": 0.0
+   },
+   "hard": {
+    "file": "acoustic-1-3-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_G4_01.ogg",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 6.9,
+    "trim": 0.02027
+   }
+  }
  },
  "acoustic:1:4": {
   "file": "acoustic-1-4.mp3",
@@ -40,7 +112,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_Gs4_01.ogg",
   "sourceMidi": 68,
   "trim": 0.0296,
-  "cents": 2.9
+  "cents": 2.9,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-4-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_Gs4_01.ogg",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 2.1,
+    "trim": 0.02948
+   },
+   "hard": {
+    "file": "acoustic-1-4-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_Gs4_01.ogg",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 5.8,
+    "trim": 0.02808
+   }
+  }
  },
  "acoustic:1:5": {
   "file": "acoustic-1-5.mp3",
@@ -48,7 +138,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_A4_01.ogg",
   "sourceMidi": 69,
   "trim": 0.0372,
-  "cents": 1.0
+  "cents": 1.0,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-5-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_A4_01.ogg",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 0.6,
+    "trim": 0.04058
+   },
+   "hard": {
+    "file": "acoustic-1-5-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_A4_01.ogg",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 3.0,
+    "trim": 0.02521
+   }
+  }
  },
  "acoustic:1:6": {
   "file": "acoustic-1-6.mp3",
@@ -56,7 +164,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_As4_01.ogg",
   "sourceMidi": 70,
   "trim": 0.0195,
-  "cents": -0.6
+  "cents": -0.6,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-6-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_As4_01.ogg",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": -1.6,
+    "trim": 0.01065
+   },
+   "hard": {
+    "file": "acoustic-1-6-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_As4_01.ogg",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": -1.4,
+    "trim": 0.0206
+   }
+  }
  },
  "acoustic:1:7": {
   "file": "acoustic-1-7.mp3",
@@ -64,7 +190,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_B4_01.ogg",
   "sourceMidi": 71,
   "trim": 0.0317,
-  "cents": 1.3
+  "cents": 1.3,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-7-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_B4_01.ogg",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": -0.7,
+    "trim": 0.02071
+   },
+   "hard": {
+    "file": "acoustic-1-7-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_B4_01.ogg",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 2.5,
+    "trim": 0.03948
+   }
+  }
  },
  "acoustic:1:8": {
   "file": "acoustic-1-8.mp3",
@@ -72,7 +216,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_C5_01.ogg",
   "sourceMidi": 72,
   "trim": 0.0255,
-  "cents": -1.7
+  "cents": -1.7,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-8-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_C5_01.ogg",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": -2.2,
+    "trim": 0.00669
+   },
+   "hard": {
+    "file": "acoustic-1-8-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_C5_01.ogg",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 0.4,
+    "trim": 0.02648
+   }
+  }
  },
  "acoustic:1:9": {
   "file": "acoustic-1-9.mp3",
@@ -80,7 +242,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_Cs5_01.ogg",
   "sourceMidi": 73,
   "trim": 0.0223,
-  "cents": 0.4
+  "cents": 0.4,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-9-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_Cs5_01.ogg",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": -1.9,
+    "trim": 0.03769
+   },
+   "hard": {
+    "file": "acoustic-1-9-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_Cs5_01.ogg",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 1.7,
+    "trim": 0.02642
+   }
+  }
  },
  "acoustic:1:10": {
   "file": "acoustic-1-10.mp3",
@@ -88,7 +268,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_D5_01.ogg",
   "sourceMidi": 74,
   "trim": 0.0364,
-  "cents": -1.7
+  "cents": -1.7,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-10-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_D5_01.ogg",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": -2.7,
+    "trim": 0.03348
+   },
+   "hard": {
+    "file": "acoustic-1-10-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_D5_01.ogg",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": -2.5,
+    "trim": 0.02256
+   }
+  }
  },
  "acoustic:1:11": {
   "file": "acoustic-1-11.mp3",
@@ -96,7 +294,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_Ds5_01.ogg",
   "sourceMidi": 75,
   "trim": 0.0211,
-  "cents": 2.8
+  "cents": 2.8,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-11-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": -1.7,
+    "trim": 0.02608
+   },
+   "hard": {
+    "file": "acoustic-1-11-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_Ds5_01.ogg",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 4.7,
+    "trim": 0.02577
+   }
+  }
  },
  "acoustic:1:12": {
   "file": "acoustic-1-12.mp3",
@@ -105,7 +321,25 @@
   "sourceMidi": 76,
   "trim": 0.0121,
   "cents": 4.6,
-  "lead": 0.0248
+  "lead": 0.0248,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-12-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_E5_01.ogg",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 1.7,
+    "trim": 0.00783
+   },
+   "hard": {
+    "file": "acoustic-1-12-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_E5_01.ogg",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 4.7,
+    "trim": 0.01552
+   }
+  }
  },
  "acoustic:1:13": {
   "file": "acoustic-1-13.mp3",
@@ -113,7 +347,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_F5_01.ogg",
   "sourceMidi": 77,
   "trim": 0.0175,
-  "cents": -2.4
+  "cents": -2.4,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-13-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_F5_01.ogg",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": -4.2,
+    "trim": 0.01171
+   },
+   "hard": {
+    "file": "acoustic-1-13-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_F5_01.ogg",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": -4.6,
+    "trim": 0.02446
+   }
+  }
  },
  "acoustic:1:14": {
   "file": "acoustic-1-14.mp3",
@@ -121,7 +373,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_Fs5_01.ogg",
   "sourceMidi": 78,
   "trim": 0.0135,
-  "cents": -3.5
+  "cents": -3.5,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-14-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_Fs5_01.ogg",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": -6.5,
+    "trim": 0.01104
+   },
+   "hard": {
+    "file": "acoustic-1-14-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_Fs5_01.ogg",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": -4.1,
+    "trim": 0.03196
+   }
+  }
  },
  "acoustic:1:15": {
   "file": "acoustic-1-15.mp3",
@@ -129,7 +399,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel02_G5_01.ogg",
   "sourceMidi": 79,
   "trim": 0.0268,
-  "cents": -2.2
+  "cents": -2.2,
+  "layers": {
+   "soft": {
+    "file": "acoustic-1-15-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel01_G5_01.ogg",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": -3.3,
+    "trim": 0.00675
+   },
+   "hard": {
+    "file": "acoustic-1-15-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringHighE_Vel03_G5_01.ogg",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": -1.1,
+    "trim": 0.01554
+   }
+  }
  },
  "acoustic:2:0": {
   "file": "acoustic-2-0.mp3",
@@ -138,7 +426,25 @@
   "sourceMidi": 59,
   "trim": 0.0299,
   "cents": 3.9,
-  "lead": 0.0053
+  "lead": 0.0053,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-0-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 4.6,
+    "trim": 0.02258
+   },
+   "hard": {
+    "file": "acoustic-2-0-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 3.9,
+    "trim": 0.03312
+   }
+  }
  },
  "acoustic:2:1": {
   "file": "acoustic-2-1.mp3",
@@ -147,7 +453,25 @@
   "sourceMidi": 60,
   "trim": 0.0221,
   "cents": 12.4,
-  "lead": 0.0198
+  "lead": 0.0198,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-1-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 9.4,
+    "trim": 0.02944
+   },
+   "hard": {
+    "file": "acoustic-2-1-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 13.8,
+    "trim": 0.02944
+   }
+  }
  },
  "acoustic:2:2": {
   "file": "acoustic-2-2.mp3",
@@ -155,7 +479,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_Cs4_01.ogg",
   "sourceMidi": 61,
   "trim": 0.0248,
-  "cents": 6.7
+  "cents": 6.7,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-2-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_Cs4_01.ogg",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 4.1,
+    "trim": 0.03027
+   },
+   "hard": {
+    "file": "acoustic-2-2-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_Cs4_01.ogg",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 7.8,
+    "trim": 0.03475
+   }
+  }
  },
  "acoustic:2:3": {
   "file": "acoustic-2-3.mp3",
@@ -163,7 +505,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_D4_01.ogg",
   "sourceMidi": 62,
   "trim": 0.0233,
-  "cents": 6.4
+  "cents": 6.4,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-3-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_D4_01.ogg",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 3.5,
+    "trim": 0.00756
+   },
+   "hard": {
+    "file": "acoustic-2-3-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_D4_01.ogg",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 5.8,
+    "trim": 0.02492
+   }
+  }
  },
  "acoustic:2:4": {
   "file": "acoustic-2-4.mp3",
@@ -172,7 +532,25 @@
   "sourceMidi": 63,
   "trim": 0.005,
   "cents": 3.5,
-  "lead": 0.0238
+  "lead": 0.0238,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-4-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_Ds4_01.ogg",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 1.6,
+    "trim": 0.02721
+   },
+   "hard": {
+    "file": "acoustic-2-4-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_Ds4_01.ogg",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 3.0,
+    "trim": 0.01715
+   }
+  }
  },
  "acoustic:2:5": {
   "file": "acoustic-2-5.mp3",
@@ -181,7 +559,25 @@
   "sourceMidi": 64,
   "trim": 0.029,
   "cents": 2.0,
-  "lead": 0.0117
+  "lead": 0.0117,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-5-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": -0.2,
+    "trim": 0.01512
+   },
+   "hard": {
+    "file": "acoustic-2-5-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 1.0,
+    "trim": 0.02727
+   }
+  }
  },
  "acoustic:2:6": {
   "file": "acoustic-2-6.mp3",
@@ -190,7 +586,25 @@
   "sourceMidi": 65,
   "trim": 0.0,
   "cents": 2.6,
-  "lead": 0.0246
+  "lead": 0.0246,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-6-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": -0.7,
+    "trim": 0.01148
+   },
+   "hard": {
+    "file": "acoustic-2-6-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 1.6,
+    "trim": 0.01481
+   }
+  }
  },
  "acoustic:2:7": {
   "file": "acoustic-2-7.mp3",
@@ -198,7 +612,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_Fs4_01.ogg",
   "sourceMidi": 66,
   "trim": 0.0278,
-  "cents": 7.0
+  "cents": 7.0,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-7-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_Fs4_01.ogg",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 3.6,
+    "trim": 0.01071
+   },
+   "hard": {
+    "file": "acoustic-2-7-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_Fs4_01.ogg",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 5.4,
+    "trim": 0.02392
+   }
+  }
  },
  "acoustic:2:8": {
   "file": "acoustic-2-8.mp3",
@@ -207,7 +639,25 @@
   "sourceMidi": 67,
   "trim": 0.0084,
   "cents": 3.3,
-  "lead": 0.0126
+  "lead": 0.0126,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-8-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_G4_01.ogg",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 0.4,
+    "trim": 0.00127
+   },
+   "hard": {
+    "file": "acoustic-2-8-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_G4_01.ogg",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 1.7,
+    "trim": 0.02929
+   }
+  }
  },
  "acoustic:2:9": {
   "file": "acoustic-2-9.mp3",
@@ -216,7 +666,25 @@
   "sourceMidi": 68,
   "trim": 0.017,
   "cents": 0.8,
-  "lead": 0.007
+  "lead": 0.007,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-9-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_Gs4_01.ogg",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": -1.2,
+    "trim": 0.03012
+   },
+   "hard": {
+    "file": "acoustic-2-9-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_Gs4_01.ogg",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 0.7,
+    "trim": 0.02298
+   }
+  }
  },
  "acoustic:2:10": {
   "file": "acoustic-2-10.mp3",
@@ -225,7 +693,25 @@
   "sourceMidi": 69,
   "trim": 0.006,
   "cents": 10.8,
-  "lead": 0.0214
+  "lead": 0.0214,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-10-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_A4_01.ogg",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 3.4,
+    "trim": 0.02227
+   },
+   "hard": {
+    "file": "acoustic-2-10-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_A4_01.ogg",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 13.8,
+    "trim": 0.01529
+   }
+  }
  },
  "acoustic:2:11": {
   "file": "acoustic-2-11.mp3",
@@ -233,7 +719,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_As4_01.ogg",
   "sourceMidi": 70,
   "trim": 0.0303,
-  "cents": 5.9
+  "cents": 5.9,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-11-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_As4_01.ogg",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 2.5,
+    "trim": 0.00479
+   },
+   "hard": {
+    "file": "acoustic-2-11-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_As4_01.ogg",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 5.6,
+    "trim": 0.02752
+   }
+  }
  },
  "acoustic:2:12": {
   "file": "acoustic-2-12.mp3",
@@ -241,7 +745,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_B4_01.ogg",
   "sourceMidi": 71,
   "trim": 0.0188,
-  "cents": 3.9
+  "cents": 3.9,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-12-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_B4_01.ogg",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": -0.5,
+    "trim": 0.0046
+   },
+   "hard": {
+    "file": "acoustic-2-12-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_B4_01.ogg",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 6.6,
+    "trim": 0.02321
+   }
+  }
  },
  "acoustic:2:13": {
   "file": "acoustic-2-13.mp3",
@@ -249,7 +771,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_C5_01.ogg",
   "sourceMidi": 72,
   "trim": 0.0267,
-  "cents": 5.8
+  "cents": 5.8,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-13-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_C5_01.ogg",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": -0.3,
+    "trim": 0.0229
+   },
+   "hard": {
+    "file": "acoustic-2-13-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_C5_01.ogg",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 4.0,
+    "trim": 0.03285
+   }
+  }
  },
  "acoustic:2:14": {
   "file": "acoustic-2-14.mp3",
@@ -257,7 +797,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_Cs5_01.ogg",
   "sourceMidi": 73,
   "trim": 0.0372,
-  "cents": 3.5
+  "cents": 3.5,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-14-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_Cs5_01.ogg",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": -1.2,
+    "trim": 0.0224
+   },
+   "hard": {
+    "file": "acoustic-2-14-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_Cs5_01.ogg",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 1.8,
+    "trim": 0.03423
+   }
+  }
  },
  "acoustic:2:15": {
   "file": "acoustic-2-15.mp3",
@@ -265,7 +823,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel02_D5_01.ogg",
   "sourceMidi": 74,
   "trim": 0.0201,
-  "cents": 6.4
+  "cents": 6.4,
+  "layers": {
+   "soft": {
+    "file": "acoustic-2-15-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel01_D5_01.ogg",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": -5.0,
+    "trim": 0.03269
+   },
+   "hard": {
+    "file": "acoustic-2-15-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringB_Vel03_D5_01.ogg",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 7.5,
+    "trim": 0.04346
+   }
+  }
  },
  "acoustic:3:0": {
   "file": "acoustic-3-0.mp3",
@@ -273,7 +849,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_G3_01.ogg",
   "sourceMidi": 55,
   "trim": 0.0213,
-  "cents": 2.2
+  "cents": 2.2,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-0-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_G3_01.ogg",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 7.4,
+    "trim": 0.0061
+   },
+   "hard": {
+    "file": "acoustic-3-0-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_G3_01.ogg",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 2.7,
+    "trim": 0.02048
+   }
+  }
  },
  "acoustic:3:1": {
   "file": "acoustic-3-1.mp3",
@@ -281,7 +875,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_Gs3_01.ogg",
   "sourceMidi": 56,
   "trim": 0.0242,
-  "cents": 5.0
+  "cents": 5.0,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-1-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_Gs3_01.ogg",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 6.7,
+    "trim": 0.016
+   },
+   "hard": {
+    "file": "acoustic-3-1-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_Gs3_01.ogg",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 6.1,
+    "trim": 0.02262
+   }
+  }
  },
  "acoustic:3:2": {
   "file": "acoustic-3-2.mp3",
@@ -290,7 +902,25 @@
   "sourceMidi": 57,
   "trim": 0.0039,
   "cents": 5.9,
-  "lead": 0.0325
+  "lead": 0.0325,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-2-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_A3_01.ogg",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 6.6,
+    "trim": 0.00981
+   },
+   "hard": {
+    "file": "acoustic-3-2-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_A3_01.ogg",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 6.2,
+    "trim": 0.02854
+   }
+  }
  },
  "acoustic:3:3": {
   "file": "acoustic-3-3.mp3",
@@ -299,7 +929,25 @@
   "sourceMidi": 58,
   "trim": 0.0,
   "cents": 5.0,
-  "lead": 0.0303
+  "lead": 0.0303,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-3-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_As3_01.ogg",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 3.6,
+    "trim": 0.02379
+   },
+   "hard": {
+    "file": "acoustic-3-3-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_As3_01.ogg",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 6.1,
+    "trim": 0.02265
+   }
+  }
  },
  "acoustic:3:4": {
   "file": "acoustic-3-4.mp3",
@@ -308,7 +956,25 @@
   "sourceMidi": 59,
   "trim": 0.0151,
   "cents": 2.2,
-  "lead": 0.0197
+  "lead": 0.0197,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-4-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 3.6,
+    "trim": 0.01065
+   },
+   "hard": {
+    "file": "acoustic-3-4-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 4.2,
+    "trim": 0.02329
+   }
+  }
  },
  "acoustic:3:5": {
   "file": "acoustic-3-5.mp3",
@@ -317,7 +983,25 @@
   "sourceMidi": 60,
   "trim": 0.0083,
   "cents": 2.5,
-  "lead": 0.0055
+  "lead": 0.0055,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-5-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 2.1,
+    "trim": 0.00473
+   },
+   "hard": {
+    "file": "acoustic-3-5-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 4.7,
+    "trim": 0.0199
+   }
+  }
  },
  "acoustic:3:6": {
   "file": "acoustic-3-6.mp3",
@@ -325,7 +1009,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_Cs4_01.ogg",
   "sourceMidi": 61,
   "trim": 0.0105,
-  "cents": 2.0
+  "cents": 2.0,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-6-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_Cs4_01.ogg",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 1.6,
+    "trim": 0.00106
+   },
+   "hard": {
+    "file": "acoustic-3-6-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_Cs4_01.ogg",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 1.3,
+    "trim": 0.02504
+   }
+  }
  },
  "acoustic:3:7": {
   "file": "acoustic-3-7.mp3",
@@ -333,7 +1035,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_D4_01.ogg",
   "sourceMidi": 62,
   "trim": 0.0156,
-  "cents": 4.9
+  "cents": 4.9,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-7-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_D4_01.ogg",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 4.5,
+    "trim": 0.00033
+   },
+   "hard": {
+    "file": "acoustic-3-7-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_D4_01.ogg",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 5.9,
+    "trim": 0.02523
+   }
+  }
  },
  "acoustic:3:8": {
   "file": "acoustic-3-8.mp3",
@@ -342,7 +1062,25 @@
   "sourceMidi": 63,
   "trim": 0.0157,
   "cents": 4.9,
-  "lead": 0.0072
+  "lead": 0.0072,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-8-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_Ds4_01.ogg",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 3.6,
+    "trim": 0.00627
+   },
+   "hard": {
+    "file": "acoustic-3-8-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_Ds4_01.ogg",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 4.6,
+    "trim": 0.02333
+   }
+  }
  },
  "acoustic:3:9": {
   "file": "acoustic-3-9.mp3",
@@ -350,7 +1088,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_E4_01.ogg",
   "sourceMidi": 64,
   "trim": 0.0217,
-  "cents": 2.0
+  "cents": 2.0,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-9-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 1.5,
+    "trim": 0.0
+   },
+   "hard": {
+    "file": "acoustic-3-9-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 2.3,
+    "trim": 0.03033
+   }
+  }
  },
  "acoustic:3:10": {
   "file": "acoustic-3-10.mp3",
@@ -359,7 +1115,25 @@
   "sourceMidi": 65,
   "trim": 0.0145,
   "cents": 2.6,
-  "lead": 0.0147
+  "lead": 0.0147,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-10-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 1.6,
+    "trim": 0.0
+   },
+   "hard": {
+    "file": "acoustic-3-10-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 2.6,
+    "trim": 0.03254
+   }
+  }
  },
  "acoustic:3:11": {
   "file": "acoustic-3-11.mp3",
@@ -367,7 +1141,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_Fs4_01.ogg",
   "sourceMidi": 66,
   "trim": 0.0251,
-  "cents": 3.5
+  "cents": 3.5,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-11-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_Fs4_01.ogg",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 3.1,
+    "trim": 0.0046
+   },
+   "hard": {
+    "file": "acoustic-3-11-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_Fs4_01.ogg",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 2.9,
+    "trim": 0.03498
+   }
+  }
  },
  "acoustic:3:12": {
   "file": "acoustic-3-12.mp3",
@@ -375,7 +1167,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_G4_01.ogg",
   "sourceMidi": 67,
   "trim": 0.0252,
-  "cents": 9.9
+  "cents": 9.9,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-12-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_G4_01.ogg",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 7.2,
+    "trim": 0.00527
+   },
+   "hard": {
+    "file": "acoustic-3-12-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_G4_01.ogg",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 12.2,
+    "trim": 0.04033
+   }
+  }
  },
  "acoustic:3:13": {
   "file": "acoustic-3-13.mp3",
@@ -383,7 +1193,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_Gs4_01.ogg",
   "sourceMidi": 68,
   "trim": 0.0153,
-  "cents": 7.1
+  "cents": 7.1,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-13-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_Gs4_01.ogg",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 4.8,
+    "trim": 0.01421
+   },
+   "hard": {
+    "file": "acoustic-3-13-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_Gs4_01.ogg",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 7.6,
+    "trim": 0.03419
+   }
+  }
  },
  "acoustic:3:14": {
   "file": "acoustic-3-14.mp3",
@@ -391,7 +1219,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_A4_01.ogg",
   "sourceMidi": 69,
   "trim": 0.0064,
-  "cents": 4.9
+  "cents": 4.9,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-14-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_A4_01.ogg",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 3.0,
+    "trim": 0.01344
+   },
+   "hard": {
+    "file": "acoustic-3-14-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_A4_01.ogg",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 4.1,
+    "trim": 0.02404
+   }
+  }
  },
  "acoustic:3:15": {
   "file": "acoustic-3-15.mp3",
@@ -399,7 +1245,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel02_As4_01.ogg",
   "sourceMidi": 70,
   "trim": 0.0243,
-  "cents": 5.9
+  "cents": 5.9,
+  "layers": {
+   "soft": {
+    "file": "acoustic-3-15-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel01_As4_01.ogg",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 4.8,
+    "trim": 0.02921
+   },
+   "hard": {
+    "file": "acoustic-3-15-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringG_Vel03_As4_01.ogg",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 7.3,
+    "trim": 0.02827
+   }
+  }
  },
  "acoustic:4:0": {
   "file": "acoustic-4-0.mp3",
@@ -408,7 +1272,25 @@
   "sourceMidi": 50,
   "trim": 0.0209,
   "cents": 2.0,
-  "lead": 0.0108
+  "lead": 0.0108,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-0-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_D3_01.ogg",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": -0.2,
+    "trim": 0.01323
+   },
+   "hard": {
+    "file": "acoustic-4-0-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_D3_01.ogg",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": 1.9,
+    "trim": 0.04117
+   }
+  }
  },
  "acoustic:4:1": {
   "file": "acoustic-4-1.mp3",
@@ -417,7 +1299,25 @@
   "sourceMidi": 51,
   "trim": 0.0006,
   "cents": 2.1,
-  "lead": 0.0211
+  "lead": 0.0211,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-1-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_Ds3_01.ogg",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": -1.8,
+    "trim": 0.00723
+   },
+   "hard": {
+    "file": "acoustic-4-1-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_Ds3_01.ogg",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": 2.8,
+    "trim": 0.02069
+   }
+  }
  },
  "acoustic:4:2": {
   "file": "acoustic-4-2.mp3",
@@ -425,7 +1325,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_E3_01.ogg",
   "sourceMidi": 52,
   "trim": 0.0431,
-  "cents": -0.7
+  "cents": -0.7,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-2-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_E3_01.ogg",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": -2.7,
+    "trim": 0.00758
+   },
+   "hard": {
+    "file": "acoustic-4-2-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_E3_01.ogg",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": -1.3,
+    "trim": 0.02373
+   }
+  }
  },
  "acoustic:4:3": {
   "file": "acoustic-4-3.mp3",
@@ -433,7 +1351,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_F3_01.ogg",
   "sourceMidi": 53,
   "trim": 0.0241,
-  "cents": -1.1
+  "cents": -1.1,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-3-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_F3_01.ogg",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": -4.5,
+    "trim": 0.03681
+   },
+   "hard": {
+    "file": "acoustic-4-3-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_F3_01.ogg",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": -2.3,
+    "trim": 0.02873
+   }
+  }
  },
  "acoustic:4:4": {
   "file": "acoustic-4-4.mp3",
@@ -441,7 +1377,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_Fs3_01.ogg",
   "sourceMidi": 54,
   "trim": 0.0242,
-  "cents": 0.0
+  "cents": 0.0,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-4-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_Fs3_01.ogg",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": -3.8,
+    "trim": 0.02531
+   },
+   "hard": {
+    "file": "acoustic-4-4-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_Fs3_01.ogg",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": -1.3,
+    "trim": 0.02125
+   }
+  }
  },
  "acoustic:4:5": {
   "file": "acoustic-4-5.mp3",
@@ -449,7 +1403,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_G3_01.ogg",
   "sourceMidi": 55,
   "trim": 0.0235,
-  "cents": 2.2
+  "cents": 2.2,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-5-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_G3_01.ogg",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 5.6,
+    "trim": 0.00512
+   },
+   "hard": {
+    "file": "acoustic-4-5-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_G3_01.ogg",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 5.7,
+    "trim": 0.01906
+   }
+  }
  },
  "acoustic:4:6": {
   "file": "acoustic-4-6.mp3",
@@ -458,7 +1430,25 @@
   "sourceMidi": 56,
   "trim": 0.0,
   "cents": 0.8,
-  "lead": 0.0218
+  "lead": 0.0218,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-6-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_Gs3_01.ogg",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 5.5,
+    "trim": 0.00177
+   },
+   "hard": {
+    "file": "acoustic-4-6-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_Gs3_01.ogg",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 3.4,
+    "trim": 0.03594
+   }
+  }
  },
  "acoustic:4:7": {
   "file": "acoustic-4-7.mp3",
@@ -466,7 +1456,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_A3_01.ogg",
   "sourceMidi": 57,
   "trim": 0.0318,
-  "cents": 3.9
+  "cents": 3.9,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-7-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_A3_01.ogg",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 6.5,
+    "trim": 0.01473
+   },
+   "hard": {
+    "file": "acoustic-4-7-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_A3_01.ogg",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 6.9,
+    "trim": 0.02
+   }
+  }
  },
  "acoustic:4:8": {
   "file": "acoustic-4-8.mp3",
@@ -474,7 +1482,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_As3_01.ogg",
   "sourceMidi": 58,
   "trim": 0.0042,
-  "cents": 3.1
+  "cents": 3.1,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-8-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_As3_01.ogg",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 5.7,
+    "trim": 0.00662
+   },
+   "hard": {
+    "file": "acoustic-4-8-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_As3_01.ogg",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 6.0,
+    "trim": 0.00767
+   }
+  }
  },
  "acoustic:4:9": {
   "file": "acoustic-4-9.mp3",
@@ -482,7 +1508,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_B3_01.ogg",
   "sourceMidi": 59,
   "trim": 0.0123,
-  "cents": 0.4
+  "cents": 0.4,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-9-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 2.8,
+    "trim": 0.0114
+   },
+   "hard": {
+    "file": "acoustic-4-9-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 3.4,
+    "trim": 0.0274
+   }
+  }
  },
  "acoustic:4:10": {
   "file": "acoustic-4-10.mp3",
@@ -491,7 +1535,25 @@
   "sourceMidi": 60,
   "trim": 0.0003,
   "cents": -2.5,
-  "lead": 0.0091
+  "lead": 0.0091,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-10-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 0.1,
+    "trim": 0.00381
+   },
+   "hard": {
+    "file": "acoustic-4-10-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": -1.2,
+    "trim": 0.01431
+   }
+  }
  },
  "acoustic:4:11": {
   "file": "acoustic-4-11.mp3",
@@ -500,7 +1562,25 @@
   "sourceMidi": 61,
   "trim": 0.0038,
   "cents": 0.4,
-  "lead": 0.0193
+  "lead": 0.0193,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-11-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_Cs4_01.ogg",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 1.7,
+    "trim": 0.00429
+   },
+   "hard": {
+    "file": "acoustic-4-11-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_Cs4_01.ogg",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 1.9,
+    "trim": 0.02052
+   }
+  }
  },
  "acoustic:4:12": {
   "file": "acoustic-4-12.mp3",
@@ -509,7 +1589,25 @@
   "sourceMidi": 62,
   "trim": 0.0034,
   "cents": -3.9,
-  "lead": 0.0265
+  "lead": 0.0265,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-12-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_D4_01.ogg",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": -2.5,
+    "trim": 0.00171
+   },
+   "hard": {
+    "file": "acoustic-4-12-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_D4_01.ogg",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": -3.2,
+    "trim": 0.00752
+   }
+  }
  },
  "acoustic:4:13": {
   "file": "acoustic-4-13.mp3",
@@ -518,7 +1616,25 @@
   "sourceMidi": 63,
   "trim": 0.0072,
   "cents": -2.1,
-  "lead": 0.0144
+  "lead": 0.0144,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-13-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_Ds4_01.ogg",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": -2.1,
+    "trim": 0.00473
+   },
+   "hard": {
+    "file": "acoustic-4-13-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_Ds4_01.ogg",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": -1.1,
+    "trim": 0.03375
+   }
+  }
  },
  "acoustic:4:14": {
   "file": "acoustic-4-14.mp3",
@@ -526,7 +1642,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel02_E4_01.ogg",
   "sourceMidi": 64,
   "trim": 0.0012,
-  "cents": -4.6
+  "cents": -4.6,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-14-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": -5.1,
+    "trim": 0.00388
+   },
+   "hard": {
+    "file": "acoustic-4-14-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_E4_01.ogg",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": -5.0,
+    "trim": 0.00952
+   }
+  }
  },
  "acoustic:4:15": {
   "file": "acoustic-4-15.mp3",
@@ -535,7 +1669,25 @@
   "sourceMidi": 65,
   "trim": 0.0102,
   "cents": -4.9,
-  "lead": 0.0047
+  "lead": 0.0047,
+  "layers": {
+   "soft": {
+    "file": "acoustic-4-15-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel01_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": -5.7,
+    "trim": 0.00183
+   },
+   "hard": {
+    "file": "acoustic-4-15-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringD_Vel03_F4_01.ogg",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": -1.4,
+    "trim": 0.01435
+   }
+  }
  },
  "acoustic:5:0": {
   "file": "acoustic-5-0.mp3",
@@ -543,7 +1695,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_A2_01.ogg",
   "sourceMidi": 45,
   "trim": 0.0128,
-  "cents": 0.0
+  "cents": 0.0,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-0-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_A2_01.ogg",
+    "midi": 45,
+    "sourceMidi": 45,
+    "cents": 3.2,
+    "trim": 0.01131
+   },
+   "hard": {
+    "file": "acoustic-5-0-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_A2_01.ogg",
+    "midi": 45,
+    "sourceMidi": 45,
+    "cents": 2.9,
+    "trim": 0.02388
+   }
+  }
  },
  "acoustic:5:1": {
   "file": "acoustic-5-1.mp3",
@@ -552,7 +1722,25 @@
   "sourceMidi": 46,
   "trim": 0.0102,
   "cents": 3.1,
-  "lead": 0.0327
+  "lead": 0.0327,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-1-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_As2_01.ogg",
+    "midi": 46,
+    "sourceMidi": 46,
+    "cents": 3.7,
+    "trim": 0.01477
+   },
+   "hard": {
+    "file": "acoustic-5-1-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_As2_01.ogg",
+    "midi": 46,
+    "sourceMidi": 46,
+    "cents": 5.7,
+    "trim": 0.01544
+   }
+  }
  },
  "acoustic:5:2": {
   "file": "acoustic-5-2.mp3",
@@ -561,7 +1749,25 @@
   "sourceMidi": 47,
   "trim": 0.0286,
   "cents": 3.9,
-  "lead": 0.0128
+  "lead": 0.0128,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-2-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_B2_01.ogg",
+    "midi": 47,
+    "sourceMidi": 47,
+    "cents": 1.8,
+    "trim": 0.01496
+   },
+   "hard": {
+    "file": "acoustic-5-2-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_B2_01.ogg",
+    "midi": 47,
+    "sourceMidi": 47,
+    "cents": 4.1,
+    "trim": 0.04029
+   }
+  }
  },
  "acoustic:5:3": {
   "file": "acoustic-5-3.mp3",
@@ -570,7 +1776,25 @@
   "sourceMidi": 48,
   "trim": 0.0159,
   "cents": 2.5,
-  "lead": 0.0296
+  "lead": 0.0296,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-3-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_C3_01.ogg",
+    "midi": 48,
+    "sourceMidi": 48,
+    "cents": -0.9,
+    "trim": 0.00452
+   },
+   "hard": {
+    "file": "acoustic-5-3-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_C3_01.ogg",
+    "midi": 48,
+    "sourceMidi": 48,
+    "cents": 1.9,
+    "trim": 0.02854
+   }
+  }
  },
  "acoustic:5:4": {
   "file": "acoustic-5-4.mp3",
@@ -578,7 +1802,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_Cs3_01.ogg",
   "sourceMidi": 49,
   "trim": 0.0074,
-  "cents": 2.0
+  "cents": 2.0,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-4-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_Cs3_01.ogg",
+    "midi": 49,
+    "sourceMidi": 49,
+    "cents": -1.0,
+    "trim": 0.00746
+   },
+   "hard": {
+    "file": "acoustic-5-4-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_Cs3_01.ogg",
+    "midi": 49,
+    "sourceMidi": 49,
+    "cents": 1.2,
+    "trim": 0.02196
+   }
+  }
  },
  "acoustic:5:5": {
   "file": "acoustic-5-5.mp3",
@@ -587,7 +1829,25 @@
   "sourceMidi": 50,
   "trim": 0.0021,
   "cents": 2.0,
-  "lead": 0.0362
+  "lead": 0.0362,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-5-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_D3_01.ogg",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": -2.1,
+    "trim": 0.00854
+   },
+   "hard": {
+    "file": "acoustic-5-5-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_D3_01.ogg",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": -0.7,
+    "trim": 0.01852
+   }
+  }
  },
  "acoustic:5:6": {
   "file": "acoustic-5-6.mp3",
@@ -596,7 +1856,25 @@
   "sourceMidi": 51,
   "trim": 0.0315,
   "cents": -3.5,
-  "lead": 0.0036
+  "lead": 0.0036,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-6-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_Ds3_01.ogg",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": -4.9,
+    "trim": 0.00642
+   },
+   "hard": {
+    "file": "acoustic-5-6-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_Ds3_01.ogg",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": -1.5,
+    "trim": 0.01835
+   }
+  }
  },
  "acoustic:5:7": {
   "file": "acoustic-5-7.mp3",
@@ -605,7 +1883,25 @@
   "sourceMidi": 52,
   "trim": 0.0047,
   "cents": -0.7,
-  "lead": 0.0267
+  "lead": 0.0267,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-7-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_E3_01.ogg",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": -4.3,
+    "trim": 0.00412
+   },
+   "hard": {
+    "file": "acoustic-5-7-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_E3_01.ogg",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": -2.7,
+    "trim": 0.03554
+   }
+  }
  },
  "acoustic:5:8": {
   "file": "acoustic-5-8.mp3",
@@ -614,7 +1910,25 @@
   "sourceMidi": 53,
   "trim": 0.0151,
   "cents": -1.1,
-  "lead": 0.0207
+  "lead": 0.0207,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-8-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_F3_01.ogg",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": -8.7,
+    "trim": 0.0116
+   },
+   "hard": {
+    "file": "acoustic-5-8-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_F3_01.ogg",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": -1.2,
+    "trim": 0.02665
+   }
+  }
  },
  "acoustic:5:9": {
   "file": "acoustic-5-9.mp3",
@@ -623,7 +1937,25 @@
   "sourceMidi": 54,
   "trim": 0.0196,
   "cents": 2.4,
-  "lead": 0.004
+  "lead": 0.004,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-9-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_Fs3_01.ogg",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": -7.0,
+    "trim": 0.0219
+   },
+   "hard": {
+    "file": "acoustic-5-9-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_Fs3_01.ogg",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": -1.9,
+    "trim": 0.02242
+   }
+  }
  },
  "acoustic:5:10": {
   "file": "acoustic-5-10.mp3",
@@ -632,7 +1964,25 @@
   "sourceMidi": 55,
   "trim": 0.0338,
   "cents": 4.4,
-  "lead": 0.0047
+  "lead": 0.0047,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-10-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_G3_01.ogg",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 12.2,
+    "trim": 0.03142
+   },
+   "hard": {
+    "file": "acoustic-5-10-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_G3_01.ogg",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 11.3,
+    "trim": 0.01565
+   }
+  }
  },
  "acoustic:5:11": {
   "file": "acoustic-5-11.mp3",
@@ -640,7 +1990,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_Gs3_01.ogg",
   "sourceMidi": 56,
   "trim": 0.0368,
-  "cents": 5.0
+  "cents": 5.0,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-11-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_Gs3_01.ogg",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 8.6,
+    "trim": 0.0184
+   },
+   "hard": {
+    "file": "acoustic-5-11-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_Gs3_01.ogg",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 11.8,
+    "trim": 0.03765
+   }
+  }
  },
  "acoustic:5:12": {
   "file": "acoustic-5-12.mp3",
@@ -649,7 +2017,25 @@
   "sourceMidi": 57,
   "trim": 0.0008,
   "cents": 3.9,
-  "lead": 0.0333
+  "lead": 0.0333,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-12-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_A3_01.ogg",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 5.7,
+    "trim": 0.01069
+   },
+   "hard": {
+    "file": "acoustic-5-12-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_A3_01.ogg",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 7.5,
+    "trim": 0.03223
+   }
+  }
  },
  "acoustic:5:13": {
   "file": "acoustic-5-13.mp3",
@@ -658,7 +2044,25 @@
   "sourceMidi": 58,
   "trim": 0.0002,
   "cents": 8.7,
-  "lead": 0.0173
+  "lead": 0.0173,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-13-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_As3_01.ogg",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 7.0,
+    "trim": 0.02473
+   },
+   "hard": {
+    "file": "acoustic-5-13-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_As3_01.ogg",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 11.3,
+    "trim": 0.01046
+   }
+  }
  },
  "acoustic:5:14": {
   "file": "acoustic-5-14.mp3",
@@ -666,7 +2070,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel02_B3_01.ogg",
   "sourceMidi": 59,
   "trim": 0.0355,
-  "cents": 0.4
+  "cents": 0.4,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-14-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": -1.7,
+    "trim": 0.0045
+   },
+   "hard": {
+    "file": "acoustic-5-14-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_B3_01.ogg",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 3.6,
+    "trim": 0.03071
+   }
+  }
  },
  "acoustic:5:15": {
   "file": "acoustic-5-15.mp3",
@@ -675,7 +2097,25 @@
   "sourceMidi": 60,
   "trim": 0.0033,
   "cents": 0.8,
-  "lead": 0.036
+  "lead": 0.036,
+  "layers": {
+   "soft": {
+    "file": "acoustic-5-15-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel01_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 0.4,
+    "trim": 0.00725
+   },
+   "hard": {
+    "file": "acoustic-5-15-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringA_Vel03_C4_01.ogg",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 3.5,
+    "trim": 0.02042
+   }
+  }
  },
  "acoustic:6:0": {
   "file": "acoustic-6-0.mp3",
@@ -684,7 +2124,25 @@
   "sourceMidi": 40,
   "trim": 0.0055,
   "cents": 2.0,
-  "lead": 0.0123
+  "lead": 0.0123,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-0-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_E2_01.ogg",
+    "midi": 40,
+    "sourceMidi": 40,
+    "cents": -0.9,
+    "trim": 0.02396
+   },
+   "hard": {
+    "file": "acoustic-6-0-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_E2_01.ogg",
+    "midi": 40,
+    "sourceMidi": 40,
+    "cents": 6.1,
+    "trim": 0.02362
+   }
+  }
  },
  "acoustic:6:1": {
   "file": "acoustic-6-1.mp3",
@@ -692,7 +2150,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_F2_01.ogg",
   "sourceMidi": 41,
   "trim": 0.0254,
-  "cents": 3.8
+  "cents": 3.8,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-1-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_F2_01.ogg",
+    "midi": 41,
+    "sourceMidi": 41,
+    "cents": 4.8,
+    "trim": 0.03473
+   },
+   "hard": {
+    "file": "acoustic-6-1-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_F2_01.ogg",
+    "midi": 41,
+    "sourceMidi": 41,
+    "cents": 13.3,
+    "trim": 0.02417
+   }
+  }
  },
  "acoustic:6:2": {
   "file": "acoustic-6-2.mp3",
@@ -700,7 +2176,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_Fs2_01.ogg",
   "sourceMidi": 42,
   "trim": 0.0222,
-  "cents": 9.4
+  "cents": 9.4,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-2-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_Fs2_01.ogg",
+    "midi": 42,
+    "sourceMidi": 42,
+    "cents": -0.8,
+    "trim": 0.01671
+   },
+   "hard": {
+    "file": "acoustic-6-2-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_Fs2_01.ogg",
+    "midi": 42,
+    "sourceMidi": 42,
+    "cents": 7.9,
+    "trim": 0.02375
+   }
+  }
  },
  "acoustic:6:3": {
   "file": "acoustic-6-3.mp3",
@@ -708,7 +2202,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_G2_01.ogg",
   "sourceMidi": 43,
   "trim": 0.024,
-  "cents": 8.8
+  "cents": 8.8,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-3-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_G2_01.ogg",
+    "midi": 43,
+    "sourceMidi": 43,
+    "cents": -0.1,
+    "trim": 0.04069
+   },
+   "hard": {
+    "file": "acoustic-6-3-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_G2_01.ogg",
+    "midi": 43,
+    "sourceMidi": 43,
+    "cents": 10.7,
+    "trim": 0.02188
+   }
+  }
  },
  "acoustic:6:4": {
   "file": "acoustic-6-4.mp3",
@@ -716,7 +2228,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_Gs2_01.ogg",
   "sourceMidi": 44,
   "trim": 0.0252,
-  "cents": 7.1
+  "cents": 7.1,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-4-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_Gs2_01.ogg",
+    "midi": 44,
+    "sourceMidi": 44,
+    "cents": 15.4,
+    "trim": 0.02104
+   },
+   "hard": {
+    "file": "acoustic-6-4-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_Gs2_01.ogg",
+    "midi": 44,
+    "sourceMidi": 44,
+    "cents": 10.9,
+    "trim": 0.02417
+   }
+  }
  },
  "acoustic:6:5": {
   "file": "acoustic-6-5.mp3",
@@ -724,7 +2254,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_A2_01.ogg",
   "sourceMidi": 45,
   "trim": 0.0232,
-  "cents": 7.9
+  "cents": 7.9,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-5-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_A2_01.ogg",
+    "midi": 45,
+    "sourceMidi": 45,
+    "cents": 10.7,
+    "trim": 0.02235
+   },
+   "hard": {
+    "file": "acoustic-6-5-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_A2_01.ogg",
+    "midi": 45,
+    "sourceMidi": 45,
+    "cents": 9.9,
+    "trim": 0.02035
+   }
+  }
  },
  "acoustic:6:6": {
   "file": "acoustic-6-6.mp3",
@@ -733,7 +2281,25 @@
   "sourceMidi": 46,
   "trim": 0.0024,
   "cents": 6.8,
-  "lead": 0.0226
+  "lead": 0.0226,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-6-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_As2_01.ogg",
+    "midi": 46,
+    "sourceMidi": 46,
+    "cents": 7.0,
+    "trim": 0.02244
+   },
+   "hard": {
+    "file": "acoustic-6-6-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_As2_01.ogg",
+    "midi": 46,
+    "sourceMidi": 46,
+    "cents": 8.7,
+    "trim": 0.01044
+   }
+  }
  },
  "acoustic:6:7": {
   "file": "acoustic-6-7.mp3",
@@ -742,7 +2308,25 @@
   "sourceMidi": 46,
   "trim": 0.0024,
   "cents": 6.8,
-  "lead": 0.0226
+  "lead": 0.0226,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-7-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_As2_01.ogg",
+    "midi": 47,
+    "sourceMidi": 46,
+    "cents": 7.0,
+    "trim": 0.02244
+   },
+   "hard": {
+    "file": "acoustic-6-7-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_As2_01.ogg",
+    "midi": 47,
+    "sourceMidi": 46,
+    "cents": 8.7,
+    "trim": 0.01044
+   }
+  }
  },
  "acoustic:6:8": {
   "file": "acoustic-6-8.mp3",
@@ -751,7 +2335,25 @@
   "sourceMidi": 48,
   "trim": 0.0,
   "cents": 2.5,
-  "lead": 0.0219
+  "lead": 0.0219,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-8-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_C3_01.ogg",
+    "midi": 48,
+    "sourceMidi": 48,
+    "cents": 2.2,
+    "trim": 0.02256
+   },
+   "hard": {
+    "file": "acoustic-6-8-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_C3_01.ogg",
+    "midi": 48,
+    "sourceMidi": 48,
+    "cents": 0.1,
+    "trim": 0.02396
+   }
+  }
  },
  "acoustic:6:9": {
   "file": "acoustic-6-9.mp3",
@@ -760,7 +2362,25 @@
   "sourceMidi": 49,
   "trim": 0.0133,
   "cents": 5.1,
-  "lead": 0.0223
+  "lead": 0.0223,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-9-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_Cs3_01.ogg",
+    "midi": 49,
+    "sourceMidi": 49,
+    "cents": -1.7,
+    "trim": 0.02933
+   },
+   "hard": {
+    "file": "acoustic-6-9-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_Cs3_01.ogg",
+    "midi": 49,
+    "sourceMidi": 49,
+    "cents": 3.3,
+    "trim": 0.02075
+   }
+  }
  },
  "acoustic:6:10": {
   "file": "acoustic-6-10.mp3",
@@ -768,7 +2388,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_D3_01.ogg",
   "sourceMidi": 50,
   "trim": 0.032,
-  "cents": 2.0
+  "cents": 2.0,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-10-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_D3_01.ogg",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": 1.2,
+    "trim": 0.00938
+   },
+   "hard": {
+    "file": "acoustic-6-10-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_D3_01.ogg",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": 0.3,
+    "trim": 0.03106
+   }
+  }
  },
  "acoustic:6:11": {
   "file": "acoustic-6-11.mp3",
@@ -776,7 +2414,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_Ds3_01.ogg",
   "sourceMidi": 51,
   "trim": 0.0161,
-  "cents": 2.1
+  "cents": 2.1,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-11-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_Ds3_01.ogg",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": -3.3,
+    "trim": 0.00988
+   },
+   "hard": {
+    "file": "acoustic-6-11-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_Ds3_01.ogg",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": -1.1,
+    "trim": 0.0239
+   }
+  }
  },
  "acoustic:6:12": {
   "file": "acoustic-6-12.mp3",
@@ -785,7 +2441,25 @@
   "sourceMidi": 52,
   "trim": 0.0054,
   "cents": -0.7,
-  "lead": 0.0201
+  "lead": 0.0201,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-12-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_E3_01.ogg",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": -3.9,
+    "trim": 0.02067
+   },
+   "hard": {
+    "file": "acoustic-6-12-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_E3_01.ogg",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": -2.8,
+    "trim": 0.03667
+   }
+  }
  },
  "acoustic:6:13": {
   "file": "acoustic-6-13.mp3",
@@ -794,7 +2468,25 @@
   "sourceMidi": 53,
   "trim": 0.0022,
   "cents": -8.6,
-  "lead": 0.0189
+  "lead": 0.0189,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-13-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_F3_01.ogg",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": -10.7,
+    "trim": 0.0045
+   },
+   "hard": {
+    "file": "acoustic-6-13-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_F3_01.ogg",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": -7.8,
+    "trim": 0.03465
+   }
+  }
  },
  "acoustic:6:14": {
   "file": "acoustic-6-14.mp3",
@@ -802,7 +2494,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_Fs3_01.ogg",
   "sourceMidi": 54,
   "trim": 0.0397,
-  "cents": 0.0
+  "cents": 0.0,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-14-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_Fs3_01.ogg",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": -17.0,
+    "trim": 0.00373
+   },
+   "hard": {
+    "file": "acoustic-6-14-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_Fs3_01.ogg",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": -12.8,
+    "trim": 0.03458
+   }
+  }
  },
  "acoustic:6:15": {
   "file": "acoustic-6-15.mp3",
@@ -810,7 +2520,25 @@
   "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel02_G3_01.ogg",
   "sourceMidi": 55,
   "trim": 0.0218,
-  "cents": 4.4
+  "cents": 4.4,
+  "layers": {
+   "soft": {
+    "file": "acoustic-6-15-soft.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel01_G3_01.ogg",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 4.1,
+    "trim": 0.00158
+   },
+   "hard": {
+    "file": "acoustic-6-15-hard.mp3",
+    "source": "meta-steel-guitar/ogg/INSGuitarSteel_StringLowE_Vel03_G3_01.ogg",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 12.6,
+    "trim": 0.02054
+   }
+  }
  },
  "electric:1:0": {
   "file": "electric-1-0.mp3",
@@ -818,7 +2546,17 @@
   "source": "EGFxSet Clean/Neck/1-0.wav",
   "sourceMidi": 64,
   "trim": 0.0005,
-  "cents": 2.2
+  "cents": 2.2,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-0-pickup.mp3",
+    "source": "Neck/1-0.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 2.2,
+    "trim": 0.00098
+   }
+  }
  },
  "electric:1:1": {
   "file": "electric-1-1.mp3",
@@ -826,7 +2564,17 @@
   "source": "EGFxSet Clean/Neck/1-1.wav",
   "sourceMidi": 65,
   "trim": 0.0024,
-  "cents": 5.8
+  "cents": 5.8,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-1-pickup.mp3",
+    "source": "Neck/1-1.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 5.8,
+    "trim": 0.00288
+   }
+  }
  },
  "electric:1:2": {
   "file": "electric-1-2.mp3",
@@ -834,7 +2582,17 @@
   "source": "EGFxSet Clean/Neck/1-2.wav",
   "sourceMidi": 66,
   "trim": 0.0036,
-  "cents": 4.5
+  "cents": 4.5,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-2-pickup.mp3",
+    "source": "Neck/1-2.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 4.5,
+    "trim": 0.00415
+   }
+  }
  },
  "electric:1:3": {
   "file": "electric-1-3.mp3",
@@ -842,7 +2600,17 @@
   "source": "EGFxSet Clean/Neck/1-3.wav",
   "sourceMidi": 67,
   "trim": 0.0009,
-  "cents": 4.2
+  "cents": 4.2,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-3-pickup.mp3",
+    "source": "Neck/1-3.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 4.2,
+    "trim": 0.00138
+   }
+  }
  },
  "electric:1:4": {
   "file": "electric-1-4.mp3",
@@ -850,7 +2618,17 @@
   "source": "EGFxSet Clean/Neck/1-4.wav",
   "sourceMidi": 68,
   "trim": 0.0023,
-  "cents": 6.5
+  "cents": 6.5,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-4-pickup.mp3",
+    "source": "Neck/1-4.wav",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 6.5,
+    "trim": 0.00277
+   }
+  }
  },
  "electric:1:5": {
   "file": "electric-1-5.mp3",
@@ -858,7 +2636,17 @@
   "source": "EGFxSet Clean/Neck/1-5.wav",
   "sourceMidi": 69,
   "trim": 0.0005,
-  "cents": 2.3
+  "cents": 2.3,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-5-pickup.mp3",
+    "source": "Neck/1-5.wav",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 2.3,
+    "trim": 0.00096
+   }
+  }
  },
  "electric:1:6": {
   "file": "electric-1-6.mp3",
@@ -866,7 +2654,17 @@
   "source": "EGFxSet Clean/Neck/1-6.wav",
   "sourceMidi": 70,
   "trim": 0.0,
-  "cents": 2.4
+  "cents": 2.4,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-6-pickup.mp3",
+    "source": "Neck/1-6.wav",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 2.4,
+    "trim": 0.0004
+   }
+  }
  },
  "electric:1:7": {
   "file": "electric-1-7.mp3",
@@ -874,7 +2672,17 @@
   "source": "EGFxSet Clean/Neck/1-7.wav",
   "sourceMidi": 71,
   "trim": 0.002,
-  "cents": 5.1
+  "cents": 5.1,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-7-pickup.mp3",
+    "source": "Neck/1-7.wav",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 5.1,
+    "trim": 0.00252
+   }
+  }
  },
  "electric:1:8": {
   "file": "electric-1-8.mp3",
@@ -882,7 +2690,17 @@
   "source": "EGFxSet Clean/Neck/1-8.wav",
   "sourceMidi": 72,
   "trim": 0.0017,
-  "cents": 5.7
+  "cents": 5.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-8-pickup.mp3",
+    "source": "Neck/1-8.wav",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 5.7,
+    "trim": 0.00219
+   }
+  }
  },
  "electric:1:9": {
   "file": "electric-1-9.mp3",
@@ -890,7 +2708,17 @@
   "source": "EGFxSet Clean/Neck/1-9.wav",
   "sourceMidi": 73,
   "trim": 0.0029,
-  "cents": -2.9
+  "cents": -2.9,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-9-pickup.mp3",
+    "source": "Neck/1-9.wav",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": -2.9,
+    "trim": 0.00338
+   }
+  }
  },
  "electric:1:10": {
   "file": "electric-1-10.mp3",
@@ -898,7 +2726,17 @@
   "source": "EGFxSet Clean/Neck/1-10.wav",
   "sourceMidi": 74,
   "trim": 0.0022,
-  "cents": 1.6
+  "cents": 1.6,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-10-pickup.mp3",
+    "source": "Neck/1-10.wav",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 1.6,
+    "trim": 0.00267
+   }
+  }
  },
  "electric:1:11": {
   "file": "electric-1-11.mp3",
@@ -906,7 +2744,17 @@
   "source": "EGFxSet Clean/Neck/1-11.wav",
   "sourceMidi": 75,
   "trim": 0.0035,
-  "cents": 3.8
+  "cents": 3.8,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-11-pickup.mp3",
+    "source": "Neck/1-11.wav",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 3.8,
+    "trim": 0.004
+   }
+  }
  },
  "electric:1:12": {
   "file": "electric-1-12.mp3",
@@ -914,7 +2762,17 @@
   "source": "EGFxSet Clean/Neck/1-12.wav",
   "sourceMidi": 76,
   "trim": 0.0,
-  "cents": 4.5
+  "cents": 4.5,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-12-pickup.mp3",
+    "source": "Neck/1-12.wav",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 4.5,
+    "trim": 8e-05
+   }
+  }
  },
  "electric:1:13": {
   "file": "electric-1-13.mp3",
@@ -922,7 +2780,17 @@
   "source": "EGFxSet Clean/Neck/1-13.wav",
   "sourceMidi": 77,
   "trim": 0.0012,
-  "cents": 0.7
+  "cents": 0.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-13-pickup.mp3",
+    "source": "Neck/1-13.wav",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": 0.7,
+    "trim": 0.00167
+   }
+  }
  },
  "electric:1:14": {
   "file": "electric-1-14.mp3",
@@ -930,7 +2798,17 @@
   "source": "EGFxSet Clean/Neck/1-14.wav",
   "sourceMidi": 78,
   "trim": 0.0021,
-  "cents": 5.5
+  "cents": 5.5,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-14-pickup.mp3",
+    "source": "Neck/1-14.wav",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": 5.5,
+    "trim": 0.00265
+   }
+  }
  },
  "electric:1:15": {
   "file": "electric-1-15.mp3",
@@ -938,7 +2816,73 @@
   "source": "EGFxSet Clean/Neck/1-15.wav",
   "sourceMidi": 79,
   "trim": 0.0024,
-  "cents": 4.8
+  "cents": 4.8,
+  "layers": {
+   "pickup": {
+    "file": "electric-1-15-pickup.mp3",
+    "source": "Neck/1-15.wav",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": 4.8,
+    "trim": 0.0029
+   },
+   "pickup16": {
+    "file": "electric-1-16-pickup.mp3",
+    "source": "Neck/1-16.wav",
+    "midi": 80,
+    "sourceMidi": 80,
+    "cents": 8.5,
+    "trim": 0.0
+   },
+   "pickup17": {
+    "file": "electric-1-17-pickup.mp3",
+    "source": "Neck/1-17.wav",
+    "midi": 81,
+    "sourceMidi": 81,
+    "cents": 4.5,
+    "trim": 0.00331
+   },
+   "pickup18": {
+    "file": "electric-1-18-pickup.mp3",
+    "source": "Neck/1-18.wav",
+    "midi": 82,
+    "sourceMidi": 82,
+    "cents": 1.4,
+    "trim": 0.00092
+   },
+   "pickup19": {
+    "file": "electric-1-19-pickup.mp3",
+    "source": "Neck/1-19.wav",
+    "midi": 83,
+    "sourceMidi": 83,
+    "cents": 5.8,
+    "trim": 0.00067
+   },
+   "pickup20": {
+    "file": "electric-1-20-pickup.mp3",
+    "source": "Neck/1-20.wav",
+    "midi": 84,
+    "sourceMidi": 84,
+    "cents": 5.1,
+    "trim": 0.00329
+   },
+   "pickup21": {
+    "file": "electric-1-21-pickup.mp3",
+    "source": "Neck/1-21.wav",
+    "midi": 85,
+    "sourceMidi": 85,
+    "cents": 2.4,
+    "trim": 0.0
+   },
+   "pickup22": {
+    "file": "electric-1-22-pickup.mp3",
+    "source": "Neck/1-22.wav",
+    "midi": 86,
+    "sourceMidi": 86,
+    "cents": 6.3,
+    "trim": 0.0
+   }
+  }
  },
  "electric:2:0": {
   "file": "electric-2-0.mp3",
@@ -946,7 +2890,17 @@
   "source": "EGFxSet Clean/Neck/2-0.wav",
   "sourceMidi": 59,
   "trim": 0.0015,
-  "cents": 2.1
+  "cents": 2.1,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-0-pickup.mp3",
+    "source": "Neck/2-0.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 2.1,
+    "trim": 0.00198
+   }
+  }
  },
  "electric:2:1": {
   "file": "electric-2-1.mp3",
@@ -954,7 +2908,17 @@
   "source": "EGFxSet Clean/Neck/2-1.wav",
   "sourceMidi": 60,
   "trim": 0.0025,
-  "cents": 7.2
+  "cents": 7.2,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-1-pickup.mp3",
+    "source": "Neck/2-1.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 7.2,
+    "trim": 0.00296
+   }
+  }
  },
  "electric:2:2": {
   "file": "electric-2-2.mp3",
@@ -962,7 +2926,17 @@
   "source": "EGFxSet Clean/Neck/2-2.wav",
   "sourceMidi": 61,
   "trim": 0.0011,
-  "cents": 8.5
+  "cents": 8.5,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-2-pickup.mp3",
+    "source": "Neck/2-2.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 8.5,
+    "trim": 0.00156
+   }
+  }
  },
  "electric:2:3": {
   "file": "electric-2-3.mp3",
@@ -970,7 +2944,17 @@
   "source": "EGFxSet Clean/Neck/2-3.wav",
   "sourceMidi": 62,
   "trim": 0.0022,
-  "cents": 10.2
+  "cents": 10.2,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-3-pickup.mp3",
+    "source": "Neck/2-3.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 10.2,
+    "trim": 0.00275
+   }
+  }
  },
  "electric:2:4": {
   "file": "electric-2-4.mp3",
@@ -978,7 +2962,17 @@
   "source": "EGFxSet Clean/Neck/2-4.wav",
   "sourceMidi": 63,
   "trim": 0.0,
-  "cents": 9.9
+  "cents": 9.9,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-4-pickup.mp3",
+    "source": "Neck/2-4.wav",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 9.9,
+    "trim": 0.00044
+   }
+  }
  },
  "electric:2:5": {
   "file": "electric-2-5.mp3",
@@ -986,7 +2980,17 @@
   "source": "EGFxSet Clean/Neck/2-5.wav",
   "sourceMidi": 64,
   "trim": 0.0029,
-  "cents": 8.6
+  "cents": 8.6,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-5-pickup.mp3",
+    "source": "Neck/2-5.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 8.6,
+    "trim": 0.00344
+   }
+  }
  },
  "electric:2:6": {
   "file": "electric-2-6.mp3",
@@ -994,7 +2998,17 @@
   "source": "EGFxSet Clean/Neck/2-6.wav",
   "sourceMidi": 65,
   "trim": 0.0021,
-  "cents": 6.0
+  "cents": 6.0,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-6-pickup.mp3",
+    "source": "Neck/2-6.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 5.9,
+    "trim": 0.00262
+   }
+  }
  },
  "electric:2:7": {
   "file": "electric-2-7.mp3",
@@ -1002,7 +3016,17 @@
   "source": "EGFxSet Clean/Neck/2-7.wav",
   "sourceMidi": 66,
   "trim": 0.0003,
-  "cents": 6.9
+  "cents": 6.9,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-7-pickup.mp3",
+    "source": "Neck/2-7.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 6.9,
+    "trim": 0.00075
+   }
+  }
  },
  "electric:2:8": {
   "file": "electric-2-8.mp3",
@@ -1010,7 +3034,17 @@
   "source": "EGFxSet Clean/Neck/2-8.wav",
   "sourceMidi": 67,
   "trim": 0.0013,
-  "cents": 8.6
+  "cents": 8.6,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-8-pickup.mp3",
+    "source": "Neck/2-8.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 8.6,
+    "trim": 0.00175
+   }
+  }
  },
  "electric:2:9": {
   "file": "electric-2-9.mp3",
@@ -1018,7 +3052,17 @@
   "source": "EGFxSet Clean/Neck/2-9.wav",
   "sourceMidi": 68,
   "trim": 0.0013,
-  "cents": 5.7
+  "cents": 5.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-9-pickup.mp3",
+    "source": "Neck/2-9.wav",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 5.6,
+    "trim": 0.00181
+   }
+  }
  },
  "electric:2:10": {
   "file": "electric-2-10.mp3",
@@ -1026,7 +3070,17 @@
   "source": "EGFxSet Clean/Neck/2-10.wav",
   "sourceMidi": 69,
   "trim": 0.0,
-  "cents": 6.0
+  "cents": 6.0,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-10-pickup.mp3",
+    "source": "Neck/2-10.wav",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 6.0,
+    "trim": 0.00025
+   }
+  }
  },
  "electric:2:11": {
   "file": "electric-2-11.mp3",
@@ -1034,7 +3088,17 @@
   "source": "EGFxSet Clean/Neck/2-11.wav",
   "sourceMidi": 70,
   "trim": 0.0029,
-  "cents": 3.9
+  "cents": 3.9,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-11-pickup.mp3",
+    "source": "Neck/2-11.wav",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 3.9,
+    "trim": 0.00338
+   }
+  }
  },
  "electric:2:12": {
   "file": "electric-2-12.mp3",
@@ -1042,7 +3106,17 @@
   "source": "EGFxSet Clean/Neck/2-12.wav",
   "sourceMidi": 71,
   "trim": 0.0021,
-  "cents": 13.5
+  "cents": 13.5,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-12-pickup.mp3",
+    "source": "Neck/2-12.wav",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 13.5,
+    "trim": 0.0026
+   }
+  }
  },
  "electric:2:13": {
   "file": "electric-2-13.mp3",
@@ -1050,7 +3124,17 @@
   "source": "EGFxSet Clean/Neck/2-13.wav",
   "sourceMidi": 72,
   "trim": 0.001,
-  "cents": 3.9
+  "cents": 3.9,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-13-pickup.mp3",
+    "source": "Neck/2-13.wav",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 3.9,
+    "trim": 0.00152
+   }
+  }
  },
  "electric:2:14": {
   "file": "electric-2-14.mp3",
@@ -1058,7 +3142,17 @@
   "source": "EGFxSet Clean/Neck/2-14.wav",
   "sourceMidi": 73,
   "trim": 0.0,
-  "cents": -4.5
+  "cents": -4.5,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-14-pickup.mp3",
+    "source": "Neck/2-14.wav",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": -4.5,
+    "trim": 0.00054
+   }
+  }
  },
  "electric:2:15": {
   "file": "electric-2-15.mp3",
@@ -1066,7 +3160,73 @@
   "source": "EGFxSet Clean/Neck/2-15.wav",
   "sourceMidi": 74,
   "trim": 0.0017,
-  "cents": 5.6
+  "cents": 5.6,
+  "layers": {
+   "pickup": {
+    "file": "electric-2-15-pickup.mp3",
+    "source": "Neck/2-15.wav",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 5.6,
+    "trim": 0.00219
+   },
+   "pickup16": {
+    "file": "electric-2-16-pickup.mp3",
+    "source": "Neck/2-16.wav",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 5.7,
+    "trim": 0.00075
+   },
+   "pickup17": {
+    "file": "electric-2-17-pickup.mp3",
+    "source": "Neck/2-17.wav",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 7.1,
+    "trim": 0.00227
+   },
+   "pickup18": {
+    "file": "electric-2-18-pickup.mp3",
+    "source": "Neck/2-18.wav",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": 0.3,
+    "trim": 0.00075
+   },
+   "pickup19": {
+    "file": "electric-2-19-pickup.mp3",
+    "source": "Neck/2-19.wav",
+    "midi": 78,
+    "sourceMidi": 78,
+    "cents": -0.9,
+    "trim": 0.0029
+   },
+   "pickup20": {
+    "file": "electric-2-20-pickup.mp3",
+    "source": "Neck/2-20.wav",
+    "midi": 79,
+    "sourceMidi": 79,
+    "cents": 2.1,
+    "trim": 0.00102
+   },
+   "pickup21": {
+    "file": "electric-2-21-pickup.mp3",
+    "source": "Neck/2-21.wav",
+    "midi": 80,
+    "sourceMidi": 80,
+    "cents": 2.8,
+    "trim": 0.00083
+   },
+   "pickup22": {
+    "file": "electric-2-22-pickup.mp3",
+    "source": "Neck/2-22.wav",
+    "midi": 81,
+    "sourceMidi": 81,
+    "cents": 2.8,
+    "trim": 0.00342
+   }
+  }
  },
  "electric:3:0": {
   "file": "electric-3-0.mp3",
@@ -1074,7 +3234,17 @@
   "source": "EGFxSet Clean/Neck/3-0.wav",
   "sourceMidi": 55,
   "trim": 0.0,
-  "cents": 5.7
+  "cents": 5.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-0-pickup.mp3",
+    "source": "Neck/3-0.wav",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 5.7,
+    "trim": 0.00012
+   }
+  }
  },
  "electric:3:1": {
   "file": "electric-3-1.mp3",
@@ -1082,7 +3252,17 @@
   "source": "EGFxSet Clean/Neck/3-1.wav",
   "sourceMidi": 56,
   "trim": 0.0011,
-  "cents": 14.2
+  "cents": 14.2,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-1-pickup.mp3",
+    "source": "Neck/3-1.wav",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 14.2,
+    "trim": 0.0016
+   }
+  }
  },
  "electric:3:2": {
   "file": "electric-3-2.mp3",
@@ -1090,7 +3270,17 @@
   "source": "EGFxSet Clean/Neck/3-2.wav",
   "sourceMidi": 57,
   "trim": 0.0,
-  "cents": 11.8
+  "cents": 11.8,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-2-pickup.mp3",
+    "source": "Neck/3-2.wav",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 11.8,
+    "trim": 0.0
+   }
+  }
  },
  "electric:3:3": {
   "file": "electric-3-3.mp3",
@@ -1098,7 +3288,17 @@
   "source": "EGFxSet Clean/Neck/3-3.wav",
   "sourceMidi": 58,
   "trim": 0.0032,
-  "cents": 12.2
+  "cents": 12.2,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-3-pickup.mp3",
+    "source": "Neck/3-3.wav",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 12.2,
+    "trim": 0.00373
+   }
+  }
  },
  "electric:3:4": {
   "file": "electric-3-4.mp3",
@@ -1106,7 +3306,17 @@
   "source": "EGFxSet Clean/Neck/3-4.wav",
   "sourceMidi": 59,
   "trim": 0.0,
-  "cents": 13.1
+  "cents": 13.1,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-4-pickup.mp3",
+    "source": "Neck/3-4.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 13.1,
+    "trim": 0.0
+   }
+  }
  },
  "electric:3:5": {
   "file": "electric-3-5.mp3",
@@ -1114,7 +3324,17 @@
   "source": "EGFxSet Clean/Neck/3-5.wav",
   "sourceMidi": 60,
   "trim": 0.0011,
-  "cents": 12.0
+  "cents": 12.0,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-5-pickup.mp3",
+    "source": "Neck/3-5.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 12.0,
+    "trim": 0.0016
+   }
+  }
  },
  "electric:3:6": {
   "file": "electric-3-6.mp3",
@@ -1122,7 +3342,17 @@
   "source": "EGFxSet Clean/Neck/3-6.wav",
   "sourceMidi": 61,
   "trim": 0.0006,
-  "cents": 9.6
+  "cents": 9.6,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-6-pickup.mp3",
+    "source": "Neck/3-6.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 9.6,
+    "trim": 0.00106
+   }
+  }
  },
  "electric:3:7": {
   "file": "electric-3-7.mp3",
@@ -1130,7 +3360,17 @@
   "source": "EGFxSet Clean/Neck/3-7.wav",
   "sourceMidi": 62,
   "trim": 0.0,
-  "cents": 8.8
+  "cents": 8.8,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-7-pickup.mp3",
+    "source": "Neck/3-7.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 8.8,
+    "trim": 2e-05
+   }
+  }
  },
  "electric:3:8": {
   "file": "electric-3-8.mp3",
@@ -1138,7 +3378,17 @@
   "source": "EGFxSet Clean/Neck/3-8.wav",
   "sourceMidi": 63,
   "trim": 0.0013,
-  "cents": 9.6
+  "cents": 9.6,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-8-pickup.mp3",
+    "source": "Neck/3-8.wav",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 9.6,
+    "trim": 0.00175
+   }
+  }
  },
  "electric:3:9": {
   "file": "electric-3-9.mp3",
@@ -1146,7 +3396,17 @@
   "source": "EGFxSet Clean/Neck/3-9.wav",
   "sourceMidi": 64,
   "trim": 0.0005,
-  "cents": 7.5
+  "cents": 7.5,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-9-pickup.mp3",
+    "source": "Neck/3-9.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 7.5,
+    "trim": 0.001
+   }
+  }
  },
  "electric:3:10": {
   "file": "electric-3-10.mp3",
@@ -1154,7 +3414,17 @@
   "source": "EGFxSet Clean/Neck/3-10.wav",
   "sourceMidi": 65,
   "trim": 0.0039,
-  "cents": 7.7
+  "cents": 7.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-10-pickup.mp3",
+    "source": "Neck/3-10.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 7.7,
+    "trim": 0.00435
+   }
+  }
  },
  "electric:3:11": {
   "file": "electric-3-11.mp3",
@@ -1162,7 +3432,17 @@
   "source": "EGFxSet Clean/Neck/3-11.wav",
   "sourceMidi": 66,
   "trim": 0.0007,
-  "cents": 7.0
+  "cents": 7.0,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-11-pickup.mp3",
+    "source": "Neck/3-11.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 7.0,
+    "trim": 0.00121
+   }
+  }
  },
  "electric:3:12": {
   "file": "electric-3-12.mp3",
@@ -1170,7 +3450,17 @@
   "source": "EGFxSet Clean/Neck/3-12.wav",
   "sourceMidi": 67,
   "trim": 0.0003,
-  "cents": 8.3
+  "cents": 8.3,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-12-pickup.mp3",
+    "source": "Neck/3-12.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 8.3,
+    "trim": 0.00081
+   }
+  }
  },
  "electric:3:13": {
   "file": "electric-3-13.mp3",
@@ -1178,7 +3468,17 @@
   "source": "EGFxSet Clean/Neck/3-13.wav",
   "sourceMidi": 68,
   "trim": 0.0011,
-  "cents": 6.2
+  "cents": 6.2,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-13-pickup.mp3",
+    "source": "Neck/3-13.wav",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 6.2,
+    "trim": 0.00162
+   }
+  }
  },
  "electric:3:14": {
   "file": "electric-3-14.mp3",
@@ -1186,7 +3486,17 @@
   "source": "EGFxSet Clean/Neck/3-14.wav",
   "sourceMidi": 69,
   "trim": 0.0029,
-  "cents": 7.1
+  "cents": 7.1,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-14-pickup.mp3",
+    "source": "Neck/3-14.wav",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 7.1,
+    "trim": 0.00344
+   }
+  }
  },
  "electric:3:15": {
   "file": "electric-3-15.mp3",
@@ -1194,7 +3504,73 @@
   "source": "EGFxSet Clean/Neck/3-15.wav",
   "sourceMidi": 70,
   "trim": 0.0022,
-  "cents": 6.9
+  "cents": 6.9,
+  "layers": {
+   "pickup": {
+    "file": "electric-3-15-pickup.mp3",
+    "source": "Neck/3-15.wav",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 6.9,
+    "trim": 0.00267
+   },
+   "pickup16": {
+    "file": "electric-3-16-pickup.mp3",
+    "source": "Neck/3-16.wav",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 9.7,
+    "trim": 0.00302
+   },
+   "pickup17": {
+    "file": "electric-3-17-pickup.mp3",
+    "source": "Neck/3-17.wav",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 8.3,
+    "trim": 0.00302
+   },
+   "pickup18": {
+    "file": "electric-3-18-pickup.mp3",
+    "source": "Neck/3-18.wav",
+    "midi": 73,
+    "sourceMidi": 73,
+    "cents": 6.8,
+    "trim": 0.0015
+   },
+   "pickup19": {
+    "file": "electric-3-19-pickup.mp3",
+    "source": "Neck/3-19.wav",
+    "midi": 74,
+    "sourceMidi": 74,
+    "cents": 8.2,
+    "trim": 0.00083
+   },
+   "pickup20": {
+    "file": "electric-3-20-pickup.mp3",
+    "source": "Neck/3-20.wav",
+    "midi": 75,
+    "sourceMidi": 75,
+    "cents": 8.1,
+    "trim": 0.0
+   },
+   "pickup21": {
+    "file": "electric-3-21-pickup.mp3",
+    "source": "Neck/3-21.wav",
+    "midi": 76,
+    "sourceMidi": 76,
+    "cents": 10.4,
+    "trim": 6e-05
+   },
+   "pickup22": {
+    "file": "electric-3-22-pickup.mp3",
+    "source": "Neck/3-22.wav",
+    "midi": 77,
+    "sourceMidi": 77,
+    "cents": 8.2,
+    "trim": 0.0
+   }
+  }
  },
  "electric:4:1": {
   "file": "electric-4-1.mp3",
@@ -1202,7 +3578,17 @@
   "source": "EGFxSet Clean/Neck/4-1.wav",
   "sourceMidi": 51,
   "trim": 0.0017,
-  "cents": 14.4
+  "cents": 14.4,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-1-pickup.mp3",
+    "source": "Neck/4-1.wav",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": 14.4,
+    "trim": 0.00223
+   }
+  }
  },
  "electric:4:2": {
   "file": "electric-4-2.mp3",
@@ -1210,7 +3596,17 @@
   "source": "EGFxSet Clean/Neck/4-2.wav",
   "sourceMidi": 52,
   "trim": 0.0041,
-  "cents": 12.3
+  "cents": 12.3,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-2-pickup.mp3",
+    "source": "Neck/4-2.wav",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": 12.3,
+    "trim": 0.00465
+   }
+  }
  },
  "electric:4:3": {
   "file": "electric-4-3.mp3",
@@ -1218,7 +3614,17 @@
   "source": "EGFxSet Clean/Neck/4-3.wav",
   "sourceMidi": 53,
   "trim": 0.0011,
-  "cents": 14.3
+  "cents": 14.3,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-3-pickup.mp3",
+    "source": "Neck/4-3.wav",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": 14.3,
+    "trim": 0.00162
+   }
+  }
  },
  "electric:4:4": {
   "file": "electric-4-4.mp3",
@@ -1226,7 +3632,17 @@
   "source": "EGFxSet Clean/Neck/4-4.wav",
   "sourceMidi": 54,
   "trim": 0.0013,
-  "cents": 12.7
+  "cents": 12.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-4-pickup.mp3",
+    "source": "Neck/4-4.wav",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": 12.7,
+    "trim": 0.00179
+   }
+  }
  },
  "electric:4:5": {
   "file": "electric-4-5.mp3",
@@ -1234,7 +3650,17 @@
   "source": "EGFxSet Clean/Neck/4-5.wav",
   "sourceMidi": 55,
   "trim": 0.0023,
-  "cents": 6.2
+  "cents": 6.2,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-5-pickup.mp3",
+    "source": "Neck/4-5.wav",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 6.2,
+    "trim": 0.00281
+   }
+  }
  },
  "electric:4:6": {
   "file": "electric-4-6.mp3",
@@ -1242,7 +3668,17 @@
   "source": "EGFxSet Clean/Neck/4-6.wav",
   "sourceMidi": 56,
   "trim": 0.0061,
-  "cents": 4.6
+  "cents": 4.6,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-6-pickup.mp3",
+    "source": "Neck/4-6.wav",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 4.6,
+    "trim": 0.00662
+   }
+  }
  },
  "electric:4:7": {
   "file": "electric-4-7.mp3",
@@ -1250,7 +3686,17 @@
   "source": "EGFxSet Clean/Neck/4-7.wav",
   "sourceMidi": 57,
   "trim": 0.0021,
-  "cents": 7.8
+  "cents": 7.8,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-7-pickup.mp3",
+    "source": "Neck/4-7.wav",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 7.8,
+    "trim": 0.00265
+   }
+  }
  },
  "electric:4:8": {
   "file": "electric-4-8.mp3",
@@ -1258,7 +3704,17 @@
   "source": "EGFxSet Clean/Neck/4-8.wav",
   "sourceMidi": 58,
   "trim": 0.0011,
-  "cents": 11.4
+  "cents": 11.4,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-8-pickup.mp3",
+    "source": "Neck/4-8.wav",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 11.4,
+    "trim": 0.00158
+   }
+  }
  },
  "electric:4:9": {
   "file": "electric-4-9.mp3",
@@ -1266,7 +3722,17 @@
   "source": "EGFxSet Clean/Neck/4-9.wav",
   "sourceMidi": 59,
   "trim": 0.0037,
-  "cents": 5.0
+  "cents": 5.0,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-9-pickup.mp3",
+    "source": "Neck/4-9.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 5.0,
+    "trim": 0.00425
+   }
+  }
  },
  "electric:4:10": {
   "file": "electric-4-10.mp3",
@@ -1274,7 +3740,17 @@
   "source": "EGFxSet Clean/Neck/4-10.wav",
   "sourceMidi": 60,
   "trim": 0.0032,
-  "cents": 2.8
+  "cents": 2.8,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-10-pickup.mp3",
+    "source": "Neck/4-10.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 2.8,
+    "trim": 0.00375
+   }
+  }
  },
  "electric:4:11": {
   "file": "electric-4-11.mp3",
@@ -1282,7 +3758,17 @@
   "source": "EGFxSet Clean/Neck/4-11.wav",
   "sourceMidi": 61,
   "trim": 0.0024,
-  "cents": 3.2
+  "cents": 3.2,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-11-pickup.mp3",
+    "source": "Neck/4-11.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 3.2,
+    "trim": 0.00288
+   }
+  }
  },
  "electric:4:12": {
   "file": "electric-4-12.mp3",
@@ -1290,7 +3776,17 @@
   "source": "EGFxSet Clean/Neck/4-12.wav",
   "sourceMidi": 62,
   "trim": 0.0038,
-  "cents": 8.0
+  "cents": 8.0,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-12-pickup.mp3",
+    "source": "Neck/4-12.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 8.0,
+    "trim": 0.00431
+   }
+  }
  },
  "electric:4:13": {
   "file": "electric-4-13.mp3",
@@ -1298,7 +3794,17 @@
   "source": "EGFxSet Clean/Neck/4-13.wav",
   "sourceMidi": 63,
   "trim": 0.0009,
-  "cents": 0.7
+  "cents": 0.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-13-pickup.mp3",
+    "source": "Neck/4-13.wav",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 0.7,
+    "trim": 0.00138
+   }
+  }
  },
  "electric:4:14": {
   "file": "electric-4-14.mp3",
@@ -1306,7 +3812,17 @@
   "source": "EGFxSet Clean/Neck/4-14.wav",
   "sourceMidi": 64,
   "trim": 0.0029,
-  "cents": 2.0
+  "cents": 2.0,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-14-pickup.mp3",
+    "source": "Neck/4-14.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 2.0,
+    "trim": 0.0034
+   }
+  }
  },
  "electric:4:15": {
   "file": "electric-4-15.mp3",
@@ -1314,7 +3830,73 @@
   "source": "EGFxSet Clean/Neck/4-15.wav",
   "sourceMidi": 65,
   "trim": 0.0002,
-  "cents": 5.2
+  "cents": 5.2,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-15-pickup.mp3",
+    "source": "Neck/4-15.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 5.2,
+    "trim": 0.00069
+   },
+   "pickup16": {
+    "file": "electric-4-16-pickup.mp3",
+    "source": "Neck/4-16.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 5.4,
+    "trim": 0.00352
+   },
+   "pickup17": {
+    "file": "electric-4-17-pickup.mp3",
+    "source": "Neck/4-17.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 2.6,
+    "trim": 0.00542
+   },
+   "pickup18": {
+    "file": "electric-4-18-pickup.mp3",
+    "source": "Neck/4-18.wav",
+    "midi": 68,
+    "sourceMidi": 68,
+    "cents": 2.4,
+    "trim": 0.00238
+   },
+   "pickup19": {
+    "file": "electric-4-19-pickup.mp3",
+    "source": "Neck/4-19.wav",
+    "midi": 69,
+    "sourceMidi": 69,
+    "cents": 8.5,
+    "trim": 0.00183
+   },
+   "pickup20": {
+    "file": "electric-4-20-pickup.mp3",
+    "source": "Neck/4-20.wav",
+    "midi": 70,
+    "sourceMidi": 70,
+    "cents": 18.8,
+    "trim": 0.00069
+   },
+   "pickup21": {
+    "file": "electric-4-21-pickup.mp3",
+    "source": "Neck/4-21.wav",
+    "midi": 71,
+    "sourceMidi": 71,
+    "cents": 10.7,
+    "trim": 0.00283
+   },
+   "pickup22": {
+    "file": "electric-4-22-pickup.mp3",
+    "source": "Neck/4-22.wav",
+    "midi": 72,
+    "sourceMidi": 72,
+    "cents": 4.2,
+    "trim": 0.0
+   }
+  }
  },
  "electric:5:0": {
   "file": "electric-5-0.mp3",
@@ -1322,7 +3904,17 @@
   "source": "EGFxSet Clean/Neck/5-0.wav",
   "sourceMidi": 45,
   "trim": 0.0001,
-  "cents": 11.4
+  "cents": 11.4,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-0-pickup.mp3",
+    "source": "Neck/5-0.wav",
+    "midi": 45,
+    "sourceMidi": 45,
+    "cents": 11.4,
+    "trim": 0.00056
+   }
+  }
  },
  "electric:5:1": {
   "file": "electric-5-1.mp3",
@@ -1330,7 +3922,17 @@
   "source": "EGFxSet Clean/Neck/5-1.wav",
   "sourceMidi": 46,
   "trim": 0.0017,
-  "cents": 10.8
+  "cents": 10.8,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-1-pickup.mp3",
+    "source": "Neck/5-1.wav",
+    "midi": 46,
+    "sourceMidi": 46,
+    "cents": 10.8,
+    "trim": 0.00217
+   }
+  }
  },
  "electric:5:2": {
   "file": "electric-5-2.mp3",
@@ -1338,7 +3940,17 @@
   "source": "EGFxSet Clean/Neck/5-2.wav",
   "sourceMidi": 47,
   "trim": 0.001,
-  "cents": 15.5
+  "cents": 15.5,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-2-pickup.mp3",
+    "source": "Neck/5-2.wav",
+    "midi": 47,
+    "sourceMidi": 47,
+    "cents": 15.5,
+    "trim": 0.0015
+   }
+  }
  },
  "electric:5:3": {
   "file": "electric-5-3.mp3",
@@ -1346,7 +3958,17 @@
   "source": "EGFxSet Clean/Neck/5-3.wav",
   "sourceMidi": 48,
   "trim": 0.0009,
-  "cents": 8.5
+  "cents": 8.5,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-3-pickup.mp3",
+    "source": "Neck/5-3.wav",
+    "midi": 48,
+    "sourceMidi": 48,
+    "cents": 8.3,
+    "trim": 0.00142
+   }
+  }
  },
  "electric:5:4": {
   "file": "electric-5-4.mp3",
@@ -1354,7 +3976,17 @@
   "source": "EGFxSet Clean/Neck/5-4.wav",
   "sourceMidi": 49,
   "trim": 0.0034,
-  "cents": 9.4
+  "cents": 9.4,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-4-pickup.mp3",
+    "source": "Neck/5-4.wav",
+    "midi": 49,
+    "sourceMidi": 49,
+    "cents": 9.4,
+    "trim": 0.00392
+   }
+  }
  },
  "electric:5:5": {
   "file": "electric-5-5.mp3",
@@ -1362,7 +3994,17 @@
   "source": "EGFxSet Clean/Neck/5-5.wav",
   "sourceMidi": 50,
   "trim": 0.0045,
-  "cents": 7.9
+  "cents": 7.9,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-5-pickup.mp3",
+    "source": "Neck/5-5.wav",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": 7.9,
+    "trim": 0.00502
+   }
+  }
  },
  "electric:5:6": {
   "file": "electric-5-6.mp3",
@@ -1370,7 +4012,17 @@
   "source": "EGFxSet Clean/Neck/5-6.wav",
   "sourceMidi": 51,
   "trim": 0.0029,
-  "cents": 5.1
+  "cents": 5.1,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-6-pickup.mp3",
+    "source": "Neck/5-6.wav",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": 5.1,
+    "trim": 0.00344
+   }
+  }
  },
  "electric:5:7": {
   "file": "electric-5-7.mp3",
@@ -1378,7 +4030,17 @@
   "source": "EGFxSet Clean/Neck/5-7.wav",
   "sourceMidi": 52,
   "trim": 0.0016,
-  "cents": 9.8
+  "cents": 9.8,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-7-pickup.mp3",
+    "source": "Neck/5-7.wav",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": 9.8,
+    "trim": 0.00208
+   }
+  }
  },
  "electric:5:8": {
   "file": "electric-5-8.mp3",
@@ -1386,7 +4048,17 @@
   "source": "EGFxSet Clean/Neck/5-8.wav",
   "sourceMidi": 53,
   "trim": 0.0034,
-  "cents": 6.4
+  "cents": 6.4,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-8-pickup.mp3",
+    "source": "Neck/5-8.wav",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": 6.4,
+    "trim": 0.00388
+   }
+  }
  },
  "electric:5:9": {
   "file": "electric-5-9.mp3",
@@ -1394,7 +4066,17 @@
   "source": "EGFxSet Clean/Neck/5-9.wav",
   "sourceMidi": 54,
   "trim": 0.0043,
-  "cents": 8.8
+  "cents": 8.8,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-9-pickup.mp3",
+    "source": "Neck/5-9.wav",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": 8.8,
+    "trim": 0.00483
+   }
+  }
  },
  "electric:5:10": {
   "file": "electric-5-10.mp3",
@@ -1402,7 +4084,17 @@
   "source": "EGFxSet Clean/Neck/5-10.wav",
   "sourceMidi": 55,
   "trim": 0.0023,
-  "cents": 6.1
+  "cents": 6.1,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-10-pickup.mp3",
+    "source": "Neck/5-10.wav",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 6.1,
+    "trim": 0.00281
+   }
+  }
  },
  "electric:5:11": {
   "file": "electric-5-11.mp3",
@@ -1410,7 +4102,17 @@
   "source": "EGFxSet Clean/Neck/5-11.wav",
   "sourceMidi": 56,
   "trim": 0.0045,
-  "cents": 1.8
+  "cents": 1.8,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-11-pickup.mp3",
+    "source": "Neck/5-11.wav",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 1.8,
+    "trim": 0.00498
+   }
+  }
  },
  "electric:5:12": {
   "file": "electric-5-12.mp3",
@@ -1418,7 +4120,17 @@
   "source": "EGFxSet Clean/Neck/5-12.wav",
   "sourceMidi": 57,
   "trim": 0.0025,
-  "cents": 3.4
+  "cents": 3.4,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-12-pickup.mp3",
+    "source": "Neck/5-12.wav",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 3.4,
+    "trim": 0.00298
+   }
+  }
  },
  "electric:5:13": {
   "file": "electric-5-13.mp3",
@@ -1426,7 +4138,17 @@
   "source": "EGFxSet Clean/Neck/5-13.wav",
   "sourceMidi": 58,
   "trim": 0.0033,
-  "cents": 3.7
+  "cents": 3.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-13-pickup.mp3",
+    "source": "Neck/5-13.wav",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 3.7,
+    "trim": 0.00383
+   }
+  }
  },
  "electric:5:14": {
   "file": "electric-5-14.mp3",
@@ -1434,7 +4156,17 @@
   "source": "EGFxSet Clean/Neck/5-14.wav",
   "sourceMidi": 59,
   "trim": 0.0,
-  "cents": -0.2
+  "cents": -0.2,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-14-pickup.mp3",
+    "source": "Neck/5-14.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": -0.2,
+    "trim": 0.00052
+   }
+  }
  },
  "electric:5:15": {
   "file": "electric-5-15.mp3",
@@ -1442,7 +4174,73 @@
   "source": "EGFxSet Clean/Neck/5-15.wav",
   "sourceMidi": 60,
   "trim": 0.0002,
-  "cents": 5.0
+  "cents": 5.0,
+  "layers": {
+   "pickup": {
+    "file": "electric-5-15-pickup.mp3",
+    "source": "Neck/5-15.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 5.0,
+    "trim": 0.00073
+   },
+   "pickup16": {
+    "file": "electric-5-16-pickup.mp3",
+    "source": "Neck/5-16.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 5.1,
+    "trim": 0.00167
+   },
+   "pickup17": {
+    "file": "electric-5-17-pickup.mp3",
+    "source": "Neck/5-17.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 5.8,
+    "trim": 0.00227
+   },
+   "pickup18": {
+    "file": "electric-5-18-pickup.mp3",
+    "source": "Neck/5-18.wav",
+    "midi": 63,
+    "sourceMidi": 63,
+    "cents": 4.3,
+    "trim": 0.00523
+   },
+   "pickup19": {
+    "file": "electric-5-19-pickup.mp3",
+    "source": "Neck/5-19.wav",
+    "midi": 64,
+    "sourceMidi": 64,
+    "cents": 4.8,
+    "trim": 0.00135
+   },
+   "pickup20": {
+    "file": "electric-5-20-pickup.mp3",
+    "source": "Neck/5-20.wav",
+    "midi": 65,
+    "sourceMidi": 65,
+    "cents": 9.5,
+    "trim": 0.00465
+   },
+   "pickup21": {
+    "file": "electric-5-21-pickup.mp3",
+    "source": "Neck/5-21.wav",
+    "midi": 66,
+    "sourceMidi": 66,
+    "cents": 7.7,
+    "trim": 0.00308
+   },
+   "pickup22": {
+    "file": "electric-5-22-pickup.mp3",
+    "source": "Neck/5-22.wav",
+    "midi": 67,
+    "sourceMidi": 67,
+    "cents": 6.4,
+    "trim": 0.00342
+   }
+  }
  },
  "electric:6:0": {
   "file": "electric-6-0.mp3",
@@ -1450,7 +4248,17 @@
   "source": "EGFxSet Clean/Neck/6-0.wav",
   "sourceMidi": 40,
   "trim": 0.0017,
-  "cents": 5.4
+  "cents": 5.4,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-0-pickup.mp3",
+    "source": "Neck/6-0.wav",
+    "midi": 40,
+    "sourceMidi": 40,
+    "cents": 5.4,
+    "trim": 0.00217
+   }
+  }
  },
  "electric:6:1": {
   "file": "electric-6-1.mp3",
@@ -1458,7 +4266,17 @@
   "source": "EGFxSet Clean/Neck/6-1.wav",
   "sourceMidi": 41,
   "trim": 0.0017,
-  "cents": 11.6
+  "cents": 11.6,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-1-pickup.mp3",
+    "source": "Neck/6-1.wav",
+    "midi": 41,
+    "sourceMidi": 41,
+    "cents": 11.6,
+    "trim": 0.00217
+   }
+  }
  },
  "electric:6:2": {
   "file": "electric-6-2.mp3",
@@ -1466,7 +4284,17 @@
   "source": "EGFxSet Clean/Neck/6-2.wav",
   "sourceMidi": 42,
   "trim": 0.0025,
-  "cents": 17.8
+  "cents": 17.8,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-2-pickup.mp3",
+    "source": "Neck/6-2.wav",
+    "midi": 42,
+    "sourceMidi": 42,
+    "cents": 17.8,
+    "trim": 0.00296
+   }
+  }
  },
  "electric:6:3": {
   "file": "electric-6-3.mp3",
@@ -1474,7 +4302,17 @@
   "source": "EGFxSet Clean/Neck/6-3.wav",
   "sourceMidi": 43,
   "trim": 0.0025,
-  "cents": 11.6
+  "cents": 11.6,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-3-pickup.mp3",
+    "source": "Neck/6-3.wav",
+    "midi": 43,
+    "sourceMidi": 43,
+    "cents": 11.6,
+    "trim": 0.00298
+   }
+  }
  },
  "electric:6:4": {
   "file": "electric-6-4.mp3",
@@ -1482,7 +4320,17 @@
   "source": "EGFxSet Clean/Neck/6-4.wav",
   "sourceMidi": 44,
   "trim": 0.0005,
-  "cents": 14.1
+  "cents": 14.1,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-4-pickup.mp3",
+    "source": "Neck/6-4.wav",
+    "midi": 44,
+    "sourceMidi": 44,
+    "cents": 14.1,
+    "trim": 0.00102
+   }
+  }
  },
  "electric:6:5": {
   "file": "electric-6-5.mp3",
@@ -1490,7 +4338,17 @@
   "source": "EGFxSet Clean/Neck/6-5.wav",
   "sourceMidi": 45,
   "trim": 0.0007,
-  "cents": 5.7
+  "cents": 5.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-5-pickup.mp3",
+    "source": "Neck/6-5.wav",
+    "midi": 45,
+    "sourceMidi": 45,
+    "cents": 5.7,
+    "trim": 0.00121
+   }
+  }
  },
  "electric:6:6": {
   "file": "electric-6-6.mp3",
@@ -1498,7 +4356,17 @@
   "source": "EGFxSet Clean/Neck/6-6.wav",
   "sourceMidi": 46,
   "trim": 0.0043,
-  "cents": 8.4
+  "cents": 8.4,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-6-pickup.mp3",
+    "source": "Neck/6-6.wav",
+    "midi": 46,
+    "sourceMidi": 46,
+    "cents": 8.4,
+    "trim": 0.00479
+   }
+  }
  },
  "electric:6:7": {
   "file": "electric-6-7.mp3",
@@ -1506,7 +4374,17 @@
   "source": "EGFxSet Clean/Neck/6-7.wav",
   "sourceMidi": 47,
   "trim": 0.0025,
-  "cents": 9.7
+  "cents": 9.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-7-pickup.mp3",
+    "source": "Neck/6-7.wav",
+    "midi": 47,
+    "sourceMidi": 47,
+    "cents": 9.7,
+    "trim": 0.003
+   }
+  }
  },
  "electric:6:8": {
   "file": "electric-6-8.mp3",
@@ -1514,7 +4392,17 @@
   "source": "EGFxSet Clean/Neck/6-8.wav",
   "sourceMidi": 48,
   "trim": 0.0,
-  "cents": 7.7
+  "cents": 7.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-8-pickup.mp3",
+    "source": "Neck/6-8.wav",
+    "midi": 48,
+    "sourceMidi": 48,
+    "cents": 7.7,
+    "trim": 0.00033
+   }
+  }
  },
  "electric:6:9": {
   "file": "electric-6-9.mp3",
@@ -1522,7 +4410,17 @@
   "source": "EGFxSet Clean/Neck/6-9.wav",
   "sourceMidi": 50,
   "trim": 0.0019,
-  "cents": 6.1
+  "cents": 6.1,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-9-pickup.mp3",
+    "source": "Neck/6-9.wav",
+    "midi": 49,
+    "sourceMidi": 50,
+    "cents": 6.1,
+    "trim": 0.00238
+   }
+  }
  },
  "electric:6:10": {
   "file": "electric-6-10.mp3",
@@ -1530,7 +4428,17 @@
   "source": "EGFxSet Clean/Neck/6-10.wav",
   "sourceMidi": 50,
   "trim": 0.0002,
-  "cents": 11.7
+  "cents": 11.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-10-pickup.mp3",
+    "source": "Neck/6-10.wav",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": 11.7,
+    "trim": 0.00073
+   }
+  }
  },
  "electric:6:11": {
   "file": "electric-6-11.mp3",
@@ -1538,7 +4446,17 @@
   "source": "EGFxSet Clean/Neck/6-11.wav",
   "sourceMidi": 51,
   "trim": 0.0002,
-  "cents": 8.4
+  "cents": 8.4,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-11-pickup.mp3",
+    "source": "Neck/6-11.wav",
+    "midi": 51,
+    "sourceMidi": 51,
+    "cents": 8.4,
+    "trim": 0.00073
+   }
+  }
  },
  "electric:6:12": {
   "file": "electric-6-12.mp3",
@@ -1546,7 +4464,17 @@
   "source": "EGFxSet Clean/Neck/6-12.wav",
   "sourceMidi": 52,
   "trim": 0.0035,
-  "cents": 6.6
+  "cents": 6.6,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-12-pickup.mp3",
+    "source": "Neck/6-12.wav",
+    "midi": 52,
+    "sourceMidi": 52,
+    "cents": 6.6,
+    "trim": 0.00402
+   }
+  }
  },
  "electric:6:13": {
   "file": "electric-6-13.mp3",
@@ -1554,7 +4482,17 @@
   "source": "EGFxSet Clean/Neck/6-13.wav",
   "sourceMidi": 53,
   "trim": 0.0015,
-  "cents": 4.7
+  "cents": 4.7,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-13-pickup.mp3",
+    "source": "Neck/6-13.wav",
+    "midi": 53,
+    "sourceMidi": 53,
+    "cents": 4.7,
+    "trim": 0.00196
+   }
+  }
  },
  "electric:6:14": {
   "file": "electric-6-14.mp3",
@@ -1562,7 +4500,17 @@
   "source": "EGFxSet Clean/Neck/6-14.wav",
   "sourceMidi": 54,
   "trim": 0.0031,
-  "cents": 2.4
+  "cents": 2.4,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-14-pickup.mp3",
+    "source": "Neck/6-14.wav",
+    "midi": 54,
+    "sourceMidi": 54,
+    "cents": 2.4,
+    "trim": 0.00356
+   }
+  }
  },
  "electric:6:15": {
   "file": "electric-6-15.mp3",
@@ -1570,7 +4518,73 @@
   "source": "EGFxSet Clean/Neck/6-15.wav",
   "sourceMidi": 55,
   "trim": 0.0022,
-  "cents": 2.0
+  "cents": 2.0,
+  "layers": {
+   "pickup": {
+    "file": "electric-6-15-pickup.mp3",
+    "source": "Neck/6-15.wav",
+    "midi": 55,
+    "sourceMidi": 55,
+    "cents": 2.0,
+    "trim": 0.00275
+   },
+   "pickup16": {
+    "file": "electric-6-16-pickup.mp3",
+    "source": "Neck/6-16.wav",
+    "midi": 56,
+    "sourceMidi": 56,
+    "cents": 7.3,
+    "trim": 0.00442
+   },
+   "pickup17": {
+    "file": "electric-6-17-pickup.mp3",
+    "source": "Neck/6-17.wav",
+    "midi": 57,
+    "sourceMidi": 57,
+    "cents": 6.1,
+    "trim": 0.00117
+   },
+   "pickup18": {
+    "file": "electric-6-18-pickup.mp3",
+    "source": "Neck/6-18.wav",
+    "midi": 58,
+    "sourceMidi": 58,
+    "cents": 4.1,
+    "trim": 0.0026
+   },
+   "pickup19": {
+    "file": "electric-6-19-pickup.mp3",
+    "source": "Neck/6-19.wav",
+    "midi": 59,
+    "sourceMidi": 59,
+    "cents": 7.2,
+    "trim": 0.00129
+   },
+   "pickup20": {
+    "file": "electric-6-20-pickup.mp3",
+    "source": "Neck/6-20.wav",
+    "midi": 60,
+    "sourceMidi": 60,
+    "cents": 8.5,
+    "trim": 0.00265
+   },
+   "pickup21": {
+    "file": "electric-6-21-pickup.mp3",
+    "source": "Neck/6-21.wav",
+    "midi": 61,
+    "sourceMidi": 61,
+    "cents": 5.4,
+    "trim": 0.00165
+   },
+   "pickup22": {
+    "file": "electric-6-22-pickup.mp3",
+    "source": "Neck/6-22.wav",
+    "midi": 62,
+    "sourceMidi": 62,
+    "cents": 11.4,
+    "trim": 0.00498
+   }
+  }
  },
  "electric:4:0": {
   "file": "electric-4-0.mp3",
@@ -1578,6 +4592,16 @@
   "source": "EGFxSet Clean/Neck/4-0.wav",
   "sourceMidi": 50,
   "trim": 0.002,
-  "cents": 7.0
+  "cents": 7.0,
+  "layers": {
+   "pickup": {
+    "file": "electric-4-0-pickup.mp3",
+    "source": "Neck/4-0.wav",
+    "midi": 50,
+    "sourceMidi": 50,
+    "cents": 7.0,
+    "trim": 0.0025
+   }
+  }
  }
 }

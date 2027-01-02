@@ -27,6 +27,8 @@ export type Strike = Readonly<{
   player?: Action['player']
   direction?: Action['direction']
   stroke: boolean
+  velocity: number
+  remaining: number
   missed: boolean
   midi: number
   path: readonly Readonly<{ at: number; fret: number; bend: number }>[]
@@ -186,6 +188,8 @@ export function performanceTimeline(
         string: v.s,
         end: Math.min(v.end, stop ?? duration),
         stroke: v.type === 'strum',
+        velocity: v.velocity,
+        remaining: v.remaining ?? 0,
         missed: !!v.missed,
         type,
         path,

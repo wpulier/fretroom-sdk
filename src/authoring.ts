@@ -1,3 +1,8 @@
+import {
+  interpretation,
+  performanceProfile,
+  phraseTiming,
+} from './interpret.ts'
 import { checkSetup, pitchClass, tonicName, type Shape } from './chart.ts'
 import { tuning as standard, spell, type Kind } from './music.ts'
 import {
@@ -911,6 +916,7 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
     source.kind === 'song' ? source.sections : [{ name: '', music: source }]
   let map: ResolvedNote[] = [],
     duration = 0,
+    writtenEnd = 0,
     beat = 1
   for (const [si, section] of sections.entries()) {
     const p = { ...defaults, ...source, ...section.music } as Passage
@@ -991,7 +997,7 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
         'Supply one onset per event.',
       )
     for (let rep = 0; rep < repeats; rep++) {
-      const offset = duration
+      const offset = writtenEnd
       let end = 0
       for (const [i, original] of part.events.entries()) {
         const sourceId = original.id ?? 'event-' + (i + 1)
@@ -1025,7 +1031,8 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
           { eventId: id },
         )
         end = at - offset + length
-        duration = Math.max(duration, at + length)
+        writtenEnd = Math.max(writtenEnd, at + length)
+        duration = Math.max(duration, writtenEnd)
         let root = e.root ?? p.root ?? 'C',
           shape = e.frets
         requireMusic(
@@ -1112,10 +1119,20 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
         }
         events.push(ev)
       }
-      beat += (duration - offset) / beatMs
+      beat += (writtenEnd - offset) / beatMs
     }
   }
   requireMusic(events.length > 0, 'The passage needs at least one event.')
+  if (
+    source.kind === 'textTab' &&
+    !source.bpm &&
+    !source.onsets &&
+    !source.subdivision &&
+    !defaults.bpm &&
+    !defaults.subdivision &&
+    !defaults.onsets
+  )
+    phraseTiming(events)
   return buildArrangement({ version: 1, source, duration, events, map, issues })
 }
 
@@ -1263,7 +1280,11 @@ const pickedNote = (n: LessonNote) =>
 // The same distinction matters to the picking and fretting hands. A sweep
 // can catch every string on the way. Only independent plucks may take
 // turns above an index that stays across otherwise silent strings.
-function sweep(e: ResolvedEvent, next: 'up' | 'down', notes = e.notes.filter(pickedNote)) {
+function sweep(
+  e: ResolvedEvent,
+  next: 'up' | 'down',
+  notes = e.notes.filter(pickedNote),
+) {
   const { input, style } = e
   if (input.stroke) return input.stroke
   if (input.chord || input.frets || notes.length > 4) return 'down'
@@ -1501,33 +1522,47 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
     'fingerstyle',
   )
   const sounding = events.filter((e) => e.notes.length)
+  const phrasing = interpretation(events)
+  const length = (note: ResolvedNote, e: ResolvedEvent) =>
+    note.duration ?? phrasing.get(note)?.ring ?? e.duration
   const hold = new Map<
     number,
     { note: ResolvedNote; until: number; setup: string }
   >()
-  const shapes = events.flatMap((e) => {
-    if (e.input.mute) hold.clear()
-    if (!e.notes.length) return []
-    const setup = JSON.stringify([e.instrument, e.tuning, e.capo])
-    for (const [s, h] of hold)
-      if (h.until <= e.at + 1e-7 || setup !== h.setup) hold.delete(s)
-    for (const note of e.notes)
-      hold.set(note.string, {
-        note,
-        until: e.at + (note.duration ?? e.duration),
-        setup,
-      })
-    const frets: Array<number | null> = Array(6).fill(null)
-    const fingers: Record<number, Finger> = {}
-    for (const { note: n } of hold.values()) {
-      frets[6 - n.string] = n.fret ? n.fret + e.capo : 0
-      if (n.finger !== undefined) fingers[n.string] = n.finger
-    }
-    return [{ frets, fingers, capo: e.capo, instrument: e.instrument }]
-  })
+  const makeShapes = () =>
+    events.flatMap((e) => {
+      if (e.input.mute) hold.clear()
+      if (!e.notes.length) return []
+      const setup = JSON.stringify([e.instrument, e.tuning, e.capo])
+      for (const [s, h] of hold)
+        if (h.until <= e.at + 1e-7 || setup !== h.setup) hold.delete(s)
+      for (const note of e.notes)
+        hold.set(note.string, {
+          note,
+          until: e.at + length(note, e),
+          setup,
+        })
+      const frets: Array<number | null> = Array(6).fill(null)
+      const fingers: Record<number, Finger> = {}
+      for (const { note: n } of hold.values()) {
+        frets[6 - n.string] = n.fret ? n.fret + e.capo : 0
+        if (n.finger !== undefined) fingers[n.string] = n.finger
+      }
+      return [{ frets, fingers, capo: e.capo, instrument: e.instrument }]
+    })
+  let shapes = makeShapes()
   let grips: Record<number, Finger>[]
   try {
-    grips = yield* fingering(shapes, trebleBarres(sounding, shapes))
+    try {
+      grips = yield* fingering(shapes, trebleBarres(sounding, shapes))
+    } catch (err) {
+      // Inference may never make an otherwise playable score impossible.
+      if (![...phrasing.values()].some((t) => t.ring)) throw err
+      for (const t of phrasing.values()) delete t.ring
+      hold.clear()
+      shapes = makeShapes()
+      grips = yield* fingering(shapes, trebleBarres(sounding, shapes))
+    }
   } catch (err) {
     const message = String((err as Error).message)
     const index = Number(message.match(/step (\d+)/)?.[1] ?? 0)
@@ -1587,7 +1622,18 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
         { eventId: e.id },
       )
       const spread =
-        input.spreadMs ?? Math.min(18, sustain / (2 * attacks.length))
+        input.spreadMs ??
+        Math.min(
+          performanceProfile.interpret
+            ? 12 +
+                20 *
+                  (1 -
+                    (input.velocity ??
+                      phrasing.get(attacks[0])?.velocity ??
+                      0.8))
+            : 18,
+          sustain / (2 * attacks.length),
+        )
       requireMusic(
         spread >= 0 && spread * (attacks.length - 1) < sustain,
         'Strum extends past the next event.',
@@ -1604,6 +1650,22 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
         type: 'strum',
         strings,
         ...(Object.keys(articulations).length && { articulations }),
+        ...(attacks.some((n) => n.duration !== undefined) && {
+          stops: Object.fromEntries(
+            attacks
+              .filter((n) => n.duration !== undefined)
+              .map((n) => [n.string, n.duration!]),
+          ),
+        }),
+        ...((performanceProfile.interpret ||
+          attacks.some((n) => n.velocity !== undefined)) && {
+          velocities: Object.fromEntries(
+            attacks.map((n) => [
+              n.string,
+              n.velocity ?? input.velocity ?? phrasing.get(n)?.velocity ?? 0.85,
+            ]),
+          ),
+        }),
         direction: stroke,
         spread,
         player:
@@ -1612,7 +1674,7 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
               ? 'thumb'
               : 'index'
             : 'pick',
-        velocity: input.velocity,
+        velocity: input.velocity ?? phrasing.get(attacks[0])?.velocity,
       })
     }
     const assigned =
@@ -1625,7 +1687,8 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
       const s = n.string
       n.finger = fingers[s]
       set.roles![s] = n.role
-      if (n.vibrato) set.vibrato![s] = { depth: 0.18, hz: 5 }
+      if (n.vibrato && !performanceProfile.interpret)
+        set.vibrato![s] = { depth: 0.18, hz: 5 }
       if (n.bend) bends[s] = n.bend
       if (n.slideTo) slides[s] = n.slideTo + e.capo
       const legato = !pickedNote(n)
@@ -1645,8 +1708,12 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
       // A free thumb plants for 40 ms before release. On a fast repeated
       // bass, allow the same time to clear the string before planting again.
       if (
-        player === 'thumb' && !n.player && e.style === 'fingerstyle' &&
-        notes.length === 1 && lastThumb?.string === s && at - lastThumb.at < 80
+        player === 'thumb' &&
+        !n.player &&
+        e.style === 'fingerstyle' &&
+        notes.length === 1 &&
+        lastThumb?.string === s &&
+        at - lastThumb.at < 80
       )
         player = 'index'
       if (
@@ -1685,8 +1752,8 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
         string: s,
         direction: player === 'pick' ? nextPick : undefined,
         hybrid: e.style === 'hybrid',
-        duration: n.duration ?? e.duration,
-        velocity: n.velocity ?? input.velocity,
+        duration: length(n, e),
+        velocity: n.velocity ?? input.velocity ?? phrasing.get(n)?.velocity,
       })
     }
     const blade = actions.find((action) => action.player === 'pick')
@@ -1697,20 +1764,43 @@ export function* arranging(data: Pending): Generator<void, Arrangement> {
     if (e.section) cue.caption = e.section
     else if (input.chord) cue.caption = input.chord
     cues.push(cue)
+    const rocked = notes.filter((n) => n.vibrato)
+    if (performanceProfile.interpret && rocked.length) {
+      const span = Math.min(sustain, ...rocked.map((n) => length(n, e)))
+      const full = e.instrument === 'electric' ? 0.37 : 0.17
+      const wave = (depth: number, hz: number) =>
+        Object.fromEntries(rocked.map((n) => [n.string, { depth, hz }]))
+      if (span > 180) {
+        cues.push({
+          at: at + Math.min(120, span * 0.22),
+          set: { vibrato: wave(full * 0.55, 4.7) },
+        })
+        cues.push({ at: at + span * 0.56, set: { vibrato: wave(full, 5.35) } })
+      } else set.vibrato = wave(full, 5)
+    }
     if (Object.keys(slides).length || Object.keys(bends).length) {
       cues.push({
-        at: at + sustain * 0.8,
+        at:
+          at +
+          sustain *
+            (performanceProfile.interpret
+              ? Object.keys(bends).length
+                ? 0.51
+                : 0.68
+              : 0.8),
         set: { slides, bends },
         ease: 'smooth',
       })
     }
-    if (stroke && at + e.duration < next)
-      cues.push({
-        at: at + e.duration,
-        actions: notes.map((n) => ({ type: 'mute', string: n.string })),
-      })
+    if (stroke && at + e.duration < next) {
+      const actions: Action[] = attacks
+        .filter((n) => n.duration === undefined)
+        .map((n) => ({ type: 'mute', string: n.string }))
+      if (actions.length) cues.push({ at: at + e.duration, actions })
+    }
     prior = notes
   }
+  cues.sort((a, b) => a.at - b.at)
   if (cues[0].at > 0) cues.unshift({ at: 0 })
   if (cues.at(-1)!.at < duration) cues.push({ at: duration })
   // Infer only after assembling the real grips and attacks, so the TAB and

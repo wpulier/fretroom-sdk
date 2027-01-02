@@ -1,5 +1,6 @@
 // Synthetic controls for the evaluator. Never persist these as evidence.
 import { template, problems } from './realism-release.mjs'
+import { dimensions, comparisons } from './audio-evidence.mjs'
 import { flash } from './wood-flash.mjs'
 import assert from 'node:assert/strict'
 const hash = (i) => i.toString(16).padStart(64, '0')
@@ -44,6 +45,49 @@ ok.covers.forEach((c, i) => {
     tabHash: hash(20 + i),
     alignmentReport: 'log',
     studioImportReport: 'import record',
+  })
+  const a = c.audio
+  for (const k of Object.keys(a)) if (a[k] === null) a[k] = true
+  for (const [j, k] of Object.keys(a.audioHashes).entries())
+    a.audioHashes[k] = hash(60 + j)
+  const grades = Object.fromEntries(dimensions.map((d) => [d, 9]))
+  Object.assign(a, {
+    frozenCandidate: id,
+    scoreHash: c.tabHash,
+    recordingHash: c.recordingHash,
+    protocolHash: hash(41),
+    analysisHash: hash(42),
+    expertSource: 'report',
+    commercialSetup: 'auto',
+    commercialProgramming: 'manual',
+    sustainWindows: 12,
+    medianSustainErrorDb: 3,
+    authoredBends: 2,
+    bendWindows: 2,
+    medianBendErrorCents: 15,
+    target: 'bass decay',
+    baselineError: 10,
+    candidateError: 5,
+    wrong: 0,
+    missed: 0,
+    extra: 0,
+    clipping: 0,
+    dropouts: 0,
+    late: 0,
+    maxScheduleErrorMs: 0.05,
+    comparedBlocks: 300,
+    mismatchedBlocks: 0,
+    ballots: Array.from({ length: 10 }, (_, j) => ({
+      reviewer: 'listener' + j,
+      role: 'guitarist',
+      ballotHash: hash(80 + j),
+      independent: true,
+      audioBeforeVideo: true,
+      preference: j < 8 ? 'candidate' : 'tie',
+      candidate: { ...grades },
+      repeat: { ...grades },
+      ...Object.fromEntries(comparisons.map((k) => [k, { ...grades }])),
+    })),
   })
   for (const r of c.reviews)
     Object.assign(r, {
@@ -99,6 +143,31 @@ for (const d of ok.devices) {
 }
 assert.deepEqual(problems(ok, id), [])
 for (const breakIt of [
+  (x) => delete x.covers[0].audio,
+  (x) => (x.covers[0].audio.frozenCandidate = hash(53)),
+  (x) => (x.covers[0].audio.isolatedReference = false),
+  (x) => x.covers[0].audio.ballots.pop(),
+  (x) => (x.covers[0].audio.ballots[0].reviewer = 'Listener1 '),
+  (x) => (x.covers[0].audio.ballots[0].preference = 'tie'),
+  (x) => (x.covers[0].audio.ballots[0].candidate.phrasing = 4),
+  (x) => (x.covers[0].audio.ballots[0].audioBeforeVideo = false),
+  (x) => x.covers[0].audio.ballots.forEach((b) => (b.human.tone = 10)),
+  (x) => x.covers[0].audio.ballots.forEach((b) => (b.best.fluency = 9.25)),
+  (x) =>
+    x.covers[0].audio.ballots.forEach(
+      (b, j) => (b.commercial.tone = j % 2 ? 10 : 8),
+    ),
+  (x) => x.covers[0].audio.ballots.forEach((b) => (b.candidate.touch = 8.9)),
+  (x) => (x.covers[0].audio.candidateError = 5.1),
+  (x) => (x.covers[0].audio.medianSustainErrorDb = 3.01),
+  (x) => (x.covers[2].audio.medianBendErrorCents = 15.1),
+  (x) => (x.covers[2].audio.extra = 1),
+  (x) => (x.covers[2].audio.dropouts = 1),
+  (x) => (x.covers[2].audio.late = 1),
+  (x) => (x.covers[2].audio.maxScheduleErrorMs = 0.15),
+  (x) => (x.covers[2].audio.comparedBlocks = 0),
+  (x) => (x.covers[2].audio.mismatchedBlocks = 1),
+  (x) => delete x.covers[2].audio.audioHashes.programmed,
   (x) => (x.covers[0].studioImportReport = null),
   (x) => (x.covers[1].unassistedPlayback = false),
   (x) => (x.covers[2].timingVerified = false),
@@ -147,4 +216,68 @@ assert.equal(flash([80], [150], [81]).largest, 69)
 assert.equal(flash([80], [90], [100]).largest, 0)
 console.log(
   'PASS missing, weak, stale and reused performance evidence rejected',
+)
+
+// Import a masked ballot, checking hashes, repeat identity and paired preference.
+const { ballot, summarize } = await import('./audio-ballots.mjs')
+const order = [
+  'Current',
+  'D',
+  'Best',
+  'Reference',
+  'Programmed',
+  'Commercial',
+  'D',
+]
+const hashes = Object.fromEntries(order.map((k, i) => [k, hash(50 + i)]))
+const paper = {
+  score: id,
+  order,
+  hashes,
+  primary: 6,
+  choice: '0',
+  ratings: order.map((_, i) => ({
+    Tone: i === 1 ? 8 : 9,
+    Touch: 9,
+    Phrasing: 9,
+    'Technical fluency': 9,
+    Expression: 9,
+    Judgment: 9,
+  })),
+}
+const report = { hashes, score: id, takes: hashes }
+const probe = summarize(
+  JSON.stringify({
+    ...report,
+    takes: { D: { clipped: 0 }, Live: { clipped: 0 } },
+    comparisons: { D: {} },
+    live: {
+      late: 1,
+      maxScheduleErrorMs: 0.2,
+      blocks: [
+        { lagFrames: 0, correlation: 1 },
+        { lagFrames: -49, correlation: 1 },
+        { lagFrames: 0, correlation: 0.98 },
+      ],
+    },
+  }),
+  [],
+)
+assert.equal(probe.late, 1)
+assert.equal(probe.maxScheduleErrorMs, 0.2)
+assert.equal(probe.comparedBlocks, 3)
+assert.equal(probe.mismatchedBlocks, 2)
+const result = ballot(JSON.stringify(paper), report)
+assert.equal(result.candidate.tone, 9)
+assert.equal(result.repeat.tone, 8)
+assert.equal(result.preference, 'current')
+assert.throws(() => ballot(JSON.stringify({ ...paper, choice: '1' }), report))
+assert.throws(() =>
+  ballot(JSON.stringify(paper), { ...report, score: hash(33) }),
+)
+assert.throws(() =>
+  ballot(JSON.stringify(paper), {
+    ...report,
+    hashes: { ...hashes, D: hash(81) },
+  }),
 )

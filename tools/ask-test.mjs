@@ -30,7 +30,7 @@ import { boundaries, practiceEvents } from '../site/practice-state.js'
   assert.equal(reads, 2)
 }
 const offer = {
-  version: '3.17.1',
+  version: '3.18.0',
   zip: 'https://example.test/player.zip',
   sha256: 'digest',
 }

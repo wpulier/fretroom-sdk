@@ -1,0 +1,125 @@
+"""Deterministic fault injection. Synthetic test signals only, never listening evidence."""
+
+import runpy
+from pathlib import Path
+
+import numpy as np
+from scipy import signal
+
+lab = runpy.run_path(str(Path(__file__).with_name("audio-analysis.py")))
+frames, features, compare, align, db = [
+    lab[k] for k in ["frames", "features", "compare", "align", "db"]
+]
+rate = lab["RATE"]
+time = np.arange(rate) / rate
+rng = np.random.default_rng(42)
+
+
+def tone(f):
+    return np.sin(2 * np.pi * np.cumsum(f + 0 * time) / rate)
+
+
+def detect(name, probe, minimum):
+    scores = [float(probe(severity)) for severity in (0, 0.5, 1)]
+    assert abs(scores[0]) < 0.001 and minimum < scores[1] < scores[2], (name, scores)
+    print(name, [round(v, 2) for v in scores])
+
+
+bass = 0.35 * tone(82.4) * np.exp(-time)
+upper = (time > 0.5) * 0.45 * tone(330)
+
+
+def chopped(severity):
+    dry = frames(bass + upper)
+    cut = frames(bass * 10.0 ** (-severity * (time > 0.5)) + upper)
+    return np.median(db(dry[62:90, 8]) - db(cut[62:90, 8]))
+
+
+detect("premature damping dB", chopped, 7)
+
+
+def pitch_error(real, bad, severity):
+    a, b = [frames(tone(f)) for f in [real, real + (bad - real) * severity]]
+    result = compare(a, b, [])
+    assert result["partialCoverage"] > 0.85
+    return result["medianPartialErrorCents"]
+
+
+detect(
+    "flattened vibrato cents",
+    lambda v: pitch_error(440 * 2 ** (0.04 * np.sin(10 * np.pi * time)), 440, v),
+    15,
+)
+detect(
+    "linear bend cents",
+    lambda v: pitch_error(
+        440 * 2 ** ((1 - (1 - time) ** 3) / 6), 440 * 2 ** (time / 6), v
+    ),
+    10,
+)
+# Short, independently excited noise bursts with a silent gap after each.
+noise = rng.normal(size=(4, rate // 4))
+bursts = noise * np.exp(-time[: rate // 4] * 41)
+weights = np.array([1.0, 0.3, 0.8, 0.5])[:, None]
+
+
+def dynamics(v):
+    strength = lambda x: np.ptp(db(np.linalg.norm(x, axis=1)))
+    return strength(bursts * weights) - strength(bursts * (weights * (1 - v) + v))
+
+
+detect("flattened attack range dB", dynamics, 3)
+
+
+def repeated(v):
+    correlation = lambda x: np.corrcoef(x)[0, 1:].mean()
+    return correlation(bursts * (1 - v) + bursts[:1] * v) - correlation(bursts)
+
+
+detect("copied attacks correlation", repeated, 0.4)
+dry = (bursts * weights).ravel()
+detect(
+    "onset lag ms",
+    lambda v: align(frames(np.pad(dry, (int(v * 9600), 0))), frames(dry))[0],
+    80,
+)
+
+
+def tail(v):
+    response = rng_fixed * np.exp(-time * 6)
+    wet = dry + signal.fftconvolve(dry, response)[: len(dry)] * 0.01 * v
+
+    def energy(x):
+        return db(np.linalg.norm(x.reshape(4, -1)[:, 8500:]))
+
+    return energy(wet) - energy(dry)
+
+
+rng_fixed = rng.normal(size=rate)
+detect("excess room tail dB", tail, 12)
+identical = compare(frames(dry), frames(dry), [])
+assert identical["spectralDistance"] < 0.001 and identical["medianLevelGapDb"] == 0
+with_rest = frames(np.r_[dry, np.zeros(rate)])
+assert compare(with_rest, with_rest, [])["spectralDistance"] < 0.001
+assert compare(with_rest, frames(np.r_[dry, dry]), [])["spectralDistance"] > 0.35
+stereo = np.repeat(dry[:, None], 2, axis=1)
+assert (
+    abs(lab["levels"](stereo)["lufs"] - lab["levels"](stereo * 0.5)["lufs"] - 6.02)
+    < 0.02
+)
+annotations = [dict(kind="sustain", hz=82.4, startMs=200, endMs=700)]
+checked = lab["annotated"](annotations, bass, bass * 10.0 ** (-1 * (time > 0.5)))
+assert abs(checked["medianSustainErrorDb"] - 20) < 0.01
+bends = [dict(kind="bend", hz=440, atMs=500)]
+assert lab["annotated"](bends, tone(440), tone(440))["medianBendErrorCents"] == 0
+assert 36 < lab["annotated"](bends, tone(440), tone(450))["medianBendErrorCents"] < 42
+with np.testing.assert_raises_regex(ValueError, "absent or masked"):
+    lab["annotated"](annotations, bass, tone(330))
+with np.testing.assert_raises_regex(ValueError, "Reference does not confirm"):
+    lab["annotated"](bends, tone(390), tone(440))
+fault = stereo.copy()
+fault[480:960] = 0
+timing = {"scheduled": [{"leadMs": 50, "errorMs": 0}], "expected": 1, "gaps": 0}
+assert lab["live_check"](stereo, fault, timing)["quietFramesMs"] == [10]
+shifted = np.roll(stereo, 240, axis=0)
+assert lab["live_check"](stereo, shifted, timing)["blocks"][0]["lagFrames"] == 240

@@ -33,6 +33,7 @@ export type Attack = {
   end: number
   kind: Kind
   velocity: number
+  remaining?: number
   missed?: boolean
   release?: Stroke['release']
   room?: number
@@ -201,6 +202,27 @@ export function* scoring(
         )
           throw RangeError('Invalid strum articulation')
       }
+      if (a.type === 'strum') {
+        for (const [field, map] of [
+          ['velocity', a.velocities],
+          ['stop', a.stops],
+        ] as const) {
+          if (
+            map !== undefined &&
+            (!map ||
+              typeof map !== 'object' ||
+              Array.isArray(map) ||
+              Object.entries(map).some(
+                ([s, v]) =>
+                  !/^[1-6]$/.test(s) ||
+                  !strings.includes(+s) ||
+                  !Number.isFinite(v) ||
+                  (field === 'velocity' ? v < 0 || v > 1 : v < 1 || v > 120000),
+              ))
+          )
+            throw RangeError('Invalid strum ' + field)
+        }
+      }
       if (a.type === 'mute') stops.push({ at, strings })
       const soundingStrings = strings.filter((s) => state.frets[6 - s] !== null)
       const size = soundingStrings.length
@@ -240,12 +262,20 @@ export function* scoring(
         count++
         const articulation =
           a.type === 'strum' ? a.articulations?.[s] : undefined
+        const stop = a.type === 'strum' ? a.stops?.[s] : undefined
+        if (stop !== undefined && at + stop <= start)
+          throw RangeError('String released before its attack')
         const limit =
-          (articulation ?? a.type) === 'dead'
-            ? start + Math.min(a.duration ?? 75, 120)
-            : a.duration
-              ? start + a.duration
-              : Infinity
+          stop !== undefined
+            ? Math.min(
+                at + stop,
+                articulation === 'dead' ? start + 120 : Infinity,
+              )
+            : (articulation ?? a.type) === 'dead'
+              ? start + Math.min(a.duration ?? 75, 120)
+              : a.duration
+                ? start + a.duration
+                : Infinity
         duration = Math.max(
           duration,
           Number.isFinite(limit)
@@ -263,7 +293,8 @@ export function* scoring(
             ? { offset: start - at, duration: sweepDuration, count: size, span }
             : undefined,
           end: limit,
-          velocity,
+          velocity:
+            a.type === 'strum' ? (a.velocities?.[s] ?? velocity) : velocity,
           speed,
           player: a.player ?? state.rig.plectrum?.player,
           hybrid: state.rig.plectrum?.hybrid ?? a.hybrid,
@@ -917,6 +948,34 @@ export function* scoring(
         if (key.at >= v.end) break
       }
     }
+  // Estimate residual energy after anatomical misses and changes of pressure
+  // have been resolved. Hammer-ons and pulls change the fret at contact,
+  // which has already removed the old voice from the grip's active map.
+  active.clear()
+  const explicitStops = new Set(
+    stops.flatMap(({ at, strings }) => strings.map((s) => at + '/' + s)),
+  )
+  for (const voice of voices) {
+    if (voice.missed) continue
+    const old = active.get(voice.s)
+    active.set(voice.s, voice)
+    if (
+      !old ||
+      old.end !== voice.at ||
+      old.at >= voice.at ||
+      old.kind !== voice.kind ||
+      (old.articulation ?? old.type) === 'dead' ||
+      explicitStops.has(voice.at + '/' + voice.s)
+    )
+      continue
+    if (old.f !== voice.f && voice.type !== 'hammer' && voice.type !== 'pull')
+      continue
+    const decay =
+      old.type === 'palmMute' ? 65 : old.kind === 'electric' ? 1450 : 920
+    voice.remaining =
+      (old.release?.intensity ?? old.velocity) *
+      Math.exp((old.at - voice.at) / decay)
+  }
   // A repeated pattern can begin between beats. Let its final stroke
   // ring up to the first attack on the next pass. Only carry unbounded
   // strokes on one grip. Mutes, articulations and explicit lengths win.
@@ -925,7 +984,8 @@ export function* scoring(
       (!i || !cue.set) &&
       (cue.actions ?? []).every(
         (a) =>
-          (a.type === 'pluck' || (a.type === 'strum' && !a.articulations)) &&
+          (a.type === 'pluck' ||
+            (a.type === 'strum' && !a.articulations && !a.stops)) &&
           a.duration === undefined,
       ),
   )
@@ -937,7 +997,13 @@ export function* scoring(
     changes.flatMap((move) => {
       if (!move.moving[i]) return []
       const leaves = move.start + (move.land - move.start) * 0.18
-      return [{ at: move.key.at, start: move.start, stop: Math.min(move.key.at, leaves + 200) }]
+      return [
+        {
+          at: move.key.at,
+          start: move.start,
+          stop: Math.min(move.key.at, leaves + 200),
+        },
+      ]
     }),
   )
   function releaseAt(s: number, from: number, to: number) {
@@ -958,7 +1024,14 @@ export function* scoring(
     gestures,
     tail,
     releaseAt,
-    timeline: () => (index ??= performanceTimeline(seq.keys, groups, duration, releaseAt, sourceEvents)),
+    timeline: () =>
+      (index ??= performanceTimeline(
+        seq.keys,
+        groups,
+        duration,
+        releaseAt,
+        sourceEvents,
+      )),
     duration,
     voices: voices.filter((v) => v.end > v.at && !v.missed),
     caption,
@@ -1035,7 +1108,7 @@ export function scheduleAudio(
       true,
       v.articulation ?? v.type,
       duration,
-      touch,
+      { ...touch, remaining: v.remaining },
     )
     if (!n) continue
     const steps = Math.min(8192, Math.max(2, Math.ceil((end - start) / 8) + 1))
@@ -1362,7 +1435,9 @@ export function transport(
         sound.unlock()
         await Promise.all([
           ready,
-          handoff && sound.ctx.state === 'running' ? undefined : sound.ctx.resume(),
+          handoff && sound.ctx.state === 'running'
+            ? undefined
+            : sound.ctx.resume(),
           ...seq.voices
             .filter(
               (v) =>
@@ -1370,7 +1445,15 @@ export function transport(
                 (v.at < time + minimum * speed && v.end > time) ||
                 (loop && v.at < loop[0] + minimum * speed && v.end > loop[0]),
             )
-            .map((v) => sound.load(v.kind, v.s, v.recording ?? v.f)),
+            .map((v) =>
+              sound.load(
+                v.kind,
+                v.s,
+                v.recording ?? v.f,
+                undefined,
+                v.release?.intensity ?? v.velocity,
+              ),
+            ),
         ])
       } catch (e) {
         if (generation === token) {
@@ -1417,10 +1500,25 @@ export function transport(
           .filter((v) => v.end > begin && v.at >= scheduled && v.at < preload)
         const missing = upcoming.filter(
           (v) =>
-            !sound.bank.has(sound.sample(v.kind, v.s, v.recording ?? v.f).file),
+            !sound.bank.has(
+              sound.sample(
+                v.kind,
+                v.s,
+                v.recording ?? v.f,
+                v.release?.intensity ?? v.velocity,
+              ).file,
+            ),
         )
         for (const v of missing)
-          void sound.load(v.kind, v.s, v.recording ?? v.f).catch(() => {})
+          void sound
+            .load(
+              v.kind,
+              v.s,
+              v.recording ?? v.f,
+              undefined,
+              v.release?.intensity ?? v.velocity,
+            )
+            .catch(() => {})
         const imminent = missing.filter((v) => v.at < until)
         if (imminent.length) {
           // Preserve the cursor at a sample underrun, then re-anchor to the audio clock.
@@ -1432,7 +1530,15 @@ export function transport(
             buffering = true
             draw(resume, last)
             Promise.all(
-              imminent.map((v) => sound.load(v.kind, v.s, v.recording ?? v.f)),
+              imminent.map((v) =>
+                sound.load(
+                  v.kind,
+                  v.s,
+                  v.recording ?? v.f,
+                  undefined,
+                  v.release?.intensity ?? v.velocity,
+                ),
+              ),
             )
               .then(() => {
                 if (token === generation) void play(resume, true)
@@ -1636,7 +1742,9 @@ export function transport(
     speed = value
   }
   const api: MutableProgram = {
-    get timeline() { return seq.timeline() },
+    get timeline() {
+      return seq.timeline()
+    },
     duration,
     redraw() {
       host.guard()

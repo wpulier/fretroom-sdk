@@ -121,7 +121,15 @@ export function renderScore(
       await Promise.all(
         seq.voices
           .filter((v) => v.at < to && v.end > from)
-          .map((v) => bank.load(v.kind, v.s, v.recording ?? v.f)),
+          .map((v) =>
+            bank.load(
+              v.kind,
+              v.s,
+              v.recording ?? v.f,
+              undefined,
+              v.release?.intensity ?? v.velocity,
+            ),
+          ),
       )
       guard()
       if (output) {
@@ -297,11 +305,14 @@ export async function prepareMusic(
     first.issues[0]?.code !== 'CONTACT' ||
     input.kind !== 'tab' ||
     input.style !== undefined ||
-    input.events.some(e =>
-      e.stroke || e.spreadMs !== undefined ||
-      e.notes?.some(n =>
-        typeof n === 'object' && (n.player || n.technique === 'palmMute'),
-      ),
+    input.events.some(
+      (e) =>
+        e.stroke ||
+        e.spreadMs !== undefined ||
+        e.notes?.some(
+          (n) =>
+            typeof n === 'object' && (n.player || n.technique === 'palmMute'),
+        ),
     )
   )
     return first
@@ -686,6 +697,24 @@ async function prepareTake(
             ),
           )
           if (!checked.plan) return reject(checked.issues)
+          // A velocity edit may select a different attack recording. Preload
+          // it before handing the new score to the rolling scheduler.
+          if (bank?.ctx) {
+            const pending = checked.plan.voices.filter(
+              (v) => v.at >= at && v.at < at + 1000,
+            )
+            await Promise.all(
+              pending.map((v) =>
+                bank.load(
+                  v.kind,
+                  v.s,
+                  v.recording ?? v.f,
+                  undefined,
+                  v.release?.intensity ?? v.velocity,
+                ),
+              ),
+            )
+          }
           // A sound that is late holds the clock, and the edit waits with it.
           while (raw.held && !obsolete())
             await new Promise((done) => setTimeout(done, 20))
@@ -903,13 +932,26 @@ function exportMusic(a: Arrangement): MusicInput {
       spreadMs,
       velocity,
       stroke,
-      notes: e.notes.map(({ midi, ...n }) => ({ ...n, pitch: midi })),
+      notes: e.notes.map(({ midi, ...n }) => {
+        const action = groups
+          .get(e.at)
+          ?.actions?.find(
+            (a) =>
+              a.type !== 'strum' && a.type !== 'mute' && a.string === n.string,
+          )
+        // A saved take has explicit onsets. Carry its inferred ringing bass
+        // through the same ordinary note duration field on re-import.
+        if (
+          n.duration === undefined &&
+          action?.duration &&
+          action.duration > e.duration
+        )
+          n.duration = action.duration
+        return { ...n, pitch: midi }
+      }),
     })
-    end = Math.max(
-      end,
-      e.at + e.duration,
-      ...e.notes.map((n) => e.at + (n.duration ?? 0)),
-    )
+    // A voice can cross the next section without advancing its written onset.
+    end = Math.max(end, e.at + e.duration)
   }
   return sections.length === 1 ? sections[0].music : { kind: 'song', sections }
 }

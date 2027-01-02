@@ -73,10 +73,15 @@ const expected = [
   ),
   'audio/index.json',
   ...new Set(
-    Object.values(JSON.parse(read('public/audio/index.json'))).map((entry) => {
-      assert.match(entry.file, /^(acoustic|electric)-[1-6]-\d+\.mp3$/)
-      return 'audio/' + entry.file
-    }),
+    Object.values(JSON.parse(read('public/audio/index.json')))
+      .flatMap((entry) => [entry, ...Object.values(entry.layers ?? {})])
+      .map((entry) => {
+        assert.match(
+          entry.file,
+          /^(acoustic|electric)-[1-6]-\d+(-(pickup|soft|hard))?\.mp3$/,
+        )
+        return 'audio/' + entry.file
+      }),
   ),
 ].sort()
 assert.deepEqual(files('sdk'), expected)

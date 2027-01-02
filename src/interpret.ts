@@ -1,0 +1,156 @@
+import type { ResolvedEvent, ResolvedNote } from './authoring.ts'
+
+// Only the private comparison runner changes these, in an isolated JS realm
+// before resolving any input. The public player has no experiment switches.
+export const performanceProfile: {
+  interpret: boolean
+  instrument: 'legacy' | 'samples' | 'physical' | 'hybrid'
+} = { interpret: true, instrument: 'hybrid' }
+
+type Touch = { velocity: number; ring?: number }
+const plain = (n: ResolvedNote) =>
+  (!n.technique || n.technique === 'pluck') &&
+  !n.slideTo &&
+  !n.bend &&
+  !n.vibrato
+
+// Keep the grid and the start and end of every phrase fixed. Only inferred
+// offbeats in single-line lead passages have room to move.
+export function phraseTiming(events: ResolvedEvent[]) {
+  if (!performanceProfile.interpret) return
+  for (let i = 1; i < events.length - 1; i++) {
+    const prev = events[i - 1],
+      e = events[i],
+      next = events[i + 1]
+    if (
+      e.instrument !== 'electric' ||
+      e.style === 'fingerstyle' ||
+      [prev, e, next].some(
+        (x) =>
+          !x.generated ||
+          x.notes.length !== 1 ||
+          x.section !== e.section ||
+          x.instrument !== e.instrument ||
+          x.notes[0].duration !== undefined ||
+          !plain(x.notes[0]),
+      ) ||
+      Number.isInteger(e.beat) ||
+      e.duration < 120 ||
+      prev.duration < 120
+    )
+      continue
+    const lift = next.notes[0].midi - e.notes[0].midi
+    const delay =
+      Math.min(9, e.duration * 0.024) * (lift > 0 ? -1 : lift < 0 ? 1 : 0)
+    e.at += delay
+    prev.duration += delay
+    e.duration -= delay
+  }
+}
+
+// Shape an arc up to the melodic high point in each group of up to eight
+// beats. Each role uses its own range. No random offsets or playback state.
+export function interpretation(events: ResolvedEvent[]) {
+  const plan = new Map<ResolvedNote, Touch>()
+  if (!performanceProfile.interpret) return plan
+  let i = 0
+  while (i < events.length) {
+    const start = events[i]
+    if (!start.notes.length) {
+      i++
+      continue
+    }
+    let end = i,
+      summit = i,
+      high = -Infinity
+    while (end < events.length) {
+      const e = events[end]
+      if (
+        !e.notes.length ||
+        e.section !== start.section ||
+        e.beat - start.beat >= 8 ||
+        e.instrument !== start.instrument ||
+        (end > i && e.at - events[end - 1].at > 1.5 * e.beatMs)
+      )
+        break
+      for (const n of e.notes)
+        if (n.midi > high) {
+          high = n.midi
+          summit = end
+        }
+      end++
+    }
+    for (let j = i; j < end; j++) {
+      const e = events[j]
+      const top = Math.max(...e.notes.map((n) => n.midi))
+      const build =
+        j <= summit
+          ? (j - i) / Math.max(1, summit - i)
+          : (end - j - 1) / Math.max(1, end - summit - 1)
+      const accent = Number.isInteger(e.beat) ? 0.045 : -0.035
+      for (const n of e.notes) {
+        const bass = n.string >= 4 && n.midi < 54
+        const base = bass ? 0.71 : n.midi === top ? 0.77 : 0.57
+        const touch: Touch = {
+          velocity:
+            n.velocity ??
+            e.input.velocity ??
+            Math.min(
+              0.96,
+              base +
+                accent +
+                build * (bass ? 0.06 : 0.12) -
+                (j === end - 1 && j > i ? 0.055 : 0),
+            ),
+        }
+        plan.set(n, touch)
+        // An explicit onset fixes the attack, not the release. A written
+        // note duration wins, even if it equals the event step.
+        // Never assume the fretting hand can span an arbitrary new grip.
+        if (
+          !bass ||
+          n.duration !== undefined ||
+          !plain(n) ||
+          e.input.stroke ||
+          e.input.chord ||
+          e.input.frets ||
+          !(
+            e.style === 'fingerstyle' ||
+            e.style === 'hybrid' ||
+            n.player === 'thumb'
+          )
+        )
+          continue
+        let until = e.at + e.duration
+        for (let k = j + 1; k < events.length && k <= j + 6; k++) {
+          const next = events[k]
+          if (
+            next.at > until + 0.001 ||
+            next.at - e.at >= 2 * e.beatMs ||
+            next.instrument !== e.instrument ||
+            next.capo !== e.capo ||
+            next.tuning.some((v, l) => v !== e.tuning[l]) ||
+            !next.notes.length ||
+            next.input.stroke ||
+            next.input.chord ||
+            next.input.frets ||
+            next.notes.some(
+              (m) =>
+                m.string >= 4 ||
+                !plain(m) ||
+                (n.fret && m.fret && Math.abs(n.fret - m.fret) > 3),
+            )
+          )
+            break
+          until = Math.max(
+            until,
+            Math.min(e.at + 2 * e.beatMs, next.at + next.duration),
+          )
+        }
+        if (until > e.at + e.duration) touch.ring = until - e.at
+      }
+    }
+    i = end
+  }
+  return plan
+}

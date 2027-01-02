@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:"
+  />
+  <title>Fretroom · Private listening room</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #111718;
+      color: #f6f1e4;
+      font: 15px/1.5 system-ui;
+    }
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 30px 5% 60px;
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header {
+      justify-content: space-between;
+      border-bottom: 1px solid #3c4646;
+      padding-bottom: 18px;
+    }
+    strong {
+      letter-spacing: 0.02em;
+    }
+    small,
+    #time,
+    output {
+      font:
+        13px ui-monospace,
+        monospace;
+      font-variant-numeric: tabular-nums;
+      color: #b9c9c4;
+    }
+    h1 {
+      font:
+        normal 40px Georgia,
+        serif;
+      margin: 26px 0 6px;
+    }
+    h2 {
+      font-size: 16px;
+      font-weight: 550;
+    }
+    p {
+      margin: 8px 0 16px;
+      color: #c5cfcc;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      background: #212b2b;
+      padding: 9px 14px;
+      border: 1px solid #445150;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #f5bf7b;
+    }
+    button[aria-pressed='true'],
+    #play {
+      color: #112320;
+      background: #91e0c7;
+      border-color: transparent;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    #tracks {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      margin: 18px 0;
+    }
+    #tracks button {
+      text-align: left;
+    }
+    #tracks span {
+      display: block;
+      font-size: 13px;
+      opacity: 0.8;
+    }
+    canvas {
+      width: 100%;
+      height: 255px;
+      margin: 10px 0 0;
+      cursor: crosshair;
+      background: #1a2425;
+      border-radius: 10px;
+    }
+    input[type='range'] {
+      width: 100%;
+      accent-color: #98ebce;
+      padding: 0;
+      margin: 8px 0 14px;
+    }
+    #play {
+      min-width: 96px;
+      font-weight: 600;
+    }
+    #time {
+      margin-right: auto;
+    }
+    .legend {
+      color: #9fceb9;
+      font-size: 13px;
+    }
+    section {
+      margin: 18px 0;
+      padding-top: 8px;
+      border-top: 1px solid #384443;
+    }
+    label {
+      display: inline-flex;
+      flex-direction: column;
+      margin: 4px;
+      gap: 3px;
+    }
+    input[type='number'] {
+      width: 90px;
+    }
+    input[type='text'] {
+      width: 215px;
+    }
+    #inspect button {
+      font-size: 13px;
+    }
+    #status {
+      min-height: 22px;
+      color: #f6c184;
+    }
+    details {
+      margin-top: 20px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 580px) {
+      main {
+        padding: 15px 4%;
+      }
+      h1 {
+        font-size: 32px;
+      }
+      #tracks {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      #tracks button {
+        padding: 7px;
+      }
+      canvas {
+        height: 180px;
+      }
+      .row {
+        gap: 6px;
+      }
+      button {
+        font-size: 14px;
+        padding: 8px 10px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <strong>Fretroom &nbsp; / &nbsp; Listening room</strong>
+      <div class="row">
+        <small>PRIVATE · OFFLINE</small
+        ><button id="blind">Blind session</button>
+      </div>
+    </header>
+    <h1 id="heading">Listen to the same passage</h1>
+    <p id="intro"></p>
+    <div id="tracks"></div>
+    <canvas
+      id="canvas"
+      width="1700"
+      height="430"
+      aria-label="Audio timeline, click to seek"
+    ></canvas>
+    <input
+      id="seek"
+      type="range"
+      min="0"
+      step=".001"
+      value="0"
+      aria-label="Playback time"
+    />
+    <div class="row">
+      <button id="play">Play</button><output id="time"></output
+      ><button id="start">Set in</button><button id="end">Set out</button
+      ><button id="loop">Loop</button><button id="clear">Reset</button>
+    </div>
+    <p id="status" role="status"></p>
+    <section id="analysis">
+      <div class="legend">
+        Waveform · Spectrogram with dominant partial in amber · Candidate
+        strings 1–6
+      </div>
+      <p id="measure"></p>
+      <h2 id="inspectTitle"></h2>
+      <div class="row" id="inspect"></div>
+      <details>
+        <summary>How to read the comparison</summary>
+        <p>
+          A and B share the old interpretation. C and D use the new one. A and C
+          share the old sound. B and D use the hybrid instrument. All four use
+          the corrected clock. The reference never feeds the player. A frozen
+          release uses its own original clock.
+        </p>
+        <p>
+          Every take has one fixed gain. Switching keeps the clock running. The
+          plots come from uncompressed PCM. Amber follows the strongest clear
+          partial, which can be an overtone or another instrument. Marked
+          windows have high spectral differences. They are listening prompts. A
+          full mix cannot establish isolated guitar accuracy.
+        </p>
+      </details>
+    </section>
+    <section id="ballot" hidden>
+      <h2>Audio scores</h2>
+      <p>
+        Score each take, then choose between the two listed takes. A 5 is
+        competent, 7 convincing, 9 professional and 10 outstanding. Use 1 for a
+        fundamental failure.
+      </p>
+      <div id="ratings"></div>
+      <p>
+        <label>Preferred take<select id="choice"></select></label
+        ><label
+          >Reviewer code<input id="reviewer" type="text" autocomplete="off"
+        /></label>
+      </p>
+      <button id="export">Save scores and reveal</button>
+    </section>
+    <section>
+      <h2>Listening notes</h2>
+      <div class="row">
+        <input
+          type="text"
+          id="note"
+          placeholder="Describe what you hear"
+        /><button id="mark">Mark time</button
+        ><button id="save">Save notes</button>
+      </div>
+      <ol id="notes"></ol>
+    </section>
+  </main>
+  <script>
+    const data = __TAKE_DATA__
+    const $ = (id) => document.getElementById(id)
+    const tracks = data.tracks,
+      r = data.report,
+      anchor = r.anchor
+    const captions = {
+      A: 'Old sound · Old touch',
+      B: 'Hybrid · Old touch',
+      C: 'Old sound · New touch',
+      D: 'Hybrid · New touch',
+      Samples: 'Recordings only',
+      Physical: 'Modeled strings',
+      Current: 'Frozen baseline',
+      Original: 'Earlier release',
+      Best: 'Best baseline',
+      Reference: r.mixed ? 'Original mix' : 'Original performance',
+      Commercial: 'Automatic',
+      Programmed: 'Expert programming',
+      Live: 'Real-time capture',
+    }
+    const keys = [
+      'Reference',
+      'Current',
+      'A',
+      'B',
+      'C',
+      'D',
+      'Samples',
+      'Physical',
+      'Original',
+      'Best',
+      'Commercial',
+      'Programmed',
+      'Live',
+    ].filter((k) => tracks[k])
+    const categories = [
+      'Tone',
+      'Touch',
+      'Phrasing',
+      'Technical fluency',
+      'Expression',
+      'Judgment',
+    ]
+    let order,
+      selected,
+      primary,
+      blind = false,
+      locked = false,
+      audio,
+      playing = false,
+      loading = false,
+      base = 0,
+      paused = 0,
+      from = 0,
+      to = data.duration,
+      loop = false,
+      notes = [],
+      ratings = {},
+      gains = {},
+      sources = []
+    const clock = (t) =>
+      Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0')
+    const pos = () =>
+      playing
+        ? Math.max(0, Math.min(data.duration, audio.currentTime - base))
+        : paused
+    const name = (i) => (blind ? 'Take ' + (i + 1) : order[i])
+    const say = (msg) => ($('status').textContent = msg)
+    const download = (body, file) => {
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(
+        new Blob([JSON.stringify(body, null, 2)], { type: 'application/json' }),
+      )
+      link.download = file + '.json'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    }
+    $('seek').max = data.duration
+    const cv = $('canvas'),
+      ctx = cv.getContext('2d'),
+      w = cv.width,
+      h = cv.height
+    const layer = document.createElement('canvas')
+    layer.width = w
+    layer.height = h
+    function plot() {
+      const s = layer.getContext('2d'),
+        t = tracks[order[selected]]
+      s.fillStyle = '#192324'
+      s.fillRect(0, 0, w, h)
+      if (blind) return
+      const img = atob(t.image)
+      for (let x = 0; x < t.columns; x++) {
+        for (let j = 0; j < t.bands; j++) {
+          let a = img.charCodeAt(x * t.bands + j) / 255
+          s.fillStyle =
+            'rgb(' + [19 + 160 * a * a, 31 + 184 * a, 35 + 145 * a] + ')'
+          s.fillRect(
+            (w * x) / t.columns,
+            305 - (185 * j) / t.bands,
+            w / t.columns + 1,
+            185 / t.bands + 1,
+          )
+        }
+        const amp = Math.min(54, t.wave[x] * 95)
+        s.fillStyle = '#91dfc9'
+        s.fillRect((w * x) / t.columns, 56 - amp, w / t.columns + 1, amp * 2)
+        if (t.pitch[x]) {
+          s.fillStyle = '#ffbe69'
+          s.fillRect(
+            (w * x) / t.columns,
+            305 - (185 * Math.log(t.pitch[x] / 20)) / Math.log(250),
+            4,
+            4,
+          )
+        }
+      }
+      for (const voice of data.voices) {
+        s.fillStyle = 'rgba(148,226,195,' + (0.24 + voice.velocity * 0.73) + ')'
+        s.fillRect(
+          (w * voice.at) / data.duration / 1000,
+          320 + (voice.s - 1) * 17,
+          Math.max(2, (w * (voice.end - voice.at)) / data.duration / 1000 - 1),
+          12,
+        )
+      }
+    }
+    function draw() {
+      let p = pos()
+      if (playing && p >= (loop ? to : data.duration)) {
+        if (loop) {
+          jump(from)
+          p = from
+        } else {
+          stop()
+          paused = 0
+          p = 0
+        }
+      }
+      ctx.drawImage(layer, 0, 0)
+      if (loop) {
+        ctx.fillStyle = '#e9b16928'
+        ctx.fillRect(
+          (from * w) / data.duration,
+          0,
+          ((to - from) * w) / data.duration,
+          h,
+        )
+      }
+      ctx.fillStyle = '#fff5df'
+      ctx.fillRect((p * w) / data.duration, 0, 4, h)
+      $('time').value = clock(p) + ' / ' + clock(data.duration)
+      $('seek').value = p
+      requestAnimationFrame(draw)
+    }
+    function select(i) {
+      selected = i
+      const key = order[i]
+      Array.from($('tracks').children).forEach((el, j) =>
+        el.setAttribute('aria-pressed', i === j),
+      )
+      if (audio)
+        for (const [k, node] of Object.entries(gains))
+          node.gain.setTargetAtTime(k === key ? 1 : 0, audio.currentTime, 0.004)
+      if (!blind) {
+        const m = r.comparisons[key] || r.comparisons.D
+        $('measure').textContent =
+          (r.mixed ? 'Full mix · Diagnostic only · ' : '') +
+          'Matched to ' +
+          r.targetLufs +
+          ' LUFS · ' +
+          (r.alignment.Reference
+            ? 'Recording offset ' + r.alignment.Reference.appliedMs + ' ms · '
+            : '') +
+          'Shared active audio ' +
+          Math.round(100 * m.sharedCoverage) +
+          '% · Comparable partials ' +
+          Math.round(100 * m.partialCoverage) +
+          '%'
+        $('inspectTitle').textContent =
+          'Inspect differences · ' +
+          (key === anchor ? 'D' : key) +
+          ' vs ' +
+          anchor
+        $('inspect').replaceChildren(
+          ...m.inspect.map((row) => {
+            const el = document.createElement('button')
+            el.textContent = clock(row.atMs / 1000)
+            el.onclick = () => {
+              from = Math.max(0, row.atMs / 1000 - 0.5)
+              to = Math.min(data.duration, row.endMs / 1000 + 0.5)
+              toggle(true)
+              jump(from)
+            }
+            return el
+          }),
+        )
+      }
+      for (const el of $('ratings').children)
+        el.lastChild.value = ratings[i]?.[el.firstChild.textContent] ?? ''
+      plot()
+    }
+    function toggle(value) {
+      loop = value
+      $('loop').setAttribute('aria-pressed', value)
+      $('loop').textContent = 'Loop ' + clock(from) + ' – ' + clock(to)
+    }
+    async function load() {
+      if (!audio) audio = new AudioContext({ sampleRate: 48000 })
+      await audio.resume()
+      for (const key of keys)
+        if (!tracks[key].buffer) {
+          const bytes = Uint8Array.from(atob(tracks[key].audio), (c) =>
+            c.charCodeAt(0),
+          )
+          tracks[key].buffer = await audio.decodeAudioData(bytes.buffer)
+        }
+    }
+    function begin() {
+      base = audio.currentTime + 0.025 - paused
+      playing = true
+      $('play').textContent = 'Pause'
+      for (const key of keys) {
+        const src = audio.createBufferSource(),
+          gain = audio.createGain()
+        src.buffer = tracks[key].buffer
+        gain.gain.value = key === order[selected] ? 1 : 0
+        src.connect(gain).connect(audio.destination)
+        src.start(base + paused, paused)
+        sources.push(src)
+        gains[key] = gain
+      }
+    }
+    function stop() {
+      paused = Math.max(0, pos())
+      playing = false
+      $('play').textContent = 'Play'
+      for (const src of sources) {
+        src.stop()
+        src.disconnect()
+      }
+      sources = []
+      gains = {}
+    }
+    function jump(t) {
+      const resume = playing
+      stop()
+      paused = Math.max(0, Math.min(data.duration, t))
+      if (resume) begin()
+    }
+    $('play').onclick = async () => {
+      if (playing) return stop()
+      if (loading) return
+      loading = true
+      say('Preparing local audio…')
+      try {
+        await load()
+        if (
+          paused >= data.duration ||
+          (loop && (paused < from || paused >= to))
+        )
+          paused = from
+        begin()
+        say('')
+      } catch (e) {
+        say(e.message)
+      } finally {
+        loading = false
+      }
+    }
+    $('seek').oninput = (e) => jump(+e.target.value)
+    cv.onclick = (e) => jump((e.offsetX / cv.clientWidth) * data.duration)
+    $('start').onclick = () => {
+      from = Math.max(0, Math.min(to - 0.1, pos()))
+      toggle(true)
+    }
+    $('end').onclick = () => {
+      to = Math.min(data.duration, Math.max(from + 0.1, pos()))
+      toggle(true)
+    }
+    $('loop').onclick = () => toggle(!loop)
+    $('clear').onclick = () => {
+      from = 0
+      to = data.duration
+      toggle(false)
+      jump(0)
+    }
+    for (const category of categories) {
+      const label = document.createElement('label'),
+        input = document.createElement('input')
+      label.append(category)
+      input.type = 'number'
+      input.min = 1
+      input.max = 10
+      input.step = 0.5
+      input.oninput = () => {
+        ;(ratings[selected] ??= {})[category] = input.valueAsNumber
+      }
+      label.append(input)
+      $('ratings').append(label)
+    }
+    function session(value) {
+      blind = value
+      order = [...keys]
+      if (blind) {
+        order.push('D')
+        for (let i = order.length - 1; i > 0; i--) {
+          const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1)
+          ;[order[i], order[j]] = [order[j], order[i]]
+        }
+      }
+      primary =
+        crypto.getRandomValues(new Uint8Array(1))[0] % 2
+          ? order.indexOf('D')
+          : order.lastIndexOf('D')
+      $('heading').textContent = blind
+        ? 'Listen without labels'
+        : 'Listen to the same passage'
+      $('intro').textContent = blind
+        ? 'Switch between takes at the same point. Rate the sound before watching the hands.'
+        : 'Select any take as it plays. ' +
+          (data.authored
+            ? 'This file specifies the gestures. A and C use the same instructions, as do B and D.'
+            : 'Listen for the bass under the upper strings and the shape of each phrase.')
+      $('analysis').hidden = blind
+      $('ballot').hidden = !blind
+      $('blind').hidden = blind || locked
+      $('tracks').replaceChildren()
+      $('choice').replaceChildren(new Option('Choose a take', ''))
+      order.forEach((key, i) => {
+        const b = document.createElement('button')
+        b.textContent = name(i)
+        if (!blind) {
+          const tag = document.createElement('span')
+          tag.textContent = captions[key]
+          b.append(tag)
+        }
+        b.onclick = () => select(i)
+        $('tracks').append(b)
+        if (
+          ['D', keys.includes('Current') ? 'Current' : 'A'].includes(key) &&
+          (key !== 'D' || i === primary)
+        )
+          $('choice').append(new Option(name(i), String(i)))
+      })
+      $('choice').append(new Option('No preference', 'tie'))
+      select(blind ? 0 : order.indexOf('D'))
+      toggle(false)
+    }
+    $('blind').onclick = () => {
+      stop()
+      paused = 0
+      session(true)
+    }
+    $('mark').onclick = () => {
+      const at = Math.max(0, pos()),
+        text = $('note').value
+      notes.push({ take: name(selected), at, text })
+      const li = document.createElement('li')
+      li.textContent = clock(at) + ' · ' + name(selected) + ' · ' + text
+      $('notes').append(li)
+      $('note').value = ''
+    }
+    $('save').onclick = () =>
+      download({ score: r.score, notes }, 'listening-notes')
+    $('export').onclick = () => {
+      if (
+        !$('reviewer').value.trim() ||
+        !$('choice').value ||
+        order.some((_, i) =>
+          categories.some(
+            (c) => !(ratings[i]?.[c] >= 1 && ratings[i]?.[c] <= 10),
+          ),
+        )
+      )
+        return say(
+          'Complete every rating, the preference and reviewer code first.',
+        )
+      download(
+        {
+          score: r.score,
+          reviewer: $('reviewer').value,
+          primary,
+          order,
+          ratings,
+          choice: $('choice').value,
+          hashes: r.hashes,
+          notes,
+        },
+        'blind-ratings',
+      )
+      locked = true
+      say(order.map((k, i) => name(i) + ' = ' + k).join(' · '))
+      session(false)
+    }
+    session(location.hash === '#blind')
+    draw()
+  </script>
+</html>

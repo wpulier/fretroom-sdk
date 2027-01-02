@@ -48,3 +48,11 @@ See [ASSETS.md](../ASSETS.md), [the included MakeHuman notice](art/hand/hand-cc0
 [parts.json](parts.json) indexes the supported part IDs, studio replacements and hardware controls by SDK version. Regenerate it after a model rebuild with `node tools/inventory.mjs`. Exact pivots and attachment positions are in each exported model JSON.
 
 The optional player is procedural. The sleeves are cut like cloth. The trunk grows out of both shoulders in one piece, the legs are plain shapes, and there is no head.
+
+## Playback layers and evaluation
+
+Keep the original middle steel layer and processed electric notes as a frozen comparison and fallback. Run `python3 -B authoring/tools/voice-bank.py STEEL.zip Clean` after preparing the original index. This uses FFmpeg and NumPy. The steel source is the [Meta Steel Guitar v1.0.0 OGG archive](https://github.com/facebookincubator/Meta-open-sound/releases/tag/meta-steel-guitar-v1.0.0) under CC0. Use velocities 1 and 3 from the same strings and positions as layer 2. SHA-256 is `a06baf193497ba36f20ccb67018e9f106155ad5e4f81d8a672530498038f68ed`.
+
+The additional electric notes use the clean neck pickup of EGFxSet under CC BY 4.0. The source WAV files for this build came from the [dataset mirror](https://huggingface.co/datasets/taohu/egfxset/blob/6b50483af117fb0f6066e9a844beb0705123674c/data/train-00002-of-00013.parquet), SHA-256 `2267ca8902144d852687ebb5d058fb8eca98af1634202a4004735ba6bcd66105`. Extract the audio bytes of Clean / Neck rows into `Clean/Neck/{string}-{fret}.wav`. Normalization, high-pass filtering, attack alignment and fades happen before encoding. The player applies pitch correction and the shared amplifier. Keep the [credits](../public/credits/index.html) in the distribution.
+
+See the [private listening protocol](audio-review.md) for controlled comparisons, annotated measurements, ballot handling and the release gate.

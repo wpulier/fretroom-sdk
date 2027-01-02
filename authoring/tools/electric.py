@@ -180,4 +180,5 @@ def main():
     print(len(notes), 'notes. Over 20 cents from pitch:', {key: round(off, 1) for key, _, off, _ in notes if abs(off) > 20})
 
 
-main()
+if __name__ == "__main__":
+    main()

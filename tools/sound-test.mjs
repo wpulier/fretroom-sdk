@@ -141,7 +141,15 @@ try {
       const sound = new Sound(index, failed, '/public')
       sound.attach(context, context.destination)
       await Promise.all(
-        seq.voices.map((v) => sound.load(kind, v.s, v.recording ?? v.f)),
+        seq.voices.map((v) =>
+          sound.load(
+            kind,
+            v.s,
+            v.recording ?? v.f,
+            undefined,
+            v.release?.intensity ?? v.velocity,
+          ),
+        ),
       )
       scheduleAudio(sound, seq, 0, to, lead, 1)
       const x = (await context.startRendering()).getChannelData(0)
@@ -199,7 +207,11 @@ try {
       return Promise.all([test(0), test(2), test(3), test(3, true)])
     }, kind)
     const [single, other, repeat, miss] = levels
-    assert.deepEqual(miss, single, 'a miss must leave the ringing voice alone')
+    // Independent resonator returns sum in float32 in browser graph order.
+    assert.ok(
+      miss.every((db, i) => Math.abs(db - single[i]) < 1e-5),
+      'a miss must leave the ringing voice alone',
+    )
     console.log(
       kind,
       'pre-attack dB',
@@ -299,7 +311,14 @@ try {
   const recordings = await page.evaluate(async () => {
     const rate = 24000
     const out = []
-    for (const [key, entry] of Object.entries(index)) {
+    const samples = Object.entries(index).flatMap(([key, entry]) => [
+      [key, entry],
+      ...Object.entries(entry.layers ?? {}).map(([layer, v]) => [
+        key + ':' + layer,
+        v,
+      ]),
+    ])
+    for (const [key, entry] of samples) {
       const electric = key.startsWith('electric')
       const context = new OfflineAudioContext(1, 1, rate)
       const bytes = await (
@@ -347,13 +366,13 @@ try {
     }
     return out
   })
-  assert.equal(recordings.length, 192)
+  assert.equal(recordings.length, 522)
   const late = recordings.filter((r) => !(r.start < 10))
   const sour = recordings.filter((r) => Math.abs(r.off) > 12)
   const strat = recordings.filter((r) => r.high !== undefined)
   const mean = strat.reduce((a, r) => a + r.high, 0) / strat.length
   console.log(
-    `192 recordings: ${late.length} start late, ${sour.length} out of tune, overtones above 1 kHz at ${mean.toFixed(0)} dB`,
+    `522 recordings: ${late.length} start late, ${sour.length} out of tune, overtones above 1 kHz at ${mean.toFixed(0)} dB`,
   )
   if (late.length) failures.push('late: ' + late.map((r) => r.key).slice(0, 5))
   if (sour.length)
