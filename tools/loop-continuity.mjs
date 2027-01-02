@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { settled } from './on-page.mjs'
-import { monitorOutput } from './lesson-metrics.mjs'
+import { audioClockOK, monitorOutput } from './lesson-metrics.mjs'
 
 const site = await preview({
   configFile: false,
@@ -33,8 +33,12 @@ try {
     args: ['--mute-audio'],
   })
   const origin = 'http://127.0.0.1:' + site.httpServer.address().port
-  for (const guitar of ['acoustic', 'electric']) {
+  const sync = process.argv.includes('--sync')
+  for (const guitar of sync ? ['acoustic'] : ['acoustic', 'electric']) {
     const page = await browser.newPage()
+    if (sync) page.on('console', msg => {
+      if (msg.text().startsWith('Sync sample')) console.log(msg.text())
+    })
     await page.route('**/*', (route) => {
       const u = new URL(route.request().url())
       if (u.origin !== origin && u.protocol.startsWith('http'))
@@ -47,7 +51,10 @@ try {
       AudioBufferSourceNode.prototype.start = function (...args) {
         if (this.context instanceof AudioContext) {
           window.outputClock = this.context
-          if (this.loop) window.repeating = this
+          if (this.loop) {
+            window.repeating = this
+            window.loopStartTime = args[0] - (args[1] ?? 0)
+          }
         }
         return start.apply(this, args)
       }
@@ -58,11 +65,53 @@ try {
         guitar,
     )
     await settled(page)
+    if (sync) {
+      const input = { kind:'events', bpm:120, meter:[3,4], events:
+        Array.from({length:6}, (_,i) => ({notes:[{string:i+1, fret:0}],duration:.5})) }
+      await page.locator('#setFile').setInputFiles({
+        name:'Sync.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(input)),
+      })
+      await page.waitForFunction(() => player.state.key === 'music' && player.duration() === 1500)
+      await settled(page)
+    }
     await page.check('#loop')
     await page.click('#play')
     // The first downstroke is 156 ms into the pattern. Check that opening
     // silence separately from the continuous ringing on subsequent passes.
     await page.waitForFunction(() => window.outputClock && player.time() > 300)
+    if (sync) {
+      const stats = await page.evaluate(async () => {
+        await measureOutput('reset')
+        const start = performance.now(), audio = outputClock.currentTime
+        let error = 0, frames = 0, reportAt = 60000
+        const period = repeating.buffer.duration - repeating.loopStart
+        while (performance.now() - start < 600000 || outputClock.currentTime - audio < 600) {
+          if (performance.now() - start > 620000) throw Error('Audio failed to keep up for ten minutes')
+          await new Promise(requestAnimationFrame)
+          const t = (outputClock.currentTime - loopStartTime) / period
+          const phase = player.time() / player.duration()
+          const delta = t - phase
+          error = Math.max(error, Math.abs(delta - Math.round(delta)) * period * 1000)
+          frames++
+          if (performance.now() - start >= reportAt) {
+            console.log('Sync sample', Math.round((performance.now()-start)/1000),
+              (outputClock.currentTime-audio).toFixed(3), error.toFixed(3))
+            reportAt += 60000
+          }
+        }
+        return { ...await measureOutput('read'), frames, error, period,
+          elapsed: (performance.now()-start)/1000, clock: outputClock.currentTime-audio }
+      })
+      console.log('Ten-minute audio clock and score cursor', stats)
+      assert.equal(stats.interruptions,0)
+      assert.ok(stats.audioSeconds >= 599 && stats.frames >= 600)
+      assert.ok(audioClockOK({ ...stats, elapsed:stats.elapsed*1000, contextSeconds:stats.clock }))
+      assert.ok(Math.abs(stats.clock - stats.audioSeconds) < .1)
+      assert.ok(Math.abs(stats.period - 1.5) < 1e-6)
+      assert.ok(stats.error < 50)
+      await page.close()
+      continue
+    }
     const reading = await page.evaluate(async () => {
       await window.measureOutput('reset')
       const until = performance.now() + 20000

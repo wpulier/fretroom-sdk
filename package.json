@@ -1,6 +1,6 @@
 {
   "name": "fretroom-sdk",
-  "version": "3.16.38",
+  "version": "3.16.39",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -18,6 +18,7 @@
     "review:evidence": "node tools/realism-release.mjs",
     "test:realism": "node tools/realism-release-test.mjs",
     "test:viewer": "node tools/review-viewer-test.mjs",
+    "test:sync": "node tools/loop-continuity.mjs dist --sync",
     "test:song-import": "node tools/song-import.mjs",
     "test:anchor": "node tools/anchor-motion.mjs && node tools/bend-support.mjs && node tools/barre-choice.mjs && node tools/open-shift.mjs && node tools/arch-motion.mjs",
     "test:stroke-width": "node tools/stroke-width.mjs",

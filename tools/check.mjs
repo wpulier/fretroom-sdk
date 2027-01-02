@@ -38,7 +38,7 @@ const expected = [
   'lessons/phrase.json',
   'lessons/movement.json',
   ...[
-    'session', 'authoring',
+    'session', 'authoring', 'timeline',
     'live',
     'board-types',
     'boards',

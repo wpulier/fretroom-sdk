@@ -1,3 +1,4 @@
+import { newTimeline, passageClock, type Timeline, type TimingChange } from './timeline.ts'
 import { checkSetup, pitchClass, tonicName, type Shape } from './chart.ts'
 import { tuning as standard, spell, type Kind } from './music.ts'
 import {
@@ -53,6 +54,11 @@ export type LessonEvent = {
   velocity?: number
 }
 export type Timing = {
+  changes?: TimingChange[]
+  /** Written length excludes any remaining sustain. */
+  lengthBeats?: number
+  pickup?: number
+  swing?: number
   bpm?: number
   /** Denominator of one beat. Defaults to the meter denominator or 4. */
   beatUnit?: 1 | 2 | 4 | 8 | 16
@@ -113,6 +119,7 @@ export type MusicIssue = {
   code: string
   message: string
   eventId?: string
+  noteIndex?: number
   location?: LessonNote['location']
   original?: unknown
   suggestion?: LessonNote
@@ -142,6 +149,8 @@ export type ResolvedEvent = {
   /** Earliest applicable change for an unkeyed attack, in milliseconds. */
   inferFrom?: number
   section?: string
+  sectionId?: string
+  occurrence?: number
   position?: number
   style?: Options['style']
   correct?: boolean
@@ -149,6 +158,7 @@ export type ResolvedEvent = {
 export type Arrangement = {
   version: 1
   source: MusicInput
+  timeline: Timeline
   events: ResolvedEvent[]
   cues: Cue[]
   duration: number
@@ -690,7 +700,7 @@ export function explicitPassage(p: Passage, parent: Options = {}): Passage {
     Object.entries(p).filter(([key]) =>
       [
         'bpm',
-        'beatUnit',
+        'beatUnit', 'changes', 'pickup', 'lengthBeats', 'swing',
         'subdivision',
         'timebase',
         'onsets',
@@ -892,6 +902,7 @@ function assign(
           '.',
         {
           ...x.meta,
+          noteIndex: x.i,
           suggestion: { ...notes[x.i], string, fret },
           applied: !!ev.correct,
         },
@@ -908,6 +919,8 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
     ids = new Set<string>()
   const sections =
     source.kind === 'song' ? source.sections : [{ name: '', music: source }]
+  const timeline = newTimeline()
+  let writtenEnd = 0
   let map: ResolvedNote[] = [],
     duration = 0,
     beat = 1
@@ -963,6 +976,9 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
       !p.style || ['hybrid', 'fingerstyle', 'pick'].includes(p.style),
       'Invalid playing style.',
     )
+    requireMusic(p.changes === undefined || (Array.isArray(p.changes) &&
+      p.changes.length <= 10000), 'Check the tempo map.')
+    const clock = passageClock(p, denominator)
     const part = expand(p, limit)
     // A pinch needs free fingers. Carry that grip through the single notes
     // around it so a pick cannot appear between successive TAB columns.
@@ -984,13 +1000,17 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
       Number.isInteger(repeats) && repeats > 0 && repeats <= 1024,
       'Invalid repeat count.',
     )
+    requireMusic(events.length + repeats * part.events.length <= 20000 &&
+      (p.changes?.length ?? 0) * repeats + timeline.changes.length <= 20000,
+      'Split this score into smaller pieces.')
     if (p.onsets)
       requireMusic(
         p.onsets.length === part.events.length,
         'Supply one onset per event.',
       )
     for (let rep = 0; rep < repeats; rep++) {
-      const offset = duration
+      requireMusic(part.events.length, 'A section needs at least one event.')
+      const offset = writtenEnd
       let end = 0
       for (const [i, original] of part.events.entries()) {
         const sourceId = original.id ?? 'event-' + (i + 1)
@@ -999,11 +1019,16 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
           changes && Object.hasOwn(changes, sourceId)
             ? changes[sourceId]
             : original
-        const unit = p.timebase === 'ms' ? 1 : beatMs
+        const absolute = p.timebase === 'ms'
         const given = p.onsets?.[i] ?? e.at
-        const at = offset + (given === undefined ? end : given * unit)
-        const length =
-          e.duration === undefined ? step * beatMs : e.duration * unit
+        const local = given ?? end
+        requireMusic(Number.isFinite(local) && local >= 0, 'Use increasing onsets and positive durations. Group simultaneous notes.')
+        const startBeat = absolute ? clock.beats(local) : local
+        const startMs = absolute ? local : clock.ms(local)
+        const at = offset + startMs
+        const span = (d: number) => absolute ? d : clock.ms(startBeat + d) - startMs
+        const length = e.duration === undefined
+          ? clock.ms(startBeat + step) - startMs : span(e.duration)
         const id =
           source.kind === 'song'
             ? [section.id ?? si, rep, sourceId].join('/')
@@ -1023,7 +1048,9 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
           'Use increasing onsets and positive durations. Group simultaneous notes.',
           { eventId: id },
         )
-        end = at - offset + length
+        end = local + (absolute ? length : e.duration ?? step)
+        // The notated advance and the audible tail are independent.
+        writtenEnd = Math.max(writtenEnd, at + length)
         duration = Math.max(duration, at + length)
         let root = e.root ?? p.root ?? 'C',
           shape = e.frets
@@ -1073,10 +1100,12 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
           id,
           sourceId,
           section: section.name,
+          sectionId: String(section.id ?? si),
+          occurrence: rep,
           at,
           duration: length,
-          beatMs,
-          beat: beat + (at - offset) / beatMs,
+          beatMs: clock.at(startMs).beatMs,
+          beat: beat + startBeat,
           generated: given === undefined && e.duration === undefined,
           notes: [],
           input: structuredClone(e),
@@ -1098,7 +1127,7 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
           ev.notes = assign(raw, ev, events.at(-1)?.notes ?? [], limit, issues)
           for (const n of ev.notes) {
             if (n.duration !== undefined) {
-              n.duration *= unit
+              n.duration = span(n.duration)
               requireMusic(
                 Number.isFinite(n.duration) && n.duration > 0,
                 'Invalid note duration.',
@@ -1110,11 +1139,14 @@ function compile(source: MusicInput, defaults: Options): Arrangement {
         }
         events.push(ev)
       }
-      beat += (duration - offset) / beatMs
+      if (p.lengthBeats !== undefined) writtenEnd = offset + clock.ms(p.lengthBeats)
+      requireMusic(writtenEnd > events.at(-1)!.at, 'An attack falls outside the written passage.')
+      duration = Math.max(duration, writtenEnd)
+      beat += clock.append(timeline, offset, beat, writtenEnd - offset, String(section.id ?? si), rep)
     }
   }
   requireMusic(events.length > 0, 'The passage needs at least one event.')
-  return buildArrangement({ version: 1, source, duration, events, map, issues })
+  return buildArrangement({ version: 1, source, duration, timeline, events, map, issues })
 }
 
 // These are alternatives to an already playable path. Keep the original

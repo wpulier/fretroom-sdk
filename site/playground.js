@@ -1608,56 +1608,33 @@ $('phrase').onclick = (event) => {
   app.seek(practiceRange()[0])
   if (playing) start(practiceRange()[0])
 }
-let clickTrack,
-  counting = 0,
-  leading = false
+let leading = false
 function cancelCount() {
-  counting++
   if (!leading) return false
   leading = false
+  program.pause()
   label(false)
-  if (current?.directed)
-    caption(session.track.caption(program.snapshot().time) ?? '')
+  if (current?.directed) caption(session.track.caption(program.snapshot().time) ?? '')
   return true
 }
-async function countIn(at) {
-  const ticket = ++counting,
-    target = program
-  const beat =
-    target.arrangement.events.findLast((e) => e.at <= at)?.beatMs ?? 500
-  const step = beat / 1000 / target.snapshot().speed
-  const ctx = (clickTrack ??= new AudioContext())
-  await ctx.resume()
-  if (ticket !== counting) return
-  leading = true
-  label(true)
-  for (let i = 1; i <= 4; i++) {
-    if (ticket !== counting || target !== program || target.snapshot().playing)
-      return
-    caption(String(i))
-    if (audible) {
-      const tone = ctx.createOscillator(),
-        gain = ctx.createGain()
-      tone.frequency.value = i === 1 ? 1100 : 800
-      gain.gain.setValueAtTime(0.08, ctx.currentTime)
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.035)
-      tone.connect(gain).connect(ctx.destination)
-      tone.start()
-      tone.stop(ctx.currentTime + 0.04)
-    }
-    await new Promise((r) => setTimeout(r, step * 1000))
+function countIn(at) {
+  const target = program
+  if (audible) {
+    leading = true
+    target.practiceClicks($('clickBeat').checked, (n) => {
+      if (target !== program) return
+      leading = !!n
+      caption(n ? String(n) : session.track.caption(at) ?? '')
+    })
   }
-  if (ticket === counting) {
-    cancelCount()
-    if (program === target && !target.snapshot().playing) start(at)
-  }
+  start(at)
 }
 $('play').onclick = () => {
   const { playing, time } = program.snapshot()
   if (cancelCount()) return
   if (playing) program.pause()
   else if (current.directed && $('countIn').checked)
-    work(countIn(practiceRange()[0]))
+    countIn(practiceRange()[0])
   else start(current.once && time >= current.duration - 1 ? 0 : time)
 }
 $('strum').onclick = () => guitar.strum('down', 46)

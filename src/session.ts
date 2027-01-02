@@ -1,3 +1,4 @@
+import { beatTime } from './timeline.ts'
 import { camera, handPath, neck, onTheWay } from '../site/camera.js'
 import { explicitPassage } from './authoring.ts'
 import type {
@@ -305,8 +306,7 @@ export function performanceTrack(source: PerformanceSource, a: Arrangement) {
       requireValid(e, 'Unknown event ' + anchor.event)
       ms = e.at
     } else {
-      const e = a.events.findLast((e) => e.beat <= anchor.beat) ?? a.events[0]
-      ms = e.at + (anchor.beat - e.beat) * e.beatMs
+      ms = beatTime(a.timeline.changes, anchor.beat)
     }
     requireValid(
       Number.isFinite(ms) && ms >= 0 && ms <= a.duration + 1e-6,
@@ -322,9 +322,9 @@ export function performanceTrack(source: PerformanceSource, a: Arrangement) {
     for (const [i, section] of source.music.sections.entries()) {
       const prefix = (section.id ?? i) + '/'
       if (!a.events[cursor]?.id.startsWith(prefix)) continue
-      const from = cursor === 0 ? 0 : a.events[cursor].at
+      const from = a.timeline.sections.find(s => s.id === String(section.id ?? i))!.at
       while (a.events[cursor]?.id.startsWith(prefix)) cursor++
-      const to = a.events[cursor]?.at ?? a.duration
+      const to = a.timeline.sections.findLast(s => s.id === String(section.id ?? i))!.end
       if (to - from >= 50)
         ranges.push({
           id: section.id ?? 'section-' + (i + 1),

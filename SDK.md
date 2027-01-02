@@ -4,7 +4,7 @@ The SDK renders playable acoustic and electric guitars in a browser. Build lesso
 
 ## Install
 
-Install the provided archive with `npm install ./fretroom-guitar-3.16.38.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.16.38.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
+Install the provided archive with `npm install ./fretroom-guitar-3.16.39.tgz`. Copy the installed `node_modules/@fretroom/guitar` directory to your static server at `/sdk/`. Keep its relative paths intact, including models, audio, lessons, studio.hdr and credits. Alternatively, extract the archive with `tar -xzf fretroom-guitar-3.16.39.tgz --strip-components=1 -C public/sdk` after creating `public/sdk`. Serve via HTTP.
 
 Give the host element a nonzero height. For example use `<div id="guitar" style="height:400px"></div><button id="play">Play</button>` and a module script.
 
@@ -98,6 +98,10 @@ const song = {
 - Scales include major, minor, the seven modes, major and minor pentatonic, blues, harmonic minor, melodic minor and chromatic. Supply `intervals` as increasing semitones starting at zero for a custom scale. A `pins` object can specify positions by zero-based step. Direction can be `up`, `down` or `both`.
 - Chords include triads, power, suspended, diminished, augmented, sixth, seventh, ninth, add9, selected altered dominants and slash basses. The search is bounded. For a specific voicing, pass `{ kind: 'chord', chord: 'Am', frets: [null,0,2,2,1,0] }`. Use a shape or grouped notes for spellings outside this vocabulary.
 - The resolver keeps explicit position and finger constraints. On a conflict, inspect `issues` for a code, event ID, original input, location and suggested alternative when available. For example, E4 and G4 cannot both use string 1 in a single group. The resolver can suggest E4 at string 2 fret 5. Set `correct: true` to allow position corrections and inspect `applied`. A failed preparation leaves the active player alone.
+
+### Imported timing and practice
+
+A passage can include a one-based tempo and meter map such as `changes: [{beat: 5, bpm: 90}, {beat: 9, meter: [3, 4]}]`. Set `beatUnit: 4` when tempo is given in quarter notes. The unit stays fixed within the passage. Use `pickup` for an initial partial bar in beats, `swing: 2/3` for a long-short subdivision and `lengthBeats` for an explicit written end. Millisecond onsets and durations stay literal. Sustain can continue across a section boundary. Repeat occurrences have independent section and playback coordinates. The resolved `arrangement.timeline` contains tempo changes, bar starts, clicks and section ranges. Call `player.practiceClicks(true)` to enable sound on the playback clock. A second argument can display a one-bar count-in before the next play.
 
 ### Live changes, audition and saving
 
