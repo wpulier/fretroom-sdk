@@ -242,7 +242,7 @@ if (lesson.ok) {
           The player runs on your computer without sign-in or an internet connection.
           It saves your music in the <code>lessons</code> folder. It doesn’t sync with your account.
           On your computer, download the
-          <a href="downloads/fretroom-lessons-3.20.0.zip" download
+          <a href="downloads/fretroom-lessons-3.20.1.zip" download
             >local player</a
           >
           and verify its <a href="downloads/SHA256SUMS">SHA-256 checksum</a>.
@@ -262,7 +262,7 @@ if (lesson.ok) {
         <h3 id="quick">Quick start for a web app</h3>
         <p>
           Download the
-          <a href="downloads/fretroom-guitar-3.20.0.tgz">SDK package</a> and
+          <a href="downloads/fretroom-guitar-3.20.1.tgz">SDK package</a> and
           verify the <a href="downloads/SHA256SUMS">checksum</a>. Extract it and
           rename the package folder to <code>sdk/</code>. Keep all the files
           together and serve the directory alongside your HTML over HTTP or
@@ -1025,6 +1025,7 @@ canvas.onclick = () =&gt; boards.audio.pluck('electric',6,8,0)
         </p>
         <h2 id="changelog">Changelog</h2>
         <dl>
+          <dt>3.20.1</dt><dd>Pitch changes start on the first playable audio sample so fractional start times cannot leave a string behind during a slide.</dd>
           <dt>3.20.0</dt><dd>Slides and bends settle on their destination sooner. Vibrato returns to pitch between swings. Fingerpicked chords keep separate bass, accompaniment and melody levels in the TAB editor.</dd>
           <dt>3.19.0</dt><dd>Electric notes keep a fuller sound as they ring. The player shapes repeated notes and adds gentle vibrato to held lead notes after a run.</dd>
           <dt>3.18.0</dt><dd>Independent bass sustain, expressive dynamics and a shared electric amplifier. Long notes can ring across sections without moving the beat.</dd>

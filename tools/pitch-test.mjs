@@ -70,6 +70,19 @@ try {
   for (const wrong of [67.8, 56])
     assert.throws(() => settled(slide, [710], wrong, 7), /deviates/)
   assert.throws(() => pitch(Buffer.alloc(slide.length), 710), /Missing signal/)
+  // A computed onset just before a render quantum can round up to
+  // the next sample. Exercise both a rounding error and a fractional
+  // sample offset. A lost detune curve leaves the pluck four frets low.
+  const starts = [319.99999999999994, 1599.99]
+  const edge = await lab.render({
+    kind: 'events', instrument: 'electric', style: 'pick', timebase: 'ms',
+    events: starts.map(at => ({
+      at, duration: 1000, notes: [{ string: 2, fret: 5, slideTo: 9 }],
+    })),
+  })
+  assert.deepEqual(edge.report.voices.map(v => v.at), starts)
+  settled(edge.data, [810, 1010, 2090, 2290], 68, 8)
+  console.log('Slides at fractional sample boundaries passed')
   const down = await render({ slideTo: 1 }, 1, 'electric', 2)
   settled(down, [335, 410], 62, 9)
   console.log('Slide arrival and hold, maximum deviation', slideError, 'cents')
