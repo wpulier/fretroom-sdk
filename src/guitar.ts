@@ -1750,7 +1750,9 @@ export async function createGuitar(
         return id
       },
       progressive: automatic || !!decorate,
-      slowFrames: () => slowDraws >= 2,
+      // A single long shader compilation can be followed by a cheap draw
+      // before Play. Keep that evidence until the renderer has settled.
+      slowFrames: () => slowDraws >= 2 || recentDraw > 500,
       // WebGL shader compilation can block the first paint before two
       // consecutive slow draws trigger full buffering.
       warmupMs: () =>

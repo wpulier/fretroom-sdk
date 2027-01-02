@@ -1445,19 +1445,25 @@ export function transport(
     // Keep the small budget for loops and unknown memory capacity.
     const slow = !!host.slowFrames?.()
     const large = !loop && host.largeBuffer
+    const bytes = 8 * Math.ceil((48 * duration) / speed)
+    const mib = 1024 ** 2
     const fits = large
-      ? 8 * Math.ceil((48 * duration) / speed) <= 64 * 1024 ** 2 &&
-        seq.voices.length <= 1024
+      ? bytes <= 64 * mib && seq.voices.length <= 1024
       : duration / speed <= 45000 && seq.voices.length <= 512
+    // A short performance can use more positions than a long one. Share
+    // the budget between the render and decoded source files, reserving a
+    // MiB per mono strike (up to 4.8 s at 48 kHz). Count velocity layers
+    // as well as returning attacks, but only once per actual recording.
+    const capacity = large ? Math.min(96, Math.floor((120 * mib - bytes) / mib)) : 24
     const bufferedTake =
-      api.loopBuffer &&
+      sound && api.loopBuffer &&
       slow &&
       fits &&
       new Set(
-        seq.voices.map((v) =>
-          [v.kind, v.s, v.recording ?? v.f, v.take ?? 0].join(':'),
-        ),
-      ).size <= (large ? 64 : 24)
+        seq.voices.map((v) => sound.sample(
+          v.kind, v.s, v.recording ?? v.f, v.release?.intensity ?? v.velocity, v.take,
+        ).file),
+      ).size <= capacity
     if (
       sound &&
       api.loopBuffer &&
