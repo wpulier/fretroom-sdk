@@ -301,13 +301,13 @@
           </div>
         </div>
         <aside id="coach" aria-label="Practice guide" hidden>
-          <header>
+          <div class="guideHeader">
             <strong>Practice guide</strong>
             <button id="learn">Lesson</button>
             <button id="guideSettings" popovertarget="guideMenu">Guides</button>
             <button id="expandGuide" title="Expand diagram" aria-label="Expand diagram">⤢</button>
             <button id="closeGuide" title="Hide practice guide" aria-label="Hide practice guide">×</button>
-          </header>
+          </div>
           <div id="guideMenu" popover>
             <h2>My guides</h2>
             <p>Auto follows each phrase. Pin keeps a guide in view.</p>
@@ -333,6 +333,7 @@
                   <option value="notes">Notes</option>
                   <option value="intervals">Intervals</option>
                 </select>
+                <button id="foldSheet" aria-controls="paper">Fold sheet</button>
                 <button id="fullNeck" aria-pressed="false">Full neck</button>
               </div>
               <div id="guideBoard"></div>

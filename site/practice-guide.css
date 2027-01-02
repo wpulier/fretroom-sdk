@@ -39,7 +39,7 @@
   width: clamp(334px, 34%, 432px);
   min-width: 0;
 }
-#coach header,
+#coach .guideHeader,
 .guideActions,
 .guideTitles,
 #guideKey,
@@ -48,7 +48,7 @@
   align-items: center;
   gap: 5px;
 }
-#coach header {
+#coach .guideHeader {
   padding: 7px 10px;
   border-bottom: 1px solid var(--rule);
 }
@@ -365,9 +365,6 @@
     height: auto;
     min-height: 180px;
   }
-  .room > #ensemble:has(#coach:not([hidden])) {
-    min-height: 360px;
-  }
 }
 @container ensemble (max-width: 749px) {
   #ensemble .scene {
@@ -498,10 +495,10 @@
   text-align: center;
   margin-top: 2em;
 }
-#paper:has(#previewTab:not([hidden])) #onPaper {
+.room[data-preview] #onPaper {
   display: none;
 }
-.room:has(#previewTab:not([hidden])) .strip > :not(.edge) {
+.room[data-preview] .strip > :not(.edge) {
   visibility: hidden;
 }
 #previewTab {
@@ -539,11 +536,11 @@
   outline-color: currentColor;
 }
 @media (max-width: 380px) {
-  #coach header {
+  #coach .guideHeader {
     gap: 2px;
     padding-inline: 5px;
   }
-  #coach header strong {
+  #coach .guideHeader strong {
     font-size: 12px;
   }
   #guideContent {
@@ -552,4 +549,113 @@
   #guideMenu {
     padding-inline: 10px;
   }
+}
+
+/* The transport stays in reach while the phone scrolls between guitar,
+   guide and score. A short desktop window keeps both resizable panes. */
+@container room (max-width:749px) {
+  .room > .bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    border-top: 1px solid var(--rule);
+  }
+  #ensemble:not([data-expanded]) #guideContent {
+    display: flex;
+    flex-direction: column;
+  }
+  #ensemble:not([data-expanded]) #guideCues {
+    order: -2;
+  }
+  #ensemble:not([data-expanded]) #guideMove {
+    order: -1;
+  }
+  #ensemble .scene:has(+ #coach:not([hidden])) {
+    min-height: 180px;
+    height: clamp(180px, 25svh, 290px);
+  }
+  #ensemble .scene[data-flat='true']:has(+ #coach:not([hidden])) {
+    min-height: 136px;
+    height: clamp(136px, 18svh, 210px);
+  }
+  .guideTitles {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 700px) {
+  #list[data-mode='examples'] #pieceRows {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  #list[data-mode='examples'] .category {
+    flex-shrink: 0;
+  }
+  #list[data-mode='examples']:has(.category[aria-expanded='true']) #pieceRows {
+    flex-wrap: wrap;
+  }
+}
+@container (height < 332px) {
+  #guideContent {
+    display: flex;
+    flex-direction: column;
+  }
+  #guideCues {
+    order: -2;
+  }
+  #guideMove {
+    order: -1;
+  }
+}
+@container room (max-width:749px) {
+  #ensemble .scene[data-flat='true']:has(+ #coach:not([hidden])) #stage {
+    top: 32px;
+  }
+  #coach :is(select, button),
+  #study :is(select, button),
+  #practiceRow button {
+    scroll-margin-bottom: 150px;
+  }
+}
+/* On narrow stages pair the two instruments vertically beside the cameras.
+   Reserve the same strip over the neck with hands or labels switched off. */
+@container (max-width: 530px) {
+  .scene:not([data-flat='true']) #stage {
+    top: 56px;
+  }
+  .scene:not([data-flat='true']) .over {
+    inset: 6px;
+    gap: 4px;
+  }
+  .scene:not([data-flat='true']) #kinds {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .scene:not([data-flat='true']) #kinds button {
+    min-height: 24px;
+    padding: 0 4px;
+    font-size: clamp(10px, 3cqw, 12px);
+  }
+  .scene:not([data-flat='true']) #views {
+    flex: 1;
+    min-width: 0;
+  }
+  .scene:not([data-flat='true']) #views button {
+    flex: 1;
+    padding-inline: 1px;
+    min-width: 0;
+    font-size: clamp(9px, 2.9cqw, 12px);
+  }
+  .scene:has(#finger:not([hidden])) #reset {
+    position: absolute;
+    top: 60px;
+    bottom: auto;
+  }
+}
+@container ensemble (max-width:749px) {
+  #ensemble .scene:has(#finger:not([hidden])) {
+    min-height: 400px;
+  }
+}
+.scene:has(#reset:not([hidden])) #openGuide {
+  right: 125px;
 }

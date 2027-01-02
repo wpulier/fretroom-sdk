@@ -1,6 +1,5 @@
 import { pitch, played } from './guide-analysis.js'
 import { degreeOf } from './harmony.js'
-import { planFingerings } from './sdk/guitar.js'
 
 const svg = (tag, attrs, text) => {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag)
@@ -10,65 +9,80 @@ const svg = (tag, attrs, text) => {
 }
 const str = (action, s) => action?.contacts[6 - s]
 const validShapes = new Map()
-// Test additions together with all occupied strings. Ghosts never acquire
-// finger numbers or get written into the performance.
-function extension(a, chord, start, count) {
-  if (!chord?.shape?.length || !a.contacts.some((c) => c.silent)) return []
-  const frets = a.contacts.map((c) => (c.display ? c.fret : c.display))
-  const key = [
-    a.instrument,
-    a.capo,
-    a.tuning,
-    frets,
-    a.contacts.map((c) => c.finger),
-    chord.name,
-    start,
-    count,
-  ].join('/')
-  if (validShapes.has(key)) return validShapes.get(key)
-  const candidates = []
-  const fingers = Object.fromEntries(
-    a.contacts.filter((c) => c.finger).map((c) => [c.string, c.finger]),
-  )
-  for (const [i, f] of frets.entries()) {
-    if (f !== null) continue
-    for (let j = start; j < start + count; j++) {
-      const fret = j + a.capo,
-        midi = a.tuning[i] + fret
-      if (chord.shape.includes(midi % 12)) candidates.push({ i, fret, midi })
+// One check per distinct grip. Drop work for a previous load or preview.
+// An unavailable worker must never block the real notes or the player.
+export function prepareShapes(model, ready) {
+  const waiting = new Map()
+  let worker
+  function stop() {
+    worker?.terminate()
+    worker = undefined
+    waiting.clear()
+  }
+  try {
+    for (const [a, info] of model.info) {
+      const { chord } = info
+      if (
+        !chord?.shape?.length ||
+        info.scale ||
+        a.rest ||
+        !a.contacts.some((c) => c.silent) ||
+        !a.contacts.some((c) => !c.silent)
+      )
+        continue
+      const last = (a.instrument === 'electric' ? 22 : 20) - a.capo
+      const start = Math.max(1, Math.min(info.start, last - 5))
+      const count = Math.min(last, 6)
+      const { instrument, capo, tuning, contacts } = a
+      const key = [
+        instrument,
+        capo,
+        tuning,
+        contacts.map((c) => c.display),
+        contacts.map((c) => c.finger),
+        chord.root,
+        chord.shape,
+        start,
+        count,
+      ].join('/')
+      if (validShapes.has(key)) {
+        info.ghosts = validShapes.get(key)
+        continue
+      }
+      if (waiting.has(key)) {
+        waiting.get(key).push(info)
+        continue
+      }
+      if (!worker) {
+        const url = new URL('./guide-shapes.js', import.meta.url)
+        url.search = new URL(import.meta.url).search
+        worker = new Worker(url, { type: 'module' })
+        worker.onerror = worker.onmessageerror = stop
+        worker.onmessage = ({ data: { key, ghosts } }) => {
+          const matches = waiting.get(key)
+          if (!matches) return
+          if (validShapes.size >= 256)
+            validShapes.delete(validShapes.keys().next().value)
+          validShapes.set(key, ghosts)
+          for (const match of matches) match.ghosts = ghosts
+          waiting.delete(key)
+          if (!waiting.size) stop()
+          if (ghosts.length) ready(matches)
+        }
+      }
+      waiting.set(key, [info])
+      worker.postMessage({
+        key,
+        grip: { instrument, capo, tuning, contacts },
+        chord,
+        start,
+        count,
+      })
     }
+  } catch {
+    stop()
   }
-  const ghosts = []
-  const anchor = a.contacts.find((c) => c.display > 0)?.fret ?? start
-  const rank = (n) =>
-    (n.midi % 12 === chord.root ? -4 : 0) + Math.abs(n.fret - anchor)
-  for (const n of candidates.sort((a, b) => rank(a) - rank(b))) {
-    if (frets[n.i] !== null) continue
-    frets[n.i] = n.fret
-    try {
-      planFingerings([
-        { instrument: a.instrument, capo: a.capo, frets, fingers },
-      ])
-      ghosts.push({ string: 6 - n.i, display: n.fret - a.capo, midi: n.midi })
-    } catch {
-      frets[n.i] = null
-    }
-  }
-  if (validShapes.size >= 256) validShapes.clear()
-  validShapes.set(key, ghosts)
-  return ghosts
-}
-
-export function prepareShapes(model) {
-  for (const [a, info] of model.info) {
-    const last = (a.instrument === 'electric' ? 22 : 20) - a.capo
-    info.ghosts = extension(
-      a,
-      info.chord,
-      Math.max(1, Math.min(info.start, last - 5)),
-      Math.min(last, 6),
-    )
-  }
+  return stop
 }
 
 export function drawBoard(host, a, next, change, info, view) {

@@ -46,7 +46,11 @@ try {
     return JSON.parse(await readFile(await (await file).path(), 'utf8'))
       .items[0]
   }
+  // A playable extension is validated off the main thread and must never
+  // appear as another attack, even if it arrives after a seek.
+  const shapes = p.waitForEvent('worker', w => w.url().includes('guide-shapes.js'))
   await open(anchor)
+  await shapes
   await step(2).press('Enter')
   const before = await clock()
   assert.equal(before.time, 750)
@@ -56,6 +60,14 @@ try {
     await p.locator('#guideBoard .attack[data-cell="1-3"] .hold').count(),
     1,
   )
+  await p.locator('#guideBoard .ghost').first().waitFor()
+  assert.equal(await p.locator('#guideBoard .ghost[data-action]').count(), 0)
+  assert.equal((await clock()).time, 750)
+  await click('#foldSheet')
+  assert.ok(await p.isHidden('#paper'))
+  assert.equal((await clock()).time, 750)
+  await click('#foldSheet')
+  assert.ok(await p.isVisible('#paper'))
   await click('#expandGuide')
   await p.selectOption('#guideLabel', 'notes')
   assert.equal(await p.textContent('#guideBoard .attack text'), 'G')
@@ -121,6 +133,14 @@ try {
   await p.keyboard.press('Escape')
   for (const width of [1114, 768, 390, 320]) {
     await p.setViewportSize({ width, height: 844 })
+    await p.evaluate(() => window.scrollTo(0, 0))
+    assert.ok(
+      await p.evaluate(
+        () =>
+          document.getElementById('play').getBoundingClientRect().bottom <=
+          innerHeight + 1,
+      ),
+    )
     await step(4).tap()
     assert.equal((await clock()).time, 1500)
     assert.equal(
@@ -149,13 +169,11 @@ try {
     bpm: 80,
     events: [2, 3, 4, 5].map((fret) => ({ notes: [{ string: 1, fret }] })),
   }
-  await p
-    .locator('#setFile')
-    .setInputFiles({
-      name: 'unmarked.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify({ music })),
-    })
+  await p.locator('#setFile').setInputFiles({
+    name: 'unmarked.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ music })),
+  })
   await p.waitForFunction(() => player.state.key === 'music')
   await settled(p)
   await step(2).click()

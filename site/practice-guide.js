@@ -132,7 +132,10 @@ export function createGuide(app, space, controls) {
     source,
     version = 0
   let selectionEnd, sharing, shownPart, shownPicking
+  let cancelShapes
   function index() {
+    cancelShapes?.()
+    cancelShapes = undefined
     timeline = app.program.timeline
     try {
       model = prepareGuide(
@@ -141,7 +144,6 @@ export function createGuide(app, space, controls) {
         app.state.fields,
         controls.phrases(),
       )
-      prepareShapes(model)
     } catch {
       // The exact grip and strokes remain available if interpretation fails.
       const actions = timeline.actions
@@ -229,7 +231,22 @@ export function createGuide(app, space, controls) {
 
   function refresh() {
     last = undefined
-    if (timeline) render(app.program.snapshot())
+    if (!timeline) return
+    const needed = !coach.hidden && prefs.get().chord !== 'hide'
+    if (needed && !cancelShapes) {
+      cancelShapes = prepareShapes(model, (matches) => {
+        // While playing, add optional shapes on the next action boundary.
+        const clock = app.program.snapshot()
+        if (!clock.playing && matches.includes(model.info.get(active))) {
+          last = undefined
+          render(clock)
+        }
+      })
+    } else if (!needed && cancelShapes) {
+      cancelShapes()
+      cancelShapes = undefined
+    }
+    render(app.program.snapshot())
   }
   function configure() {
     const choices = prefs.get()
@@ -524,6 +541,7 @@ export function createGuide(app, space, controls) {
   function previewSheet(range) {
     const sheet = $('previewTab')
     sheet.hidden = !range
+    sheet.closest('.room').toggleAttribute('data-preview', !!range)
     if (!range) return sheet.replaceChildren()
     const list = model.actions.filter(
       (a) => a.at >= range[0] && a.at < range[1],

@@ -629,13 +629,13 @@ const checks = {
         player.seek(share * player.duration())
       }, share)
     await p.lessonAt('a')
-    await seek(0.3)
+    await seek(0.55)
     await p.until(
       async () => String(await words()) === 'C,G!',
       'The word under way is not marked: ' + (await words()),
     )
     await p.lessonAt('b')
-    await seek(0.3)
+    await seek(0.55)
     await p.waitForTimeout(200)
     assert.deepEqual(await words(), ['C', 'Am'])
     await p.lessonAt('c')
@@ -1015,7 +1015,10 @@ const checks = {
     )
     assert.equal(await p.written(), '0 1 0 1')
     await p.until(
-      async () => (await p.kept())[0].items[0]?.rhythm === 'e e e h re',
+      async () => {
+        const item = (await p.kept())[0].items[0]
+        return item?.tab?.[0] === 'e|-----0---|' && item.each === 'eighth' && !item.rhythm
+      },
       async () => 'It is ' + JSON.stringify(await p.kept()),
     )
     return p
@@ -1133,8 +1136,9 @@ const checks = {
       await says('Your agent changed 3 pieces.')
       await p.click('#toast button >> text=Undo')
       await files('a 60, b 100, c 100')
-      // Both at the same moment.
-      await p.click('#list [data-item=a]')
+      // Clicking the selected title now edits its name.
+      if (await p.getAttribute('#list [data-item=a]', 'aria-current') !== 'true')
+        await p.click('#list [data-item=a]')
       await p.settled()
       await p.evaluate(() => {
         document.querySelector('#bpm').value = 90
@@ -1365,7 +1369,7 @@ const checks = {
       await p.waitForTimeout(2000)
       assert.deepEqual(await p.rows(), ['Lick A'])
       assert.equal(await p.inputValue('#bpm'), '100')
-      assert.ok(await p.isVisible('#list >> text=cannot be read'))
+      assert.ok(await p.isVisible('#list .unread'))
       // Whatever somebody does now does not go over it.
       await p.evaluate(() => {
         document.querySelector('#bpm').value = 90
@@ -1377,7 +1381,7 @@ const checks = {
       local.part('l', text)
       await p.waitForSelector('#list [data-item=b]')
       assert.ok(Date.now() - since < 2200, 'It takes too long')
-      assert.ok(await p.isHidden('#list >> text=cannot be read'))
+      assert.ok(await p.isHidden('#list .unread'))
       await p.until(
         () => speeds(local.read('l')) === 'a 90, a-2 60, b 80',
         () => 'Something got lost: ' + speeds(local.read('l')),
@@ -1408,7 +1412,7 @@ const checks = {
         document.querySelector('#bpm').dispatchEvent(new Event('change'))
       })
       local.part('l', half)
-      await p.waitForSelector('#list >> text=cannot be read')
+      await p.waitForSelector('#list .unread')
       assert.match(await p.textContent('#toast'), /Not saved/)
       await p.waitForTimeout(1500)
       assert.ok(asked < 30, `${asked} requests`)
@@ -1709,7 +1713,7 @@ const checks = {
     })
     try {
       const p = await open('lesson=l&item=a', { at: local.url })
-      const list = () => p.locator('.folder:has(.folderBody) button').allTextContents()
+      const list = () => p.locator('.folder:has(.folderBody) button:not(.fileActions)').allTextContents()
       const mine = ['Licks', 'Lick A', 'Add version', 'Lick B', 'Add lesson']
       assert.deepEqual(await list(), mine)
       // A name of a usual length has the whole width, and stays on one line.
@@ -2085,11 +2089,12 @@ const checks = {
       await p.click('#lessons button >> text=Mine')
     }
     await p.reload()
+    await p.settled()
     await p.openFolder()
     await p.settled()
     assert.deepEqual(await p.rows(), Object.values(names))
     for (const row of await p.locator('#list [data-item]').all()) {
-      await row.click()
+      if (await row.getAttribute('aria-current') !== 'true') await row.click()
       await p.settled()
       assert.ok(await p.isHidden('#note.error'), await p.title())
       assert.ok(
@@ -2230,11 +2235,11 @@ const checks = {
     assert.equal(await p.evaluate(() => paper.scrollTop), 0)
     return p
   },
-  async 'a fresh studio leaves saved local pieces available without auto-opening'() {
+  async 'a fresh studio opens the first local piece'() {
     const local = await serve({ l: licks(100, 90) })
     try {
       const p = await open('', { at: local.url })
-      assert.equal(await p.title(), 'Practice Studio')
+      assert.equal(await p.title(), 'Lick A')
       await p.openFolder('l')
       await p.settled()
       assert.equal(await p.title(), 'Lick A')

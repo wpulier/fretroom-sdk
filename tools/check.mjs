@@ -154,7 +154,7 @@ const pages = [
   'agent.js',
   'ask.js',
     'startup.js', 'handoff.js', 'library.js', 'practice-state.js', 'guide-layout.js',
-    'practice-guide.js', 'guide-analysis.js', 'guide-board.js', 'practice-guide.css', 'explore.js', 'studio.css', 'cloud.js',
+    'practice-guide.js', 'guide-analysis.js', 'guide-board.js', 'guide-shapes.js', 'practice-guide.css', 'explore.js', 'studio.css', 'cloud.js',
   'demos.js',
   'overview.js',
   'overview.css',

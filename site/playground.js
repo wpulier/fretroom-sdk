@@ -641,11 +641,17 @@ $('fold').onclick = () => {
 }
 const sheetRoom = pane('paper', $('paperEdge'), {
   size: () => $('paper').offsetHeight,
+  changed(open) {
+    $('foldSheet').textContent = open ? 'Fold sheet' : 'Show sheet'
+    $('foldSheet').ariaExpanded = String(open)
+  },
   way: -1,
   least: 90,
   // The guitar keeps a part of the picture.
   most: () => $('paper').offsetHeight + wide('stage').height - 180,
 })
+
+$('foldSheet').onclick = () => sheetRoom.fold()
 
 /* ------------------------------------------------------------ the guitar */
 
@@ -1462,13 +1468,14 @@ function start(at) {
     if (turn === starts) $('waiting').hidden = true
   }
   tab.close()
-  program.play(at).then(settle, (e) => {
+  const started = program.play(at).then(settle, (e) => {
     settle()
     fail(e)
   })
   // The first frame of a new song can take a moment. Say so at once, or a
   // second press would pause it.
   label(true)
+  return started
 }
 function round() {
   if (current.duration >= 50) program.loop($('loop').checked && practiceRange())
