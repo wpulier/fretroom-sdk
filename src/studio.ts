@@ -653,10 +653,14 @@ export class Studio {
   private dissolve(ctx: CanvasRenderingContext2D, over: HTMLCanvasElement) {
     const under = this.under!
     const { width, height } = over
+    let progress = 0
     const paint = () => {
       this.fade = 0
       if (this.closed || this.changed === undefined) return
-      const t = Math.min(1, (performance.now() - this.changed + 16) / 240)
+      // A deferred GPU copy can stall the first frame. Still give the
+      // eye two intermediate pictures when the canvas becomes available.
+      const t = Math.min(1, progress + 0.32, (performance.now() - this.changed + 16) / 240)
+      progress = t
       ctx.clearRect(0, 0, width, height)
       ctx.save()
       if (t < 1) {
@@ -674,7 +678,7 @@ export class Studio {
   }
   /** Whether somebody or something is still coming in or going out. */
   get entering() {
-    return this.changed !== undefined && performance.now() - this.changed < 1000
+    return !!this.fade || (this.changed !== undefined && performance.now() - this.changed < 1000)
   }
   /** How much of the new picture shows over the last one, up to one. */
   private entrance(canvas: HTMLCanvasElement, o: FrameOptions, cam: Cam) {

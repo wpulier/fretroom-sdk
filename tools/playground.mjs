@@ -248,8 +248,8 @@ try {
     }
   await page.context().close()
 
-  // Close up the picture goes with the hand. Somebody who sees all of the neck that a
-  // piece uses sees a guitar that stands still.
+  // A short, wide stage fits the whole shift. On a taller stage the
+  // camera must cut, then hold again when the player zooms out.
   page = await open('twang&view=fret')
   const looks = async () => {
     const seen = []
@@ -259,8 +259,11 @@ try {
     }
     return Math.max(...seen) - Math.min(...seen)
   }
-  assert((await looks()) > 20, 'close up the camera goes with the hand')
-  await page.mouse.move(middle.x + middle.width / 2, y)
+  assert.equal(await looks(), 0, 'wide shot stays fixed when both grips fit')
+  await page.setViewportSize({ width: 1380, height: 900 })
+  const close = await page.locator('#stage').boundingBox()
+  assert((await looks()) > 20, 'the hand crosses a cut in close-up')
+  await page.mouse.move(close.x + close.width / 2, close.y + close.height / 2)
   await page.mouse.wheel(0, 400)
   await page.waitForFunction(() => player.state.zoom < 0.6)
   assert.equal(await looks(), 0, 'zoomed out the camera stands still')
@@ -352,13 +355,9 @@ try {
     begun.map((c) => c.set?.fingers),
   )
 
-  // A note of the TAB is where to go.
-  const away = await page.evaluate(() => {
-    const notes = [...document.querySelectorAll('#tab g:not([data-mark])')]
-    const { x, y, width, height } = notes[3].getBoundingClientRect()
-    return [x + width / 2, y + height / 2]
-  })
-  await page.mouse.click(...away)
+  // A note of the TAB is where to go. Scroll it into view first if the
+  // finger editor and the stacked practice guide have pushed it down.
+  await page.locator('#tab g:not([data-mark])').nth(3).click()
   assert.equal(await time(), (await cues()).filter((c) => c.actions)[3].at)
   await pick(sevens(kept)[0].at)
 
@@ -388,11 +387,17 @@ try {
   await page.keyboard.press('Escape')
   assert.equal(await page.evaluate(() => document.activeElement.id), 'fingers')
   await page.keyboard.press('Enter')
-  const place = await page.locator('#play').boundingBox()
+  // A sticky bar's computed position can include a fractional scroll
+  // offset. Check all four painted edges in device pixels.
+  const playBox = () => page.$eval('#play', (el) => {
+    const { left, top, right, bottom } = el.getBoundingClientRect()
+    return [left, top, right, bottom].map((v) => Math.round(v * devicePixelRatio))
+  })
+  const place = await playBox()
   await page.click('#play')
   await page.waitForFunction(() => player.time() > 50)
   assert.equal(await page.isVisible('#finger'), false)
-  assert.deepEqual(await page.locator('#play').boundingBox(), place)
+  assert.deepEqual(await playBox(), place)
 
   // A finger that cannot do it says so before anybody tries.
   await page.evaluate(() => player.pause())

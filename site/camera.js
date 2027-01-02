@@ -53,7 +53,9 @@ export function camera(
     front: {
       target: [0, 6, narrow ? 318 : 282],
       roll: Math.PI,
-      zoom: narrow ? 0.235 : 0.215,
+      // On a split stage keep distant fret markers readable. Return to
+      // the wider framing gradually as the guitar gets more room.
+      zoom: narrow ? 0.235 : Math.max(0.215, Math.min(0.24, 0.33 - width / 10000)),
     },
     own: {
       target: phone ? [44, 6, 304] : [0, 6, 322],
